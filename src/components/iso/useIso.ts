@@ -6,6 +6,7 @@ import { CATALOGUE, docNumber } from "@/lib/iso/catalogue";
 import { buildFacts, generateDoc } from "@/lib/iso/client";
 import { docKey, type IsoDocSpec, type IsoStd } from "@/lib/iso/types";
 import { me } from "@/lib/data";
+import { wasteSummary } from "@/lib/env/summary";
 import { todayISO } from "@/lib/format";
 
 /** Everything the ISO Vault pages need: the saved documents, progress, and generating. */
@@ -46,8 +47,9 @@ export function useIso() {
         chemicals: s.chemicals.filter((c) => c.status === "In use"),
         plant: s.plant,
         incidents: s.incidents,
+        waste: wasteSummary(s.settings.modules?.environment ? s.env : null),
       }),
-    [s.projects, s.workers, s.subs, s.swms, s.risks, s.chemicals, s.plant, s.incidents],
+    [s.projects, s.workers, s.subs, s.swms, s.risks, s.chemicals, s.plant, s.incidents, s.settings.modules?.environment, s.env],
   );
 
   const unlocked = useCallback(

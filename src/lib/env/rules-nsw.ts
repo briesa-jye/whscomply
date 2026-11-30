@@ -13,14 +13,6 @@ import type {
  * and the interface says so wherever the value is shown. Nothing here is used by name in application code.
  */
 
-const EPA_CLASSIFY: Source = {
-  doc: "NSW EPA, Waste Classification Guidelines Part 1: Classifying waste",
-  section: "Six-step process",
-  url: "https://www.epa.nsw.gov.au/your-environment/waste/classifying-waste",
-  retrieved: null,
-  verified: false,
-};
-
 const POEO_SCH1: Source = {
   doc: "Protection of the Environment Operations Act 1997 (NSW)",
   section: "Schedule 1, clause 49 (waste classes)",

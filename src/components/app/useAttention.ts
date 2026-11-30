@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { attentionFor, type Attention } from "@/lib/attention";
+import { envAttention } from "@/lib/env/attention";
 import { useScope } from "./DemoStore";
 
 /** What needs action across the current project selection. Empty until the browser has loaded. */
@@ -10,7 +11,7 @@ export function useAttention(): Attention[] {
   return useMemo(() => {
     if (!s.ready) return [];
     const names = new Map(s.projects.map((p) => [p.id, p.name]));
-    return attentionFor({
+    const base = attentionFor({
       workers: s.workersIn,
       subs: s.subsIn,
       swms: s.swmsIn,
@@ -35,5 +36,13 @@ export function useAttention(): Attention[] {
       notify: s.settings.notify,
       projectName: (id) => names.get(id) ?? "Project",
     });
+    if (!s.settings.modules?.environment) return base;
+    const env = envAttention(s.env, {
+      projects: s.projects,
+      subs: s.subs,
+      warnDays: s.settings.warnDays || 30,
+      inScope: (pid) => s.all || pid === s.scopeId,
+    });
+    return [...base, ...env].sort((x, y) => x.rank - y.rank);
   }, [s]);
 }

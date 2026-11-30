@@ -92,6 +92,9 @@ import { PLANS } from "@/lib/billing";
 import type { BuilderPlan } from "@/lib/plans";
 import { ISO_PRICE, money } from "@/lib/iso/standards";
 import type { IsoDocState, IsoProfile, IsoState, IsoStd } from "@/lib/iso/types";
+import { buildEnvDemo } from "@/lib/env/demo";
+import { envActions, type OpCtx } from "@/lib/env/ops";
+import { emptyEnv, type EnvState } from "@/lib/env/types";
 
 const KEY = "whscomply-demo-v10";
 
@@ -130,7 +133,12 @@ type Saved = {
   schedules: InspectionSchedule[];
   invites: Invite[];
   iso: IsoState;
+  /** Environment and Waste module data. Missing until the module is first used. */
+  env?: EnvState;
 };
+
+/** The empty state used until the module has been used, kept as one object so it is stable between renders. */
+const EMPTY_ENV: EnvState = emptyEnv();
 
 const SEED: Saved = {
   projectId: ALL,
@@ -389,6 +397,22 @@ export type NewAction = Omit<Action, "id" | "status">;
 
 type Store = Saved & {
   ready: boolean;
+  /** Environment and Waste data, never undefined */
+  env: EnvState;
+  /** Switch the Environment and Waste module on or off for this workspace. */
+  setEnvironmentModule: (on: boolean) => void;
+  /**
+   * Apply a change to the module's data with the audit entry, and raise corrective actions for anything that now fails.
+   * Returns an error message, or null when it worked.
+   */
+  envDo: (
+    label: string,
+    projectId: string,
+    fn: (env: EnvState, ctx: OpCtx) => EnvState,
+    area?: { from?: string; to?: string },
+  ) => string | null;
+  /** Add the two demo projects, carriers, facilities and loads. Returns false if they are already there. */
+  loadEnvDemo: () => boolean;
   setProject: (id: string) => void;
 
   addProject: (i: NewProject) => string;
@@ -2086,6 +2110,56 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   updateSub: (id, patch) =>
     update((s) => ({ ...s, subs: patchIn(s.subs, id, (x) => ({ ...x, ...patch })) })),
 
+  setEnvironmentModule: (on) =>
+    act(
+      (s) => ({ ...s, settings: { ...s.settings, modules: { ...s.settings.modules, environment: on } } }),
+      ev("Settings", ALL, `${on ? "turned on" : "turned off"} the Environment and Waste module`, on ? "Off" : "On", on ? "On" : "Off"),
+    ),
+
+  envDo: (label, projectId, fn, area) => {
+    const s = current();
+    const ctx: OpCtx = {
+      projects: s.projects,
+      subs: s.subs,
+      user: me.name,
+      today: todayISO(),
+      now: new Date().toISOString().slice(0, 16),
+    };
+    try {
+      const env = fn(s.env ?? EMPTY_ENV, ctx);
+      const raised = envActions(env, ctx, s.actions, s.settings.warnDays || 30);
+      act(
+        (st) => ({ ...st, env, actions: [...raised, ...st.actions] }),
+        ev("Environment", projectId, label, area?.from ?? "", area?.to ?? ""),
+      );
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "That could not be saved.";
+    }
+  },
+
+  loadEnvDemo: () => {
+    const s = current();
+    const r = buildEnvDemo(
+      { projects: s.projects, subs: s.subs, actions: s.actions },
+      s.env ?? EMPTY_ENV,
+      { user: me.name, today: todayISO(), now: new Date().toISOString().slice(0, 16) },
+    );
+    if (!r) return false;
+    act(
+      (st) => ({
+        ...st,
+        projects: [...r.projects, ...st.projects],
+        subs: [...st.subs, ...r.subs],
+        env: r.env,
+        actions: [...r.actions, ...st.actions],
+        settings: { ...st.settings, modules: { ...st.settings.modules, environment: true } },
+      }),
+      ev("Environment", ALL, "loaded the Environment and Waste demo projects", "No waste records", "2 projects, 11 loads"),
+    );
+    return true;
+  },
+
   resetDemo: () => {
     clearFiles().catch(() => {});
     writeSaved(SEED);
@@ -2224,7 +2298,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, [ready]);
 
   const value = useMemo<Store>(
-    () => ({ ...state, ready, ...actions }),
+    () => ({ ...state, env: state.env ?? EMPTY_ENV, ready, ...actions }),
     [ready, state],
   );
 

@@ -26,6 +26,43 @@ export type HelpCategory = (typeof HELP_CATEGORIES)[number];
 export const HELP: HelpArticle[] = [
   /* ---------- getting started ---------- */
   {
+    id: "environment-waste",
+    title: "Environment and waste",
+    category: "Plant and materials",
+    icon: "leaf",
+    summary: "Record every load of construction waste, check it went somewhere lawful, and report levy, diversion and emissions.",
+    open: { href: "/dashboard/environment", label: "Open Environment and waste" },
+    body: `## Switch it on
+Go to **Settings, Company, Modules** and turn on Environment and waste. An Owner or Admin can do this. It stays hidden until then. On the module's own page you can also load two demo projects to look around.
+
+## Capture a load
+1. Open **Capture a load**, photograph the skip or tip docket and choose the project.
+2. If the AI is connected, press **Read the docket with AI**. It fills the fields as suggestions. Check every one before you save: it never verifies anything for you.
+3. Pick the material, the amount and unit, the carrier, the facility and the ticket number. A volume or bin count is turned into tonnes with an indicative density and shows as **estimated** until you enter a weighbridge weight.
+4. Save. The load is checked straight away.
+
+## The lawful-disposal check
+Every load is checked for the paperwork, the waste class, the carrier (ABN, insurance and EPA licence where the class needs one), the receiving facility (licence on file, accepts this class, licence verified) and EPA tracking. Each result shows why and what to do next. A person verifies the load: the check never does it for you, and a load cannot be verified while a check fails.
+
+## Class and tracking are confirmed by a person
+The rules suggest a waste class and say whether tracking applies. You confirm the class and, where tracking applies, type in the reference from the EPA system. WHSCOMPLY does not submit anything to the EPA. Material that needs a chemical assessment, such as contaminated soil, needs the lab report attached.
+
+## Levy, diversion and emissions
+- **Levy** is tonnes times the rate in force on the load's date for the site's levy area. It is an estimate: the facility invoices the actual levy. If no rate is loaded for a date, the load says so and you can add the rate under **Rules and rates**.
+- **Diversion** is the share of waste by weight sent for recycling or reuse, against the project's target.
+- **Emissions** are an estimate for Scope 3, category 5. The factor set shipped is a placeholder until it is replaced from the published tables.
+
+## Edits and deletes
+Editing a load saves a new revision and keeps the old one. A verified load goes back to unverified. Deleted loads stay on record, marked deleted, and are left out of totals.
+
+## Reports and ISO 14001
+**Reports** has the project waste report, levy and cost summary, due-diligence report, diversion and emissions summary and an audit bundle. Print to PDF or download a CSV. ISO 14001 documents in the ISO Vault pick up a waste summary from these records.
+
+## Things to know
+- Rates, thresholds, levy areas and emission factors are data with a source, and each shows whether it has been verified. Check them against the sources before relying on them.
+- This records and supports your decisions. It is not legal advice, and you remain responsible for compliance.`,
+  },
+  {
     id: "getting-around",
     title: "Getting around WHSCOMPLY",
     category: "Getting started",

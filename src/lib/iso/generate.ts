@@ -218,6 +218,30 @@ export function generateLocal(
     out.push(pos);
   }
 
+  if (spec.std === "14001" && (spec.id === "waste-management" || spec.id === "monitoring-environment")) {
+    const w = f.waste;
+    h(++n, "Waste records from Environment and waste");
+    if (w) {
+      out.push(
+        table(
+          ["Measure", "Value"],
+          [
+            ["Loads recorded", String(w.loads)],
+            ["Waste recorded (tonnes)", String(w.tonnes)],
+            ["Diverted from landfill", `${w.divertedPct}%`],
+            ["Diversion target", w.targetPct === null ? "None set" : `${w.targetPct}%`],
+            ["Loads verified by a named person", `${w.verifiedLoads} of ${w.loads}`],
+            ["Loads failing a lawful-disposal check", String(w.failingLoads)],
+          ],
+        ),
+      );
+      if (w.byMaterial.length) out.push("\n" + table(["Material", "Tonnes"], w.byMaterial.map((x) => [x.name, String(x.tonnes)])));
+      out.push("\n*This section was generated from the waste records in WHSCOMPLY. Review it before approval. Figures are the business's records, not audited results.*");
+    } else {
+      out.push("No waste records are available. Switch on Environment and waste and record loads to fill this section from the business's own data.");
+    }
+  }
+
   if (p.hazards && spec.std === "45001" && (spec.id === "hazard-id-risk" || spec.id === "operational-control")) {
     h(++n, "Hazards the business has said matter most");
     out.push(p.hazards);

@@ -159,6 +159,29 @@ export default function SettingsPage() {
         </Card>
       )}
 
+      {tab === "Company" && (
+        <Card className="mt-4 max-w-2xl">
+          <CardHead title="Modules" sub="Optional parts of WHSCOMPLY. They stay hidden until you switch them on." />
+          <div className="flex items-start justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm font-semibold">Environment and waste</p>
+              <p className="text-sm text-ink-soft">
+                A project ledger of construction and demolition waste: lawful-disposal checks, levy estimates, diversion and emissions, with ISO 14001 evidence.
+              </p>
+            </div>
+            <label className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={!!s.settings.modules?.environment}
+                onChange={(e) => s.setEnvironmentModule(e.target.checked)}
+                className="h-4 w-4 accent-[var(--accent)]"
+              />
+              {s.settings.modules?.environment ? "On" : "Off"}
+            </label>
+          </div>
+        </Card>
+      )}
+
       {tab === "Team" && (
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Card>

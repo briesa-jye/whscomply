@@ -86,6 +86,17 @@ export type IsoFacts = {
   plant: { name: string; kind: string }[];
   incidents: { title: string; type: string; severity: string; status: string }[];
   ticketKinds: string[];
+  /** a summary from the Environment and waste module, when it is switched on and has loads */
+  waste?: {
+    loads: number;
+    tonnes: number;
+    divertedPct: number;
+    verifiedLoads: number;
+    failingLoads: number;
+    targetPct: number | null;
+    byMaterial: { name: string; tonnes: number }[];
+    factorsVerified: boolean;
+  };
 };
 
 export type IsoDocState = {

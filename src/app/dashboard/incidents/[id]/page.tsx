@@ -18,8 +18,8 @@ import {
   Pill,
   RiskPill,
 } from "@/components/app/ui";
-import { daysUntil, INCIDENT_FLOW } from "@/lib/data";
-import { fmtDate } from "@/lib/format";
+import { daysUntil, INCIDENT_FLOW, me } from "@/lib/data";
+import { fmtDate, todayISO } from "@/lib/format";
 
 export default function IncidentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -197,6 +197,44 @@ export default function IncidentDetail() {
                   ))}
                 </div>
               </fieldset>
+              {x.type === "Environmental" && (
+                <div className="rounded-xl border border-line bg-bg p-4 text-sm">
+                  <p className="font-semibold">Environmental incident{x.envKind ? `: ${x.envKind}` : ""}</p>
+                  <p className="mt-1 text-ink-soft">
+                    The Protection of the Environment Operations Act has notification duties for pollution incidents that cause or threaten material harm.
+                    This is a prompt, not advice: check the EPA guidance or ask an adviser whether it applies, then record what was decided.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <label className="block min-w-[12rem] flex-1 text-sm font-medium">
+                      Notification
+                      <select
+                        disabled={closed}
+                        value={x.envNotification?.status ?? "Not assessed"}
+                        onChange={(e) =>
+                          s.updateIncident(x.id, {
+                            envNotification: {
+                              status: e.target.value as "Not assessed" | "Considered, not required" | "Notified",
+                              by: me.name,
+                              at: todayISO(),
+                              note: x.envNotification?.note ?? "",
+                            },
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+                      >
+                        <option>Not assessed</option>
+                        <option>Considered, not required</option>
+                        <option>Notified</option>
+                      </select>
+                    </label>
+                  </div>
+                  {x.envNotification && x.envNotification.status !== "Not assessed" && (
+                    <p className="mt-2 text-xs text-ink-soft">
+                      Recorded by {x.envNotification.by} on {x.envNotification.at}.
+                    </p>
+                  )}
+                </div>
+              )}
               {(x.type === "Injury" || x.type === "Dangerous incident") && (
                 <label className="flex items-start gap-3 text-sm">
                   <input

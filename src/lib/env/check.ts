@@ -54,10 +54,10 @@ export function checkMovement(
   else add("weight", "Weight", "pass", "Weighbridge weight recorded.");
 
   // classification
-  if (!classification || classification.confirmedClass === null)
-    add("class", "Waste class", "warn", "The class is a suggestion. Nobody has confirmed it yet.", "A responsible person confirms the class on the load.");
-  else if (classification.needsAssessment && !(classification.labReports?.length))
+  if (classification?.needsAssessment && !(classification.labReports?.length))
     add("class", "Waste class", "fail", "This material needs a chemical assessment and no lab report is attached.", "Attach the lab report. The class cannot be relied on without it.");
+  else if (!classification || classification.confirmedClass === null)
+    add("class", "Waste class", "warn", "The class is a suggestion. Nobody has confirmed it yet.", "A responsible person confirms the class on the load.");
   else add("class", "Waste class", "pass", `Class confirmed as ${cls?.name ?? classification.confirmedClass} by ${classification.confirmedBy || "a named person"}.`);
 
   // carrier
@@ -92,7 +92,9 @@ export function checkMovement(
   }
 
   // facility
-  if (!facility)
+  if (!facility && m.destination === "Reuse on site")
+    add("facility", "Receiving facility", "pass", "Reused on this site, so no receiving facility is needed.");
+  else if (!facility)
     add("facility", "Receiving facility", "fail", "No receiving facility is recorded.", "Pick or add the facility the load went to.");
   else {
     const classCode = classification?.confirmedClass ?? m.classCode;

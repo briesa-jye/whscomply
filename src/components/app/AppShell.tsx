@@ -96,7 +96,7 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
   },
 ];
 
-const ALL_ITEMS = GROUPS.flatMap((g) => g.items);
+const ENV_ITEM: NavItem = { href: "/dashboard/environment", label: "Environment and waste", icon: "leaf" };
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -112,7 +112,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
-  const current = ALL_ITEMS.find((n) => isActive(n.href));
+  // The Environment and Waste module only appears once it is switched on for the workspace.
+  const groups = GROUPS.map((g) =>
+    g.label === "Plant and materials" && settings.modules?.environment ? { ...g, items: [...g.items, ENV_ITEM] } : g,
+  );
+  const current = groups.flatMap((g) => g.items).find((n) => isActive(n.href));
   const inSettings = pathname.startsWith("/dashboard/settings");
   const inHelp = pathname.startsWith("/dashboard/help");
 
@@ -151,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         data-lenis-prevent
         className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 pb-3"
       >
-        {GROUPS.map((g, gi) => (
+        {groups.map((g, gi) => (
           <div key={gi}>
             {g.label && (
               <p className="px-3 pb-1.5 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
