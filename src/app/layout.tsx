@@ -69,6 +69,8 @@ export const metadata: Metadata = {
   // lets it be added to an iPhone home screen and open full screen
   appleWebApp: { capable: true, title: "WHSCOMPLY", statusBarStyle: "default" },
   icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
+  // older iPhones only look for this tag
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 // the browser's top bar and an installed app's title bar follow light and dark

@@ -170,21 +170,17 @@ export function InstallBanner() {
 
   return (
     <>
-      <div role="region" aria-label="Install the app" className="mb-4 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 print:hidden">
+      <div role="region" aria-label="Install the app" className="relative mb-4 flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 pr-11 print:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl border border-line" />
+        <img src="/icons/icon-192.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl border border-line" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Install WHSCOMPLY</p>
           <p className="text-xs text-ink-soft">Open it from your home screen, full screen, like an app.</p>
+          <button type="button" onClick={() => (i.canPrompt ? void i.install() : setSteps(true))} className={`${btnDark} mt-2.5 !px-4 !py-2`}>
+            {i.canPrompt ? "Install" : "Show me how"}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => (i.canPrompt ? void i.install() : setSteps(true))}
-          className={`${btnDark} shrink-0 !px-4 !py-2`}
-        >
-          {i.canPrompt ? "Install" : "Show me how"}
-        </button>
-        <button type="button" onClick={dismiss} aria-label="Not now" className="shrink-0 rounded-full p-1.5 text-ink-soft hover:bg-tint hover:text-ink">
+        <button type="button" onClick={dismiss} aria-label="Not now" className="absolute right-2.5 top-2.5 rounded-full p-1.5 text-ink-soft hover:bg-tint hover:text-ink">
           <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
