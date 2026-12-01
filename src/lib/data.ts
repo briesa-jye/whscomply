@@ -1,4 +1,5 @@
 import type { Invoice } from "./billing";
+import { newPlantChecks } from "./plant-types";
 import type { BuilderPlan } from "./plans";
 import type { Attachment } from "./files";
 import { todayISO } from "./format";
@@ -178,7 +179,63 @@ export type Talk = {
   presenter: string;
   notes: string;
   expected: string[];
+  /** people who signed, plus older records where a presenter ticked names */
   attended: string[];
+  /** missing on older records: Scheduled when still ahead, otherwise Completed */
+  status?: MeetingStatus;
+  /** scheduled start, "hh:mm" */
+  time?: string;
+  /** started on the spot rather than scheduled */
+  spontaneous?: boolean;
+  templateId?: string;
+  templateName?: string;
+  /** the template as it was when the meeting started, so editing a template never rewrites history */
+  snapshot?: TemplateSection[];
+  /** template item id to the answer: "yes", "no", "na", "done" or text */
+  answers?: Record<string, string>;
+  signatures?: MeetingSignature[];
+  /** people asked to sign from their own profile */
+  sentTo?: string[];
+  /** "yyyy-mm-dd hh:mm" */
+  startedAt?: string;
+  completedAt?: string;
+};
+
+export type MeetingStatus = "Scheduled" | "In progress" | "Completed";
+
+export type TemplateItemType = "tick" | "yesno" | "text" | "number";
+
+export type TemplateItem = {
+  id: string;
+  label: string;
+  type: TemplateItemType;
+  required: boolean;
+};
+
+export type TemplateSection = {
+  id: string;
+  title: string;
+  items: TemplateItem[];
+};
+
+/** The content a client wants for a type of meeting. Each client edits its own. */
+export type MeetingTemplate = {
+  id: string;
+  kind: MeetingKind;
+  name: string;
+  /** the template offered first when starting this kind of meeting */
+  isDefault: boolean;
+  sections: TemplateSection[];
+};
+
+export type MeetingSignature = {
+  workerId: string;
+  /** "yyyy-mm-dd hh:mm" */
+  at: string;
+  /** the drawn signature as SVG path data in a 400 by 140 box */
+  path: string;
+  /** signed on the presenter's device, or from the attendee's own profile */
+  mode: "device" | "profile";
 };
 
 export type InspResult = "pass" | "fail" | "na" | null;
@@ -291,7 +348,7 @@ export type AuditArea =
   | "Chemicals"
   | "Emergency"
   | "Visitors"
-  | "Consultation"
+  | "Meetings"
   | "Documents"
   | "Diary"
   | "Inductions"
@@ -345,9 +402,11 @@ export type Settings = {
   /** days of warning before a ticket or document expires */
   warnDays: number;
   /** set at sign up */
-  account?: "builder" | "subcontractor";
+  account?: "builder" | "subcontractor" | "worker";
   /** which subcontractor record the subcontractor portal shows */
   subId?: string;
+  /** which worker record the worker profile shows */
+  workerId?: string;
   plan?: BuilderPlan;
   /** ISO date the free trial ends, set at sign up. Missing means a paying customer. */
   trialEnds?: string;
@@ -446,7 +505,95 @@ export type Plant = {
   lastPrestart: string | null;
   status: "In service" | "Out of service" | "Off site";
   defect: string;
+  /** "own" for the builder's plant, or the subcontractor id that brought it to site. Missing means the builder's. */
+  ownerId?: string;
+  /** how it was approved to work on site. Missing on older records, which count as approved. */
+  onboarding?: PlantOnboarding;
+  /** the plant type, which decides what it has to supply. Older records only have `kind`. */
+  typeKey?: string;
+  /** rated capacity in tonnes, for mobile cranes */
+  capacityT?: number | null;
+  flags?: { roadRegistered: boolean; electrical: boolean; peopleLifting: boolean };
+  operatorMode?: "own" | "labour-hire" | "mixed";
+  /** the meter that service and maintenance run on */
+  meter?: { kind: "hours" | "km"; reading: number; readAt: string };
+  /** service readings, when the plant has a meter */
+  serviceReading?: { last: number; next: number };
+  /** routine care between services */
+  maintenance?: {
+    last: string;
+    next: string;
+    lastReading?: number;
+    nextReading?: number;
+  };
+  /** the profile photo of the whole machine */
+  photo?: Attachment[];
+  /** workers who may operate it, chosen from those inducted to its site */
+  operators?: string[];
+  /** the daily pre-starts, newest first */
+  prestarts?: PlantPrestart[];
 };
+
+/** One daily pre-start: who operated the plant and what the meter read. */
+export type PlantPrestart = {
+  /** "yyyy-mm-dd hh:mm" */
+  at: string;
+  operatorId: string;
+  reading: number | null;
+  result: "pass" | "fail";
+  note: string;
+};
+
+/** A document supplied for plant going onto a site, checked by the builder. */
+export type PlantDoc = {
+  id: string;
+  kind: string;
+  expires: string | null;
+  files?: Attachment[];
+  verified: boolean;
+  /** which requirement it answers, from the plant type table */
+  key?: string;
+  /** uploaded after onboarding rather than with the submission */
+  later?: boolean;
+};
+
+export type PlantCheck = {
+  id: string;
+  text: string;
+  result: "pass" | "fail" | "na" | null;
+  note: string;
+};
+
+/**
+ * The hold point for plant: it cannot be used on site until the PCBU has checked the
+ * documents, inspected it on arrival and approved it.
+ */
+export type PlantOnboarding = {
+  status: "Submitted" | "Approved" | "Declined" | "Withdrawn";
+  /** "own" or the subcontractor id */
+  ownerId: string;
+  /** "yyyy-mm-dd hh:mm" */
+  submittedAt: string;
+  submittedBy: string;
+  /** operator name and licence number */
+  operator: string;
+  /** planned arrival on site, "yyyy-mm-dd" */
+  onSiteFrom: string;
+  docs: PlantDoc[];
+  /** the arrival inspection */
+  inspection: PlantCheck[];
+  inspectedBy?: string;
+  inspectedAt?: string;
+  /** conditions attached to an approval */
+  conditions?: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  /** why it was declined */
+  note?: string;
+};
+
+export const plantApproval = (p: Pick<Plant, "onboarding">) =>
+  p.onboarding?.status ?? "Approved";
 
 export type Chemical = {
   id: string;
@@ -463,7 +610,118 @@ export type Chemical = {
   status: "In use" | "Removed";
   /** the safety data sheet itself */
   files?: Attachment[];
+  /** the subcontractor that brought it to site. Missing means the builder's. */
+  ownerId?: string;
 };
+
+/** A subcontractor's SWMS for its work on one project. */
+export type OnboardingSwms = {
+  id: string;
+  /** the work it covers */
+  title: string;
+  files: Attachment[];
+  verified: boolean;
+};
+
+/** A hazardous chemical a subcontractor will bring to one project, with its safety data sheet. */
+export type OnboardingSds = {
+  id: string;
+  name: string;
+  supplier: string;
+  hazard: string;
+  quantity: string;
+  location: string;
+  /** SDS issue date, "yyyy-mm-dd" */
+  sdsDate: string | null;
+  files: Attachment[];
+  verified: boolean;
+};
+
+/**
+ * What a subcontractor supplies before it starts work on a project: its SWMS and a safety data
+ * sheet for every hazardous chemical it will bring. Created when it is allocated to the project.
+ * Until the builder approves it, the subcontractor's workers cannot be approved or signed on.
+ * Plant can be skipped here and put forward separately once it is ready to come to site.
+ */
+export type SiteOnboarding = {
+  id: string;
+  subId: string;
+  projectId: string;
+  status: "Draft" | "Submitted" | "Approved" | "Declined";
+  swms: OnboardingSwms[];
+  chemicals: OnboardingSds[];
+  /** the subcontractor says it will bring no hazardous chemicals */
+  noChemicals: boolean;
+  /** plant is skipped for now and submitted later */
+  plantLater: boolean;
+  /** "yyyy-mm-dd hh:mm" */
+  startedAt: string;
+  submittedAt?: string;
+  submittedBy?: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  /** why it was declined */
+  note?: string;
+};
+
+export const newSiteOnboarding = (
+  id: string,
+  subId: string,
+  projectId: string,
+  startedAt: string,
+): SiteOnboarding => ({
+  id,
+  subId,
+  projectId,
+  status: "Draft",
+  swms: [],
+  chemicals: [],
+  noChemicals: false,
+  plantLater: true,
+  startedAt,
+});
+
+/** True when the subcontractor may work on the project: approved, or allocated before onboarding existed. */
+export const siteOnboardingOk = (
+  list: SiteOnboarding[],
+  subId: string,
+  projectId: string,
+) => {
+  const r = list.find((x) => x.subId === subId && x.projectId === projectId);
+  return !r || r.status === "Approved";
+};
+
+/** Safety data sheets must be no more than five years old. */
+export const sdsOld = (date: string | null) =>
+  date !== null && daysUntil(date) < -1825;
+
+/** What the subcontractor still has to finish before it can submit. */
+export function siteOnboardingProblems(o: SiteOnboarding): string[] {
+  const out: string[] = [];
+  if (o.swms.length === 0) out.push("Add at least one SWMS");
+  else if (o.swms.some((x) => !x.title.trim()))
+    out.push("Say what work each SWMS covers");
+  if (!o.noChemicals && o.chemicals.length === 0)
+    out.push("List your hazardous chemicals, or say you will bring none");
+  if (
+    o.chemicals.some(
+      (c) =>
+        !c.name.trim() || !c.supplier.trim() || !c.location.trim() || !c.sdsDate,
+    )
+  )
+    out.push("Complete each chemical, including the SDS issue date");
+  return out;
+}
+
+/** What still stops the builder approving the onboarding. */
+export function siteOnboardingBlockers(o: SiteOnboarding): string[] {
+  const out: string[] = [];
+  if (o.swms.some((x) => !x.verified)) out.push("SWMS not all verified");
+  if (o.chemicals.some((c) => !c.verified)) out.push("SDS not all verified");
+  if (o.chemicals.some((c) => sdsOld(c.sdsDate)))
+    out.push("An SDS is more than five years old");
+  return out;
+}
 
 export type Drill = {
   id: string;
@@ -485,6 +743,30 @@ export type Visitor = {
   inAt: string;
   outAt: string | null;
   inducted: boolean;
+};
+
+/** One worker signing on or off at a project gate. `at` is "yyyy-mm-dd hh:mm". */
+export type GateEvent = {
+  id: string;
+  projectId: string;
+  workerId: string;
+  kind: "on" | "off";
+  at: string;
+};
+
+/** A subcontractor asking for one of its workers to be allowed onto a project. */
+export type SiteRequest = {
+  id: string;
+  projectId: string;
+  workerId: string;
+  subId: string;
+  /** "yyyy-mm-dd hh:mm" */
+  requestedAt: string;
+  status: "Pending" | "Approved" | "Declined" | "Cancelled";
+  decidedAt?: string;
+  decidedBy?: string;
+  /** why a request was declined */
+  note?: string;
 };
 
 export type Doc = {
@@ -544,6 +826,42 @@ export function expiryOf(iso: string | null, warn = 30): Expiry {
   return "valid";
 }
 
+/** The general construction induction (white card) is required of every worker on site. */
+export const hasWhiteCard = (w: Pick<Worker, "tickets">) =>
+  w.tickets.some((t) => /white card|general construction induction/i.test(t.kind));
+
+/**
+ * Why a worker cannot be approved for a site, in the order a person would fix them.
+ * Empty means clear. Used by the project Site access tab, the subcontractor portal
+ * and the assistant, so every route applies the same rules.
+ */
+export function approvalBlockers(
+  w: Pick<Worker, "tickets">,
+  sub?: Pick<Subcontractor, "approved">,
+  /** false when the subcontractor's SWMS and SDS onboarding for this site is not approved */
+  siteOk = true,
+): string[] {
+  const out: string[] = [];
+  if (sub && !sub.approved) out.push("Contractor not approved");
+  if (sub && !siteOk) out.push("Site onboarding not approved");
+  if (!hasWhiteCard(w)) out.push("No white card on file");
+  const lapsed = w.tickets.filter((t) => expiryOf(t.expires, 0) === "expired");
+  if (lapsed.length) out.push(lapsed.length === 1 ? "Expired ticket" : "Expired tickets");
+  return out;
+}
+
+/** Everything that stops a worker signing on: the approval blockers plus the site induction. */
+export function signOnBlockers(
+  w: Pick<Worker, "tickets" | "inducted">,
+  projectId: string,
+  sub?: Pick<Subcontractor, "approved">,
+  siteOk = true,
+): string[] {
+  const out = approvalBlockers(w, sub, siteOk);
+  if (!w.inducted.includes(projectId)) out.push("Needs a site induction first");
+  return out;
+}
+
 export const TICKET_KINDS = [
   "General construction induction (white card)",
   "High risk work licence, scaffolding",
@@ -552,6 +870,9 @@ export const TICKET_KINDS = [
   "High risk work licence, crane",
   "High risk work licence, EWP",
   "High risk work licence, forklift",
+  "Verification of competency, earthmoving plant",
+  "Verification of competency, piling rig",
+  "Verification of competency, concrete placing boom",
   "Electrical licence",
   "Plumbing licence",
   "Working at heights",
@@ -976,6 +1297,18 @@ export const seedWorkers: Worker[] = [
         number: "WAH-9031",
         expires: addDays(210),
       },
+    ],
+  },
+  {
+    id: "w-hartley",
+    name: "Jess Hartley",
+    role: "Formwork carpenter",
+    company: "s-ridge",
+    phone: "0402 551 940",
+    projects: [],
+    inducted: [],
+    tickets: [
+      { id: "t20", kind: TICKET_KINDS[0], number: "WC-412076", expires: null },
     ],
   },
 ];
@@ -1656,6 +1989,48 @@ export const seedPlant: Plant[] = [
     status: "In service",
     defect: "",
   },
+  {
+    id: "pl-boom",
+    projectId: "p-quarry",
+    name: "Boom lift BL-9",
+    kind: "Boom-type EWP",
+    typeKey: "boom-ewp",
+    serial: "GENIE-70412",
+    owner: "Apex Scaffolding",
+    ownerId: "s-apex",
+    flags: { roadRegistered: false, electrical: false, peopleLifting: false },
+    operatorMode: "labour-hire",
+    meter: { kind: "hours", reading: 1840, readAt: T },
+    serviceReading: { last: 1800, next: 2050 },
+    maintenance: {
+      last: addDays(-20),
+      next: addDays(70),
+      lastReading: 1820,
+      nextReading: 1950,
+    },
+    photo: [],
+    lastService: addDays(-30),
+    nextService: addDays(60),
+    tagDue: null,
+    lastPrestart: null,
+    status: "Off site",
+    defect: "",
+    onboarding: {
+      status: "Submitted",
+      ownerId: "s-apex",
+      submittedAt: `${T} 06:40`,
+      submittedBy: "Luca Romano",
+      operator: "Labour hire operators",
+      onSiteFrom: addDays(1),
+      docs: [
+        { id: "d1", key: "manual", kind: "Manufacturer's instructions", expires: null, verified: false },
+        { id: "d2", key: "logbook", kind: "Logbook evidence (recent entries)", expires: null, verified: false },
+        { id: "d3", key: "ra", kind: "Plant risk assessment", expires: null, verified: false },
+        { id: "d4", key: "designReg", kind: "Design registration", expires: null, verified: false },
+      ],
+      inspection: newPlantChecks("boom-ewp"),
+    },
+  },
 ];
 
 export const seedChemicals: Chemical[] = [
@@ -1742,6 +2117,65 @@ export const seedDrills: Drill[] = [
     by: "Dana Whitfield",
     notes: "Muster point moved after the stage 2 hoarding went up.",
     nextDue: addDays(-40),
+  },
+];
+
+/** Today's gate activity for the workers already on site in the seed data. */
+export const seedGateLog: GateEvent[] = [
+  { id: "g1", projectId: "p-marsh", workerId: "w-dunn", kind: "on", at: `${T} 06:32` },
+  { id: "g2", projectId: "p-marsh", workerId: "w-nguyen", kind: "on", at: `${T} 06:41` },
+  { id: "g3", projectId: "p-marsh", workerId: "w-okafor", kind: "on", at: `${T} 06:58` },
+  { id: "g4", projectId: "p-marsh", workerId: "w-kim", kind: "on", at: `${T} 07:04` },
+  { id: "g5", projectId: "p-marsh", workerId: "w-silva", kind: "on", at: `${T} 07:12` },
+  { id: "g6", projectId: "p-quarry", workerId: "w-becker", kind: "on", at: `${T} 06:50` },
+  { id: "g7", projectId: "p-quarry", workerId: "w-reyes", kind: "on", at: `${T} 07:20` },
+];
+
+/** A subcontractor request waiting for the builder to approve. */
+export const seedSiteRequests: SiteRequest[] = [
+  {
+    id: "sr1",
+    projectId: "p-marsh",
+    workerId: "w-hartley",
+    subId: "s-ridge",
+    requestedAt: `${T} 07:05`,
+    status: "Pending",
+  },
+];
+
+/** Voltline Electrical has finished its onboarding for the harbour job and is waiting for approval. */
+export const seedSiteOnboardings: SiteOnboarding[] = [
+  {
+    id: "so-volt-harbour",
+    subId: "s-volt",
+    projectId: "p-harbour",
+    status: "Submitted",
+    swms: [
+      {
+        id: "w1",
+        title: "Electrical installation, testing and energising",
+        files: [],
+        verified: false,
+      },
+    ],
+    chemicals: [
+      {
+        id: "c1",
+        name: "PVC solvent cement",
+        supplier: "Reece",
+        hazard: "Flammable liquid",
+        quantity: "2 x 500 mL",
+        location: "Level 1 tool store",
+        sdsDate: addDays(-400),
+        files: [],
+        verified: false,
+      },
+    ],
+    noChemicals: false,
+    plantLater: true,
+    startedAt: `${T} 06:10`,
+    submittedAt: `${T} 06:55`,
+    submittedBy: "Priya Nair",
   },
 ];
 
@@ -1858,6 +2292,127 @@ export const seedDocs: Doc[] = [
     updated: addDays(-14),
     reviewDue: addDays(350),
     signed: [],
+  },
+];
+
+export const meetingStatus = (t: Talk): MeetingStatus =>
+  t.status ?? (daysUntil(t.date) >= 0 ? "Scheduled" : "Completed");
+
+/** A scheduled meeting whose day and time has arrived and that nobody has started. */
+export function meetingDue(t: Talk, today: string, hhmm: string): boolean {
+  if (meetingStatus(t) !== "Scheduled") return false;
+  if (t.date < today) return true;
+  return t.date === today && (!t.time || t.time <= hhmm);
+}
+
+export const MEETING_PATH: Record<MeetingKind, string> = {
+  "Pre-start meeting": "/dashboard/prestart",
+  "Toolbox talk": "/dashboard/toolbox",
+  "WHS committee": "/dashboard/consultation",
+  "Coordination meeting": "/dashboard/consultation",
+};
+
+export const meetingHref = (t: Pick<Talk, "id" | "kind">) =>
+  `${MEETING_PATH[t.kind ?? "Toolbox talk"]}/${t.id}`;
+
+const tplItem = (
+  id: string,
+  label: string,
+  type: TemplateItemType = "tick",
+  required = false,
+): TemplateItem => ({ id, label, type, required });
+
+/** A sensible starting template for each kind of meeting. Clients change or replace them. */
+export const seedMeetingTemplates: MeetingTemplate[] = [
+  {
+    id: "tpl-prestart",
+    kind: "Pre-start meeting",
+    name: "Daily pre-start",
+    isDefault: true,
+    sections: [
+      {
+        id: "s1",
+        title: "Today's work",
+        items: [
+          tplItem("i1", "Work planned today", "text", true),
+          tplItem("i2", "Areas and levels in use", "text"),
+        ],
+      },
+      {
+        id: "s2",
+        title: "Safety checks",
+        items: [
+          tplItem("i3", "SWMS reviewed for today's high risk work"),
+          tplItem("i4", "Permits in place for today's work"),
+          tplItem("i5", "Exclusion zones and edge protection checked"),
+          tplItem("i6", "Assembly point and first aider confirmed"),
+          tplItem("i7", "Any new hazards since the last shift?", "yesno", true),
+        ],
+      },
+      {
+        id: "s3",
+        title: "People and plant",
+        items: [
+          tplItem("i8", "Plant pre-starts completed"),
+          tplItem("i9", "Visitors or deliveries expected today?", "yesno"),
+          tplItem("i10", "Issues raised by the crew", "text"),
+        ],
+      },
+    ],
+  },
+  {
+    id: "tpl-toolbox",
+    kind: "Toolbox talk",
+    name: "Standard toolbox talk",
+    isDefault: true,
+    sections: [
+      {
+        id: "s1",
+        title: "The talk",
+        items: [
+          tplItem("i1", "Key points covered", "text", true),
+          tplItem("i2", "Questions or concerns raised", "text"),
+          tplItem("i3", "Does anything need an action raised?", "yesno"),
+          tplItem("i4", "Everyone had the chance to ask questions"),
+        ],
+      },
+    ],
+  },
+  {
+    id: "tpl-whs",
+    kind: "WHS committee",
+    name: "WHS committee meeting",
+    isDefault: true,
+    sections: [
+      {
+        id: "s1",
+        title: "Agenda",
+        items: [
+          tplItem("i1", "Incidents and near misses reviewed", "text", true),
+          tplItem("i2", "Open corrective actions reviewed", "text"),
+          tplItem("i3", "Hazards and risks raised by workers", "text"),
+          tplItem("i4", "Decisions and new actions", "text", true),
+        ],
+      },
+    ],
+  },
+  {
+    id: "tpl-coord",
+    kind: "Coordination meeting",
+    name: "Subcontractor coordination",
+    isDefault: true,
+    sections: [
+      {
+        id: "s1",
+        title: "Coordination",
+        items: [
+          tplItem("i1", "Trades on site this week", "text", true),
+          tplItem("i2", "Overlapping work and shared hazards", "text", true),
+          tplItem("i3", "Access, laydown and crane use agreed"),
+          tplItem("i4", "Actions for each subcontractor", "text"),
+        ],
+      },
+    ],
   },
 ];
 

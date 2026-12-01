@@ -6,9 +6,13 @@ import {
   expiryOf,
   INSPECTION_TEMPLATES,
   me,
+  meetingHref,
+  plantApproval,
   PERMIT_CHECKS,
   rating,
   RISK_CATEGORIES,
+  signOnBlockers,
+  siteOnboardingOk,
   WEATHER,
   type IncidentType,
   type MeetingKind,
@@ -402,6 +406,8 @@ export async function executeTool(
               id: p.id,
               name: p.name,
               project: pname(p.projectId),
+              owner: p.owner,
+              approval: plantApproval(p),
               status: p.status,
               defect: p.defect || null,
               nextService: p.nextService,
@@ -921,7 +927,7 @@ export async function executeTool(
           "WHS committee",
           "Coordination meeting",
         ] as const) ?? "Toolbox talk") as MeetingKind;
-        store.addTalk({
+        const talkId = store.addTalk({
           projectId,
           kind,
           topic,
@@ -937,10 +943,7 @@ export async function executeTool(
           text: `${kind} scheduled: ${topic} on ${date}.`,
           outcome: `${kind} scheduled`,
           link: {
-            path:
-              kind === "Toolbox talk"
-                ? "/dashboard/toolbox"
-                : "/dashboard/consultation",
+            path: meetingHref({ id: talkId, kind }),
             label: "Open it",
           },
         };
@@ -1154,28 +1157,40 @@ export async function executeTool(
             ok: true,
             text: `${w.name} signed off at ${pname(projectId)}.`,
             outcome: `${w.name} signed off`,
-            link: { path: "/dashboard/projects", label: "Open the gate list" },
+            link: {
+              path: `/dashboard/projects/${projectId}`,
+              label: "Open site access",
+            },
           };
         }
         if (!w.projects.includes(projectId))
-          return fail(`${w.name} is not assigned to ${pname(projectId)}.`);
-        if (!w.inducted.includes(projectId))
           return fail(
-            `${w.name} has not been inducted to ${pname(projectId)}. A person has to complete the induction at /dashboard/inductions.`,
+            `${w.name} is not allocated to ${pname(projectId)}. A subcontractor's worker is requested through the portal, then approved on the project's Site access tab.`,
           );
-        const lapsed = w.tickets.find(
-          (t) => expiryOf(t.expires, 0) === "expired",
+        const sub =
+          w.company === "own"
+            ? undefined
+            : store.subs.find((x) => x.id === w.company);
+        const blockers = signOnBlockers(
+          w,
+          projectId,
+          sub,
+          w.company === "own" ||
+            siteOnboardingOk(store.siteOnboardings, w.company, projectId),
         );
-        if (lapsed)
+        if (blockers.length)
           return fail(
-            `${w.name}'s ${lapsed.kind} has expired, so they cannot be signed on.`,
+            `${w.name} cannot be signed on at ${pname(projectId)}: ${blockers.join("; ").toLowerCase()}. Approvals and inductions are completed by a person on the project's Site access tab at /dashboard/projects/${projectId}.`,
           );
         store.signOn(projectId, w.id);
         return {
           ok: true,
           text: `${w.name} signed on at ${pname(projectId)}.`,
           outcome: `${w.name} signed on`,
-          link: { path: "/dashboard/projects", label: "Open the gate list" },
+          link: {
+            path: `/dashboard/projects/${projectId}`,
+            label: "Open site access",
+          },
         };
       }
       case "add_programme_task": {
@@ -1236,7 +1251,10 @@ export async function executeTool(
           ok: true,
           text: `${s(input.name)} signed in at ${pname(projectId)}${input.inducted === true ? "" : ", and needs an escort because they have not been inducted"}.`,
           outcome: `${s(input.name)} signed in`,
-          link: { path: "/dashboard/visitors", label: "Open visitors" },
+          link: {
+            path: `/dashboard/projects/${projectId}`,
+            label: "Open site access",
+          },
         };
       }
       case "request_permit": {

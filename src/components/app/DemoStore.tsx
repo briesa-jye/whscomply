@@ -31,6 +31,14 @@ import {
   seedPermits,
   seedPlant,
   seedVisitors,
+  seedGateLog,
+  seedMeetingTemplates,
+  seedSiteOnboardings,
+  newSiteOnboarding,
+  siteOnboardingBlockers,
+  siteOnboardingProblems,
+  plantApproval,
+  seedSiteRequests,
   seedAudit,
   seedIncidents,
   seedInspections,
@@ -59,6 +67,12 @@ import {
   type Permit,
   type Plant,
   type Visitor,
+  type GateEvent,
+  type MeetingTemplate,
+  type SiteOnboarding,
+  type PlantCheck,
+  type PlantDoc,
+  type SiteRequest,
   type AuditArea,
   type AuditEvent,
   type Incident,
@@ -78,6 +92,15 @@ import {
   type Ticket,
   type Worker,
 } from "@/lib/data";
+import {
+  operatorCheck,
+  plantCommissioned,
+  contractorPl,
+  newPlantChecks,
+  OPERATOR_LABEL,
+  plantBlockers,
+  plantTypeByKey,
+} from "@/lib/plant-types";
 import { clearFiles, type Attachment } from "@/lib/files";
 import { todayISO } from "@/lib/format";
 import {
@@ -132,6 +155,14 @@ type Saved = {
   drawings: Drawing[];
   schedules: InspectionSchedule[];
   invites: Invite[];
+  /** who signed on and off each project gate, with the time */
+  gateLog: GateEvent[];
+  /** subcontractors asking for a worker to be allowed onto a project */
+  siteRequests: SiteRequest[];
+  /** what each kind of meeting records, edited by the client */
+  meetingTemplates: MeetingTemplate[];
+  /** each subcontractor's SWMS and SDS onboarding for each project it works on */
+  siteOnboardings: SiteOnboarding[];
   iso: IsoState;
   /** Environment and Waste module data. Missing until the module is first used. */
   env?: EnvState;
@@ -170,6 +201,10 @@ const SEED: Saved = {
   drawings: seedDrawings,
   schedules: seedSchedules,
   invites: seedInvites,
+  gateLog: seedGateLog,
+  siteRequests: seedSiteRequests,
+  meetingTemplates: seedMeetingTemplates,
+  siteOnboardings: seedSiteOnboardings,
   iso: {
     profile: {
       company: seedSettings.company.name,
@@ -238,6 +273,17 @@ function valid(p: Saved | null): p is Saved {
   );
 }
 
+/** Fill in lists added after a browser first saved its demo state, so older saves keep their data. */
+function migrate(p: Saved): Saved {
+  return {
+    ...p,
+    gateLog: p.gateLog ?? [],
+    siteRequests: p.siteRequests ?? [],
+    meetingTemplates: p.meetingTemplates ?? seedMeetingTemplates,
+    siteOnboardings: p.siteOnboardings ?? seedSiteOnboardings,
+  };
+}
+
 function readSaved(): Saved | null {
   let raw: string | null = null;
   try {
@@ -250,7 +296,7 @@ function readSaved(): Saved | null {
   cacheRaw = raw;
   try {
     const p = raw ? (JSON.parse(raw) as Saved) : null;
-    cacheVal = valid(p) ? p : null;
+    cacheVal = valid(p) ? migrate(p) : null;
   } catch {
     cacheVal = null;
   }
@@ -292,6 +338,16 @@ const localNow = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
+/** "yyyy-mm-dd hh:mm" for now, the format used for gate and visitor times. */
+const stamp = () => {
+  const d = new Date();
+  return `${todayISO()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+/** Audit log area for a kind of meeting. */
+const meetingArea = (kind: MeetingKind): AuditArea =>
+  kind === "Toolbox talk" ? "Toolbox" : "Meetings";
+
 const nowTime = () =>
   new Date().toLocaleTimeString("en-AU", {
     hour: "2-digit",
@@ -313,6 +369,11 @@ function ev(
       ? st.subs.find((x) => x.id === st.settings.subId)
       : undefined;
   const person = sub ? sub.contact || sub.name : "";
+  // Changes made from a worker's own profile are logged under that worker.
+  const wk =
+    st.settings.account === "worker"
+      ? st.workers.find((x) => x.id === st.settings.workerId)
+      : undefined;
   return {
     id: uid(),
     day: "Today",
@@ -323,8 +384,14 @@ function ev(
           .slice(0, 2)
           .map((w) => w[0]?.toUpperCase())
           .join("")
-      : me.initials,
-    name: sub ? `${person} (${sub.name})` : me.name,
+      : wk
+        ? wk.name
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase())
+            .join("")
+        : me.initials,
+    name: sub ? `${person} (${sub.name})` : wk ? wk.name : me.name,
     act,
     from,
     to,
@@ -366,6 +433,20 @@ export type NewSwms = {
   steps: Omit<SwmsStep, "id">[];
 };
 export type NewRisk = Omit<Risk, "id">;
+/** Starting or scheduling a pre-start, toolbox talk or meeting from its own page. */
+export type NewMeeting = {
+  kind: MeetingKind;
+  projectId: string;
+  topic: string;
+  presenter: string;
+  notes: string;
+  templateId: string;
+  /** start straight away rather than scheduling */
+  startNow: boolean;
+  date: string;
+  time?: string;
+};
+
 export type NewTalk = Pick<
   Talk,
   "projectId" | "topic" | "date" | "presenter" | "notes"
@@ -386,6 +467,39 @@ export type NewPlant = Pick<
   Plant,
   "projectId" | "name" | "kind" | "serial" | "owner" | "nextService" | "tagDue"
 >;
+/** Plant put forward for a site, by a subcontractor from its portal or by the builder. */
+export type NewPlantSubmission = {
+  projectId: string;
+  name: string;
+  typeKey: string;
+  serial: string;
+  /** "own" or a subcontractor id */
+  ownerId: string;
+  capacityT: number | null;
+  flags: { roadRegistered: boolean; electrical: boolean; peopleLifting: boolean };
+  operatorMode: "own" | "labour-hire" | "mixed";
+  onSiteFrom: string;
+  meter: { kind: "hours" | "km"; reading: number } | null;
+  lastService: string;
+  nextService: string;
+  serviceReading: { last: number; next: number } | null;
+  maintenance: {
+    last: string;
+    next: string;
+    lastReading?: number;
+    nextReading?: number;
+  };
+  tagDue: string | null;
+  /** the profile photo of the whole machine */
+  photo: Attachment[];
+  docs: {
+    key: string;
+    kind: string;
+    expires: string | null;
+    files: Attachment[];
+    later?: boolean;
+  }[];
+};
 export type NewChemical = Omit<Chemical, "id" | "status">;
 export type NewDrill = Omit<Drill, "id">;
 export type NewVisitor = Pick<
@@ -426,6 +540,14 @@ type Store = Saved & {
   updateProject: (id: string, patch: Partial<Project>) => void;
   signOn: (projectId: string, workerId: string) => void;
   signOff: (projectId: string, workerId: string) => void;
+  /** a subcontractor asks for one of its workers to be allowed onto a project */
+  requestSiteAccess: (workerId: string, projectId: string) => void;
+  decideSiteRequest: (
+    id: string,
+    decision: "Approved" | "Declined",
+    note?: string,
+  ) => void;
+  cancelSiteRequest: (id: string) => void;
 
   addWorker: (i: NewWorker) => string;
   updateWorker: (id: string, patch: Partial<Worker>) => void;
@@ -457,8 +579,43 @@ type Store = Saved & {
   setPermitStatus: (id: string, status: Permit["status"]) => void;
 
   addPlant: (i: NewPlant) => void;
+  submitPlant: (i: NewPlantSubmission) => string;
+  resubmitPlant: (id: string, i: NewPlantSubmission) => void;
+  withdrawPlant: (id: string) => void;
+  verifyPlantDoc: (id: string, docId: string, verified: boolean) => void;
+  setPlantCheck: (
+    id: string,
+    checkId: string,
+    result: PlantCheck["result"],
+    note?: string,
+  ) => void;
+  decidePlant: (
+    id: string,
+    decision: "Approved" | "Declined",
+    note?: string,
+  ) => void;
   logPrestart: (id: string) => void;
   logService: (id: string, nextService: string) => void;
+  /** add or remove someone from the people who may operate a piece of plant */
+  setPlantOperator: (id: string, workerId: string, on: boolean) => void;
+  /** attach files to a plant document, such as commissioning paperwork supplied after onboarding */
+  setPlantDocFiles: (id: string, docId: string, files: Attachment[]) => void;
+  /** the daily pre-start: who operated it, the meter reading, and the checks */
+  logPlantPrestart: (
+    id: string,
+    i: {
+      operatorId: string;
+      reading: number | null;
+      checks: { text: string; result: "pass" | "fail" | "na" }[];
+      note: string;
+    },
+  ) => void;
+  /** record a service or maintenance, with the reading it was done at and when it is next due */
+  recordPlantCare: (
+    id: string,
+    kind: "service" | "maintenance",
+    i: { readingNow: number | null; nextDate: string; nextReading: number | null },
+  ) => void;
   setPlantStatus: (
     id: string,
     status: Plant["status"],
@@ -467,6 +624,26 @@ type Store = Saved & {
   tagPlant: (id: string, nextDue: string) => void;
 
   addChemical: (i: NewChemical) => void;
+  /** open, or find, a subcontractor's onboarding for a project */
+  startSiteOnboarding: (subId: string, projectId: string) => string;
+  saveSiteOnboarding: (
+    id: string,
+    patch: Partial<
+      Pick<SiteOnboarding, "swms" | "chemicals" | "noChemicals" | "plantLater">
+    >,
+  ) => void;
+  submitSiteOnboarding: (id: string) => void;
+  verifySiteItem: (
+    id: string,
+    list: "swms" | "chemicals",
+    itemId: string,
+    verified: boolean,
+  ) => void;
+  decideSiteOnboarding: (
+    id: string,
+    decision: "Approved" | "Declined",
+    note?: string,
+  ) => void;
   updateChemical: (id: string, patch: Partial<Chemical>) => void;
 
   addDrill: (i: NewDrill) => void;
@@ -504,6 +681,21 @@ type Store = Saved & {
   toggleAttendance: (id: string, workerId: string) => void;
   updateTalk: (id: string, patch: Partial<Talk>) => void;
   removeTalk: (id: string) => void;
+  createMeeting: (i: NewMeeting) => string;
+  startMeeting: (id: string) => void;
+  addAttendee: (id: string, workerId: string) => void;
+  removeAttendee: (id: string, workerId: string) => void;
+  signMeeting: (
+    id: string,
+    workerId: string,
+    path: string,
+    mode: "device" | "profile",
+  ) => void;
+  sendToProfile: (id: string, workerId: string) => void;
+  completeMeeting: (id: string) => void;
+  saveMeetingTemplate: (t: MeetingTemplate) => void;
+  removeMeetingTemplate: (id: string) => void;
+  setDefaultMeetingTemplate: (id: string) => void;
 
   startInspection: (
     projectId: string,
@@ -695,6 +887,20 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             ? p
             : { ...p, onSite: [...p.onSite, workerId] },
         ),
+        gateLog: s.projects
+          .find((p) => p.id === projectId)
+          ?.onSite.includes(workerId)
+          ? s.gateLog
+          : [
+              {
+                id: `g-${uid()}`,
+                projectId,
+                workerId,
+                kind: "on" as const,
+                at: stamp(),
+              },
+              ...s.gateLog,
+            ],
       }),
       ev(
         "People",
@@ -714,6 +920,20 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           ...p,
           onSite: p.onSite.filter((w) => w !== workerId),
         })),
+        gateLog: s.projects
+          .find((p) => p.id === projectId)
+          ?.onSite.includes(workerId)
+          ? [
+              {
+                id: `g-${uid()}`,
+                projectId,
+                workerId,
+                kind: "off" as const,
+                at: stamp(),
+              },
+              ...s.gateLog,
+            ]
+          : s.gateLog,
       }),
       ev(
         "People",
@@ -721,6 +941,100 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         `signed ${workerName(s0, workerId)} off at ${projectName(s0, projectId)}`,
         "On site",
         "Off site",
+      ),
+    );
+  },
+
+  requestSiteAccess: (workerId, projectId) => {
+    const s0 = current();
+    const w = s0.workers.find((x) => x.id === workerId);
+    if (!w || w.projects.includes(projectId)) return;
+    if (
+      s0.siteRequests.some(
+        (r) =>
+          r.workerId === workerId &&
+          r.projectId === projectId &&
+          r.status === "Pending",
+      )
+    )
+      return;
+    act(
+      (s) => ({
+        ...s,
+        siteRequests: [
+          {
+            id: `sr-${uid()}`,
+            projectId,
+            workerId,
+            subId: w.company,
+            requestedAt: stamp(),
+            status: "Pending" as const,
+          },
+          ...s.siteRequests,
+        ],
+      }),
+      ev(
+        "People",
+        projectId,
+        `asked for ${w.name} to be allowed on ${projectName(s0, projectId)}`,
+        "Not allocated",
+        "Requested",
+      ),
+    );
+  },
+  decideSiteRequest: (id, decision, note) => {
+    const s0 = current();
+    const r = s0.siteRequests.find((x) => x.id === id);
+    if (!r || r.status !== "Pending") return;
+    act(
+      (s) => ({
+        ...s,
+        siteRequests: s.siteRequests.map((x) =>
+          x.id === id
+            ? {
+                ...x,
+                status: decision,
+                decidedAt: stamp(),
+                decidedBy: me.name,
+                note: note?.trim() || undefined,
+              }
+            : x,
+        ),
+        workers:
+          decision === "Approved"
+            ? patchIn(s.workers, r.workerId, (w) =>
+                w.projects.includes(r.projectId)
+                  ? w
+                  : { ...w, projects: [...w.projects, r.projectId] },
+              )
+            : s.workers,
+      }),
+      ev(
+        "People",
+        r.projectId,
+        `${decision === "Approved" ? "approved" : "declined"} ${workerName(s0, r.workerId)} for ${projectName(s0, r.projectId)}`,
+        "Requested",
+        decision,
+      ),
+    );
+  },
+  cancelSiteRequest: (id) => {
+    const s0 = current();
+    const r = s0.siteRequests.find((x) => x.id === id);
+    if (!r || r.status !== "Pending") return;
+    act(
+      (s) => ({
+        ...s,
+        siteRequests: s.siteRequests.map((x) =>
+          x.id === id ? { ...x, status: "Cancelled" as const } : x,
+        ),
+      }),
+      ev(
+        "People",
+        r.projectId,
+        `withdrew the request for ${workerName(s0, r.workerId)} at ${projectName(s0, r.projectId)}`,
+        "Requested",
+        "Withdrawn",
       ),
     );
   },
@@ -1080,7 +1394,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         talks: [{ ...i, id, expected, attended: [] }, ...s.talks],
       }),
       ev(
-        i.kind && i.kind !== "Toolbox talk" ? "Consultation" : "Toolbox",
+        i.kind && i.kind !== "Toolbox talk" ? "Meetings" : "Toolbox",
         i.projectId,
         `scheduled the ${(i.kind ?? "Toolbox talk").toLowerCase()} ${i.topic}`,
         "Not scheduled",
@@ -1119,6 +1433,210 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     })),
   removeTalk: (id) =>
     update((s) => ({ ...s, talks: s.talks.filter((x) => x.id !== id) })),
+
+  createMeeting: (i) => {
+    const s0 = current();
+    const tpl =
+      s0.meetingTemplates.find((t) => t.id === i.templateId) ??
+      s0.meetingTemplates.find((t) => t.kind === i.kind && t.isDefault);
+    const id = `tb-${uid()}`;
+    const crew = s0.workers
+      .filter((w) => w.projects.includes(i.projectId))
+      .map((w) => w.id);
+    const project = s0.projects.find((p) => p.id === i.projectId);
+    const onSite = crew.filter((w) => project?.onSite.includes(w));
+    const now = stamp();
+    const talk: Talk = {
+      id,
+      projectId: i.projectId,
+      kind: i.kind,
+      topic: i.topic,
+      presenter: i.presenter,
+      notes: i.notes,
+      date: i.startNow ? todayISO() : i.date,
+      time: i.startNow ? now.slice(11) : i.time || undefined,
+      expected: i.startNow && onSite.length ? onSite : crew,
+      attended: [],
+      signatures: [],
+      sentTo: [],
+      answers: {},
+      status: i.startNow ? "In progress" : "Scheduled",
+      spontaneous: i.startNow || undefined,
+      templateId: tpl?.id,
+      templateName: tpl?.name,
+      snapshot: tpl ? JSON.parse(JSON.stringify(tpl.sections)) : undefined,
+      startedAt: i.startNow ? now : undefined,
+    };
+    act(
+      (s) => ({ ...s, talks: [talk, ...s.talks] }),
+      ev(
+        meetingArea(i.kind),
+        i.projectId,
+        `${i.startNow ? "started" : "scheduled"} the ${i.kind.toLowerCase()} ${i.topic}`,
+        "Not scheduled",
+        i.startNow ? "In progress" : i.date,
+      ),
+    );
+    return id;
+  },
+  startMeeting: (id) => {
+    const s0 = current();
+    const t = s0.talks.find((x) => x.id === id);
+    if (!t || t.status === "In progress" || t.status === "Completed") return;
+    const kind = t.kind ?? "Toolbox talk";
+    const tpl =
+      s0.meetingTemplates.find((x) => x.id === t.templateId) ??
+      s0.meetingTemplates.find((x) => x.kind === kind && x.isDefault);
+    const now = stamp();
+    act(
+      (s) => ({
+        ...s,
+        talks: patchIn(s.talks, id, (x) => ({
+          ...x,
+          status: "In progress" as const,
+          startedAt: now,
+          templateId: x.templateId ?? tpl?.id,
+          templateName: x.templateName ?? tpl?.name,
+          snapshot:
+            x.snapshot ??
+            (tpl ? JSON.parse(JSON.stringify(tpl.sections)) : undefined),
+          signatures: x.signatures ?? [],
+          sentTo: x.sentTo ?? [],
+          answers: x.answers ?? {},
+        })),
+      }),
+      ev(meetingArea(kind), t.projectId, `started ${t.topic}`, "Scheduled", "In progress"),
+    );
+  },
+  addAttendee: (id, workerId) =>
+    update((s) => ({
+      ...s,
+      talks: patchIn(s.talks, id, (x) =>
+        x.expected.includes(workerId)
+          ? x
+          : { ...x, expected: [...x.expected, workerId] },
+      ),
+    })),
+  removeAttendee: (id, workerId) =>
+    update((s) => ({
+      ...s,
+      talks: patchIn(s.talks, id, (x) =>
+        (x.signatures ?? []).some((g) => g.workerId === workerId)
+          ? x
+          : {
+              ...x,
+              expected: x.expected.filter((w) => w !== workerId),
+              sentTo: (x.sentTo ?? []).filter((w) => w !== workerId),
+            },
+      ),
+    })),
+  signMeeting: (id, workerId, path, mode) => {
+    const s0 = current();
+    const t = s0.talks.find((x) => x.id === id);
+    if (!t || (t.signatures ?? []).some((g) => g.workerId === workerId)) return;
+    act(
+      (s) => ({
+        ...s,
+        talks: patchIn(s.talks, id, (x) => ({
+          ...x,
+          signatures: [
+            ...(x.signatures ?? []),
+            { workerId, at: stamp(), path, mode },
+          ],
+          attended: x.attended.includes(workerId)
+            ? x.attended
+            : [...x.attended, workerId],
+          expected: x.expected.includes(workerId)
+            ? x.expected
+            : [...x.expected, workerId],
+        })),
+      }),
+      ev(
+        meetingArea(t.kind ?? "Toolbox talk"),
+        t.projectId,
+        `${workerName(s0, workerId)} signed ${t.topic}`,
+        "Not signed",
+        "Signed",
+      ),
+    );
+  },
+  sendToProfile: (id, workerId) =>
+    update((s) => ({
+      ...s,
+      talks: patchIn(s.talks, id, (x) => ({
+        ...x,
+        expected: x.expected.includes(workerId)
+          ? x.expected
+          : [...x.expected, workerId],
+        sentTo: (x.sentTo ?? []).includes(workerId)
+          ? (x.sentTo ?? [])
+          : [...(x.sentTo ?? []), workerId],
+      })),
+    })),
+  completeMeeting: (id) => {
+    const s0 = current();
+    const t = s0.talks.find((x) => x.id === id);
+    if (!t || t.status === "Completed") return;
+    act(
+      (s) => ({
+        ...s,
+        talks: patchIn(s.talks, id, (x) => ({
+          ...x,
+          status: "Completed" as const,
+          completedAt: stamp(),
+        })),
+      }),
+      ev(
+        meetingArea(t.kind ?? "Toolbox talk"),
+        t.projectId,
+        `completed ${t.topic} with ${(t.signatures ?? []).length} signature${(t.signatures ?? []).length === 1 ? "" : "s"}`,
+        "In progress",
+        "Completed",
+      ),
+    );
+  },
+  saveMeetingTemplate: (t) =>
+    update((s) => {
+      const exists = s.meetingTemplates.some((x) => x.id === t.id);
+      const list = exists
+        ? s.meetingTemplates.map((x) => (x.id === t.id ? t : x))
+        : [...s.meetingTemplates, t];
+      // only one default per kind
+      return {
+        ...s,
+        meetingTemplates: list.map((x) =>
+          t.isDefault && x.kind === t.kind && x.id !== t.id
+            ? { ...x, isDefault: false }
+            : x,
+        ),
+      };
+    }),
+  removeMeetingTemplate: (id) =>
+    update((s) => {
+      const t = s.meetingTemplates.find((x) => x.id === id);
+      if (!t) return s;
+      const sameKind = s.meetingTemplates.filter((x) => x.kind === t.kind);
+      if (sameKind.length < 2) return s;
+      const rest = s.meetingTemplates.filter((x) => x.id !== id);
+      const next = rest.find((x) => x.kind === t.kind)!;
+      return {
+        ...s,
+        meetingTemplates: rest.map((x) =>
+          t.isDefault && x.id === next.id ? { ...x, isDefault: true } : x,
+        ),
+      };
+    }),
+  setDefaultMeetingTemplate: (id) =>
+    update((s) => {
+      const t = s.meetingTemplates.find((x) => x.id === id);
+      if (!t) return s;
+      return {
+        ...s,
+        meetingTemplates: s.meetingTemplates.map((x) =>
+          x.kind === t.kind ? { ...x, isDefault: x.id === id } : x,
+        ),
+      };
+    }),
 
   startInspection: (projectId, kind, inspector) => {
     const id = `in-${uid()}`;
@@ -1435,6 +1953,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     ),
   logPrestart: (id) => {
     const x = current().plant.find((p) => p.id === id);
+    if (x && plantApproval(x) !== "Approved") return;
     act(
       (s) => ({
         ...s,
@@ -1449,6 +1968,356 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         `completed the pre-start for ${x?.name ?? "plant"}`,
         "Not checked",
         "Checked",
+      ),
+    );
+  },
+  submitPlant: (i) => {
+    const s0 = current();
+    const id = `pl-${uid()}`;
+    const sub = s0.subs.find((x) => x.id === i.ownerId);
+    const owner = i.ownerId === "own" || !sub ? "Owned" : sub.name;
+    const acct = s0.settings.account;
+    const by =
+      acct === "subcontractor" && sub ? sub.contact || sub.name : me.name;
+    const t = plantTypeByKey(i.typeKey);
+    act(
+      (s) => ({
+        ...s,
+        plant: [
+          {
+            id,
+            projectId: i.projectId,
+            name: i.name,
+            kind: t?.label ?? i.typeKey,
+            typeKey: i.typeKey,
+            serial: i.serial,
+            owner,
+            ownerId: i.ownerId,
+            capacityT: i.capacityT,
+            flags: i.flags,
+            operatorMode: i.operatorMode,
+            meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
+            serviceReading: i.serviceReading ?? undefined,
+            maintenance: i.maintenance,
+            photo: i.photo,
+            lastService: i.lastService,
+            nextService: i.nextService,
+            tagDue: i.tagDue,
+            lastPrestart: null,
+            status: "Off site" as const,
+            defect: "",
+            onboarding: {
+              status: "Submitted" as const,
+              ownerId: i.ownerId,
+              submittedAt: stamp(),
+              submittedBy: by,
+              operator: OPERATOR_LABEL[i.operatorMode],
+              onSiteFrom: i.onSiteFrom,
+              docs: i.docs.map(
+                (d, n): PlantDoc => ({
+                  id: `d${n + 1}`,
+                  key: d.key,
+                  later: d.later,
+                  kind: d.kind,
+                  expires: d.expires,
+                  files: d.files,
+                  verified: false,
+                }),
+              ),
+              inspection: newPlantChecks(i.typeKey),
+            },
+          },
+          ...s.plant,
+        ],
+      }),
+      ev(
+        "Plant",
+        i.projectId,
+        `put ${i.name} forward for ${projectName(s0, i.projectId)}`,
+        "Not on site",
+        "Submitted",
+      ),
+    );
+    return id;
+  },
+  resubmitPlant: (id, i) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    if (!x?.onboarding) return;
+    const t = plantTypeByKey(i.typeKey);
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          projectId: i.projectId,
+          name: i.name,
+          kind: t?.label ?? i.typeKey,
+          typeKey: i.typeKey,
+          serial: i.serial,
+          capacityT: i.capacityT,
+          flags: i.flags,
+          operatorMode: i.operatorMode,
+          meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
+          serviceReading: i.serviceReading ?? undefined,
+          maintenance: i.maintenance,
+          photo: i.photo,
+          lastService: i.lastService,
+          nextService: i.nextService,
+          tagDue: i.tagDue,
+          status: "Off site" as const,
+          onboarding: {
+            ...p.onboarding!,
+            status: "Submitted" as const,
+            submittedAt: stamp(),
+            operator: OPERATOR_LABEL[i.operatorMode],
+            onSiteFrom: i.onSiteFrom,
+            docs: i.docs.map(
+              (d, n): PlantDoc => ({
+                id: `d${n + 1}`,
+                key: d.key,
+                later: d.later,
+                kind: d.kind,
+                expires: d.expires,
+                files: d.files,
+                verified: false,
+              }),
+            ),
+            inspection: newPlantChecks(i.typeKey),
+            inspectedBy: undefined,
+            inspectedAt: undefined,
+            decidedAt: undefined,
+            decidedBy: undefined,
+            note: undefined,
+            conditions: undefined,
+          },
+        })),
+      }),
+      ev(
+        "Plant",
+        i.projectId,
+        `resubmitted ${i.name} for ${projectName(s0, i.projectId)}`,
+        "Declined",
+        "Submitted",
+      ),
+    );
+  },
+  withdrawPlant: (id) => {
+    const x = current().plant.find((p) => p.id === id);
+    if (!x?.onboarding || x.onboarding.status !== "Submitted") return;
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          onboarding: { ...p.onboarding!, status: "Withdrawn" as const },
+        })),
+      }),
+      ev("Plant", x.projectId, `withdrew ${x.name}`, "Submitted", "Withdrawn"),
+    );
+  },
+  verifyPlantDoc: (id, docId, verified) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        p.onboarding
+          ? {
+              ...p,
+              onboarding: {
+                ...p.onboarding,
+                // a document with no file cannot be verified
+                docs: p.onboarding.docs.map((d) =>
+                  d.id === docId && (!verified || d.files?.length)
+                    ? { ...d, verified }
+                    : d,
+                ),
+              },
+            }
+          : p,
+      ),
+    })),
+  setPlantCheck: (id, checkId, result, note) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        p.onboarding
+          ? {
+              ...p,
+              onboarding: {
+                ...p.onboarding,
+                inspection: p.onboarding.inspection.map((c) =>
+                  c.id === checkId
+                    ? { ...c, result, note: note ?? c.note }
+                    : c,
+                ),
+                inspectedBy: me.name,
+                inspectedAt: stamp(),
+              },
+            }
+          : p,
+      ),
+    })),
+  decidePlant: (id, decision, note) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    if (!x?.onboarding || x.onboarding.status !== "Submitted") return;
+    if (
+      decision === "Approved" &&
+      plantBlockers(x.onboarding, {
+        photo: !!x.photo?.length,
+        pl: contractorPl(s0.subs.find((c) => c.id === x.ownerId)),
+      }).length
+    )
+      return;
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          status: decision === "Approved" ? ("In service" as const) : ("Off site" as const),
+          onboarding: {
+            ...p.onboarding!,
+            status: decision,
+            decidedAt: stamp(),
+            decidedBy: me.name,
+            conditions:
+              decision === "Approved" ? note?.trim() || undefined : undefined,
+            note: decision === "Declined" ? note?.trim() || undefined : undefined,
+          },
+        })),
+      }),
+      ev(
+        "Plant",
+        x.projectId,
+        `${decision === "Approved" ? "approved" : "declined"} ${x.name} for ${projectName(s0, x.projectId)}`,
+        "Submitted",
+        decision,
+      ),
+    );
+  },
+  setPlantDocFiles: (id, docId, files) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        p.onboarding
+          ? {
+              ...p,
+              onboarding: {
+                ...p.onboarding,
+                docs: p.onboarding.docs.map((d) =>
+                  d.id === docId
+                    ? { ...d, files, verified: files.length ? d.verified : false }
+                    : d,
+                ),
+              },
+            }
+          : p,
+      ),
+    })),
+  setPlantOperator: (id, workerId, on) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) => {
+        const cur = p.operators ?? [];
+        return {
+          ...p,
+          operators: on
+            ? cur.includes(workerId)
+              ? cur
+              : [...cur, workerId]
+            : cur.filter((w) => w !== workerId),
+        };
+      }),
+    })),
+  logPlantPrestart: (id, i) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    if (!x || plantApproval(x) !== "Approved" || x.status !== "In service") return;
+    if (!plantCommissioned(x)) return;
+    const w = s0.workers.find((y) => y.id === i.operatorId);
+    if (!w || !w.inducted.includes(x.projectId) || !operatorCheck(w, x).ok) return;
+    if (x.typeKey && !(x.operators ?? []).includes(i.operatorId)) return;
+    if (x.meter && (i.reading === null || i.reading < x.meter.reading)) return;
+    const fails = i.checks.filter((c) => c.result === "fail").map((c) => c.text);
+    const failed = fails.length > 0;
+    const defect = failed ? i.note.trim() || fails.join("; ") : "";
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          lastPrestart: todayISO(),
+          meter:
+            p.meter && i.reading !== null
+              ? { ...p.meter, reading: i.reading, readAt: todayISO() }
+              : p.meter,
+          status: failed ? ("Out of service" as const) : p.status,
+          defect: failed ? defect : p.defect,
+          prestarts: [
+            {
+              at: stamp(),
+              operatorId: i.operatorId,
+              reading: i.reading,
+              result: failed ? ("fail" as const) : ("pass" as const),
+              note: i.note.trim(),
+            },
+            ...(p.prestarts ?? []),
+          ].slice(0, 30),
+        })),
+      }),
+      ev(
+        "Plant",
+        x.projectId,
+        `${failed ? "failed" : "completed"} the pre-start for ${x.name}, operated by ${w.name}`,
+        "Not checked",
+        failed ? "Defect found" : "Checked",
+      ),
+    );
+  },
+  recordPlantCare: (id, kind, i) => {
+    const x = current().plant.find((p) => p.id === id);
+    if (!x) return;
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => {
+          const meter =
+            p.meter && i.readingNow !== null
+              ? {
+                  ...p.meter,
+                  reading: Math.max(p.meter.reading, i.readingNow),
+                  readAt: todayISO(),
+                }
+              : p.meter;
+          if (kind === "service")
+            return {
+              ...p,
+              meter,
+              lastService: todayISO(),
+              nextService: i.nextDate,
+              serviceReading:
+                p.meter && i.readingNow !== null && i.nextReading !== null
+                  ? { last: i.readingNow, next: i.nextReading }
+                  : p.serviceReading,
+            };
+          return {
+            ...p,
+            meter,
+            maintenance: {
+              last: todayISO(),
+              next: i.nextDate,
+              lastReading: i.readingNow ?? p.maintenance?.lastReading,
+              nextReading: i.nextReading ?? p.maintenance?.nextReading,
+            },
+          };
+        }),
+      }),
+      ev(
+        "Plant",
+        x.projectId,
+        `recorded ${kind === "service" ? "a service" : "maintenance"} for ${x.name}`,
+        kind === "service" ? x.lastService : (x.maintenance?.last ?? "Not recorded"),
+        todayISO(),
       ),
     );
   },
@@ -1509,6 +2378,131 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
   },
 
+  startSiteOnboarding: (subId, projectId) => {
+    const existing = current().siteOnboardings.find(
+      (o) => o.subId === subId && o.projectId === projectId,
+    );
+    if (existing) return existing.id;
+    const id = `so-${uid()}`;
+    update((s) => ({
+      ...s,
+      siteOnboardings: [
+        newSiteOnboarding(id, subId, projectId, stamp()),
+        ...s.siteOnboardings,
+      ],
+    }));
+    return id;
+  },
+  saveSiteOnboarding: (id, patch) =>
+    update((s) => ({
+      ...s,
+      siteOnboardings: s.siteOnboardings.map((o) =>
+        o.id === id && (o.status === "Draft" || o.status === "Declined")
+          ? { ...o, ...patch }
+          : o,
+      ),
+    })),
+  submitSiteOnboarding: (id) => {
+    const s0 = current();
+    const o = s0.siteOnboardings.find((x) => x.id === id);
+    if (!o || (o.status !== "Draft" && o.status !== "Declined")) return;
+    if (siteOnboardingProblems(o).length) return;
+    const sub = s0.subs.find((x) => x.id === o.subId);
+    act(
+      (s) => ({
+        ...s,
+        siteOnboardings: s.siteOnboardings.map((x) =>
+          x.id === id
+            ? {
+                ...x,
+                status: "Submitted" as const,
+                submittedAt: stamp(),
+                submittedBy: sub?.contact || sub?.name || "Subcontractor",
+                decidedAt: undefined,
+                decidedBy: undefined,
+                note: undefined,
+                // a fresh review each time it is sent
+                swms: x.swms.map((i) => ({ ...i, verified: false })),
+                chemicals: x.chemicals.map((i) => ({ ...i, verified: false })),
+              }
+            : x,
+        ),
+      }),
+      ev(
+        "Chemicals",
+        o.projectId,
+        `submitted its SWMS and SDS for ${projectName(s0, o.projectId)}`,
+        o.status,
+        "Submitted",
+      ),
+    );
+  },
+  verifySiteItem: (id, list, itemId, verified) =>
+    update((s) => ({
+      ...s,
+      siteOnboardings: s.siteOnboardings.map((o) =>
+        o.id === id && o.status === "Submitted"
+          ? {
+              ...o,
+              [list]: (o[list] as { id: string; verified: boolean }[]).map(
+                (i) => (i.id === itemId ? { ...i, verified } : i),
+              ),
+            }
+          : o,
+      ),
+    })),
+  decideSiteOnboarding: (id, decision, note) => {
+    const s0 = current();
+    const o = s0.siteOnboardings.find((x) => x.id === id);
+    if (!o || o.status !== "Submitted") return;
+    if (decision === "Approved" && siteOnboardingBlockers(o).length) return;
+    const sub = s0.subs.find((x) => x.id === o.subId);
+    act(
+      (s) => ({
+        ...s,
+        siteOnboardings: s.siteOnboardings.map((x) =>
+          x.id === id
+            ? {
+                ...x,
+                status: decision,
+                decidedAt: stamp(),
+                decidedBy: me.name,
+                note: decision === "Declined" ? note?.trim() || undefined : undefined,
+              }
+            : x,
+        ),
+        // approved chemicals go onto the builder's register for this project
+        chemicals:
+          decision === "Approved"
+            ? [
+                ...o.chemicals.map((c) => ({
+                  id: `ch-${uid()}`,
+                  projectId: o.projectId,
+                  name: c.name,
+                  supplier: c.supplier,
+                  hazard: c.hazard,
+                  quantity: c.quantity,
+                  location: c.location,
+                  hasSds: true,
+                  sdsDate: c.sdsDate,
+                  controls: `Brought by ${sub?.name ?? "a subcontractor"}. Follow the safety data sheet and the subcontractor's SWMS.`,
+                  status: "In use" as const,
+                  files: c.files,
+                  ownerId: o.subId,
+                })),
+                ...s.chemicals,
+              ]
+            : s.chemicals,
+      }),
+      ev(
+        "Chemicals",
+        o.projectId,
+        `${decision === "Approved" ? "approved" : "declined"} ${sub?.name ?? "the subcontractor"}'s site onboarding for ${projectName(s0, o.projectId)}`,
+        "Submitted",
+        decision,
+      ),
+    );
+  },
   addChemical: (i) =>
     act(
       (s) => ({
@@ -1930,6 +2924,22 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
                 : { ...x, projects: [...x.projects, inv.projectId] },
             )
           : s.subs,
+        // being allocated to a project starts its SWMS and SDS onboarding
+        siteOnboardings:
+          accept &&
+          !s.siteOnboardings.some(
+            (o) => o.subId === inv.subId && o.projectId === inv.projectId,
+          )
+            ? [
+                newSiteOnboarding(
+                  `so-${uid()}`,
+                  inv.subId,
+                  inv.projectId,
+                  stamp(),
+                ),
+                ...s.siteOnboardings,
+              ]
+            : s.siteOnboardings,
       }),
       ev(
         "People",
@@ -2286,6 +3296,14 @@ export function signInAs(account: "builder" | "subcontractor", email = "") {
       },
     };
   });
+}
+
+/** Open a worker's own profile, where they sign what has been sent to them. The demo has no real logins. */
+export function signInAsWorker(workerId: string) {
+  update((s) => ({
+    ...s,
+    settings: { ...s.settings, account: "worker", workerId },
+  }));
 }
 
 const Ctx = createContext<Store | null>(null);

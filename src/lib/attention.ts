@@ -1,13 +1,20 @@
 import { todayISO } from "./format";
+import { plantLaterDocs, readingLeft, readingTone } from "./plant-types";
 import {
   daysUntil,
   expiryOf,
+  meetingDue,
+  meetingHref,
+  meetingStatus,
+  plantApproval,
   type Action,
   type Chemical,
   type Defect,
   type Inspection,
   type InspectionSchedule,
   type Rfi,
+  type SiteOnboarding,
+  type SiteRequest,
   type Doc,
   type Drill,
   type Permit,
@@ -42,6 +49,7 @@ export type Attention = {
     | "rfi"
     | "inspection"
     | "invite"
+    | "request"
     | "environment";
   title: string;
   where: string;
@@ -80,6 +88,8 @@ type Input = {
   rfis: Rfi[];
   schedules: InspectionSchedule[];
   inspections: Inspection[];
+  requests: SiteRequest[];
+  onboardings: SiteOnboarding[];
   warnDays: number;
   notify: {
     tickets: boolean;
@@ -88,6 +98,8 @@ type Input = {
     incidents: boolean;
   };
   projectName: (id: string) => string;
+  workerName: (id: string) => string;
+  subName: (id: string) => string;
 };
 
 const ini = (n: string) =>
@@ -216,18 +228,37 @@ export function attentionFor(i: Input): Attention[] {
       });
     }
 
+  const clock = new Date();
+  const hm = `${String(clock.getHours()).padStart(2, "0")}:${String(clock.getMinutes()).padStart(2, "0")}`;
   for (const t of i.talks) {
+    const st = meetingStatus(t);
+    if (st === "Completed") continue;
     const d = daysUntil(t.date);
-    if (d < 0 || d > 7) continue;
+    const due = meetingDue(t, todayISO(), hm);
+    if (st === "Scheduled" && !due && d > 7) continue;
+    const kind = t.kind ?? "Toolbox talk";
     out.push({
       id: `tb-${t.id}`,
       kind: "talk",
-      title: `Toolbox talk: ${t.topic}`,
+      title:
+        st === "In progress"
+          ? `Finish ${kind.toLowerCase()}: ${t.topic}`
+          : `${kind}: ${t.topic}`,
       where: i.projectName(t.projectId),
-      due: dueText(d),
-      href: "/dashboard/toolbox",
-      tone: "neutral",
-      rank: d + 2,
+      due:
+        st === "In progress"
+          ? "In progress, waiting to be completed"
+          : due
+            ? d < 0
+              ? dueText(d)
+              : "Due now, start it"
+            : d === 0
+              ? `Today ${t.time ?? ""}`.trim()
+              : dueText(d),
+      href: meetingHref(t),
+      tone: due ? "owed" : "neutral",
+      // a briefing that is due, or running, comes before older overdue items
+      rank: due ? -1000 + Math.min(d, 0) : st === "In progress" ? -500 : d + 2,
       who: ini(t.presenter),
       projectId: t.projectId,
     });
@@ -263,6 +294,24 @@ export function attentionFor(i: Input): Attention[] {
   }
 
   for (const p of i.plant) {
+    const approval = plantApproval(p);
+    if (approval === "Submitted") {
+      out.push({
+        id: `pl-${p.id}-onb`,
+        kind: "plant",
+        title: `Plant waiting for approval: ${p.name}`,
+        where: `${p.owner} · ${i.projectName(p.projectId)}`,
+        due: "Waiting for review",
+        href: `/dashboard/plant/onboarding/${p.id}`,
+        tone: "owed",
+        // plant cannot start work until this is decided, so it leads the list
+        rank: -800,
+        who: ini(p.owner),
+        projectId: p.projectId,
+      });
+      continue;
+    }
+    if (approval !== "Approved") continue;
     if (p.status === "Out of service")
       out.push({
         id: `pl-${p.id}-oos`,
@@ -379,6 +428,86 @@ export function attentionFor(i: Input): Attention[] {
     });
   }
 
+  // service by meter reading, and maintenance by date or reading
+  for (const p of i.plant) {
+    if (plantApproval(p) !== "Approved" || p.status === "Off site") continue;
+    // commissioning paperwork has been uploaded and is waiting to be checked
+    if (plantLaterDocs(p).some((d) => d.files?.length && !d.verified))
+      out.push({
+        id: `pl-${p.id}-comm`,
+        kind: "plant",
+        title: `Commissioning paperwork to verify: ${p.name}`,
+        where: i.projectName(p.projectId),
+        due: "Cannot be used until verified",
+        href: `/dashboard/plant/${p.id}`,
+        tone: "owed",
+        rank: -700,
+        who: ini(p.name),
+        projectId: p.projectId,
+      });
+    for (const which of ["service", "maintenance"] as const) {
+      const left = readingLeft(p, which);
+      const days =
+        which === "maintenance" && p.maintenance
+          ? daysUntil(p.maintenance.next)
+          : null;
+      const byReading = !!left && readingTone(left.left, left.unit) === "owed";
+      const byDate = days !== null && days <= 7;
+      if (!byReading && !byDate) continue;
+      const overdue = (byReading && left!.left < 0) || (days !== null && days < 0);
+      out.push({
+        id: `pl-${p.id}-${which}-m`,
+        kind: "plant",
+        title: `${which === "service" ? "Service" : "Maintenance"} due: ${p.name}`,
+        where: i.projectName(p.projectId),
+        due:
+          byReading && left
+            ? left.left < 0
+              ? `Overdue by ${-left.left} ${left.unit}`
+              : `In ${left.left} ${left.unit}`
+            : dueText(days as number),
+        href: `/dashboard/plant/${p.id}/care?kind=${which}`,
+        tone: overdue ? "owed" : "neutral",
+        rank: byReading && left ? left.left : (days as number),
+        who: ini(p.name),
+        projectId: p.projectId,
+      });
+    }
+  }
+
+  for (const o of i.onboardings) {
+    if (o.status !== "Submitted") continue;
+    out.push({
+      id: `so-${o.id}`,
+      kind: "chemical",
+      title: `Site onboarding to review: ${i.subName(o.subId)}`,
+      where: i.projectName(o.projectId),
+      due: "SWMS and SDS waiting for approval",
+      href: `/dashboard/chemicals/onboarding/${o.id}`,
+      tone: "owed",
+      // its workers cannot start until this is decided, so it leads the list
+      rank: -800,
+      who: ini(i.subName(o.subId)),
+      projectId: o.projectId,
+    });
+  }
+
+  for (const r of i.requests) {
+    if (r.status !== "Pending") continue;
+    out.push({
+      id: `sr-${r.id}`,
+      kind: "request",
+      title: `Site access request: ${i.workerName(r.workerId)}`,
+      where: i.projectName(r.projectId),
+      due: "Waiting for approval",
+      href: `/dashboard/projects/${r.projectId}`,
+      tone: "owed",
+      rank: 0,
+      who: ini(i.workerName(r.workerId)),
+      projectId: r.projectId,
+    });
+  }
+
   for (const v of i.visitors) {
     if (v.outAt || v.inAt.slice(0, 10) >= todayISO()) continue;
     out.push({
@@ -387,7 +516,7 @@ export function attentionFor(i: Input): Attention[] {
       title: `Visitor never signed out: ${v.name}`,
       where: i.projectName(v.projectId),
       due: "Signed in on an earlier day",
-      href: "/dashboard/visitors",
+      href: `/dashboard/projects/${v.projectId}`,
       tone: "owed",
       rank: -1,
       who: ini(v.name),

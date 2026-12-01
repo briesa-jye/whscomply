@@ -11,6 +11,8 @@ export function useAttention(): Attention[] {
   return useMemo(() => {
     if (!s.ready) return [];
     const names = new Map(s.projects.map((p) => [p.id, p.name]));
+    const people = new Map(s.workers.map((w) => [w.id, w.name]));
+    const companies = new Map(s.subs.map((x) => [x.id, x.name]));
     const base = attentionFor({
       workers: s.workersIn,
       subs: s.subsIn,
@@ -32,9 +34,17 @@ export function useAttention(): Attention[] {
       rfis: s.rfisIn,
       schedules: s.schedulesIn,
       inspections: s.inspections,
+      onboardings: s.all
+        ? s.siteOnboardings
+        : s.siteOnboardings.filter((o) => o.projectId === s.scopeId),
+      requests: s.all
+        ? s.siteRequests
+        : s.siteRequests.filter((r) => r.projectId === s.scopeId),
       warnDays: s.settings.warnDays,
       notify: s.settings.notify,
       projectName: (id) => names.get(id) ?? "Project",
+      workerName: (id) => people.get(id) ?? "A worker",
+      subName: (id) => companies.get(id) ?? "A subcontractor",
     });
     if (!s.settings.modules?.environment) return base;
     const env = envAttention(s.env, {
