@@ -64,7 +64,9 @@ export function AssistantSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const today = useSyncExternalStore(subscribeDay, startOfToday, () => 0);
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return needle ? st.conversations.filter((c) => c.title.toLowerCase().includes(needle)) : st.conversations;
+    // a chat appears in the history once it has something in it
+    const used = st.conversations.filter((c) => c.messages.length > 0);
+    return needle ? used.filter((c) => c.title.toLowerCase().includes(needle)) : used;
   }, [st.conversations, q]);
   const groups = useMemo(() => group(filtered, today), [filtered, today]);
 
@@ -147,6 +149,7 @@ export function AssistantSidebar({ onNavigate }: { onNavigate?: () => void }) {
                       {renaming === c.id ? (
                         <input
                           autoFocus
+                          onFocus={(e) => e.target.select()}
                           value={draft}
                           onChange={(e) => setDraft(e.target.value)}
                           onBlur={() => finishRename(c.id, true)}

@@ -543,14 +543,19 @@ Choose **Sign out** when they leave. A visitor who is still signed in from an ea
     icon: "sparkle",
     summary: "Ask questions, or tell it what to get done.",
     open: { href: "/dashboard/assistant", label: "Open Assistance" },
-    body: `## What it does
-Assistance answers questions about Australian WHS, and about your own sites. It looks across your projects, SWMS, tickets, permits, plant, incidents and more. It can also **make changes**: raise actions, report incidents, add risks, schedule talks, log defects, raise RFIs, write diary entries, post notices, sign workers on and off, add programme tasks, sign visitors in, request permits and start inspections.
+    body: `## Assistant mode
+Choose **Assistance** in the sidebar and the sidebar turns into your chat history, like Claude. **New chat** starts a conversation, **Search chats** finds an old one, and each chat has a menu to **Rename** or **Delete** it. Choose **Exit assistant mode** at the top to go back to the dashboard and its normal navigation. Chats are saved in this browser.
 
-## You approve every change
-Each change appears as a card with **Approve** and **Skip**. When there are several you can **Approve all** or **Skip all**. Switch off **Ask before making changes** if you would rather it just did them.
+## What it does
+Assistance answers questions about Australian WHS, and about your own sites. It looks across your projects, SWMS, tickets, permits, plant, incidents and more. And it works on its own: tell it the goal and it plans the job, looks up what it needs and carries it out across the platform. It can create and update projects, add subcontractors and invite them to projects, add workers, raise actions, report incidents and move them along, add risks and chemicals, schedule talks, log defects, raise RFIs, write diary entries, post notices, sign workers on and off, add programme tasks, sign visitors in, request permits, start inspections and record waste loads.
 
-## What it will not do
-Safety decisions stay with people. It cannot sign a SWMS or induction for anyone, approve a permit or tick its checks, approve a subcontractor, record inspection results, decide if an incident is notifiable, or close or delete records. It will link you to the right page instead.
+## Autonomous mode
+It is autonomous by default: changes happen straight away. Each one shows as a step in the chat with a link to what it made, and is recorded in the audit log as made by **the Assistant, for you**. A single request is limited to 60 changes.
+
+Switch off **Autonomous mode** under the message box if you would rather approve changes. Each then appears as a card with **Approve** and **Skip**, and you can **Approve all** or **Skip all**.
+
+## What it will not do, even in autonomous mode
+Safety decisions stay with people. It cannot sign a SWMS or induction for anyone, approve a permit or tick its checks, approve a subcontractor, record inspection results, decide if an incident is notifiable or close it, confirm a waste class or verify a waste load, record tickets or licences, switch modules on, buy anything, or change the team, settings or billing. It cannot close or delete records. It will say so and link you to the right page instead.
 
 ## Demo mode
 If the AI is not connected, a scripted run shows how it works using your real data.`,

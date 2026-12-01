@@ -2,6 +2,7 @@ import { addDays, daysUntil, expiryOf } from "@/lib/data";
 import { todayISO } from "@/lib/format";
 import type { AppStore } from "./agent";
 import type { StreamEvent } from "./AssistantView";
+import { readAskFirst } from "./chatStore";
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((r) => {
@@ -89,7 +90,7 @@ export async function* demoEvents(
 
     const text = `Here is what I found: ${unsigned.length} active SWMS with signatures owed, ${issues.length} worker${issues.length === 1 ? "" : "s"} with a ticket that has expired or is about to, and ${overdue.length} overdue action${overdue.length === 1 ? "" : "s"}. ${
       first || issues.length
-        ? "I'll post a safety alert for the crew, raise renewal actions, and put a toolbox talk in the diary. Approve the ones you want. I can't sign a SWMS for anyone, so the signatures themselves are still with the crew."
+        ? `I'll post a safety alert for the crew, raise renewal actions, and put a toolbox talk in the diary. ${readAskFirst() ? "Approve the ones you want." : "I am doing them now."} I can't sign a SWMS for anyone, so the signatures themselves are still with the crew.`
         : "Nothing needs action, so I'll just note the sweep in the site diary."
     }\n\n`;
     yield* say(text, signal);
@@ -160,7 +161,7 @@ export async function* demoEvents(
   }
 
   const text =
-    "That is the sweep done. Anything you approved is now in WHSCOMPLY, and anything you skipped is left as it was. Ask me to do the same for one project, or to look at permits, plant or incidents.";
+    "That is the sweep done. Everything above that ran is now in WHSCOMPLY and in the audit log, and anything skipped was left as it was. Ask me to do the same for one project, or to look at permits, plant or incidents.";
   yield* say(text, signal);
   yield { t: "final", stop: "end_turn", content: [{ type: "text", text }] };
 }
