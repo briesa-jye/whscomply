@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the app's own theme switch (data-theme on <html>), not the browser setting */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
   --bg: oklch(1 0 0);
   --surface: oklch(1 0 0);
@@ -8,6 +11,41 @@
   --ink: oklch(0.23 0.02 255);
   --ink-soft: oklch(0.45 0.02 255);
   --accent: #ff804a;
+  /* the dim behind a dialog or the open mobile menu */
+  --overlay: oklch(0.23 0.02 255 / 0.45);
+  /* text on a solid orange fill */
+  --on-accent: oklch(0.23 0.02 255);
+}
+
+/*
+ * Dark theme, in warm greys and near-black. Set on <html> by the theme switch for the dashboard, the subcontractor
+ * portal and the worker pages only. The page is the darkest layer and cards sit a step above it.
+ */
+html[data-theme="dark"] {
+  --bg: oklch(0.215 0.003 85);
+  --surface: oklch(0.262 0.004 85);
+  --tint: oklch(0.31 0.005 85);
+  --line: oklch(0.375 0.006 85);
+  --ink: oklch(0.965 0.006 90);
+  --ink-soft: oklch(0.745 0.01 90);
+  --overlay: oklch(0 0 0 / 0.62);
+  color-scheme: dark;
+}
+
+/* A panel that is meant to look the same in both themes (the ISO writing stage): the light palette, restored inside it. */
+html[data-theme="dark"] .keep-light {
+  --bg: oklch(1 0 0);
+  --surface: oklch(1 0 0);
+  --tint: oklch(0.95 0.025 85);
+  --line: oklch(0.88 0.02 85);
+  --ink: oklch(0.23 0.02 255);
+  --ink-soft: oklch(0.45 0.02 255);
+  color-scheme: light;
+}
+
+/* a solid orange fill keeps dark text, so it stays readable when ink turns light */
+html[data-theme="dark"] .bg-accent.text-ink {
+  color: var(--on-accent);
 }
 
 @theme inline {
@@ -18,6 +56,7 @@
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-accent: var(--accent);
+  --color-overlay: var(--overlay);
   --font-display: var(--font-manrope), system-ui, sans-serif;
   --font-sans: var(--font-manrope), system-ui, sans-serif;
   --font-mono: var(--font-plex), ui-monospace, monospace;
@@ -66,6 +105,23 @@ body::after {
   opacity: 0.05;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+html[data-theme="dark"] body::after {
+  display: none;
+}
+
+/* printing and saving as PDF are always light, whatever the theme */
+@media print {
+  html[data-theme="dark"] {
+    --bg: oklch(1 0 0);
+    --surface: oklch(1 0 0);
+    --tint: oklch(0.95 0.025 85);
+    --line: oklch(0.88 0.02 85);
+    --ink: oklch(0.23 0.02 255);
+    --ink-soft: oklch(0.45 0.02 255);
+    color-scheme: light;
+  }
 }
 
 .eyebrow {

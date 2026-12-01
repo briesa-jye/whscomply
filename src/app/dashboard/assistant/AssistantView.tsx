@@ -717,7 +717,7 @@ function Step({ part }: { part: ToolPart }) {
         pending
           ? "border-accent/60 bg-accent/[0.07]"
           : part.status === "error"
-            ? "border-red-300/60 bg-red-50/60"
+            ? "border-red-400/40 bg-red-500/10"
             : "border-line bg-surface"
       }`}
     >
@@ -737,9 +737,9 @@ function Step({ part }: { part: ToolPart }) {
               <span
                 className={
                   part.status === "done"
-                    ? "font-semibold text-emerald-700"
+                    ? "font-semibold text-emerald-700 dark:text-emerald-400"
                     : part.status === "error"
-                      ? "font-semibold text-red-700"
+                      ? "font-semibold text-red-700 dark:text-red-400"
                       : "font-semibold"
                 }
               >

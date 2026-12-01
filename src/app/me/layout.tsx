@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ThemeApplier } from "@/components/Theme";
 import { DemoStoreProvider } from "@/components/app/DemoStore";
 import { MeShell } from "@/components/me/MeShell";
 
@@ -18,6 +19,7 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
       }
     >
       <DemoStoreProvider>
+        <ThemeApplier />
         <MeShell>{children}</MeShell>
       </DemoStoreProvider>
     </Suspense>

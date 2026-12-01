@@ -93,6 +93,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')",
           }}
         />
+        {/* applies a saved dark theme before the first paint on the signed-in pages, so there is no flash of white */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('whscomply-theme');if(/^\\/(dashboard|portal|me)(\\/|$)/.test(location.pathname)&&(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)))document.documentElement.dataset.theme='dark'}catch(e){}",
+          }}
+        />
       </head>
       <body className="flex min-h-full flex-col">
         <JsonLd

@@ -269,7 +269,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             aria-label="Close menu"
-            className="absolute inset-0 bg-ink/40"
+            className="absolute inset-0 bg-overlay"
             onClick={() => setOpen(false)}
           />
           <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-bg shadow-2xl">

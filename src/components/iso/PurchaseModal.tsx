@@ -114,23 +114,23 @@ export function PurchaseModal({
             <label className="block text-sm font-medium">
               Name on card
               <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="cc-name" aria-invalid={err.name ? true : undefined} className={input} />
-              {err.name && <span className="mt-1 block text-xs text-red-600">{err.name}</span>}
+              {err.name && <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{err.name}</span>}
             </label>
             <label className="block text-sm font-medium">
               Card number
               <input value={number} onChange={(e) => setNumber(formatCard(e.target.value))} inputMode="numeric" autoComplete="cc-number" placeholder="1234 1234 1234 1234" aria-invalid={err.number ? true : undefined} className={`${input} tabular-nums`} />
-              {err.number && <span className="mt-1 block text-xs text-red-600">{err.number}</span>}
+              {err.number && <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{err.number}</span>}
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm font-medium">
                 Expiry
                 <input value={exp} onChange={(e) => setExp(formatExpiry(e.target.value, exp))} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" aria-invalid={err.exp ? true : undefined} className={`${input} tabular-nums`} />
-                {err.exp && <span className="mt-1 block text-xs text-red-600">{err.exp}</span>}
+                {err.exp && <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{err.exp}</span>}
               </label>
               <label className="block text-sm font-medium">
                 CVC
                 <input value={cvc} onChange={(e) => setCvc(e.target.value.replace(/\D/g, "").slice(0, cvcLen))} inputMode="numeric" autoComplete="cc-csc" placeholder={brand === "Amex" ? "4 digits" : "3 digits"} aria-invalid={err.cvc ? true : undefined} className={`${input} tabular-nums`} />
-                {err.cvc && <span className="mt-1 block text-xs text-red-600">{err.cvc}</span>}
+                {err.cvc && <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{err.cvc}</span>}
               </label>
             </div>
           </div>

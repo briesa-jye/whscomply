@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ThemeApplier } from "@/components/Theme";
 import { DemoStoreProvider } from "@/components/app/DemoStore";
 import { PortalShell } from "@/components/portal/PortalShell";
 
@@ -22,6 +23,7 @@ export default function PortalLayout({
       }
     >
       <DemoStoreProvider>
+        <ThemeApplier />
         <PortalShell>{children}</PortalShell>
       </DemoStoreProvider>
     </Suspense>

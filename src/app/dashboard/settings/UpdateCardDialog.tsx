@@ -40,7 +40,7 @@ export function UpdateCardDialog({
     onSave({ brand, last4: digits.slice(-4), exp, name: name.trim() });
   }
 
-  const e = (k: string) => (err[k] ? <span className="mt-1 block text-xs text-red-600">{err[k]}</span> : null);
+  const e = (k: string) => (err[k] ? <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{err[k]}</span> : null);
   return (
     <Modal title="Update card" sub="Future charges go to the new card" onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-3">

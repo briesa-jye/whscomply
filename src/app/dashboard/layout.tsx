@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app/AppShell";
+import { ThemeApplier } from "@/components/Theme";
 import { DemoStoreProvider } from "@/components/app/DemoStore";
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default function DashboardLayout({
       }
     >
       <DemoStoreProvider>
+        <ThemeApplier />
         <AppShell>{children}</AppShell>
       </DemoStoreProvider>
     </Suspense>

@@ -40,7 +40,7 @@ export function Modal({
       <button
         type="button"
         aria-label="Close dialog"
-        className="absolute inset-0 bg-ink/45"
+        className="absolute inset-0 bg-overlay"
         onClick={onClose}
       />
       <div

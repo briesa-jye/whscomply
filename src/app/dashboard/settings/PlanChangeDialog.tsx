@@ -105,7 +105,7 @@ export function PlanChangeDialog({
       <button
         type="button"
         aria-label="Close"
-        className="absolute inset-0 bg-ink/50"
+        className="absolute inset-0 bg-overlay"
         onClick={onClose}
       />
       <div
