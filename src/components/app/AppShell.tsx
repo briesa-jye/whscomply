@@ -128,12 +128,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
-  // The Environment and Waste module only appears once it is switched on for the workspace.
-  const groups = settings.modules?.environment
-    ? GROUPS.flatMap((g) =>
-        g.label === "Hazardous chemicals" ? [g, { label: "Environment", items: [ENV_ITEM] }] : [g],
-      )
-    : GROUPS;
+  // The Environment and waste link is always shown. Until the module is switched on, its page explains it and offers the switch.
+  const groups = GROUPS.flatMap((g) =>
+    g.label === "Hazardous chemicals" ? [g, { label: "Environment", items: [ENV_ITEM] }] : [g],
+  );
   // the most specific match, so Plant onboarding is not also read as Plant register
   const current = groups
     .flatMap((g) => g.items)
