@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -179,12 +180,12 @@ function SetUp({ projectId }: { projectId: string }) {
       <p className="mt-1 text-sm text-ink-soft">Two quick checks so levy and diversion are worked out properly. You can change them later.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label="Levy area" hint={found.area ? `matched from the address: ${found.lga || "your pick"}` : "the address did not match a listed area"}>
-          <select value={area} onChange={(e) => setArea(e.target.value as LevyArea | "")} className={field}>
+          <Select value={area} onChange={(e) => setArea(e.target.value as LevyArea | "")} className={field}>
             <option value="">Not sure yet</option>
             <option value="Metropolitan">Metropolitan levy area</option>
             <option value="Regional">Regional levy area</option>
             <option value="None">Outside the levy area</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Diversion target" hint="% kept out of landfill, optional">
           <input value={pct} onChange={(e) => setPct(e.target.value.replace(/[^\d]/g, "").slice(0, 3))} inputMode="numeric" className={field} />

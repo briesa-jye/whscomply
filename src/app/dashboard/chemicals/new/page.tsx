@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -76,7 +77,7 @@ export default function AddChemicalPage() {
               />
             </Field>
             <Field label="Project">
-              <select
+              <Select
                 required
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
@@ -90,7 +91,7 @@ export default function AddChemicalPage() {
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Supplier">
               <input
@@ -101,7 +102,7 @@ export default function AddChemicalPage() {
               />
             </Field>
             <Field label="Hazard class">
-              <select
+              <Select
                 value={hazard}
                 onChange={(e) => setHazard(e.target.value)}
                 className={field}
@@ -109,7 +110,7 @@ export default function AddChemicalPage() {
                 {HAZARD_CLASSES.map((k) => (
                   <option key={k}>{k}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Quantity on site">
               <input
@@ -129,14 +130,14 @@ export default function AddChemicalPage() {
               />
             </Field>
             <Field label="Safety data sheet on file?">
-              <select
+              <Select
                 value={hasSds ? "yes" : "no"}
                 onChange={(e) => setHasSds(e.target.value === "yes")}
                 className={field}
               >
                 <option value="yes">Yes</option>
                 <option value="no">Not yet</option>
-              </select>
+              </Select>
             </Field>
             {hasSds && (
               <Field label="SDS issue date">

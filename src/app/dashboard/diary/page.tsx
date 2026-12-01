@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { SummaryPanel } from "@/components/app/ai-tools";
@@ -66,7 +67,7 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
         className="grid gap-4 sm:grid-cols-2"
       >
         <Field label="Project">
-          <select
+          <Select
             required
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
@@ -82,7 +83,7 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Date">
           <input
@@ -94,11 +95,11 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
           />
         </Field>
         <Field label="Weather">
-          <select name="weather" defaultValue="Fine" className={field}>
+          <Select name="weather" defaultValue="Fine" className={field}>
             {WEATHER.map((w) => (
               <option key={w}>{w}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Temperature (°C)" hint="optional">
           <input

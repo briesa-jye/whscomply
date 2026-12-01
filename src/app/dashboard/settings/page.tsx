@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
@@ -217,7 +218,7 @@ export default function SettingsPage() {
                     <Pill tone="solid">Owner</Pill>
                   ) : (
                     <>
-                      <select
+                      <Select
                         aria-label={`Role for ${m.name}`}
                         value={m.role}
                         onChange={(e) =>
@@ -228,7 +229,7 @@ export default function SettingsPage() {
                         {ROLES.filter((r) => r !== "Owner").map((r) => (
                           <option key={r}>{r}</option>
                         ))}
-                      </select>
+                      </Select>
                       <button
                         type="button"
                         aria-label={`Remove ${m.name}`}
@@ -259,7 +260,7 @@ export default function SettingsPage() {
                 <input name="email" type="email" required className={field} />
               </Field>
               <Field label="Role">
-                <select
+                <Select
                   name="role"
                   defaultValue="Site manager"
                   className={field}
@@ -267,7 +268,7 @@ export default function SettingsPage() {
                   {ROLES.filter((r) => r !== "Owner").map((r) => (
                     <option key={r}>{r}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <button type="submit" className={btnDark}>
                 Send invite
@@ -352,7 +353,7 @@ export default function SettingsPage() {
           </ul>
           <div className="px-5 py-4">
             <Field label="Warn me before something expires">
-              <select
+              <Select
                 value={s.settings.warnDays}
                 onChange={(e) => s.setWarnDays(Number(e.target.value))}
                 className={field}
@@ -362,7 +363,7 @@ export default function SettingsPage() {
                     {d} days
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
         </Card>

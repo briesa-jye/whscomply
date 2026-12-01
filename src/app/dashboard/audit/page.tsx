@@ -38,6 +38,7 @@ const AREAS: ("All" | AuditArea)[] = [
   "Notices",
   "Drawings",
   "Projects",
+  "Environment",
   "Settings",
 ];
 
@@ -154,7 +155,7 @@ export default function AuditPage() {
               className="w-full bg-transparent text-ink outline-none placeholder:text-ink-soft"
             />
           </label>
-          <Chips value={area} options={AREAS} onChange={setArea} />
+          <Chips value={area} options={AREAS} onChange={setArea} label="Filter by area" />
         </div>
         <div className="flex items-center gap-2 border-b border-line bg-bg px-5 py-2 text-xs text-ink-soft">
           <Icon name="lock" className="h-3.5 w-3.5" /> {list.length} entr

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -150,7 +151,7 @@ export function PlantPrestart({ id }: { id: string }) {
           <CardHead title="Operator and meter" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <Field label="Who is operating it today">
-              <select
+              <Select
                 value={operatorId}
                 onChange={(e) => setOperatorId(e.target.value)}
                 className={field}
@@ -166,7 +167,7 @@ export function PlantPrestart({ id }: { id: string }) {
                       : (s.subs.find((x) => x.id === w.company)?.name ?? "Contractor")}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             {p.meter && (
               <Field

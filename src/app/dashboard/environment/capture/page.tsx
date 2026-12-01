@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -222,21 +223,21 @@ export default function CapturePage() {
           <p className="font-display text-base font-extrabold">2. What and how much</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field label="Project">
-              <select value={f.projectId} onChange={(e) => set("projectId", e.target.value)} className={field}>
+              <Select value={f.projectId} onChange={(e) => set("projectId", e.target.value)} className={field}>
                 {open.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              </Select>
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Date"><input type="date" value={f.date} onChange={(e) => set("date", e.target.value)} className={cls("date")} />{tag("date")}</Field>
               <Field label="Time"><input type="time" value={f.time} onChange={(e) => set("time", e.target.value)} className={field} /></Field>
             </div>
             <Field label="Material" className="sm:col-span-2">
-              <select value={f.materialId} onChange={(e) => set("materialId", e.target.value)} className={cls("materialId")}>
+              <Select value={f.materialId} onChange={(e) => set("materialId", e.target.value)} className={cls("materialId")}>
                 <option value="">Choose the material</option>
                 {groups.map(([g, list]) => (
                   <optgroup key={g} label={g}>{list.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
                 ))}
-              </select>
+              </Select>
               {tag("materialId")}
               {material?.hint && <span className="mt-1 block text-xs font-normal text-ink-soft">{material.hint}</span>}
             </Field>
@@ -246,9 +247,9 @@ export default function CapturePage() {
                 {tag("quantity")}
               </Field>
               <Field label="Unit">
-                <select value={f.unit} onChange={(e) => set("unit", e.target.value as Unit)} className={field}>
+                <Select value={f.unit} onChange={(e) => set("unit", e.target.value as Unit)} className={field}>
                   <option value="t">tonnes</option><option value="m3">m³</option><option value="bin">bins</option>
-                </select>
+                </Select>
               </Field>
             </div>
             {f.unit === "bin" ? (
@@ -275,20 +276,20 @@ export default function CapturePage() {
           <p className="font-display text-base font-extrabold">3. Who took it and where it went</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field label="Carrier">
-              <select value={f.carrierId} onChange={(e) => set("carrierId", e.target.value)} className={cls("carrierId")}>
+              <Select value={f.carrierId} onChange={(e) => set("carrierId", e.target.value)} className={cls("carrierId")}>
                 <option value="">Our own vehicles</option>
                 {v.subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              </Select>
               {tag("carrierId")}
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Vehicle">
-                <select value={f.vehicle} onChange={(e) => set("vehicle", e.target.value)} className={field}>{VEHICLES.map((x) => <option key={x}>{x}</option>)}</select>
+                <Select value={f.vehicle} onChange={(e) => set("vehicle", e.target.value)} className={field}>{VEHICLES.map((x) => <option key={x}>{x}</option>)}</Select>
               </Field>
               <Field label="Rego"><input value={f.vehicleRego} onChange={(e) => set("vehicleRego", e.target.value)} className={`${field} uppercase`} autoCapitalize="characters" /></Field>
             </div>
             <Field label="Receiving facility">
-              <select
+              <Select
                 value={f.facilityId}
                 onChange={(e) => {
                   const fac = facilities.find((x) => x.id === e.target.value);
@@ -299,14 +300,14 @@ export default function CapturePage() {
               >
                 <option value="">None or not listed</option>
                 {facilities.map((x) => <option key={x.id} value={x.id}>{x.name}{x.verifiedAt ? "" : " (not verified)"}</option>)}
-              </select>
+              </Select>
               {tag("facilityId")}
               <Link href="/dashboard/environment/facilities" className="mt-1 block text-xs font-normal underline">Add a facility</Link>
             </Field>
             <Field label="Where it went">
-              <select value={f.destination} onChange={(e) => set("destination", e.target.value as DestinationType)} className={field}>
+              <Select value={f.destination} onChange={(e) => set("destination", e.target.value as DestinationType)} className={field}>
                 {DESTINATIONS.map((d) => <option key={d}>{d}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Ticket or docket number"><input value={f.ticketNo} onChange={(e) => set("ticketNo", e.target.value)} className={cls("ticketNo")} />{tag("ticketNo")}</Field>
             <div className="grid grid-cols-2 gap-3">

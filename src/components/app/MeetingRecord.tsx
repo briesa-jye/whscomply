@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -457,7 +458,7 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
             )}
             {!readOnly && (
               <div className="flex flex-wrap items-center gap-2 border-t border-line bg-bg px-5 py-4">
-                <select
+                <Select
                   value={pick}
                   onChange={(e) => setPick(e.target.value)}
                   aria-label="Add an attendee"
@@ -469,7 +470,7 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
                       {w.name} · {w.role}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <button
                   type="button"
                   disabled={!pick}

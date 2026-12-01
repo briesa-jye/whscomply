@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -26,9 +27,9 @@ export default function EnvironmentLayout({ children }: { children: ReactNode })
   const picker = (
     <label className="flex items-center gap-2 text-xs text-ink-soft">
       Try as
-      <select value={role} onChange={(e) => setEnvRole(e.target.value as Role)} aria-label="Try the module as a role" className="rounded-lg border border-line bg-surface px-2 py-1 text-xs font-semibold text-ink">
+      <Select value={role} onChange={(e) => setEnvRole(e.target.value as Role)} aria-label="Try the module as a role" className="rounded-lg border border-line bg-surface px-2 py-1 text-xs font-semibold text-ink">
         {ROLES.map((r) => <option key={r}>{r}</option>)}
-      </select>
+      </Select>
     </label>
   );
 

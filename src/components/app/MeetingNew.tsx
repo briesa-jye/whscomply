@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -121,7 +122,7 @@ export function MeetingNew({
             <div className="grid gap-4 sm:grid-cols-2">
               {!single && (
                 <Field label="Type" className="sm:col-span-2">
-                  <select
+                  <Select
                     value={kind}
                     onChange={(e) => {
                       setKind(e.target.value as MeetingKind);
@@ -132,7 +133,7 @@ export function MeetingNew({
                     {kinds.map((k) => (
                       <option key={k}>{k}</option>
                     ))}
-                  </select>
+                  </Select>
                 </Field>
               )}
               <Field
@@ -160,7 +161,7 @@ export function MeetingNew({
                 </datalist>
               </Field>
               <Field label="Project">
-                <select
+                <Select
                   required
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
@@ -176,7 +177,7 @@ export function MeetingNew({
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label={kind === "Toolbox talk" || kind === "Pre-start meeting" ? "Presenter" : "Chair"}>
                 <input
@@ -214,7 +215,7 @@ export function MeetingNew({
                 hint="what gets recorded"
                 className="sm:col-span-2"
               >
-                <select
+                <Select
                   value={chosen?.id ?? ""}
                   onChange={(e) => setTemplateId(e.target.value)}
                   className={field}
@@ -225,7 +226,7 @@ export function MeetingNew({
                       {t.isDefault ? " (default)" : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {chosen && (
                   <span className="mt-1 block text-xs font-normal text-ink-soft">
                     {chosen.sections.reduce((n, x) => n + x.items.length, 0)}{" "}

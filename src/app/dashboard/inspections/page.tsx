@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -222,7 +223,7 @@ export default function InspectionsPage() {
         >
           <label className="text-xs font-semibold text-ink-soft">
             Project
-            <select
+            <Select
               name="projectId"
               required
               defaultValue={s.all ? "" : s.scopeId}
@@ -238,27 +239,27 @@ export default function InspectionsPage() {
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-semibold text-ink-soft">
             Checklist
-            <select name="kind" className={`${field} !mt-1`}>
+            <Select name="kind" className={`${field} !mt-1`}>
               {[
                 ...Object.keys(INSPECTION_TEMPLATES),
                 ...s.customTemplates.map((t) => t.name),
               ].map((k) => (
                 <option key={k}>{k}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-semibold text-ink-soft">
             How often
-            <select name="every" defaultValue="7" className={`${field} !mt-1`}>
+            <Select name="every" defaultValue="7" className={`${field} !mt-1`}>
               <option value="1">Daily</option>
               <option value="7">Weekly</option>
               <option value="14">Fortnightly</option>
               <option value="30">Monthly</option>
-            </select>
+            </Select>
           </label>
           <button type="submit" className={btnDark}>
             Add to schedule

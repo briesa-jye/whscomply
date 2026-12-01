@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import {
@@ -155,7 +156,7 @@ function DrawingForm({ onClose }: { onClose: () => void }) {
           )}
         </div>
         <Field label="Project">
-          <select
+          <Select
             required
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
@@ -171,7 +172,7 @@ function DrawingForm({ onClose }: { onClose: () => void }) {
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Drawing number">
           <input
@@ -202,7 +203,7 @@ function DrawingForm({ onClose }: { onClose: () => void }) {
           </p>
         ) : (
           <Field label="Discipline">
-            <select
+            <Select
               value={v.discipline}
               onChange={set("discipline")}
               className={field}
@@ -210,7 +211,7 @@ function DrawingForm({ onClose }: { onClose: () => void }) {
               {DISCIPLINES.map((d) => (
                 <option key={d}>{d}</option>
               ))}
-            </select>
+            </Select>
           </Field>
         )}
         <Field label="Revision">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { AttachField } from "@/components/app/Attachments";
@@ -92,7 +93,7 @@ function FacilityModal({ fac, onClose, onSave }: { fac: Facility | null; onClose
     <Modal title={fac ? "Edit facility" : "Add facility"} sub="Check its licence on the EPA public register, then say so. Editing what it accepts clears the check." onClose={onClose} wide>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} className={field} /></Field>
-        <Field label="Type"><select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value as DestinationType })} className={field}>{DESTINATIONS.filter((x) => !x.startsWith("Reuse")).map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Type"><Select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value as DestinationType })} className={field}>{DESTINATIONS.filter((x) => !x.startsWith("Reuse")).map((x) => <option key={x}>{x}</option>)}</Select></Field>
         <Field label="Address" className="sm:col-span-2"><input value={d.address} onChange={(e) => setD({ ...d, address: e.target.value })} className={field} /></Field>
         <Field label="EPA licence number"><input value={d.licenceNo} onChange={(e) => setD({ ...d, licenceNo: e.target.value })} className={field} /></Field>
         <Field label="Where you checked" hint="link"><input value={d.sourceUrl} onChange={(e) => setD({ ...d, sourceUrl: e.target.value })} placeholder="https://" className={field} /></Field>
@@ -129,7 +130,7 @@ function CarrierModal({ subId, onClose, onSave }: { subId: string; onClose: () =
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="ABN"><input value={d.abn} onChange={(e) => setD({ ...d, abn: e.target.value })} className={field} /></Field>
         <Field label="ABN checked on"><input type="date" value={d.abnCheckedAt} onChange={(e) => setD({ ...d, abnCheckedAt: e.target.value })} className={field} /></Field>
-        <Field label="ABN status"><select value={d.abnActive === null ? "" : d.abnActive ? "active" : "no"} onChange={(e) => setD({ ...d, abnActive: e.target.value === "" ? null : e.target.value === "active" })} className={field}><option value="">Not checked</option><option value="active">Active</option><option value="no">Not active</option></select></Field>
+        <Field label="ABN status"><Select value={d.abnActive === null ? "" : d.abnActive ? "active" : "no"} onChange={(e) => setD({ ...d, abnActive: e.target.value === "" ? null : e.target.value === "active" })} className={field}><option value="">Not checked</option><option value="active">Active</option><option value="no">Not active</option></Select></Field>
         <Field label="Vehicles" hint="comma separated"><input value={d.vehicles} onChange={(e) => setD({ ...d, vehicles: e.target.value })} className={field} /></Field>
         <Field label="EPA licence number" hint="where the waste class needs one"><input value={d.eplNo} onChange={(e) => setD({ ...d, eplNo: e.target.value })} className={field} /></Field>
         <Field label="Licence expires"><input type="date" value={d.eplExpires} onChange={(e) => setD({ ...d, eplExpires: e.target.value })} className={field} /></Field>

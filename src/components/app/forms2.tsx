@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import {
   DRILL_KINDS,
@@ -82,7 +83,7 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
         className="grid gap-4 sm:grid-cols-2"
       >
         <Field label="Type of permit" className="sm:col-span-2">
-          <select
+          <Select
             value={kind}
             onChange={(e) => setKind(e.target.value as PermitKind)}
             className={field}
@@ -90,7 +91,7 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
             {(Object.keys(PERMIT_CHECKS) as PermitKind[]).map((k) => (
               <option key={k}>{k}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <ul className="rounded-xl border border-line bg-bg p-3 text-xs text-ink-soft sm:col-span-2">
           {PERMIT_CHECKS[kind].map((c) => (
@@ -173,11 +174,11 @@ export function DrillForm({ onClose }: { onClose: () => void }) {
         className="grid gap-4 sm:grid-cols-2"
       >
         <Field label="Type">
-          <select name="kind" className={field}>
+          <Select name="kind" className={field}>
             {DRILL_KINDS.map((k) => (
               <option key={k}>{k}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <ProjectField />
         <Field label="Date held">
@@ -270,10 +271,10 @@ export function VisitorForm({
           />
         </Field>
         <Field label="Visitor induction given?">
-          <select name="inducted" defaultValue="yes" className={field}>
+          <Select name="inducted" defaultValue="yes" className={field}>
             <option value="yes">Yes</option>
             <option value="no">No, escorted at all times</option>
-          </select>
+          </Select>
         </Field>
         <div className="sm:col-span-2">
           <Actions onClose={onClose} submit="Sign in" />
@@ -310,21 +311,21 @@ export function DocumentForm({ onClose }: { onClose: () => void }) {
           <input name="title" required className={field} />
         </Field>
         <Field label="Type">
-          <select name="category" className={field}>
+          <Select name="category" className={field}>
             {["Policy", "Procedure", "Plan", "Form"].map((k) => (
               <option key={k}>{k}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Applies to">
-          <select name="projectId" defaultValue="all" className={field}>
+          <Select name="projectId" defaultValue="all" className={field}>
             <option value="all">Whole business</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Version">
           <input name="version" required defaultValue="1.0" className={field} />

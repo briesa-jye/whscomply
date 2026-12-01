@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { CONTACT_EMAIL } from "@/lib/site";
@@ -77,7 +78,7 @@ export function DemoForm() {
         </label>
         <label className="text-sm font-medium text-ink">
           Sites you run
-          <select name="sites" defaultValue="" required className={field}>
+          <Select name="sites" defaultValue="" required className={field}>
             <option value="" disabled>
               Select a range
             </option>
@@ -85,16 +86,16 @@ export function DemoForm() {
             <option>2-5</option>
             <option>6-20</option>
             <option>20+</option>
-          </select>
+          </Select>
         </label>
         <label className="text-sm font-medium text-ink sm:col-span-2">
           Plan of interest
-          <select name="plan" defaultValue="Not sure yet" className={field}>
+          <Select name="plan" defaultValue="Not sure yet" className={field}>
             <option>Subcontractor</option>
             <option>Builder</option>
             <option>Group</option>
             <option>Not sure yet</option>
-          </select>
+          </Select>
         </label>
         <label className="text-sm font-medium text-ink sm:col-span-2">
           Anything we should know?{" "}

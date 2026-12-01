@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import type {
   HazardPhoto,
@@ -315,7 +316,7 @@ export function PhotoHazardsModal({ onClose }: { onClose: () => void }) {
             {s.all && out.hazards.length > 0 && (
               <label className="block text-sm font-medium">
                 Add to the register of
-                <select
+                <Select
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
                   className={field}
@@ -328,7 +329,7 @@ export function PhotoHazardsModal({ onClose }: { onClose: () => void }) {
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             <ul className="space-y-2">

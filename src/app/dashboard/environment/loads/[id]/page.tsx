@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -123,9 +124,9 @@ export default function LoadDetail() {
             {canVerify && !m.deletedAt && (
               <div className="flex flex-wrap items-end gap-2">
                 <Field label="Confirm the class" className="min-w-[12rem] flex-1">
-                  <select value={classPick || (cls?.confirmedClass ?? cls?.suggestedClass ?? m.classCode)} onChange={(e) => setClassPick(e.target.value)} className={field}>
+                  <Select value={classPick || (cls?.confirmedClass ?? cls?.suggestedClass ?? m.classCode)} onChange={(e) => setClassPick(e.target.value)} className={field}>
                     {v.a.classes.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-                  </select>
+                  </Select>
                 </Field>
                 <button type="button" onClick={() => run(`confirmed the class of the ${label}`, (e, c) => confirmClass(e, m.id, classPick || (cls?.confirmedClass ?? cls?.suggestedClass ?? m.classCode), c), "Suggested", "Confirmed")} className={btnDark}>Confirm</button>
               </div>
@@ -238,12 +239,12 @@ function EditModal({ m, onClose, onSave }: { m: WasteMovement; onClose: () => vo
         <Field label="Ticket number"><input value={d.ticketNo} onChange={(e) => setD({ ...d, ticketNo: e.target.value })} className={field} /></Field>
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <Field label="Quantity"><input value={d.quantity} onChange={(e) => setD({ ...d, quantity: e.target.value })} inputMode="decimal" className={field} /></Field>
-          <Field label="Unit"><select value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value as Unit })} className={field}><option value="t">t</option><option value="m3">m³</option><option value="bin">bins</option></select></Field>
+          <Field label="Unit"><Select value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value as Unit })} className={field}><option value="t">t</option><option value="m3">m³</option><option value="bin">bins</option></Select></Field>
         </div>
         {d.unit === "t" && <label className="flex items-center gap-2 self-end pb-2.5 text-sm font-medium"><input type="checkbox" checked={d.weighbridge} onChange={(e) => setD({ ...d, weighbridge: e.target.checked })} className="h-4 w-4 accent-[var(--accent)]" /> Weighbridge weight</label>}
-        <Field label="Facility"><select value={d.facilityId} onChange={(e) => setD({ ...d, facilityId: e.target.value })} className={field}><option value="">None</option>{v.env.facilities.filter((f) => !f.deletedAt).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
-        <Field label="Where it went"><select value={d.destination} onChange={(e) => setD({ ...d, destination: e.target.value as DestinationType })} className={field}>{DESTINATIONS.map((x) => <option key={x}>{x}</option>)}</select></Field>
-        <Field label="Carrier"><select value={d.carrierId} onChange={(e) => setD({ ...d, carrierId: e.target.value })} className={field}><option value="">Own vehicles</option>{v.subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+        <Field label="Facility"><Select value={d.facilityId} onChange={(e) => setD({ ...d, facilityId: e.target.value })} className={field}><option value="">None</option>{v.env.facilities.filter((f) => !f.deletedAt).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
+        <Field label="Where it went"><Select value={d.destination} onChange={(e) => setD({ ...d, destination: e.target.value as DestinationType })} className={field}>{DESTINATIONS.map((x) => <option key={x}>{x}</option>)}</Select></Field>
+        <Field label="Carrier"><Select value={d.carrierId} onChange={(e) => setD({ ...d, carrierId: e.target.value })} className={field}><option value="">Own vehicles</option>{v.subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
         <Field label="Cost" hint="$"><input value={d.cost} onChange={(e) => setD({ ...d, cost: e.target.value })} inputMode="decimal" className={field} /></Field>
         <Field label="Levy invoiced" hint="$, from the receipt"><input value={d.levyInvoiced} onChange={(e) => setD({ ...d, levyInvoiced: e.target.value })} inputMode="decimal" className={field} /></Field>
         <Field label="Notes" className="sm:col-span-2"><textarea value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} rows={2} className={field} /></Field>

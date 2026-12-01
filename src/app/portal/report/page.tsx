@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState, type FormEvent } from "react";
 import { usePortal } from "@/components/portal/usePortal";
 import { btnDark, Card, CardHead, EmptyState, Field, field, PageHeading, Pill } from "@/components/app/ui";
@@ -56,20 +57,20 @@ export default function PortalReport() {
           {p.myProjects.length ? (
             <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-2">
               <Field label="Project">
-                <select name="projectId" required className={field}>
+                <Select name="projectId" required className={field}>
                   {p.myProjects.map((pr) => (
                     <option key={pr.id} value={pr.id}>
                       {pr.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="What happened">
-                <select name="type" className={field}>
+                <Select name="type" className={field}>
                   {TYPES.map((t) => (
                     <option key={t}>{t}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="Short title" className="sm:col-span-2">
                 <input name="title" required className={field} />
@@ -78,11 +79,11 @@ export default function PortalReport() {
                 <input name="location" required className={field} />
               </Field>
               <Field label="How serious">
-                <select name="severity" defaultValue="Medium" className={field}>
+                <Select name="severity" defaultValue="Medium" className={field}>
                   {LEVELS.map((l) => (
                     <option key={l}>{l}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="People involved" hint="optional" className="sm:col-span-2">
                 <input name="people" className={field} />

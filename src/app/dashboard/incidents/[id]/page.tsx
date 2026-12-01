@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -207,7 +208,7 @@ export default function IncidentDetail() {
                   <div className="mt-3 flex flex-wrap items-end gap-2">
                     <label className="block min-w-[12rem] flex-1 text-sm font-medium">
                       Notification
-                      <select
+                      <Select
                         disabled={closed}
                         value={x.envNotification?.status ?? "Not assessed"}
                         onChange={(e) =>
@@ -225,7 +226,7 @@ export default function IncidentDetail() {
                         <option>Not assessed</option>
                         <option>Considered, not required</option>
                         <option>Notified</option>
-                      </select>
+                      </Select>
                     </label>
                   </div>
                   {x.envNotification && x.envNotification.status !== "Not assessed" && (

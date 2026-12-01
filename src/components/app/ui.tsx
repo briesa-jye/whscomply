@@ -1,3 +1,4 @@
+import { Select } from "./Select";
 import type { ReactNode } from "react";
 import { Icon } from "../Icons";
 
@@ -264,15 +265,36 @@ export function Segmented<T extends string>({
   );
 }
 
+/** Longer filter lists would crowd the page as chips, so they become one dropdown. */
+const CHIPS_MAX = 5;
+
 export function Chips<T extends string>({
   value,
   options,
   onChange,
+  label = "Filter",
 }: {
   value: T;
   options: T[];
   onChange: (v: T) => void;
+  /** names the dropdown when the options are too many for chips */
+  label?: string;
 }) {
+  if (options.length > CHIPS_MAX)
+    return (
+      <Select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="min-w-[11rem] rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold hover:bg-tint"
+      >
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </Select>
+    );
   return (
     <div className="flex flex-wrap gap-1.5">
       {options.map((o) => (

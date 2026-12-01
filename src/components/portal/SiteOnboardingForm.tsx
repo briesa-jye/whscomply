@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { AttachField } from "@/components/app/Attachments";
 import {
@@ -233,7 +234,7 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
                         />
                       </Field>
                       <Field label="Hazard class">
-                        <select
+                        <Select
                           value={c.hazard}
                           disabled={!editable}
                           onChange={(e) =>
@@ -244,7 +245,7 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
                           {HAZARD_CLASSES.map((k) => (
                             <option key={k}>{k}</option>
                           ))}
-                        </select>
+                        </Select>
                       </Field>
                       <Field label="Quantity on site">
                         <input

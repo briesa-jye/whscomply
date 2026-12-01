@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState } from "react";
 import { AttachField } from "@/components/app/Attachments";
@@ -226,7 +227,7 @@ export function PlantSubmitForm({
             />
           </Field>
           <Field label="Type of plant">
-            <select
+            <Select
               value={typeKey}
               onChange={(e) => setTypeKey(e.target.value)}
               className={field}
@@ -243,7 +244,7 @@ export function PlantSubmitForm({
                   ))}
                 </optgroup>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Serial or ID">
             <input
@@ -334,7 +335,7 @@ export function PlantSubmitForm({
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           {mode === "builder" && (
             <Field label="Owner">
-              <select
+              <Select
                 value={ownerId}
                 onChange={(e) => setOwnerId(e.target.value)}
                 className={field}
@@ -345,11 +346,11 @@ export function PlantSubmitForm({
                     {x.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           )}
           <Field label="Site">
-            <select
+            <Select
               value={projectId}
               onChange={(e) => setProjectId(e.target.value)}
               className={field}
@@ -362,13 +363,13 @@ export function PlantSubmitForm({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field
             label="Who will operate it"
             hint={t.licence.toLowerCase()}
           >
-            <select
+            <Select
               value={operatorMode}
               onChange={(e) => setOperatorMode(e.target.value as OperatorMode)}
               className={field}
@@ -381,7 +382,7 @@ export function PlantSubmitForm({
                   {OPERATOR_LABEL[k]}
                 </option>
               ))}
-            </select>
+            </Select>
             <span className="mt-1 block text-xs font-normal text-ink-soft">
               Operators are linked to the plant after their site induction.
             </span>

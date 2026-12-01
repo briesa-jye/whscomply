@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { btnDark, btnLight, Card, CardHead, Field, field, PageHeading, Pill } from "@/components/app/ui";
 import { Disclaimer, UnverifiedBanner } from "@/components/env/bits";
@@ -58,7 +59,7 @@ export default function RulesPage() {
               if (rate.to < rate.from) return setErr("The end date is before the start date.");
               setErr(v.envDo(`added a ${rate.area} levy rate of $${n}/t from ${rate.from}`, "all", (x, c) => addWorkspaceRate(x, { jurisdiction: a.jurisdiction, area: rate.area, ratePerTonne: n, effectiveFrom: rate.from, effectiveTo: rate.to, source: { doc: "Entered in this workspace from the EPA page", url: "https://www.epa.nsw.gov.au/your-environment/waste/waste-levy", retrieved: null, verified: false, note: "Check against the EPA before use." } }, c)) ?? "");
             }}>
-              <Field label="Area"><select value={rate.area} onChange={(e) => setRate({ ...rate, area: e.target.value as LevyArea })} className={field}><option>Metropolitan</option><option>Regional</option></select></Field>
+              <Field label="Area"><Select value={rate.area} onChange={(e) => setRate({ ...rate, area: e.target.value as LevyArea })} className={field}><option>Metropolitan</option><option>Regional</option></Select></Field>
               <Field label="$ per tonne"><input value={rate.rate} onChange={(e) => setRate({ ...rate, rate: e.target.value })} inputMode="decimal" className={field} /></Field>
               <Field label="From"><input type="date" value={rate.from} onChange={(e) => setRate({ ...rate, from: e.target.value })} className={field} /></Field>
               <Field label="To"><input type="date" value={rate.to} onChange={(e) => setRate({ ...rate, to: e.target.value })} className={field} /></Field>
@@ -99,9 +100,9 @@ export default function RulesPage() {
           </details>
           {canRef && (
             <div className="flex flex-wrap items-center gap-3">
-              <select aria-label="Factor set" value={env.config.factorSetId} onChange={(e) => setErr(v.envDo(`recalculated emissions with ${e.target.value}`, "all", (x, c) => recalcEmissions(x, e.target.value, c), { from: env.config.factorSetId, to: e.target.value }) ?? "")} className={`${field} max-w-xs`}>
+              <Select aria-label="Factor set" value={env.config.factorSetId} onChange={(e) => setErr(v.envDo(`recalculated emissions with ${e.target.value}`, "all", (x, c) => recalcEmissions(x, e.target.value, c), { from: env.config.factorSetId, to: e.target.value }) ?? "")} className={`${field} max-w-xs`}>
                 {FACTOR_SETS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-              </select>
+              </Select>
               <button type="button" onClick={() => setErr(v.envDo("recalculated emissions", "all", (x, c) => recalcEmissions(x, x.config.factorSetId, c)) ?? "")} className={btnLight}>Recalculate verified loads</button>
               <span className="text-xs text-ink-soft">{superseded} earlier figure{superseded === 1 ? "" : "s"} kept for the record</span>
             </div>

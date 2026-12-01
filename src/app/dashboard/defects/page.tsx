@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import {
@@ -154,7 +155,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
           />
         </Field>
         <Field label="Project">
-          <select
+          <Select
             required
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
@@ -170,7 +171,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Location">
           <input
@@ -187,7 +188,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
           </datalist>
         </Field>
         <Field label="Priority">
-          <select
+          <Select
             value={v.priority}
             onChange={set("priority")}
             className={field}
@@ -195,7 +196,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
             {PRIORITIES.map((p) => (
               <option key={p}>{p}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Assigned to">
           <input
