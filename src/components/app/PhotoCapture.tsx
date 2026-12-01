@@ -109,7 +109,7 @@ function PhotoSheet({ files, onClose, onSaved }: { files: File[]; onClose: () =>
       <div className="space-y-4">
         <div className="relative overflow-hidden rounded-2xl border border-line bg-tint">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={urls[0]} alt="Preview of the photo" className="mx-auto max-h-[38dvh] w-full object-contain" />
+          <img src={urls[0]} alt="Preview of the photo" className="mx-auto max-h-[30dvh] w-full object-contain" />
           {files.length > 1 && <span className="absolute right-2 top-2 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-bg">{files.length} photos</span>}
         </div>
 
@@ -167,7 +167,7 @@ function PhotoSheet({ files, onClose, onSaved }: { files: File[]; onClose: () =>
           </p>
         )}
 
-        <div className="grid gap-2 sm:flex sm:justify-end">
+        <div className="sticky bottom-0 -mx-6 -mb-6 grid gap-2 border-t border-line bg-surface px-6 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:flex sm:justify-end">
           {files.length === 1 && (
             <button type="button" onClick={() => void save(true)} disabled={!!busy} className={`${btnLight} justify-center`}>
               <Icon name="plus" className="h-4 w-4" /> Save and take another

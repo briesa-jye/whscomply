@@ -111,6 +111,31 @@ The list scrolls if your screen is short. On a phone, tap the menu button at the
 This is a demo workspace with sample data. Changes are saved in your browser only. Choose **Reset demo** in the banner to go back to the starting data.`,
   },
   {
+    id: "phone-app",
+    title: "Using WHSCOMPLY on your phone",
+    category: "Getting started",
+    icon: "camera",
+    summary: "The phone layout: tabs along the bottom, a camera button, and one-tap site photos.",
+    open: { href: "/dashboard/photos", label: "Open Photos" },
+    body: `## The layout
+On a phone WHSCOMPLY works like an app. Along the bottom are **Home**, **Projects**, the orange **camera button**, **Photos** and **More**. **More** holds everything else: search, every module, Settings, Help and the light or dark choice. Pages inside a project or a record have a **Back** arrow at the top left.
+
+## Taking a photo
+1. Tap the orange camera button, then **Take a photo**. Your phone's camera opens.
+2. Take the photo. It is shrunk automatically so it saves quickly.
+3. Choose what it is (Progress, Hazard, Defect, Incident, Delivery, Waste docket or Other), the project and the level, and add a note if you like.
+4. Tap **Save photo**, or **Save and take another** to keep shooting.
+
+Choose **Choose from your photos** to add pictures you already took. Everything you save appears under **Photos**, with photos attached to diary entries, defects, incidents and inspections. Tap a photo to see it full size with when and where it was taken.
+
+## Quick actions
+The camera button also opens **Report an incident**, **Log a defect**, **Site diary entry** and **Start an inspection**, so the common jobs on site are two taps away. The same shortcuts are at the top of Home.
+
+## Tips
+- Add WHSCOMPLY to your home screen so it opens full screen: see **Install WHSCOMPLY on your phone**.
+- Photos are kept in the browser on this device. Photos taken on one phone are not on another.`,
+  },
+  {
     id: "install-app",
     title: "Install WHSCOMPLY on your phone",
     category: "Getting started",

@@ -117,6 +117,12 @@ body { -webkit-tap-highlight-color: transparent; }
     font-size: 16px;
   }
   html { -webkit-text-size-adjust: 100%; }
+
+  /* small text buttons get a thumb-sized height */
+  main button.text-xs { min-height: 2.5rem; }
+  /* tiny icon buttons and check toggles keep their look but get a larger area to tap */
+  main button:is(.h-5.w-5, .h-7.w-7, .h-8.w-8):not(.absolute):not(.fixed):not(.sticky) { position: relative; }
+  main button:is(.h-5.w-5, .h-7.w-7, .h-8.w-8)::after { content: ""; position: absolute; inset: -10px; }
 }
 
 /* the sidebar content changing between navigation and assistant history */

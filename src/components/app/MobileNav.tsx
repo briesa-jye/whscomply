@@ -78,7 +78,9 @@ export function MobileTabBar() {
 /** The things people do on site, one tap away. */
 export function QuickAdd({ onClose }: { onClose: () => void }) {
   const s = useStore();
-  const tile = "flex min-h-24 flex-col items-start justify-between rounded-2xl border border-line bg-surface p-4 text-left text-sm font-bold active:bg-tint";
+  const base = "flex flex-col rounded-2xl border p-4 text-left text-sm font-bold";
+  const tile = `${base} min-h-24 items-start justify-between border-line bg-surface active:bg-tint`;
+  const wide = `${base} col-span-2 flex-row items-center justify-start gap-3`;
   const links: { href: string; label: string; icon: IconName }[] = [
     { href: "/dashboard/incidents?new=1", label: "Report an incident", icon: "alert" },
     { href: "/dashboard/defects?new=1", label: "Log a defect", icon: "pencil" },
@@ -95,7 +97,7 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
             onClose();
             takePhoto();
           }}
-          className={`${tile} col-span-2 !min-h-20 !flex-row !items-center !justify-start gap-3 border-accent bg-accent/15`}
+          className={`${wide} min-h-20 border-accent bg-accent/15 active:bg-accent/25`}
         >
           <Icon name="camera" className="h-7 w-7" /> Take a photo
         </button>
@@ -105,7 +107,7 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
             onClose();
             pickPhotos();
           }}
-          className={`${tile} col-span-2 !min-h-16 !flex-row !items-center !justify-start gap-3`}
+          className={`${wide} min-h-16 border-line bg-surface active:bg-tint`}
         >
           <Icon name="image" className="h-6 w-6" /> Choose from your photos
         </button>
@@ -122,11 +124,12 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
 
 /** Four things people do most on site, as large tiles at the top of Home on a phone. */
 export function QuickActionsRow() {
-  const tile = "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface p-2 text-center text-xs font-bold leading-tight active:bg-tint";
+  const tile = "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs font-bold leading-tight";
+  const plain = `${tile} border-line bg-surface active:bg-tint`;
   return (
     <ul className="mb-5 grid grid-cols-4 gap-2 lg:hidden" aria-label="Quick actions">
       <li>
-        <button type="button" onClick={takePhoto} className={`${tile} w-full border-accent bg-accent/15`}>
+        <button type="button" onClick={takePhoto} className={`${tile} w-full border-accent bg-accent/15 active:bg-accent/25`}>
           <Icon name="camera" className="h-6 w-6" />
           Take photo
         </button>
@@ -137,7 +140,7 @@ export function QuickActionsRow() {
         { href: "/dashboard/diary?new=1", label: "Diary", icon: "book" as IconName },
       ].map((l) => (
         <li key={l.href}>
-          <Link href={l.href} className={tile}>
+          <Link href={l.href} className={plain}>
             <Icon name={l.icon} className="h-6 w-6" />
             {l.label}
           </Link>

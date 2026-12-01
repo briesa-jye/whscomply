@@ -51,7 +51,7 @@ export default function MorePage() {
 
       {groups.map((g) => (
         <section key={g.label ?? "main"} className="mt-6" aria-label={g.label}>
-          {g.label && <h2 className="mb-2 px-1 font-mono text-[11px] uppercase tracking-widest text-ink-soft">{g.label}</h2>}
+          <h2 className="mb-2 px-1 font-mono text-[11px] uppercase tracking-widest text-ink-soft">{g.label ?? "Tools"}</h2>
           <ul className="grid grid-cols-2 gap-2.5">
             {g.items.map((i) => (
               <li key={i.href}>
