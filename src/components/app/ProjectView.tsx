@@ -146,9 +146,9 @@ export function SectionView({ id, p, warnDays }: { id: SectionId; p: Project; wa
   return (
     <dl className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2">
       {sectionRows(id, p, warnDays).map(([k, v, wide]) => (
-        <div key={k} className={wide ? "sm:col-span-2" : ""}>
+        <div key={k} className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
           <dt className="text-xs text-ink-soft">{k}</dt>
-          <dd className="mt-0.5 text-sm font-semibold">{v}</dd>
+          <dd className="mt-0.5 break-words text-sm font-semibold">{v}</dd>
         </div>
       ))}
     </dl>

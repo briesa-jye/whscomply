@@ -109,7 +109,18 @@ The button at the top left of every page shows **All projects** or the project y
 - Choose **All projects** to see the whole business.
 
 ## Adding a project
-Go to **Projects** and choose **New project**. Give it a name, address, client, stage and site manager. You can then invite subcontractors to it.
+Go to **Projects** and choose **New project**. It opens its own page and takes you through six steps and a review:
+1. **Project**: name, job number, full address, council, project type, contract type and scope of work.
+2. **Client and team**: the client and their contact, site manager, supervisor, safety officer, and the certifier and design team.
+3. **Programme**: status, stage, start and planned completion dates, and approved working hours.
+4. **Approvals and insurance**: development consent and construction certificate numbers, builder licence, the WHS management plan, and public liability, contract works and workers compensation cover with expiry dates.
+5. **Site and emergency**: assembly point, nearest hospital, wardens and first aiders, Dial Before You Dig, known hazards, neighbours, and the levels and areas of the site.
+6. **Safety and environment**: high-risk work, PPE, site rules, induction topics and environmental controls.
+
+Only the basics are required to move on. On the review you see how complete the project file is and what is still missing, and you can create the project and finish the rest later.
+
+## The project page
+Open any project to see its overview: who is on site, signatures owed, open actions, the days to planned completion, a **Project file** checklist showing what is still missing, and every section of its details. Choose **Edit** on a section to change it. Each change is recorded in the audit log. Insurance that has expired or is about to is flagged.
 
 ## Closing a project
 When a project is finished, choose **Close project** on its card. You see anything still open (incidents, actions, defects, permits) before you confirm. Closing signs everyone off, marks the subcontractors as finished on it, cancels invitations nobody answered and moves the project to **Archived**. Nothing is deleted: SWMS, inspections, incidents, signatures and the audit log stay. Choose **Reopen** if you need it back.`,

@@ -75,7 +75,7 @@ export default function NewProjectPage() {
       </Link>
       <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">New project</h1>
       <p className="mt-1 max-w-2xl text-sm text-ink-soft">
-        Set the job up properly now and the rest of WHSCOMPLY, from SWMS to inductions, has what it needs. Only the starred basics are required. You can come back to anything later from the project page.
+        Set the job up properly now and the rest of WHSCOMPLY, from SWMS to inductions, has what it needs. Only the fields marked required must be filled in. You can come back to anything later from the project page.
       </p>
 
       <ol className="my-6 flex gap-1 overflow-x-auto" aria-label="Steps">
