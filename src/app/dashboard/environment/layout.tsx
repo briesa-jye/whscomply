@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { useStore } from "@/components/app/DemoStore";
 import { btnDark, btnLight, Card, EmptyState } from "@/components/app/ui";
 import { useEnv } from "@/components/env/useEnv";
+import { setEnvRole, useEnvRole } from "@/components/env/role";
+import { ROLES, type Role } from "@/lib/data";
 
 const TABS = [
   { href: "/dashboard/environment", label: "Overview" },
@@ -20,13 +22,26 @@ export default function EnvironmentLayout({ children }: { children: ReactNode })
   const path = usePathname();
   const s = useStore();
   const v = useEnv();
+  const role = useEnvRole();
+  const picker = (
+    <label className="flex items-center gap-2 text-xs text-ink-soft">
+      Try as
+      <select value={role} onChange={(e) => setEnvRole(e.target.value as Role)} aria-label="Try the module as a role" className="rounded-lg border border-line bg-surface px-2 py-1 text-xs font-semibold text-ink">
+        {ROLES.map((r) => <option key={r}>{r}</option>)}
+      </select>
+    </label>
+  );
 
-  if (!s.ready) return <p className="py-10 text-center text-sm text-ink-soft">Loading</p>;
+  // Children are rendered (hidden) before the browser store has loaded, so the page is part of the first render.
+  if (!s.ready) return <div aria-busy="true" className="invisible">{children}</div>;
 
   if (!v.enabled)
     return (
       <>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Environment and waste</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Environment and waste</h1>
+          {picker}
+        </div>
         <Card className="mt-4">
           <EmptyState
             title="Environment and waste is switched off for this workspace"
@@ -55,7 +70,10 @@ export default function EnvironmentLayout({ children }: { children: ReactNode })
   const active = (href: string) => (href === "/dashboard/environment" ? path === href : path.startsWith(href));
   return (
     <>
-      <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Environment and waste</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Environment and waste</h1>
+        {picker}
+      </div>
       <nav aria-label="Environment and waste" className="mb-6 mt-3 flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((t) => (
           <Link

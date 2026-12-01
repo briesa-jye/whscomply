@@ -285,6 +285,13 @@ const update = (fn: (s: Saved) => Saved) => writeSaved(fn(current()));
 const uid = () =>
   Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
+/** Local date and time as YYYY-MM-DDTHH:MM, so records show the time the person saw. */
+const localNow = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
 const nowTime = () =>
   new Date().toLocaleTimeString("en-AU", {
     hour: "2-digit",
@@ -2123,7 +2130,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       subs: s.subs,
       user: me.name,
       today: todayISO(),
-      now: new Date().toISOString().slice(0, 16),
+      now: localNow(),
     };
     try {
       const env = fn(s.env ?? EMPTY_ENV, ctx);
@@ -2143,7 +2150,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     const r = buildEnvDemo(
       { projects: s.projects, subs: s.subs, actions: s.actions },
       s.env ?? EMPTY_ENV,
-      { user: me.name, today: todayISO(), now: new Date().toISOString().slice(0, 16) },
+      { user: me.name, today: todayISO(), now: localNow() },
     );
     if (!r) return false;
     act(
