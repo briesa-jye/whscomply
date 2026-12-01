@@ -227,6 +227,8 @@ export function Select({
 
   return (
     <div className={`relative ${wrap}`}>
+      {/* aria-invalid is kept on the button so the forms' red error border (aria-[invalid=true]) still applies to it */}
+      {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
       <button
         ref={btn}
         type="button"
