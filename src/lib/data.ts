@@ -1,3 +1,4 @@
+import type { ProjectDetails } from "./projects";
 import type { Invoice } from "./billing";
 import { newPlantChecks } from "./plant-types";
 import type { BuilderPlan } from "./plans";
@@ -58,6 +59,8 @@ export type Project = {
   /** set when the project is closed and stored. Closed projects are read-only history. */
   closedAt?: string;
   closeNote?: string;
+  /** the fuller project file: site and legal details, team, approvals, insurance, emergency set-up and safety. Optional, so older projects still work. */
+  details?: ProjectDetails;
 };
 
 export type Ticket = {
@@ -1026,6 +1029,59 @@ export const seedProjects: Project[] = [
       "Laydown area",
     ],
     inductionTopics: INDUCTION_TOPICS,
+    details: {
+      number: "J-2041",
+      type: "Multi-unit residential",
+      contractType: "Lump sum",
+      scope:
+        "Six-storey reinforced concrete apartment building over one basement level, 42 apartments, with a ground floor retail tenancy.",
+      storeys: "6",
+      floorArea: "5800",
+      contractValue: "18400000",
+      suburb: "Newtown",
+      state: "NSW",
+      postcode: "2042",
+      council: "Inner West Council",
+      lot: "Lot 1 DP 884213",
+      clientContact: "Helen Harlow",
+      clientPhone: "0411 555 201",
+      clientEmail: "helen@harlow.example.com",
+      supervisor: "Ryan Dunn",
+      safetyOfficer: "Priya Shah",
+      contacts: [
+        { id: "c-m1", role: "Certifier (PCA)", name: "Greg Allen", company: "Allen Building Certifiers", phone: "0422 555 310", email: "greg@allencert.example.com" },
+        { id: "c-m2", role: "Structural engineer", name: "Mei Tan", company: "Tan Structural", phone: "0433 555 112", email: "mei@tanstructural.example.com" },
+        { id: "c-m3", role: "Architect", name: "Joel Frank", company: "Frank Architects", phone: "0444 555 087", email: "joel@frankarch.example.com" },
+      ],
+      plannedEnd: addDays(240),
+      workingHours: "7am to 5pm Monday to Friday, 8am to 1pm Saturday",
+      daNumber: "DA/2024/0312",
+      ccNumber: "CC/2025/0098",
+      builderLicence: "BL 214455",
+      certifier: "Allen Building Certifiers",
+      safeWorkRef: "SW-2025-114772",
+      whsPlan: true,
+      whsPlanDate: addDays(-125),
+      publicLiability: { insurer: "Allied Insurance", policy: "PL-883201", expires: addDays(210) },
+      contractWorks: { insurer: "Allied Insurance", policy: "CW-441907", expires: addDays(260) },
+      workersComp: { insurer: "icare", policy: "WC-90117", expires: addDays(18) },
+      homeWarranty: "HBCF-77120",
+      siteAccess: "Main gate on King St. Deliveries 7am to 3pm by booking only. Traffic controllers on Marsh Ave during concrete pours.",
+      hospitalPhone: "02 9515 6111",
+      firstAiders: "Ryan Dunn, Jae Kim",
+      sitePhone: "0412 555 010",
+      dbydRef: "DBYD-2025-0455123",
+      dbydDate: addDays(-130),
+      hazards: "Overhead 11 kV lines on the Marsh Ave frontage. Tower crane swing over the neighbouring lane. Stormwater pit on the south boundary.",
+      neighbours: "Residential terraces on both boundaries and a child care centre across King St.",
+      highRisk: ["Work at heights (over 2 m)", "Excavation (deeper than 1.5 m)", "Lifting with cranes or hoists", "Scaffolding", "Work near live electrical or power lines"],
+      ppe: ["Hard hat", "Hi-vis clothing", "Safety boots", "Safety glasses", "Hearing protection", "Gloves"],
+      siteRules: "Sign on and off at the gate. White card and site induction before starting. No work outside approved hours. Keep the walkway on King St clear.",
+      wasteMgmt: true,
+      sedimentControls: true,
+      noiseLimits: "Council limit 75 dB(A) at the boundary. Water carts for dust.",
+      envNotes: "Street trees on Marsh Ave are protected by council. Concrete washout in the basement bay only.",
+    },
   },
   {
     id: "p-quarry",
@@ -1051,6 +1107,26 @@ export const seedProjects: Project[] = [
       "Car park",
     ],
     inductionTopics: INDUCTION_TOPICS,
+    details: {
+      number: "J-1987",
+      type: "Commercial new build",
+      contractType: "Design and construct",
+      scope: "Two-storey warehouse and office with a mezzanine and an external hardstand.",
+      suburb: "Marrickville",
+      state: "NSW",
+      postcode: "2204",
+      council: "Inner West Council",
+      clientContact: "Daniel Stone",
+      clientPhone: "0455 555 019",
+      supervisor: "Tom Becker",
+      plannedEnd: addDays(120),
+      workingHours: "7am to 6pm Monday to Friday",
+      daNumber: "DA/2024/0178",
+      builderLicence: "BL 214455",
+      publicLiability: { insurer: "Allied Insurance", policy: "PL-883201", expires: addDays(210) },
+      highRisk: ["Work at heights (over 2 m)", "Lifting with cranes or hoists"],
+      ppe: ["Hard hat", "Hi-vis clothing", "Safety boots", "Safety glasses"],
+    },
   },
   {
     id: "p-harbour",

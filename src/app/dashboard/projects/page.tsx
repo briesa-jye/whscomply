@@ -5,7 +5,6 @@ import { useState } from "react";
 import { CloseProjectModal } from "@/components/app/CloseProjectModal";
 import { Icon } from "@/components/Icons";
 import { ALL, useScope } from "@/components/app/DemoStore";
-import { ProjectForm } from "@/components/app/forms";
 import {
   btnDark,
   btnLight,
@@ -13,13 +12,14 @@ import {
   EmptyState,
   PageHeading,
   Pill,
+  Progress,
 } from "@/components/app/ui";
 import { daysUntil, expiryOf } from "@/lib/data";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, todayISO } from "@/lib/format";
+import { checks, completeness, fullAddress } from "@/lib/projects";
 
 export default function ProjectsPage() {
   const s = useScope();
-  const [adding, setAdding] = useState(false);
   const [closing, setClosing] = useState<string | null>(null);
   const active = s.projects.filter((p) => !p.closedAt);
   const archived = s.projects.filter((p) => p.closedAt);
@@ -30,13 +30,9 @@ export default function ProjectsPage() {
         title="Projects"
         sub="Every record belongs to a project. Switch between them from the top bar, or manage the gate list here."
         actions={
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className={btnDark}
-          >
+          <Link href="/dashboard/projects/new" className={btnDark}>
             <Icon name="plus" className="h-4 w-4" /> New project
-          </button>
+          </Link>
         }
       />
 
@@ -88,7 +84,8 @@ export default function ProjectsPage() {
                       </Link>
                     </h2>
                     <p className="truncate text-xs text-ink-soft">
-                      {p.address}
+                      {p.details?.number ? `${p.details.number} · ` : ""}
+                      {fullAddress(p)}
                     </p>
                   </div>
                   <Pill tone={p.status === "Live" ? "owed" : "neutral"}>
@@ -113,6 +110,18 @@ export default function ProjectsPage() {
                   {p.client} · {p.stage} · started {fmtDate(p.start)} · manager{" "}
                   {p.manager}
                 </p>
+                {(() => {
+                  const sc = completeness(checks(p, todayISO()));
+                  return (
+                    <div className="px-5 pt-3">
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="text-ink-soft">Project file</span>
+                        <span className="font-semibold tabular-nums">{sc.pct}% complete</span>
+                      </div>
+                      <Progress pct={sc.pct} />
+                    </div>
+                  );
+                })()}
                 {lapsed > 0 && (
                   <p className="mx-5 mt-3 rounded-lg bg-accent/15 px-3 py-2 text-xs font-medium">
                     {lapsed} worker{lapsed === 1 ? "" : "s"} with an expired
@@ -180,12 +189,20 @@ export default function ProjectsPage() {
                     {requestsOpen > 0 &&
                       ` · ${requestsOpen} access request${requestsOpen === 1 ? "" : "s"} to review`}
                   </p>
-                  <Link
-                    href={`/dashboard/projects/${p.id}`}
-                    className={`${btnLight} mt-3 !px-3 !py-1.5 text-xs`}
-                  >
-                    Manage site access
-                  </Link>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Link
+                      href={`/dashboard/projects/${p.id}`}
+                      className={`${btnDark} !px-3 !py-1.5 text-xs`}
+                    >
+                      Open project
+                    </Link>
+                    <Link
+                      href={`/dashboard/projects/${p.id}`}
+                      className={`${btnLight} !px-3 !py-1.5 text-xs`}
+                    >
+                      Manage site access
+                    </Link>
+                  </div>
                 </div>
                                 <div className="flex items-center justify-between border-t border-line bg-bg px-5 py-3">
                   <button
@@ -285,7 +302,6 @@ export default function ProjectsPage() {
       )}
 
       {closing && <CloseProjectModal projectId={closing} onClose={() => setClosing(null)} />}
-      {adding && <ProjectForm onClose={() => setAdding(false)} />}
     </>
   );
 }

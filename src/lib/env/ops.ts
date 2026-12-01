@@ -47,7 +47,11 @@ const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(3
 const adapter = (env: EnvState) => adapterFor(env.config.jurisdiction);
 
 export const projectLevyArea = (env: EnvState, p: Project | undefined) =>
-  levyAreaFor(p?.address ?? "", adapter(env), p ? env.config.levyAreas[p.id] : undefined);
+  levyAreaFor(
+    [p?.address, p?.details?.suburb, p?.details?.council].filter(Boolean).join(" "),
+    adapter(env),
+    p ? env.config.levyAreas[p.id] : undefined,
+  );
 
 const versionsFor = (env: EnvState, m: WasteMovement, area: LevyArea | null, tracking?: TrackingRecord): RuleVersions => {
   const a = adapter(env);

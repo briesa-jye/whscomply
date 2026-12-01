@@ -417,7 +417,13 @@ const projectName = (s: Saved, id: string) =>
 export type NewProject = Pick<
   Project,
   "name" | "address" | "client" | "stage" | "manager" | "status"
->;
+> &
+  Partial<
+    Omit<
+      Project,
+      "id" | "name" | "address" | "client" | "stage" | "manager" | "status" | "onSite" | "hours" | "closedAt" | "closeNote"
+    >
+  >;
 export type NewWorker = Pick<Worker, "name" | "role" | "company" | "phone"> & {
   projects: string[];
 };
@@ -537,7 +543,8 @@ type Store = Saved & {
   setProject: (id: string) => void;
 
   addProject: (i: NewProject) => string;
-  updateProject: (id: string, patch: Partial<Project>) => void;
+  /** `what` names the change in the audit log, for example "the approvals and insurance". */
+  updateProject: (id: string, patch: Partial<Project>, what?: string) => void;
   signOn: (projectId: string, workerId: string) => void;
   signOff: (projectId: string, workerId: string) => void;
   /** a subcontractor asks for one of its workers to be allowed onto a project */
@@ -845,17 +852,17 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         projects: [
           ...s.projects,
           {
-            ...i,
-            id,
             start: todayISO(),
-            onSite: [],
-            hours: 0,
             assembly: "",
             hospital: "",
             emergencyContact: "",
             wardens: "",
             locations: [],
             inductionTopics: INDUCTION_TOPICS,
+            ...i,
+            id,
+            onSite: [],
+            hours: 0,
           },
         ],
       }),
@@ -869,13 +876,13 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
     return id;
   },
-  updateProject: (id, patch) =>
+  updateProject: (id, patch, what) =>
     act(
       (s) => ({
         ...s,
         projects: patchIn(s.projects, id, (p) => ({ ...p, ...patch })),
       }),
-      ev("Projects", id, "updated the project details", "Previous", "Updated"),
+      ev("Projects", id, `updated ${what ?? "the project details"}`, "Previous", "Updated"),
     ),
   signOn: (projectId, workerId) => {
     const s0 = current();

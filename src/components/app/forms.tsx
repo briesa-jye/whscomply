@@ -14,7 +14,6 @@ import {
   type IncidentType,
   type EnvIncidentKind,
   ENV_INCIDENT_KINDS,
-  type ProjectStatus,
   type RiskLevel,
 } from "@/lib/data";
 import { todayISO } from "@/lib/format";
@@ -116,74 +115,6 @@ export function Shell({
 }
 
 /* ---------- projects ---------- */
-
-export function ProjectForm({ onClose }: { onClose: () => void }) {
-  const { addProject, setProject, settings } = useScope();
-  return (
-    <Shell
-      title="New project"
-      sub="Every record in the dashboard belongs to a project"
-      onClose={onClose}
-    >
-      <form
-        onSubmit={(e) => {
-          const g = fd(e);
-          const id = addProject({
-            name: g("name"),
-            address: g("address"),
-            client: g("client"),
-            stage: g("stage"),
-            manager: g("manager"),
-            status: g("status") as ProjectStatus,
-          });
-          setProject(id);
-          onClose();
-        }}
-        className="grid gap-4 sm:grid-cols-2"
-      >
-        <Field label="Project name" className="sm:col-span-2">
-          <input
-            name="name"
-            required
-            className={field}
-            placeholder="22 Pine Court"
-          />
-        </Field>
-        <Field label="Site address" className="sm:col-span-2">
-          <input name="address" required className={field} />
-        </Field>
-        <Field label="Client">
-          <input name="client" className={field} />
-        </Field>
-        <Field label="Current stage">
-          <input name="stage" className={field} placeholder="Excavation" />
-        </Field>
-        <Field label="Site manager">
-          <input
-            name="manager"
-            required
-            defaultValue="Sam Kowalski"
-            className={field}
-          />
-        </Field>
-        <Field label="Status">
-          <Select name="status" defaultValue="Starting" className={field}>
-            {["Starting", "Live", "Handover", "Complete"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </Select>
-        </Field>
-        <p className="text-xs text-ink-soft sm:col-span-2">
-          Added to {settings.company.name}. You can assign workers and
-          subcontractors to it afterwards.
-        </p>
-        <div className="sm:col-span-2">
-          <Actions onClose={onClose} submit="Create project" />
-        </div>
-      </form>
-    </Shell>
-  );
-}
 
 /* ---------- SWMS ---------- */
 
