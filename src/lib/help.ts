@@ -111,6 +111,33 @@ The list scrolls if your screen is short. On a phone, tap the menu button at the
 This is a demo workspace with sample data. Changes are saved in your browser only. Choose **Reset demo** in the banner to go back to the starting data.`,
   },
   {
+    id: "install-app",
+    title: "Install WHSCOMPLY on your phone",
+    category: "Getting started",
+    icon: "building",
+    summary: "Put it on your home screen so it opens full screen, like an app.",
+    open: { href: "/dashboard/settings", label: "Open Settings" },
+    body: `## What you get
+WHSCOMPLY can be installed from your browser: no app store. It gets its own icon on your home screen, opens full screen without the browser bars, and keeps the pages you opened recently so it still opens on patchy site signal. Anything that needs the server, such as the Assistant, needs a connection.
+
+## On an Android phone
+Open WHSCOMPLY in Chrome. A banner offers **Install**. Tap it and confirm. If you do not see the banner, open **Settings, Company, Install the app**, or use the browser menu and choose **Install app** or **Add to Home screen**.
+
+## On an iPhone or iPad
+Installing is done from Safari:
+1. Open WHSCOMPLY in Safari.
+2. Tap the **Share** button.
+3. Choose **Add to Home Screen**, then **Add**.
+
+The banner and **Settings, Company, Install the app** show these steps too.
+
+## Good to know
+- Long-press the app icon for shortcuts: **Report an incident**, **Capture a waste load** and **Assistant**.
+- Subcontractors and workers can install it the same way from their own pages.
+- Light and dark mode follow your choice in Settings, including the top bar of the installed app.
+- Updates arrive automatically: close and reopen the app to get the newest version.`,
+  },
+  {
     id: "projects-switcher",
     title: "Switching between projects",
     category: "Getting started",

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { usePortal } from "@/components/portal/usePortal";
 import { AppearanceCard } from "@/components/app/AppearanceCard";
+import { InstallCard } from "@/components/Pwa";
 import { btnDark, Card, CardHead, Field, field, PageHeading } from "@/components/app/ui";
 
 export default function PortalSettings() {
@@ -65,6 +66,7 @@ export default function PortalSettings() {
         you to.
       </p>
       <AppearanceCard className="mt-4 max-w-2xl" />
+      <InstallCard className="mt-4 max-w-2xl" />
     </>
   );
 }

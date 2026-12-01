@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { signInAs, useStore } from "@/components/app/DemoStore";
 import { Avatar } from "@/components/app/ui";
+import { InstallBanner } from "@/components/Pwa";
 import { ThemeToggle } from "@/components/Theme";
 
 /**
@@ -62,6 +63,7 @@ export function MeShell({ children }: { children: ReactNode }) {
         </button>
       </div>
       <main className="mx-auto max-w-3xl p-4 sm:p-8">
+        <InstallBanner />
         {s.ready ? (
           children
         ) : (

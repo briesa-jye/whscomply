@@ -57,11 +57,23 @@ export function ThemeApplier() {
       if (dark) html.dataset.theme = "dark";
       else delete html.dataset.theme;
     };
-    apply();
-    mq.addEventListener("change", apply);
+    // the browser's top bar, and an installed app's title bar, match the theme chosen here
+    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    const originals = metas.map((m) => m.content);
+    const paint = () => {
+      const color = html.dataset.theme === "dark" ? "#1f1e1d" : "#ffffff";
+      metas.forEach((m) => (m.content = color));
+    };
+    const run = () => {
+      apply();
+      paint();
+    };
+    run();
+    mq.addEventListener("change", run);
     return () => {
-      mq.removeEventListener("change", apply);
+      mq.removeEventListener("change", run);
       delete html.dataset.theme;
+      metas.forEach((m, i) => (m.content = originals[i]));
     };
   }, [pref]);
   return null;

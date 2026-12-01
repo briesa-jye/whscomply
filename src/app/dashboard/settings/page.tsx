@@ -17,6 +17,7 @@ import {
   TabBar,
 } from "@/components/app/ui";
 import { AppearanceCard } from "@/components/app/AppearanceCard";
+import { InstallCard } from "@/components/Pwa";
 import { ROLES, type Role, type Settings } from "@/lib/data";
 import { BillingSection } from "./BillingSection";
 import { STANDARDS, money } from "@/lib/iso/standards";
@@ -162,6 +163,8 @@ export default function SettingsPage() {
       )}
 
       {tab === "Company" && <AppearanceCard className="mt-4 max-w-2xl" />}
+
+      {tab === "Company" && <InstallCard className="mt-4 max-w-2xl" />}
 
       {tab === "Company" && (
         <Card className="mt-4 max-w-2xl">

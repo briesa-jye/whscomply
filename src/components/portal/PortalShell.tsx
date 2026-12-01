@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "../Icons";
 import { signInAs } from "../app/DemoStore";
+import { InstallBanner } from "../Pwa";
 import { Avatar } from "../app/ui";
 import { usePortal } from "./usePortal";
 
@@ -243,6 +244,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
+          <InstallBanner />
           {children}
         </div>
       </div>

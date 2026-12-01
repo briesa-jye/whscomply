@@ -7,6 +7,7 @@ import { me } from "@/lib/data";
 import { Icon, type IconName } from "../Icons";
 import { signInAs, useStore } from "./DemoStore";
 import { AssistantSidebar } from "./AssistantSidebar";
+import { InstallBanner } from "../Pwa";
 import { GlobalSearch } from "./GlobalSearch";
 import { setSidebarHidden, useSidebarHidden } from "./useSidebarHidden";
 import { NotificationsBell } from "./NotificationsBell";
@@ -355,6 +356,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
+          <InstallBanner />
           {children}
         </div>
       </div>

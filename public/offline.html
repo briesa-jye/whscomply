@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Offline | WHSCOMPLY</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fff; color: #1c2230; line-height: 1.5; }
+  @media (prefers-color-scheme: dark) { body { background: #1f1e1d; color: #f4f3ee; } .card { border-color: #42413d !important; background: #262624 !important; } p { color: #b5b3ab !important; } }
+  .card { max-width: 26rem; text-align: center; border: 1px solid #e3e0d8; border-radius: 20px; padding: 32px 24px; background: #fff; }
+  .mark { width: 56px; height: 56px; margin: 0 auto 16px; }
+  h1 { font-size: 1.35rem; margin: 0 0 8px; }
+  p { margin: 0 0 20px; color: #5a6270; font-size: .95rem; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 12px 28px; background: #ff804a; color: #1c2230; cursor: pointer; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img class="mark" src="/icons/icon-192.png" alt="" width="56" height="56">
+    <h1>You are offline</h1>
+    <p>WHSCOMPLY needs a connection for this page. Pages you opened recently still work. Reconnect and try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>

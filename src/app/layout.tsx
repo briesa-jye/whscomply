@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, IBM_Plex_Mono } from "next/font/google";
 import { Motion } from "@/components/Motion";
+import { PwaRegister } from "@/components/Pwa";
 import { Suspense } from "react";
 import { SiteChrome } from "@/components/SiteChrome";
 import { Navbar } from "@/components/Navbar";
@@ -65,9 +66,18 @@ export const metadata: Metadata = {
     },
   },
   formatDetection: { telephone: false },
+  // lets it be added to an iPhone home screen and open full screen
+  appleWebApp: { capable: true, title: "WHSCOMPLY", statusBarStyle: "default" },
+  icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
 };
 
-export const viewport: Viewport = { themeColor: "#ff804a" };
+// the browser's top bar and an installed app's title bar follow light and dark
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1f1e1d" },
+  ],
+};
 
 const links = [
   ["Solutions", "/solutions"],
@@ -102,6 +112,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="flex min-h-full flex-col">
+        <PwaRegister />
         <JsonLd
           data={{
             "@context": "https://schema.org",
