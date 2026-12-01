@@ -387,7 +387,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <div className={`app-content mx-auto max-w-6xl p-4 sm:p-8 ${inAssistant ? "" : "max-lg:pb-[calc(6.75rem+env(safe-area-inset-bottom))]"}`}>
+        <div className={`app-content mx-auto max-w-6xl p-4 sm:p-8 ${inAssistant ? "" : "max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
           <InstallBanner />
           {children}
         </div>

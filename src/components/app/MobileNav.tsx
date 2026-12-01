@@ -37,10 +37,10 @@ export function MobileTabBar() {
         <Link
           href={t.href}
           aria-current={on ? "page" : undefined}
-          className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${on ? "text-ink" : "text-ink-soft"}`}
+          className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1 text-xs font-semibold ${on ? "text-ink" : "text-ink-soft"}`}
         >
-          <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${on ? "bg-accent/30" : ""}`}>
-            <Icon name={t.icon} className="h-[22px] w-[22px]" />
+          <span className={`flex h-9 w-16 items-center justify-center rounded-full transition-colors ${on ? "bg-accent/30" : ""}`}>
+            <Icon name={t.icon} className="h-7 w-7" />
           </span>
           {t.label}
         </Link>
@@ -50,7 +50,7 @@ export function MobileTabBar() {
 
   return (
     <>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-1 shadow-[0_-4px_20px_-8px_rgba(0,0,0,0.18)] backdrop-blur lg:hidden print:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5 items-end">
           {LEFT.map((t) => (
             <Tab key={t.href} t={t} />
@@ -60,9 +60,9 @@ export function MobileTabBar() {
               type="button"
               onClick={() => setAdding(true)}
               aria-label="Add: take a photo, report an incident and more"
-              className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-ink shadow-lg ring-4 ring-surface active:scale-95"
+              className="-mt-8 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-accent text-ink shadow-lg ring-4 ring-surface active:scale-95"
             >
-              <Icon name="camera" className="h-7 w-7" />
+              <Icon name="camera" className="h-8 w-8" />
             </button>
           </li>
           {RIGHT.map((t) => (
