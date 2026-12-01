@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { usePortal } from "@/components/portal/usePortal";
+import { AppearanceCard } from "@/components/app/AppearanceCard";
 import { btnDark, Card, CardHead, Field, field, PageHeading } from "@/components/app/ui";
 
 export default function PortalSettings() {
@@ -63,6 +64,7 @@ export default function PortalSettings() {
         Your account is always free. Builders pay for the projects they invite
         you to.
       </p>
+      <AppearanceCard className="mt-4 max-w-2xl" />
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { Icon } from "./Icons";
 
 /**
  * Light or dark for the signed-in parts of the app: the dashboard, the subcontractor portal and the worker pages.
@@ -64,4 +65,30 @@ export function ThemeApplier() {
     };
   }, [pref]);
   return null;
+}
+
+/** A small sun or moon button that flips between light and dark. For pages with no settings page, such as the worker profile. */
+export function ThemeToggle() {
+  const pref = useThemePref();
+  // "system" resolves to whatever the device says right now
+  const dark = useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches),
+    () => false,
+  );
+  return (
+    <button
+      type="button"
+      onClick={() => setThemePref(dark ? "light" : "dark")}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
+      className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint"
+    >
+      <Icon name={dark ? "sun" : "moon"} className="h-5 w-5" />
+    </button>
+  );
 }

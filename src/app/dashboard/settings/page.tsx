@@ -14,10 +14,9 @@ import {
   field,
   PageHeading,
   Pill,
-  Segmented,
   TabBar,
 } from "@/components/app/ui";
-import { setThemePref, useThemePref } from "@/components/Theme";
+import { AppearanceCard } from "@/components/app/AppearanceCard";
 import { ROLES, type Role, type Settings } from "@/lib/data";
 import { BillingSection } from "./BillingSection";
 import { STANDARDS, money } from "@/lib/iso/standards";
@@ -52,7 +51,6 @@ const NOTIFY: { key: keyof Settings["notify"]; label: string; sub: string }[] =
 
 export default function SettingsPage() {
   const s = useStore();
-  const theme = useThemePref();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Company");
   const [saved, setSaved] = useState(false);
 
@@ -163,27 +161,7 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {tab === "Company" && (
-        <Card className="mt-4 max-w-2xl">
-          <CardHead title="Appearance" sub="Light or dark for the dashboard, the subcontractor portal and worker pages. Saved on this device." />
-          <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-            <div>
-              <p className="text-sm font-semibold">Theme</p>
-              <p className="text-sm text-ink-soft">System follows your device&rsquo;s light or dark setting. Printing is always light.</p>
-            </div>
-            <Segmented
-              label="Theme"
-              value={theme}
-              onChange={setThemePref}
-              options={[
-                { value: "light", label: "Light" },
-                { value: "dark", label: "Dark" },
-                { value: "system", label: "System" },
-              ]}
-            />
-          </div>
-        </Card>
-      )}
+      {tab === "Company" && <AppearanceCard className="mt-4 max-w-2xl" />}
 
       {tab === "Company" && (
         <Card className="mt-4 max-w-2xl">

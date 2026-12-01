@@ -26,6 +26,24 @@ export type HelpCategory = (typeof HELP_CATEGORIES)[number];
 export const HELP: HelpArticle[] = [
   /* ---------- getting started ---------- */
   {
+    id: "dark-mode",
+    title: "Dark mode",
+    category: "Business and settings",
+    icon: "settings",
+    summary: "Switch the dashboard, the subcontractor portal and worker pages between light and dark.",
+    open: { href: "/dashboard/settings", label: "Open Settings" },
+    body: `## Switching
+Go to **Settings, Company, Appearance** and choose **Light**, **Dark** or **System**. System follows your device's own light or dark setting. Subcontractors find the same choice in their portal **Settings**, and on a worker profile there is a sun or moon button at the top right.
+
+## What it covers
+The dashboard, the subcontractor portal and the worker pages. The public website, the sign-in and sign-up pages stay light.
+
+## Good to know
+- The choice is saved on the device you are using, not on your account, so set it on each device.
+- Printing and saving as PDF are always light, so reports and documents print as black on white.
+- The ISO Vault writing screen keeps its own dark look in both themes.`,
+  },
+  {
     id: "environment-waste",
     title: "Environment and waste",
     category: "Plant and materials",
