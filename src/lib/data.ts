@@ -206,7 +206,26 @@ export type IncidentType =
   | "First aid"
   | "Injury"
   | "Property damage"
-  | "Dangerous incident";
+  | "Dangerous incident"
+  | "Environmental";
+
+/** What kind of environmental incident it was, when the type is "Environmental". */
+export type EnvIncidentKind =
+  | "Spill or leak"
+  | "Unlawful dumping"
+  | "Contamination found"
+  | "Sediment or stormwater discharge"
+  | "Asbestos unexpectedly found"
+  | "Other";
+
+export const ENV_INCIDENT_KINDS: EnvIncidentKind[] = [
+  "Spill or leak",
+  "Unlawful dumping",
+  "Contamination found",
+  "Sediment or stormwater discharge",
+  "Asbestos unexpectedly found",
+  "Other",
+];
 
 export type IncidentStatus =
   "Reported" | "Investigating" | "Corrective actions" | "Closed";
@@ -237,13 +256,22 @@ export type Incident = {
   /** an injury that kept someone off work, for the injury frequency rate */
   lostTime?: boolean;
   files?: Attachment[];
+  /** for environmental incidents */
+  envKind?: EnvIncidentKind;
+  /** a person's record of whether the pollution-incident notification duty was considered. Not advice. */
+  envNotification?: {
+    status: "Not assessed" | "Considered, not required" | "Notified";
+    by: string;
+    at: string;
+    note: string;
+  };
 };
 
 export type Action = {
   id: string;
   projectId: string;
   title: string;
-  source: "Incident" | "Inspection" | "Risk" | "Audit" | "Manual";
+  source: "Incident" | "Inspection" | "Risk" | "Audit" | "Manual" | "Environment";
   sourceLabel: string;
   owner: string;
   due: string;
@@ -272,6 +300,7 @@ export type AuditArea =
   | "Programme"
   | "Notices"
   | "Drawings"
+  | "Environment"
   | "Settings";
 
 export type AuditEvent = {
@@ -327,6 +356,8 @@ export type Settings = {
   pendingPlan?: { plan: BuilderPlan; on: string };
   /** Tax invoices, newest first. Missing means the demo's sample invoices. */
   invoices?: Invoice[];
+  /** optional modules switched on for this workspace. Missing means off. */
+  modules?: { environment?: boolean };
 };
 
 /* ---------- permits, plant, chemicals, emergency, visitors, documents ---------- */
@@ -546,6 +577,7 @@ export const RISK_CATEGORIES = [
   "Excavation",
   "Noise and dust",
   "Fire",
+  "Environmental aspect",
   "Other",
 ];
 
@@ -590,6 +622,21 @@ export const INSPECTION_TEMPLATES: Record<string, string[]> = {
     "Access and egress provided",
   ],
 };
+
+INSPECTION_TEMPLATES["Environmental site inspection"] = [
+  "Waste bins labelled and segregated by material",
+  "Bins not overfilled and covered where needed",
+  "Asbestos and hazardous waste stored separately and signed",
+  "Spill kits stocked and located near fuel and chemicals",
+  "Chemicals and fuels stored with bunding",
+  "Sediment and erosion controls intact",
+  "Stormwater pits protected from silt, concrete and washdown",
+  "Dust controlled, with water or covers in place",
+  "Stockpiles covered, bunded and away from drains",
+  "Waste dockets and weighbridge tickets filed for recent loads",
+  "Truck wheels clean when leaving site",
+  "No burning or dumping on site",
+];
 
 export const TALK_TOPICS = [
   "Working at heights",

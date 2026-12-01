@@ -12,6 +12,8 @@ import {
   TICKET_KINDS,
   rating,
   type IncidentType,
+  type EnvIncidentKind,
+  ENV_INCIDENT_KINDS,
   type MeetingKind,
   type ProjectStatus,
   type RiskLevel,
@@ -892,7 +894,9 @@ export function IncidentForm({
   onClose: () => void;
   onReported?: (id: string) => void;
 }) {
-  const { reportIncident, addAction, scopeId, all, projects } = useScope();
+  const { reportIncident, addAction, scopeId, all, projects, settings } = useScope();
+  const envOn = !!settings.modules?.environment;
+  const [envKind, setEnvKind] = useState<EnvIncidentKind>("Spill or leak");
   const ai = useAi();
   const [story, setStory] = useState("");
   const [v, setV] = useState({
@@ -957,6 +961,7 @@ export function IncidentForm({
             people: v.people,
             description: v.description,
             severity: v.severity as RiskLevel,
+            ...(v.type === "Environmental" ? { envKind } : {}),
           });
           for (const a of acts.filter((x) => x.on))
             addAction({
@@ -1069,11 +1074,20 @@ export function IncidentForm({
         </Field>
         <Field label="Type">
           <select value={v.type} onChange={set("type")} className={field}>
-            {INCIDENT_TYPES.map((t) => (
+            {[...INCIDENT_TYPES, ...(envOn ? (["Environmental"] as IncidentType[]) : [])].map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>
         </Field>
+        {v.type === "Environmental" && (
+          <Field label="What kind of environmental incident">
+            <select value={envKind} onChange={(e) => setEnvKind(e.target.value as EnvIncidentKind)} className={field}>
+              {ENV_INCIDENT_KINDS.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Severity">
           <select
             value={v.severity}

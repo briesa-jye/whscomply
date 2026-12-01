@@ -12,6 +12,8 @@ type Records = {
   chemicals: { name: string; hazard?: string; location?: string }[];
   plant: { name: string; kind: string }[];
   incidents: { title: string; type: string; severity: string; status: string }[];
+  /** summary from the Environment and waste module, when it is on */
+  waste?: IsoFacts["waste"];
 };
 
 const level = (n: number) => (n >= 15 ? "Extreme" : n >= 10 ? "High" : n >= 5 ? "Medium" : "Low");
@@ -33,6 +35,7 @@ export function buildFacts(r: Records): IsoFacts {
     plant: r.plant.slice(0, 30).map((p) => ({ name: p.name, kind: p.kind })),
     incidents: r.incidents.slice(0, 20).map((i) => ({ title: i.title, type: i.type, severity: i.severity, status: i.status })),
     ticketKinds: [...new Set(r.workers.flatMap((w) => w.tickets.map((t) => t.kind)))].slice(0, 30),
+    ...(r.waste ? { waste: r.waste } : {}),
   };
 }
 
