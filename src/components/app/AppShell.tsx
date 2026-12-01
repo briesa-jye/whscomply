@@ -116,6 +116,23 @@ const ENV_ITEM: NavItem = { href: "/dashboard/environment", label: "Environment 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // Desktop only: the sidebar can be hidden with the line on its edge, leaving a small orange tab to bring it back.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("whscomply-sidebar-hidden") === "1") setCollapsed(true);
+    } catch {
+      // storage blocked: start with the sidebar showing
+    }
+  }, []);
+  const setHidden = (v: boolean) => {
+    setCollapsed(v);
+    try {
+      localStorage.setItem("whscomply-sidebar-hidden", v ? "1" : "0");
+    } catch {
+      // not saved, still works for this visit
+    }
+  };
   const router = useRouter();
   const { resetDemo, settings, ready } = useStore();
 
@@ -226,10 +243,39 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-bg text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-bg lg:block">
+    <div
+      className={`min-h-screen bg-bg text-ink lg:grid ${
+        collapsed ? "lg:grid-cols-[minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"
+      }`}
+    >
+      <aside
+        className={`sticky top-0 z-40 hidden h-dvh border-r border-line bg-bg ${collapsed ? "" : "lg:block"}`}
+      >
         {sidebar}
+        <button
+          type="button"
+          onClick={() => setHidden(true)}
+          aria-label="Hide the menu"
+          title="Hide the menu"
+          aria-expanded={true}
+          className="group absolute inset-y-0 -right-1.5 z-40 flex w-3 cursor-w-resize items-center justify-center focus-visible:outline-none"
+        >
+          <span className="h-full w-px bg-line transition-all group-hover:w-[3px] group-hover:bg-accent group-focus-visible:w-[3px] group-focus-visible:bg-accent" />
+        </button>
       </aside>
+
+      {collapsed && (
+        <button
+          type="button"
+          onClick={() => setHidden(false)}
+          aria-label="Show the menu"
+          title="Show the menu"
+          aria-expanded={false}
+          className="fixed left-0 top-24 z-40 hidden h-14 w-5 items-center justify-center rounded-r-lg bg-accent text-ink shadow-md transition-all hover:w-7 focus-visible:w-7 lg:flex"
+        >
+          <Icon name="arrow" className="h-3.5 w-3.5" />
+        </button>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
