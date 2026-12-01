@@ -2,6 +2,7 @@
 
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
+import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import {
   AI_NOTE,
@@ -245,7 +246,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
 export default function DefectsPage() {
   const s = useScope();
   const [f, setF] = useState<(typeof FILTERS)[number]>("Open");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useAddOpen();
 
   const list = s.defectsIn
     .filter(

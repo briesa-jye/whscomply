@@ -2,6 +2,7 @@
 
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
+import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { SummaryPanel } from "@/components/app/ai-tools";
 import { TextTools } from "@/components/app/ai";
@@ -163,7 +164,7 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
 
 export default function DiaryPage() {
   const s = useScope();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useAddOpen();
   const [open, setOpen] = useState<string | null>(null);
   const [week, setWeek] = useState(false);
 

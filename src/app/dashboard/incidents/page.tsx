@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
@@ -23,7 +24,7 @@ export default function IncidentsPage() {
   const s = useScope();
   const router = useRouter();
   const [f, setF] = useState<(typeof FILTERS)[number]>("Open");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useAddOpen();
 
   const list = s.incidentsIn
     .filter(

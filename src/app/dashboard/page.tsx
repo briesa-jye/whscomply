@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
+import { QuickActionsRow } from "@/components/app/MobileNav";
 import {
   Avatar,
   btnDark,
@@ -122,6 +123,8 @@ export default function DashboardHome() {
           </>
         }
       />
+
+      <QuickActionsRow />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat

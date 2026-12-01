@@ -77,3 +77,31 @@ export async function saveAttachment(file: File): Promise<Attachment> {
   await putFile(id, file);
   return { id, name: file.name, mime: file.type, size: file.size };
 }
+
+/**
+ * Phone photos are 3 to 12 MB. Before one is saved it is shrunk to at most 2000 px on its longest side and re-saved as a
+ * JPEG, with its rotation applied, which is plenty for a site record and about a tenth of the size. Anything that cannot
+ * be read as a picture is left as it is.
+ */
+export async function prepareImage(file: File, maxSide = 2000, quality = 0.85): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    // a small picture that is already a JPEG is not worth re-encoding
+    if (scale === 1 && file.type === "image/jpeg" && file.size < 1_500_000) {
+      bitmap.close();
+      return file;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[a-z0-9]+$/i, "") + ".jpg", { type: "image/jpeg", lastModified: file.lastModified });
+  } catch {
+    return file;
+  }
+}

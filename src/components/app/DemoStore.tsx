@@ -85,6 +85,7 @@ import {
   type Settings,
   type Invite,
   type SubDoc,
+  type SitePhoto,
   type Subcontractor,
   type Swms,
   type SwmsStep,
@@ -166,10 +167,13 @@ type Saved = {
   iso: IsoState;
   /** Environment and Waste module data. Missing until the module is first used. */
   env?: EnvState;
+  /** photos taken from the camera button. Missing until the first one is taken. */
+  sitePhotos?: SitePhoto[];
 };
 
 /** The empty state used until the module has been used, kept as one object so it is stable between renders. */
 const EMPTY_ENV: EnvState = emptyEnv();
+const NO_PHOTOS: SitePhoto[] = [];
 
 const SEED: Saved = {
   projectId: ALL,
@@ -552,6 +556,10 @@ type Store = Saved & {
   ready: boolean;
   /** Environment and Waste data, never undefined */
   env: EnvState;
+  /** photos taken from the camera button, newest first */
+  sitePhotos: SitePhoto[];
+  addSitePhoto: (p: Omit<SitePhoto, "id" | "at" | "by">) => string;
+  removeSitePhoto: (id: string) => void;
   /** Switch the Environment and Waste module on or off for this workspace. */
   setEnvironmentModule: (on: boolean) => void;
   /**
@@ -3160,6 +3168,25 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   updateSub: (id, patch) =>
     update((s) => ({ ...s, subs: patchIn(s.subs, id, (x) => ({ ...x, ...patch })) })),
 
+  addSitePhoto: (p) => {
+    const id = `ph-${uid()}`;
+    act(
+      (st) => ({
+        ...st,
+        sitePhotos: [{ ...p, id, at: localNow(), by: me.name }, ...(st.sitePhotos ?? [])],
+      }),
+      ev("Photos", p.projectId, `added a ${p.tag.toLowerCase()} photo${p.caption ? `: ${p.caption}` : ""}`, "No photo", p.file.name),
+    );
+    return id;
+  },
+  removeSitePhoto: (id) => {
+    const x = (current().sitePhotos ?? []).find((q) => q.id === id);
+    act(
+      (st) => ({ ...st, sitePhotos: (st.sitePhotos ?? []).filter((q) => q.id !== id) }),
+      ev("Photos", x?.projectId ?? ALL, `removed a ${(x?.tag ?? "site").toLowerCase()} photo`, x?.file.name ?? "Photo", "Removed"),
+    );
+  },
+
   setEnvironmentModule: (on) =>
     act(
       (s) => ({ ...s, settings: { ...s.settings, modules: { ...s.settings.modules, environment: on } } }),
@@ -3356,7 +3383,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, [ready]);
 
   const value = useMemo<Store>(
-    () => ({ ...state, env: state.env ?? EMPTY_ENV, ready, ...actions }),
+    () => ({ ...state, env: state.env ?? EMPTY_ENV, sitePhotos: state.sitePhotos ?? NO_PHOTOS, ready, ...actions }),
     [ready, state],
   );
 
@@ -3408,6 +3435,7 @@ export function useScope() {
         : s.notices.filter((x) => x.projectId === id || x.projectId === ALL),
       plantIn: inP(s.plant),
       chemicalsIn: inP(s.chemicals),
+      sitePhotosIn: inP(s.sitePhotos),
       drillsIn: inP(s.drills),
       visitorsIn: inP(s.visitors),
       docsIn: all

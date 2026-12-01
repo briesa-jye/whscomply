@@ -63,6 +63,23 @@ export type Project = {
   details?: ProjectDetails;
 };
 
+/** A photo taken on site from the camera button, kept in this browser's storage with the details it was tagged with. */
+export type SitePhoto = {
+  id: string;
+  projectId: string;
+  file: Attachment;
+  /** what the photo is of */
+  tag: string;
+  /** a level or area of the site */
+  location: string;
+  caption: string;
+  /** when it was taken, yyyy-mm-ddThh:mm */
+  at: string;
+  by: string;
+};
+
+export const SITE_PHOTO_TAGS = ["Progress", "Hazard", "Defect", "Incident", "Delivery", "Waste docket", "Other"];
+
 export type Ticket = {
   id: string;
   kind: string;
@@ -361,6 +378,7 @@ export type AuditArea =
   | "Notices"
   | "Drawings"
   | "Environment"
+  | "Photos"
   | "Settings";
 
 export type AuditEvent = {

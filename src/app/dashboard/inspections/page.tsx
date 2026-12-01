@@ -4,6 +4,7 @@ import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { InspectionStartForm } from "@/components/app/forms";
@@ -28,7 +29,7 @@ export default function InspectionsPage() {
   const s = useScope();
   const router = useRouter();
   const [f, setF] = useState<(typeof FILTERS)[number]>("All");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useAddOpen();
   const [building, setBuilding] = useState(false);
 
   const list = s.inspectionsIn

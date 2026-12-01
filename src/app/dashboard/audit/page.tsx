@@ -39,6 +39,7 @@ const AREAS: ("All" | AuditArea)[] = [
   "Drawings",
   "Projects",
   "Environment",
+  "Photos",
   "Settings",
 ];
 

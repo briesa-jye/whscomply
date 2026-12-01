@@ -8,6 +8,8 @@ import { Icon, type IconName } from "../Icons";
 import { signInAs, useStore } from "./DemoStore";
 import { AssistantSidebar } from "./AssistantSidebar";
 import { InstallBanner } from "../Pwa";
+import { MobileTabBar } from "./MobileNav";
+import { PhotoCaptureHost } from "./PhotoCapture";
 import { GlobalSearch } from "./GlobalSearch";
 import { setSidebarHidden, useSidebarHidden } from "./useSidebarHidden";
 import { NotificationsBell } from "./NotificationsBell";
@@ -116,6 +118,11 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
 
 const ENV_ITEM: NavItem = { href: "/dashboard/environment", label: "Environment and waste", icon: "leaf" };
 
+/** Every navigation group, in sidebar order. Also used by the More page on phones. */
+export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = GROUPS.flatMap((g) =>
+  g.label === "Hazardous chemicals" ? [g, { label: "Environment", items: [ENV_ITEM] }] : [g],
+);
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -131,6 +138,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       router.replace("/portal");
     if (ready && settings.account === "worker") router.replace("/me");
   }, [ready, settings.account, router]);
+
+  const inAssistant = pathname.startsWith("/dashboard/assistant");
+  // on a phone there is no browser back button in the installed app, so pages below a tab get one
+  const segments = pathname.split("/").filter(Boolean);
+  const deep = segments.length >= 3 && !inAssistant;
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push(`/${segments.slice(0, -1).join("/")}`);
+  };
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
@@ -232,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   // In assistant mode the navigation gives way to the history of chats, with a button to leave.
-  const sidebar = pathname.startsWith("/dashboard/assistant") ? <AssistantSidebar onNavigate={() => setOpen(false)} /> : navSidebar;
+  const sidebar = inAssistant ? <AssistantSidebar onNavigate={() => setOpen(false)} /> : navSidebar;
 
   return (
     <div
@@ -284,15 +300,28 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-8">
-          <button
-            type="button"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg lg:hidden"
-            aria-label="Open menu"
-            onClick={() => setOpen(true)}
-          >
-            <Icon name="menu" className="h-6 w-6" />
-          </button>
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:h-16 sm:gap-3 sm:px-8">
+          {deep && (
+            <button
+              type="button"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-tint lg:hidden"
+              aria-label="Back"
+              onClick={goBack}
+            >
+              <Icon name="arrow" className="h-6 w-6 rotate-180" />
+            </button>
+          )}
+          {/* the menu lives in the More tab; here it is only for the Assistant's chat history */}
+          {inAssistant && (
+            <button
+              type="button"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg lg:hidden"
+              aria-label="Open chat history"
+              onClick={() => setOpen(true)}
+            >
+              <Icon name="menu" className="h-6 w-6" />
+            </button>
+          )}
           <ProjectSwitcher />
           <GlobalSearch className="hidden max-w-md flex-1 md:block" />
           <span className="ml-auto flex items-center gap-2 sm:gap-3">
@@ -305,7 +334,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label="Help"
               title="Help"
               aria-current={inHelp ? "page" : undefined}
-              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint ${
+              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint max-lg:hidden ${
                 inHelp ? "bg-accent/20" : ""
               }`}
             >
@@ -315,7 +344,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               href="/dashboard/settings"
               aria-label="Settings"
               aria-current={inSettings ? "page" : undefined}
-              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint ${
+              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint max-lg:hidden ${
                 inSettings ? "bg-accent/20" : ""
               }`}
             >
@@ -327,9 +356,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </header>
 
-        <div className="border-b border-line bg-tint/60 px-4 py-2 text-center text-xs text-ink-soft sm:px-8">
+        <div className="border-b border-line bg-tint/60 px-4 py-1.5 text-center text-xs text-ink-soft sm:px-8 sm:py-2">
+          <span className="lg:hidden">Demo workspace with sample data</span>
+          <span className="max-lg:hidden">
           You are viewing a demo workspace with sample data. Changes are saved
           in this browser only.{" "}
+          </span>
           <button
             type="button"
             onClick={() => {
@@ -338,28 +370,30 @@ export function AppShell({ children }: { children: ReactNode }) {
               )
                 resetDemo();
             }}
-            className="font-semibold underline"
+            className="font-semibold underline max-lg:hidden"
           >
             Reset demo
           </button>
-          {" · "}
+          <span className="max-lg:hidden">{" · "}</span>
           <button
             type="button"
             onClick={() => {
               signInAs("subcontractor");
               router.push("/portal");
             }}
-            className="font-semibold underline"
+            className="font-semibold underline max-lg:hidden"
           >
             View the subcontractor portal
           </button>
         </div>
 
-        <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
+        <div className={`app-content mx-auto max-w-6xl p-4 sm:p-8 ${inAssistant ? "" : "max-lg:pb-[calc(6.75rem+env(safe-area-inset-bottom))]"}`}>
           <InstallBanner />
           {children}
         </div>
       </div>
+      <MobileTabBar />
+      <PhotoCaptureHost />
     </div>
   );
 }

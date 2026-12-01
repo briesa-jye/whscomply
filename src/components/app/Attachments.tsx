@@ -16,9 +16,12 @@ import { Icon } from "../Icons";
 export function Thumb({
   a,
   className = "h-14 w-14",
+  onOpen,
 }: {
   a: Attachment;
   className?: string;
+  /** what tapping it does. By default it opens the file in a new tab. */
+  onOpen?: () => void;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -42,7 +45,7 @@ export function Thumb({
   return (
     <button
       type="button"
-      onClick={() => void openFile(a.id)}
+      onClick={() => (onOpen ? onOpen() : void openFile(a.id))}
       aria-label={`Open ${a.name}`}
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-tint ${className}`}
     >

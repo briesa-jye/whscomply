@@ -1,6 +1,19 @@
 import type { ReactNode } from "react";
 
 const paths: Record<string, ReactNode> = {
+  camera: (
+    <>
+      <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.7" />
+      <path d="M21 16l-5-5-8 8" />
+    </>
+  ),
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />
