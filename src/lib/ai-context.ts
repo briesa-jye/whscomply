@@ -252,4 +252,14 @@ export const SUGGESTIONS: Suggestion[] = [
     prompt:
       "Write a short weekly safety summary for 14 Marsh Ave that I can send to the client.",
   },
+  {
+    title: "Fill in a project's file",
+    prompt:
+      "Look at what is missing from the project file for 8 Quarry Rd and fill in what you can from what you already know. Tell me what a person still needs to add.",
+  },
+  {
+    title: "Get a new job going",
+    prompt:
+      "Set up a new project called 22 Pine Court, 22 Pine Court, Shellharbour NSW 2529, for Lakeview Family Trust, manager Sam Kowalski. Then add a toolbox talk for Friday about working at heights.",
+  },
 ];

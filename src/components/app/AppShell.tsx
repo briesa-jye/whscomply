@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { me } from "@/lib/data";
 import { Icon, type IconName } from "../Icons";
 import { signInAs, useStore } from "./DemoStore";
+import { AssistantSidebar } from "./AssistantSidebar";
 import { GlobalSearch } from "./GlobalSearch";
 import { setSidebarHidden, useSidebarHidden } from "./useSidebarHidden";
 import { NotificationsBell } from "./NotificationsBell";
@@ -144,8 +145,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const inSettings = pathname.startsWith("/dashboard/settings");
   const inHelp = pathname.startsWith("/dashboard/help");
 
-  const sidebar = (
-    <div className="flex h-full min-h-0 flex-col">
+  const navSidebar = (
+    <div className="sidebar-swap flex h-full min-h-0 flex-col">
       <Link
         href="/dashboard"
         className="flex h-16 shrink-0 items-center px-5"
@@ -228,6 +229,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+
+  // In assistant mode the navigation gives way to the history of chats, with a button to leave.
+  const sidebar = pathname.startsWith("/dashboard/assistant") ? <AssistantSidebar onNavigate={() => setOpen(false)} /> : navSidebar;
 
   return (
     <div

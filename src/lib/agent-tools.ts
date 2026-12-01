@@ -1,7 +1,8 @@
 /**
  * The actions the Assistant agent can take. The model only ever sees these definitions; the work itself
- * runs in the browser against the user's workspace. Tools marked `write` change data, so the user approves
- * each one before it runs (unless they have switched approval off for the chat).
+ * runs in the browser against the user's workspace. Tools marked `write` change data. In autonomous mode,
+ * which is the default, they run straight away and are recorded in the audit log as the Assistant's; with
+ * "ask first" on, the user approves each one before it runs.
  *
  * Deliberately absent: anything that signs, approves or certifies on someone else's behalf (SWMS and
  * induction signatures, permit approval, subcontractor approval, inspection results, ticket records),
@@ -623,6 +624,179 @@ export const AGENT_TOOLS: AgentTool[] = [
         inspector: str("Who will carry it out."),
       },
       required: ["project_id", "kind", "inspector"],
+    },
+  },
+  /* ---------- the wider platform ---------- */
+  {
+    name: "get_project",
+    write: false,
+    description:
+      "Everything on file for one project: address, client, team, programme, approvals, insurance, emergency set-up, known hazards, high-risk work, and a checklist of what is still missing from its project file. Use it before updating a project or when asked what is missing.",
+    input_schema: {
+      type: "object",
+      properties: { project_id: pid },
+      required: ["project_id"],
+    },
+  },
+  {
+    name: "list_waste_loads",
+    write: false,
+    description:
+      "Loads of construction and demolition waste recorded in Environment and waste: material, tonnes, destination, facility, status, and whether each load passed its lawful-disposal checks, with the reason when it did not. Also the facilities on record. Empty or unavailable when the module is switched off.",
+    input_schema: { type: "object", properties: { project_id: str("Only this project.") } },
+  },
+  {
+    name: "create_project",
+    write: true,
+    description:
+      "Create a new project. Give as much as you know: the more that is on file at the start, the better. You cannot close or delete a project.",
+    input_schema: {
+      type: "object",
+      properties: {
+        name: str("Project name, for example 22 Pine Court."),
+        address: str("Street address."),
+        suburb: str("Suburb."),
+        state: str("State: NSW, VIC, QLD, WA, SA, TAS, ACT or NT."),
+        postcode: str("Four-digit postcode."),
+        client: str("Client name."),
+        manager: str("Site manager."),
+        stage: str("Current stage, for example Excavation."),
+        status: { type: "string", enum: ["Starting", "Live", "Handover", "Complete"], description: "Defaults to Starting." },
+        start: iso("Start date."),
+        project_type: str("For example New house, Multi-unit residential, Commercial fit-out, Demolition."),
+        scope: str("Scope of work in a sentence or two."),
+      },
+      required: ["name", "address", "client", "manager"],
+    },
+  },
+  {
+    name: "update_project",
+    write: true,
+    description:
+      "Update details on a project that is open: stage, status, team, dates, working hours, emergency set-up, hazards and notes. Only the fields you give are changed. You cannot close, reopen or delete a project.",
+    input_schema: {
+      type: "object",
+      properties: {
+        project_id: pid,
+        stage: str("Current stage."),
+        status: { type: "string", enum: ["Starting", "Live", "Handover", "Complete"] },
+        client: str("Client name."),
+        manager: str("Site manager."),
+        supervisor: str("Site supervisor or foreman."),
+        safety_officer: str("Safety officer or WHS representative."),
+        planned_end: iso("Planned completion date."),
+        working_hours: str("Approved working hours."),
+        assembly_point: str("Emergency assembly point."),
+        hospital: str("Nearest hospital."),
+        emergency_contact: str("Emergency contact on site."),
+        hazards: str("Known site hazards."),
+        site_rules: str("Site rules."),
+        scope: str("Scope of work."),
+        notes: str("Other notes."),
+      },
+      required: ["project_id"],
+    },
+  },
+  {
+    name: "add_subcontractor",
+    write: true,
+    description:
+      "Add a subcontractor to the business. This only adds them: you cannot approve them, mark their prequalification or record their insurances. Invite them to a project with invite_subcontractor_to_project.",
+    input_schema: {
+      type: "object",
+      properties: {
+        name: str("Business name."),
+        trade: str("Trade, for example Scaffolding, Electrical."),
+        contact: str("Contact person."),
+        phone: str("Phone."),
+        email: str("Email they will sign up with."),
+      },
+      required: ["name", "trade", "contact", "phone"],
+    },
+  },
+  {
+    name: "invite_subcontractor_to_project",
+    write: true,
+    description: "Invite a subcontractor to work on a project. They accept it themselves from their portal.",
+    input_schema: {
+      type: "object",
+      properties: { subcontractor_id: str("Subcontractor id from list_subcontractors."), project_id: pid },
+      required: ["subcontractor_id", "project_id"],
+    },
+  },
+  {
+    name: "add_worker",
+    write: true,
+    description:
+      "Add a worker. You cannot record their tickets or licences or induct them: those are checked by a person.",
+    input_schema: {
+      type: "object",
+      properties: {
+        name: str("Full name."),
+        role: str("Role or trade."),
+        company: str('"own" for the business\'s own employee, or a subcontractor id from list_subcontractors.'),
+        phone: str("Phone."),
+        project_ids: { type: "array", items: { type: "string" }, description: "Project ids to assign them to." },
+      },
+      required: ["name", "role", "company", "phone"],
+    },
+  },
+  {
+    name: "add_chemical",
+    write: true,
+    description:
+      "Add a hazardous chemical to a project's register. Say whether a safety data sheet is on file; you cannot attach one.",
+    input_schema: {
+      type: "object",
+      properties: {
+        project_id: pid,
+        name: str("Product name."),
+        supplier: str("Supplier."),
+        hazard: { type: "string", enum: ["Flammable liquid", "Compressed gas", "Corrosive", "Toxic", "Skin irritant", "Oxidiser", "Asbestos-containing material", "Other"] },
+        quantity: str("Quantity on site, for example 4 x 20 L."),
+        location: str("Where it is kept."),
+        has_sds: { type: "boolean", description: "Whether a safety data sheet is on file." },
+        controls: str("Controls: storage, ventilation, PPE, spill kit."),
+      },
+      required: ["project_id", "name", "supplier", "hazard", "quantity", "location", "has_sds"],
+    },
+  },
+  {
+    name: "advance_incident",
+    write: true,
+    description:
+      "Move an incident forward in its workflow to Investigating or Corrective actions. You cannot close an incident or decide whether it is notifiable.",
+    input_schema: {
+      type: "object",
+      properties: {
+        incident_id: str("Incident id from list_incidents."),
+        status: { type: "string", enum: ["Investigating", "Corrective actions"] },
+      },
+      required: ["incident_id", "status"],
+    },
+  },
+  {
+    name: "capture_waste_load",
+    write: true,
+    description:
+      "Record a load of construction or demolition waste in Environment and waste. It is saved as a record to be checked: you cannot confirm its waste class, record EPA tracking or verify it. Fails if the module is switched off.",
+    input_schema: {
+      type: "object",
+      properties: {
+        project_id: pid,
+        material: str("Material, for example Concrete, Brick, Mixed construction and demolition, Plasterboard, Metals, Asbestos-containing material."),
+        quantity: { type: "number", description: "How much." },
+        unit: { type: "string", enum: ["t", "m3", "bin"], description: "Tonnes, cubic metres, or number of bins." },
+        bin_m3: { type: "number", description: "Cubic metres per bin, when the unit is bin." },
+        weighbridge: { type: "boolean", description: "True when the weight is from a weighbridge ticket." },
+        destination: { type: "string", enum: ["Landfill", "Recycler", "Reuse on site", "Reuse off site", "Transfer station"] },
+        facility: str("Name of the receiving facility, as on record."),
+        carrier: str("Name of the subcontractor who carted it, or empty for the business's own vehicles."),
+        ticket_no: str("Docket or ticket number."),
+        date: iso("Date of the load. Defaults to today."),
+        cost: { type: "number", description: "Disposal cost in dollars." },
+      },
+      required: ["project_id", "material", "quantity", "unit", "destination"],
     },
   },
 ];

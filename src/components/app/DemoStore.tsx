@@ -355,6 +355,19 @@ const nowTime = () =>
     hour12: false,
   });
 
+/** True while the Assistant is carrying out a change, so the audit log can say who really made it. */
+let assistantActing = false;
+
+/** Runs a function whose store changes are the Assistant's. The function must do its work before its first await. */
+export function asAssistant<T>(fn: () => T): T {
+  assistantActing = true;
+  try {
+    return fn();
+  } finally {
+    assistantActing = false;
+  }
+}
+
 function ev(
   area: AuditArea,
   projectId: string,
@@ -374,6 +387,19 @@ function ev(
     st.settings.account === "worker"
       ? st.workers.find((x) => x.id === st.settings.workerId)
       : undefined;
+  if (assistantActing)
+    return {
+      id: uid(),
+      day: "Today",
+      t: nowTime(),
+      who: "AI",
+      name: `Assistant, for ${me.name}`,
+      act,
+      from,
+      to,
+      area,
+      projectId,
+    };
   return {
     id: uid(),
     day: "Today",
