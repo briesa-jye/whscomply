@@ -7,6 +7,7 @@ import { me } from "@/lib/data";
 import { Icon, type IconName } from "../Icons";
 import { signInAs, useStore } from "./DemoStore";
 import { GlobalSearch } from "./GlobalSearch";
+import { setSidebarHidden, useSidebarHidden } from "./useSidebarHidden";
 import { NotificationsBell } from "./NotificationsBell";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { Avatar } from "./ui";
@@ -117,22 +118,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   // Desktop only: the sidebar can be hidden with the line on its edge, leaving a small orange tab to bring it back.
-  const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("whscomply-sidebar-hidden") === "1") setCollapsed(true);
-    } catch {
-      // storage blocked: start with the sidebar showing
-    }
-  }, []);
-  const setHidden = (v: boolean) => {
-    setCollapsed(v);
-    try {
-      localStorage.setItem("whscomply-sidebar-hidden", v ? "1" : "0");
-    } catch {
-      // not saved, still works for this visit
-    }
-  };
+  const collapsed = useSidebarHidden();
+  const setHidden = setSidebarHidden;
   const router = useRouter();
   const { resetDemo, settings, ready } = useStore();
 
