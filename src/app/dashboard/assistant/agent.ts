@@ -429,7 +429,7 @@ export async function executeTool(
               hazard: c.hazard,
               storedAt: c.location,
               status: c.status,
-              sdsOnFile: c.hasSds,
+              sdsOnFile: c.hasSds && !!c.files?.length,
               sdsDate: c.sdsDate,
               sdsOver5Years: c.sdsDate ? daysUntil(c.sdsDate) < -1825 : false,
             })),

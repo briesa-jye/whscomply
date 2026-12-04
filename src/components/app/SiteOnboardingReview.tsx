@@ -204,7 +204,7 @@ export function SiteOnboardingReview({
                         <input
                           type="checkbox"
                           checked={c.verified}
-                          disabled={!open}
+                          disabled={!open || c.files.length === 0}
                           onChange={(e) =>
                             s.verifySiteItem(
                               o.id,

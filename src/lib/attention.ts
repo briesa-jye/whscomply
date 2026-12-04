@@ -359,14 +359,14 @@ export function attentionFor(i: Input): Attention[] {
 
   for (const c of i.chemicals) {
     if (c.status !== "In use") continue;
-    if (!c.hasSds)
+    if (!c.hasSds || !c.files?.length)
       out.push({
         id: `ch-${c.id}`,
         kind: "chemical",
         title: `No safety data sheet: ${c.name}`,
         where: i.projectName(c.projectId),
-        due: "Obtain from supplier",
-        href: "/dashboard/chemicals",
+        due: "Attach the SDS",
+        href: `/dashboard/chemicals/${c.id}`,
         tone: "owed",
         rank: -1,
         who: ini(c.supplier),
@@ -379,7 +379,7 @@ export function attentionFor(i: Input): Attention[] {
         title: `Safety data sheet over 5 years old: ${c.name}`,
         where: i.projectName(c.projectId),
         due: "Request a current SDS",
-        href: "/dashboard/chemicals",
+        href: `/dashboard/chemicals/${c.id}`,
         tone: "owed",
         rank: -1,
         who: ini(c.supplier),

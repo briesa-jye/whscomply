@@ -702,6 +702,36 @@ export const siteOnboardingOk = (
 export const sdsOld = (date: string | null) =>
   date !== null && daysUntil(date) < -1825;
 
+export type SdsState = "ok" | "missing" | "nofile" | "old";
+
+/**
+ * The safety data sheet is a hold point: a chemical only counts as covered when its sheet is
+ * attached and no more than five years old. "nofile" is a record made before the file was
+ * required, so the date is known but the sheet itself is not on file.
+ */
+export function chemicalSds(
+  c: Pick<Chemical, "hasSds" | "sdsDate" | "files">,
+): SdsState {
+  if (!c.hasSds) return "missing";
+  if (!c.files?.length) return "nofile";
+  if (sdsOld(c.sdsDate)) return "old";
+  return "ok";
+}
+
+/** What still stops a safety data sheet being accepted, for the add and renew forms. */
+export function sdsProblems(
+  files: { length: number },
+  date: string | null,
+): string[] {
+  const out: string[] = [];
+  if (files.length === 0) out.push("Attach the safety data sheet");
+  if (!date) out.push("Enter the date the SDS was issued");
+  else if (daysUntil(date) > 0) out.push("The SDS issue date is in the future");
+  else if (sdsOld(date))
+    out.push("The SDS is more than five years old. Ask the supplier for a current one");
+  return out;
+}
+
 /** What the subcontractor still has to finish before it can submit. */
 export function siteOnboardingProblems(o: SiteOnboarding): string[] {
   const out: string[] = [];
@@ -717,6 +747,10 @@ export function siteOnboardingProblems(o: SiteOnboarding): string[] {
     )
   )
     out.push("Complete each chemical, including the SDS issue date");
+  if (o.chemicals.some((c) => c.files.length === 0))
+    out.push("Attach the safety data sheet for each chemical");
+  if (o.chemicals.some((c) => sdsOld(c.sdsDate)))
+    out.push("Replace any SDS that is more than five years old");
   return out;
 }
 
@@ -724,6 +758,8 @@ export function siteOnboardingProblems(o: SiteOnboarding): string[] {
 export function siteOnboardingBlockers(o: SiteOnboarding): string[] {
   const out: string[] = [];
   if (o.swms.some((x) => !x.verified)) out.push("SWMS not all verified");
+  if (o.chemicals.some((c) => c.files.length === 0))
+    out.push("An SDS has no file attached");
   if (o.chemicals.some((c) => !c.verified)) out.push("SDS not all verified");
   if (o.chemicals.some((c) => sdsOld(c.sdsDate)))
     out.push("An SDS is more than five years old");

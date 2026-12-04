@@ -9,11 +9,12 @@ import {
   btnDark,
   btnLight,
   Card,
+  CardHead,
   Field,
   field,
   PageHeading,
 } from "@/components/app/ui";
-import { HAZARD_CLASSES } from "@/lib/data";
+import { HAZARD_CLASSES, sdsProblems } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
 import { todayISO } from "@/lib/format";
 
@@ -29,10 +30,19 @@ export default function AddChemicalPage() {
   const [hazard, setHazard] = useState<string>(HAZARD_CLASSES[0]);
   const [quantity, setQuantity] = useState("");
   const [location, setLocation] = useState("");
-  const [hasSds, setHasSds] = useState(true);
   const [sdsDate, setSdsDate] = useState("");
   const [controls, setControls] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
+
+  const problems = [
+    ...sdsProblems(files, sdsDate || null),
+    ...(projectId ? [] : ["Choose a project"]),
+    ...(name.trim() ? [] : ["Enter the product name"]),
+    ...(supplier.trim() ? [] : ["Enter the supplier"]),
+    ...(quantity.trim() ? [] : ["Enter the quantity on site"]),
+    ...(location.trim() ? [] : ["Say where it is stored"]),
+    ...(controls.trim() ? [] : ["Describe the controls"]),
+  ];
 
   return (
     <>
@@ -49,6 +59,7 @@ export default function AddChemicalPage() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (problems.length > 0) return;
           s.addChemical({
             projectId,
             name: name.trim(),
@@ -56,16 +67,44 @@ export default function AddChemicalPage() {
             hazard,
             quantity: quantity.trim(),
             location: location.trim(),
-            hasSds,
-            sdsDate: hasSds ? sdsDate || todayISO() : null,
+            hasSds: true,
+            sdsDate,
             controls: controls.trim(),
             files,
           });
           router.push("/dashboard/chemicals");
         }}
-        className="space-y-6"
+        className="max-w-3xl space-y-6"
       >
         <Card>
+          <CardHead
+            title="1. Safety data sheet"
+            sub="Hold point: a chemical cannot be added until its safety data sheet is attached. It must be no more than five years old."
+          />
+          <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <p className="mb-1 text-sm font-medium">The SDS itself</p>
+              <AttachField
+                files={files}
+                onChange={setFiles}
+                label="Attach the SDS"
+                accept="image/*,.pdf"
+              />
+            </div>
+            <Field label="SDS issue date">
+              <input
+                type="date"
+                required
+                max={todayISO()}
+                value={sdsDate}
+                onChange={(e) => setSdsDate(e.target.value)}
+                className={field}
+              />
+            </Field>
+          </div>
+        </Card>
+        <Card>
+          <CardHead title="2. The chemical" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <Field label="Product name" className="sm:col-span-2">
               <input
@@ -128,37 +167,6 @@ export default function AddChemicalPage() {
                 className={field}
               />
             </Field>
-            <Field label="Safety data sheet on file?">
-              <select
-                value={hasSds ? "yes" : "no"}
-                onChange={(e) => setHasSds(e.target.value === "yes")}
-                className={field}
-              >
-                <option value="yes">Yes</option>
-                <option value="no">Not yet</option>
-              </select>
-            </Field>
-            {hasSds && (
-              <Field label="SDS issue date">
-                <input
-                  type="date"
-                  value={sdsDate}
-                  onChange={(e) => setSdsDate(e.target.value)}
-                  className={field}
-                />
-              </Field>
-            )}
-            {hasSds && (
-              <div className="sm:col-span-2">
-                <p className="mb-1 text-sm font-medium">The SDS itself</p>
-                <AttachField
-                  files={files}
-                  onChange={setFiles}
-                  label="Attach the SDS"
-                  accept="image/*,.pdf"
-                />
-              </div>
-            )}
             <Field label="Controls" className="sm:col-span-2">
               <textarea
                 required
@@ -170,13 +178,33 @@ export default function AddChemicalPage() {
             </Field>
           </div>
         </Card>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Link href="/dashboard/chemicals" className={btnLight}>
-            Cancel
-          </Link>
-          <button type="submit" className={btnDark}>
-            Add chemical
-          </button>
+        <div className="space-y-3">
+          {problems.length > 0 && (
+            <div className="rounded-xl bg-accent/15 px-4 py-3 text-sm">
+              <p className="font-semibold">
+                {problems.length} thing{problems.length === 1 ? "" : "s"} still
+                to complete before you can add it:
+              </p>
+              <ul className="mt-1 list-inside list-disc text-xs">
+                {problems.slice(0, 8).map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+                {problems.length > 8 && <li>and {problems.length - 8} more</li>}
+              </ul>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Link href="/dashboard/chemicals" className={btnLight}>
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={problems.length > 0}
+              className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}
+            >
+              Add chemical
+            </button>
+          </div>
         </div>
       </form>
     </>

@@ -433,8 +433,8 @@ export function GlobalSearch({
         group: "Chemicals",
         icon: "flag",
         title: c.name,
-        sub: `${c.hazard} · ${pn(c.projectId)} · ${c.hasSds ? "SDS on file" : "SDS missing"}`,
-        href: "/dashboard/chemicals",
+        sub: `${c.hazard} · ${pn(c.projectId)} · ${c.hasSds && c.files?.length ? "SDS on file" : "SDS missing"}`,
+        href: `/dashboard/chemicals/${c.id}`,
         text: `${c.name} ${c.supplier} ${c.hazard} ${c.location} ${pn(c.projectId)}`,
       });
 

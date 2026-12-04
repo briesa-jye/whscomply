@@ -213,6 +213,38 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
               <ul className="divide-y divide-line">
                 {o.chemicals.map((c) => (
                   <li key={c.id} className="space-y-3 px-5 py-4">
+                    <div className="rounded-xl bg-tint p-3">
+                      <p className="mb-2 text-xs font-semibold">
+                        Safety data sheet first. You cannot submit this chemical
+                        without it.
+                      </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <AttachField
+                          files={c.files}
+                          disabled={!editable}
+                          label="Attach the SDS"
+                          accept="image/*,.pdf"
+                          onChange={(files) => setChem(c.id, { files })}
+                        />
+                        <Field label="SDS issue date">
+                          <input
+                            type="date"
+                            value={c.sdsDate ?? ""}
+                            disabled={!editable}
+                            onChange={(e) =>
+                              setChem(c.id, { sdsDate: e.target.value || null })
+                            }
+                            className={field}
+                          />
+                        </Field>
+                      </div>
+                      {sdsOld(c.sdsDate) && (
+                        <p className="mt-2 text-xs font-semibold">
+                          This SDS is more than five years old. Ask the supplier
+                          for a current one.
+                        </p>
+                      )}
+                    </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Field label="Product name">
                         <input
@@ -267,31 +299,7 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
                           className={field}
                         />
                       </Field>
-                      <Field label="SDS issue date">
-                        <input
-                          type="date"
-                          value={c.sdsDate ?? ""}
-                          disabled={!editable}
-                          onChange={(e) =>
-                            setChem(c.id, { sdsDate: e.target.value || null })
-                          }
-                          className={field}
-                        />
-                      </Field>
                     </div>
-                    {sdsOld(c.sdsDate) && (
-                      <p className="text-xs font-semibold">
-                        This SDS is more than five years old. Ask the supplier
-                        for a current one.
-                      </p>
-                    )}
-                    <AttachField
-                      files={c.files}
-                      disabled={!editable}
-                      label="Attach the SDS"
-                      accept="image/*,.pdf"
-                      onChange={(files) => setChem(c.id, { files })}
-                    />
                     <div className="flex items-center justify-between gap-3">
                       {!editable ? (
                         <Pill tone={c.verified ? "ok" : "neutral"}>
