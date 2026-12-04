@@ -12,6 +12,12 @@ export const addDays = (n: number, from = todayISO()) => {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 };
 
+export const addYears = (n: number, from = todayISO()) => {
+  const [y, m, d] = from.split("-").map(Number);
+  const t = new Date(y + n, m - 1, d);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+};
+
 /** Whole days from today to a date. Negative means it has passed. */
 export const daysUntil = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
@@ -613,6 +619,8 @@ export type Chemical = {
   hasSds: boolean;
   /** safety data sheets are reviewed at least every five years */
   sdsDate: string | null;
+  /** an earlier expiry or review date printed on the sheet itself, if it states one */
+  sdsExpiry?: string | null;
   controls: string;
   status: "In use" | "Removed";
   /** the safety data sheet itself */
@@ -698,11 +706,30 @@ export const siteOnboardingOk = (
   return !r || r.status === "Approved";
 };
 
-/** Safety data sheets must be no more than five years old. */
-export const sdsOld = (date: string | null) =>
-  date !== null && daysUntil(date) < -1825;
+/** How long a safety data sheet counts as current, and when to start warning that it is running out. */
+export const SDS_VALID_YEARS = 5;
+export const SDS_SOON_DAYS = 90;
 
-export type SdsState = "ok" | "missing" | "nofile" | "old";
+/**
+ * When a safety data sheet runs out: five years from its issue date, or the earlier expiry or
+ * review date printed on the sheet when it states one.
+ */
+export function sdsExpires(
+  issued: string | null,
+  stated?: string | null,
+): string | null {
+  if (!issued) return null;
+  const limit = addYears(SDS_VALID_YEARS, issued);
+  return stated && stated < limit ? stated : limit;
+}
+
+/** True once the sheet has passed its expiry. */
+export const sdsOld = (date: string | null, stated?: string | null) => {
+  const e = sdsExpires(date, stated);
+  return e !== null && daysUntil(e) < 0;
+};
+
+export type SdsState = "ok" | "soon" | "missing" | "nofile" | "old";
 
 /**
  * The safety data sheet is a hold point: a chemical only counts as covered when its sheet is
@@ -710,11 +737,13 @@ export type SdsState = "ok" | "missing" | "nofile" | "old";
  * required, so the date is known but the sheet itself is not on file.
  */
 export function chemicalSds(
-  c: Pick<Chemical, "hasSds" | "sdsDate" | "files">,
+  c: Pick<Chemical, "hasSds" | "sdsDate" | "sdsExpiry" | "files">,
 ): SdsState {
   if (!c.hasSds) return "missing";
   if (!c.files?.length) return "nofile";
-  if (sdsOld(c.sdsDate)) return "old";
+  if (sdsOld(c.sdsDate, c.sdsExpiry)) return "old";
+  const e = sdsExpires(c.sdsDate, c.sdsExpiry);
+  if (e && daysUntil(e) <= SDS_SOON_DAYS) return "soon";
   return "ok";
 }
 
@@ -722,13 +751,16 @@ export function chemicalSds(
 export function sdsProblems(
   files: { length: number },
   date: string | null,
+  stated?: string | null,
 ): string[] {
   const out: string[] = [];
   if (files.length === 0) out.push("Attach the safety data sheet");
   if (!date) out.push("Enter the date the SDS was issued");
   else if (daysUntil(date) > 0) out.push("The SDS issue date is in the future");
-  else if (sdsOld(date))
-    out.push("The SDS is more than five years old. Ask the supplier for a current one");
+  else if (stated && stated < date)
+    out.push("The expiry on the sheet is before its issue date");
+  else if (sdsOld(date, stated))
+    out.push("The SDS has expired. Ask the supplier for a current one");
   return out;
 }
 

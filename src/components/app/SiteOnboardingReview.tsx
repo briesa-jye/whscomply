@@ -13,7 +13,7 @@ import {
   PageHeading,
   Pill,
 } from "@/components/app/ui";
-import { sdsOld, siteOnboardingBlockers } from "@/lib/data";
+import { sdsExpires, sdsOld, siteOnboardingBlockers } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 
 /**
@@ -197,8 +197,8 @@ export function SiteOnboardingReview({
                       <Pill tone="neutral">{c.hazard}</Pill>
                       <Pill tone={sdsOld(c.sdsDate) ? "owed" : "ok"}>
                         {sdsOld(c.sdsDate)
-                          ? "SDS over 5 years old"
-                          : `SDS ${fmtDate(c.sdsDate ?? "")}`}
+                          ? "SDS expired"
+                          : `SDS expires ${fmtDate(sdsExpires(c.sdsDate) ?? "")}`}
                       </Pill>
                       <label className="flex items-center gap-1.5 text-xs font-semibold">
                         <input

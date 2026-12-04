@@ -378,11 +378,12 @@ When a subcontractor accepts an invitation to a project, an onboarding starts fo
 Open **Chemical onboarding** to review it. Verify each SWMS and SDS, then choose **Approve for site**. You can decline with a reason, and the subcontractor corrects it and sends it again. This is a hold point: until you approve it, that subcontractor's workers cannot be approved for the site or signed on. Approved chemicals go onto the register, labelled with the subcontractor.
 
 ## The register
-Add each hazardous chemical with its supplier, hazard class, quantity and where it is stored. Attach the safety data sheet file. Choose **Add chemical** for your own chemicals; it opens its own page.
+Add each hazardous chemical with its supplier, hazard class, quantity and where it is stored. The safety data sheet file is a hold point: a chemical cannot be added without it. Choose **Read an SDS** to have the AI fill in the product, supplier, hazard class and dates from the sheet, then check them. Choose **Add chemical** for your own chemicals; it opens its own page. Each row opens the chemical's own page.
 
 ## Keeping SDSs current
 - Products with **no SDS** are flagged.
-- An SDS more than five years old is flagged for renewal. Choose **Record new SDS** when you receive one.
+- Each SDS expires five years after its issue date, or on the earlier expiry date printed on the sheet if you enter one. The expiry shows on the register.
+- An SDS expiring within 90 days, or already expired, is flagged for renewal. Choose **Record a new SDS** when you receive one.
 - Choose **Removed from site** when a product leaves.`,
   },
   {

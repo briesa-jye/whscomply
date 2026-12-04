@@ -15,6 +15,7 @@ import {
 import { usePortal } from "@/components/portal/usePortal";
 import {
   HAZARD_CLASSES,
+  sdsExpires,
   sdsOld,
   siteOnboardingProblems,
   type OnboardingSds,
@@ -189,7 +190,7 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
       <Card>
         <CardHead
           title="Hazardous chemicals and safety data sheets"
-          sub="Every hazardous chemical you will bring to this site needs a safety data sheet no more than five years old."
+          sub="Every hazardous chemical you will bring to this site needs a current safety data sheet, no more than five years old."
         />
         <label className="flex items-center gap-2 border-b border-line px-5 py-3 text-sm font-medium">
           <input
@@ -238,11 +239,19 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
                           />
                         </Field>
                       </div>
-                      {sdsOld(c.sdsDate) && (
+                      {sdsOld(c.sdsDate) ? (
                         <p className="mt-2 text-xs font-semibold">
-                          This SDS is more than five years old. Ask the supplier
-                          for a current one.
+                          This SDS has expired. Ask the supplier for a current
+                          one.
                         </p>
+                      ) : (
+                        c.sdsDate && (
+                          <p className="mt-2 text-xs text-ink-soft">
+                            Expires{" "}
+                            {fmtDate(sdsExpires(c.sdsDate) ?? "")}, five years
+                            from issue.
+                          </p>
+                        )
                       )}
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">

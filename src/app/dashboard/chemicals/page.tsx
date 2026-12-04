@@ -27,7 +27,7 @@ const needsAttention = (c: Chemical) =>
 
 /** Grid used by the header and every row, so the columns line up. */
 const COLS =
-  "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.2fr)_9.5rem]";
+  "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.2fr)_12rem]";
 
 export default function ChemicalsPage() {
   const s = useScope();
@@ -124,7 +124,7 @@ export default function ChemicalsPage() {
     <>
       <PageHeading
         title="Hazardous chemicals"
-        sub="Every hazardous chemical on site, where it is kept and its safety data sheet. A chemical needs its SDS attached before it is added, and the SDS must be no more than five years old."
+        sub="Every hazardous chemical on site, where it is kept and its safety data sheet. A chemical needs its SDS attached before it is added, and it must be in date: five years from issue, or the earlier expiry printed on it."
         actions={
           <Link href="/dashboard/chemicals/new" className={btnDark}>
             <Icon name="plus" className="h-4 w-4" /> Add chemical

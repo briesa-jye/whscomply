@@ -3,6 +3,8 @@ import { plantLaterDocs, readingLeft, readingTone } from "./plant-types";
 import {
   daysUntil,
   expiryOf,
+  sdsExpires,
+  SDS_SOON_DAYS,
   meetingDue,
   meetingHref,
   meetingStatus,
@@ -372,19 +374,31 @@ export function attentionFor(i: Input): Attention[] {
         who: ini(c.supplier),
         projectId: c.projectId,
       });
-    else if (c.sdsDate && daysUntil(c.sdsDate) < -1825)
-      out.push({
-        id: `ch-${c.id}`,
-        kind: "chemical",
-        title: `Safety data sheet over 5 years old: ${c.name}`,
-        where: i.projectName(c.projectId),
-        due: "Request a current SDS",
-        href: `/dashboard/chemicals/${c.id}`,
-        tone: "owed",
-        rank: -1,
-        who: ini(c.supplier),
-        projectId: c.projectId,
-      });
+    else {
+      const exp = sdsExpires(c.sdsDate, c.sdsExpiry);
+      const left = exp ? daysUntil(exp) : null;
+      if (left !== null && left <= SDS_SOON_DAYS)
+        out.push({
+          id: `ch-${c.id}`,
+          kind: "chemical",
+          title:
+            left < 0
+              ? `Safety data sheet expired: ${c.name}`
+              : `Safety data sheet expiring: ${c.name}`,
+          where: i.projectName(c.projectId),
+          due:
+            left < 0
+              ? `Expired ${-left} day${left === -1 ? "" : "s"} ago`
+              : left === 0
+                ? "Expires today"
+                : `Expires in ${left} day${left === 1 ? "" : "s"}`,
+          href: `/dashboard/chemicals/${c.id}`,
+          tone: left < 0 ? "owed" : "neutral",
+          rank: left < 0 ? -1 : left,
+          who: ini(c.supplier),
+          projectId: c.projectId,
+        });
+    }
   }
 
   for (const d of i.drills) {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AttachField } from "@/components/app/Attachments";
+import { SdsEntry } from "@/components/app/SdsEntry";
 import { useStore } from "@/components/app/DemoStore";
 import {
   btnDark,
@@ -16,7 +16,6 @@ import {
 } from "@/components/app/ui";
 import { HAZARD_CLASSES, sdsProblems } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
-import { todayISO } from "@/lib/format";
 
 export default function AddChemicalPage() {
   const s = useStore();
@@ -31,11 +30,12 @@ export default function AddChemicalPage() {
   const [quantity, setQuantity] = useState("");
   const [location, setLocation] = useState("");
   const [sdsDate, setSdsDate] = useState("");
+  const [sdsExpiry, setSdsExpiry] = useState("");
   const [controls, setControls] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
 
   const problems = [
-    ...sdsProblems(files, sdsDate || null),
+    ...sdsProblems(files, sdsDate || null, sdsExpiry || null),
     ...(projectId ? [] : ["Choose a project"]),
     ...(name.trim() ? [] : ["Enter the product name"]),
     ...(supplier.trim() ? [] : ["Enter the supplier"]),
@@ -69,6 +69,7 @@ export default function AddChemicalPage() {
             location: location.trim(),
             hasSds: true,
             sdsDate,
+            sdsExpiry: sdsExpiry || null,
             controls: controls.trim(),
             files,
           });
@@ -79,28 +80,22 @@ export default function AddChemicalPage() {
         <Card>
           <CardHead
             title="1. Safety data sheet"
-            sub="Hold point: a chemical cannot be added until its safety data sheet is attached. It must be no more than five years old."
+            sub="Hold point: a chemical cannot be added until its safety data sheet is attached. It counts as current for five years from its issue date."
           />
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <p className="mb-1 text-sm font-medium">The SDS itself</p>
-              <AttachField
-                files={files}
-                onChange={setFiles}
-                label="Attach the SDS"
-                accept="image/*,.pdf"
-              />
-            </div>
-            <Field label="SDS issue date">
-              <input
-                type="date"
-                required
-                max={todayISO()}
-                value={sdsDate}
-                onChange={(e) => setSdsDate(e.target.value)}
-                className={field}
-              />
-            </Field>
+          <div className="p-5">
+            <SdsEntry
+              files={files}
+              onFiles={setFiles}
+              date={sdsDate}
+              onDate={setSdsDate}
+              stated={sdsExpiry}
+              onStated={setSdsExpiry}
+              onRead={(r) => {
+                setName((p) => p || r.name);
+                setSupplier((p) => p || r.supplier);
+                if (r.hazard) setHazard(r.hazard);
+              }}
+            />
           </div>
         </Card>
         <Card>

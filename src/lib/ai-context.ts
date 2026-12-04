@@ -2,6 +2,7 @@ import {
   daysUntil,
   expiryOf,
   rating,
+  sdsExpires,
   type Action,
   type AuditEvent,
   type Chemical,
@@ -137,7 +138,7 @@ export function buildContext(c: ContextInput): string {
   out.push("\nHAZARDOUS CHEMICALS:");
   for (const h of c.chemicals)
     out.push(
-      `- ${h.name} (${h.hazard}, ${name(h.projectId)}), ${h.status}, ${h.hasSds ? `SDS dated ${h.sdsDate}` : "NO SDS ON FILE"}`,
+      `- ${h.name} (${h.hazard}, ${name(h.projectId)}), ${h.status}, ${h.hasSds ? `SDS dated ${h.sdsDate}, expires ${sdsExpires(h.sdsDate, h.sdsExpiry) ?? "unknown"}` : "NO SDS ON FILE"}`,
     );
 
   out.push("\nINSPECTIONS:");

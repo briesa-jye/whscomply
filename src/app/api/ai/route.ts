@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AiFile, AiTask } from "@/lib/ai-types";
+import { HAZARD_CLASSES } from "@/lib/data";
 import {
   apiError,
   client,
@@ -318,6 +319,23 @@ Task: read the title block of a construction drawing (a photo or PDF) and return
       title: str(r.title, 160),
       revision: str(r.revision, 10),
       discipline: str(r.discipline, 40),
+    }),
+  },
+
+  sds: {
+    system: `${BASE}
+
+Task: read a safety data sheet (SDS) for a hazardous chemical, supplied as a PDF or photo, and return its key details. Read only what is printed on the sheet. If a field is not shown, leave it empty. Do not guess. The issue date is the date of issue, or the latest revision date if the sheet gives several. Only give an expiry if the sheet itself states an expiry or review-by date.`,
+    needsFile: true,
+    prompt: () =>
+      `Return JSON: {"name": the product name, "supplier": the manufacturer or supplier, "hazard": the most serious hazard, exactly one of ${HAZARD_CLASSES.join(" | ")}, or empty if unsure, "issueDate": date of issue or latest revision as yyyy-mm-dd, or empty, "expiry": an expiry or review-by date printed on the sheet as yyyy-mm-dd, or empty, "hazardNote": the hazard classification as printed, in under 20 words}`,
+    shape: (r) => ({
+      name: str(r.name, 160),
+      supplier: str(r.supplier, 120),
+      hazard: pick(r.hazard, HAZARD_CLASSES, ""),
+      issueDate: isoDate(r.issueDate),
+      expiry: isoDate(r.expiry),
+      hazardNote: str(r.hazardNote, 200),
     }),
   },
 

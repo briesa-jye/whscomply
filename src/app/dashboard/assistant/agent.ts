@@ -3,6 +3,8 @@ import { toolByName } from "@/lib/agent-tools";
 import {
   addDays,
   daysUntil,
+  sdsExpires,
+  sdsOld,
   expiryOf,
   INSPECTION_TEMPLATES,
   me,
@@ -431,7 +433,8 @@ export async function executeTool(
               status: c.status,
               sdsOnFile: c.hasSds && !!c.files?.length,
               sdsDate: c.sdsDate,
-              sdsOver5Years: c.sdsDate ? daysUntil(c.sdsDate) < -1825 : false,
+              sdsExpires: sdsExpires(c.sdsDate, c.sdsExpiry),
+              sdsExpired: sdsOld(c.sdsDate, c.sdsExpiry),
             })),
           ),
         };

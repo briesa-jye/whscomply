@@ -16,7 +16,8 @@ export type AiTask =
   | "beautify"
   | "scanNotes"
   | "defect"
-  | "drawing";
+  | "drawing"
+  | "sds";
 
 export type IncidentDraft = {
   title: string;
@@ -125,6 +126,16 @@ export type DefectDraft = {
   priority: string;
   assignee: string;
   days: number;
+};
+
+/** What the AI reads from a safety data sheet. Dates are "yyyy-mm-dd" or null. */
+export type SdsRead = {
+  name: string;
+  supplier: string;
+  hazard: string;
+  issueDate: string | null;
+  expiry: string | null;
+  hazardNote: string;
 };
 
 export type DrawingRead = {

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AttachField, AttachmentStrip } from "./Attachments";
+import { AttachmentStrip } from "./Attachments";
+import { SdsEntry } from "./SdsEntry";
 import { useStore } from "./DemoStore";
 import { Modal } from "./Modal";
 import {
@@ -14,8 +15,13 @@ import {
   PageHeading,
   Pill,
 } from "./ui";
-import { Field, field } from "./ui";
-import { chemicalSds, sdsProblems, type Chemical } from "@/lib/data";
+import {
+  chemicalSds,
+  daysUntil,
+  sdsExpires,
+  sdsProblems,
+  type Chemical,
+} from "@/lib/data";
 import type { Attachment } from "@/lib/files";
 import { fmtDate, todayISO } from "@/lib/format";
 
@@ -24,15 +30,23 @@ export function sdsLabel(c: Chemical): {
   tone: "ok" | "owed";
   text: string;
 } {
+  const e = sdsExpires(c.sdsDate, c.sdsExpiry);
   switch (chemicalSds(c)) {
     case "missing":
       return { tone: "owed", text: "SDS missing" };
     case "nofile":
       return { tone: "owed", text: "SDS not attached" };
     case "old":
-      return { tone: "owed", text: "SDS over 5 years old" };
+      return { tone: "owed", text: `SDS expired ${fmtDate(e ?? "")}` };
+    case "soon": {
+      const n = e ? daysUntil(e) : 0;
+      return {
+        tone: "owed",
+        text: n === 0 ? "SDS expires today" : `SDS expires in ${n} day${n === 1 ? "" : "s"}`,
+      };
+    }
     default:
-      return { tone: "ok", text: `SDS ${fmtDate(c.sdsDate ?? "")}` };
+      return { tone: "ok", text: `SDS expires ${fmtDate(e ?? "")}` };
   }
 }
 
@@ -41,7 +55,8 @@ function RenewSds({ c, onClose }: { c: Chemical; onClose: () => void }) {
   const s = useStore();
   const [files, setFiles] = useState<Attachment[]>([]);
   const [date, setDate] = useState(todayISO());
-  const problems = sdsProblems(files, date || null);
+  const [stated, setStated] = useState("");
+  const problems = sdsProblems(files, date || null, stated || null);
   return (
     <Modal
       title={`Record a new SDS: ${c.name}`}
@@ -52,30 +67,25 @@ function RenewSds({ c, onClose }: { c: Chemical; onClose: () => void }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (problems.length > 0) return;
-          s.updateChemical(c.id, { hasSds: true, sdsDate: date, files });
+          s.updateChemical(c.id, {
+            hasSds: true,
+            sdsDate: date,
+            sdsExpiry: stated || null,
+            files,
+          });
           onClose();
         }}
         className="space-y-4"
       >
-        <div>
-          <p className="mb-1 text-sm font-medium">The new SDS</p>
-          <AttachField
-            files={files}
-            onChange={setFiles}
-            label="Attach the SDS"
-            accept="image/*,.pdf"
-          />
-        </div>
-        <Field label="SDS issue date">
-          <input
-            type="date"
-            required
-            max={todayISO()}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className={field}
-          />
-        </Field>
+        <SdsEntry
+          files={files}
+          onFiles={setFiles}
+          date={date}
+          onDate={setDate}
+          stated={stated}
+          onStated={setStated}
+          readNote="Upload the new SDS and the AI reads its dates."
+        />
         {problems.length > 0 && (
           <div className="rounded-xl bg-accent/15 px-4 py-3 text-xs">
             <p className="font-semibold">Still needed:</p>
@@ -180,7 +190,7 @@ export function ChemicalDetail({ id }: { id: string }) {
         <Card>
           <CardHead
             title="Safety data sheet"
-            sub="Must be attached and no more than five years old."
+            sub="Must be attached and in date. It counts as current for five years from issue, or to the expiry printed on it."
             right={<Pill tone={sds.tone}>{sds.text}</Pill>}
           />
           <div className="space-y-3 p-5">
@@ -194,6 +204,8 @@ export function ChemicalDetail({ id }: { id: string }) {
             {c.sdsDate && (
               <p className="text-xs text-ink-soft">
                 Issued {fmtDate(c.sdsDate)}
+                {sdsExpires(c.sdsDate, c.sdsExpiry) &&
+                  ` · expires ${fmtDate(sdsExpires(c.sdsDate, c.sdsExpiry) ?? "")}`}
               </p>
             )}
             {inUse && sds.tone === "owed" && (
@@ -202,8 +214,8 @@ export function ChemicalDetail({ id }: { id: string }) {
                 onClick={() => setRenewing(true)}
                 className={`${btnDark} !px-3 !py-1.5 text-xs`}
               >
-                {chemicalSds(c) === "old"
-                  ? "Record a current SDS"
+                {chemicalSds(c) === "old" || chemicalSds(c) === "soon"
+                  ? "Record a new SDS"
                   : "Attach the SDS"}
               </button>
             )}
