@@ -94,6 +94,10 @@ function leave(id: string) {
       } else if (window.history.state?.__flow === mine) {
         // only step back if we are still on our own entry, not after navigating elsewhere
         window.history.back();
+      } else {
+        // the person followed a link while the form was open: the entry stays behind the page
+        // they went to, so skip it if they come back past it
+        stale.add(mine);
       }
     }
   }, 0);
