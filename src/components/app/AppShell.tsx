@@ -313,7 +313,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
-          {children}
+          {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
+          <div id="page-body">{children}</div>
+          <div id="flow-host" />
         </div>
       </div>
     </div>

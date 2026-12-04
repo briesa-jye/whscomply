@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
+import { flowNavigates } from "@/components/app/Modal";
 import {
   btnDark,
   Card,
@@ -103,7 +104,10 @@ export default function IncidentsPage() {
       {adding && (
         <IncidentForm
           onClose={() => setAdding(false)}
-          onReported={(id) => router.push(`/dashboard/incidents/${id}`)}
+          onReported={(id) => {
+            flowNavigates();
+            router.push(`/dashboard/incidents/${id}`);
+          }}
         />
       )}
     </>

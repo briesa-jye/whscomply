@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { Thumb } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
+import { Actions, fd, Shell } from "@/components/app/forms";
 import { DateModal } from "@/components/app/forms2";
 import {
   btnDark,
@@ -12,6 +13,8 @@ import {
   Card,
   Chips,
   EmptyState,
+  Field,
+  field,
   PageHeading,
   Pill,
 } from "@/components/app/ui";
@@ -44,6 +47,7 @@ export default function PlantPage() {
   const [f, setF] = useState<(typeof FILTERS)[number]>("All");
   const [owner, setOwner] = useState<(typeof OWNERS)[number]>("All plant");
   const [tag, setTag] = useState<Plant | null>(null);
+  const [defectFor, setDefectFor] = useState<Plant | null>(null);
 
   // Plant only appears here once it has been approved for site.
   const approved = s.plantIn.filter((p) => plantApproval(p) === "Approved");
@@ -250,11 +254,7 @@ export default function PlantPage() {
             ) : (
               <button
                 type="button"
-                onClick={() => {
-                  const d = window.prompt("What is the defect?");
-                  if (d?.trim())
-                    s.setPlantStatus(p.id, "Out of service", d.trim());
-                }}
+                onClick={() => setDefectFor(p)}
                 className={`${btnLight} !px-3 !py-1.5 text-xs`}
               >
                 Report defect
@@ -369,6 +369,33 @@ export default function PlantPage() {
             );
           })}
         </div>
+      )}
+
+      {defectFor && (
+        <Shell
+          title={`Report a defect: ${defectFor.name}`}
+          sub="The plant goes out of service until the defect is fixed and you return it."
+          onClose={() => setDefectFor(null)}
+        >
+          <form
+            onSubmit={(e) => {
+              const g = fd(e);
+              s.setPlantStatus(defectFor.id, "Out of service", g("defect"));
+              setDefectFor(null);
+            }}
+          >
+            <Field label="What is the defect?">
+              <textarea
+                name="defect"
+                required
+                rows={4}
+                placeholder="What is wrong, where, and whether anyone was at risk"
+                className={field}
+              />
+            </Field>
+            <Actions onClose={() => setDefectFor(null)} submit="Take out of service" />
+          </form>
+        </Shell>
       )}
 
       {tag && (

@@ -213,6 +213,11 @@ a > svg:last-child {
   }
 }
 
+/* while a form is open as a full page, the page it was opened from is hidden (see Modal.tsx) */
+body[data-flow-open] #page-body {
+  display: none;
+}
+
 /* let grid children shrink below their content width so mockups never force sideways scroll */
 main .grid > * {
   min-width: 0;
