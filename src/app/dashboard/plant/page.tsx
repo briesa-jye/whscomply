@@ -122,6 +122,7 @@ export default function PlantPage() {
               </Link>
               <p className="text-xs text-ink-soft">
                 {p.typeKey ? type.label : p.kind} · {p.serial}
+                {p.regoPlate && ` · Rego ${p.regoPlate}`}
                 {p.meter && ` · ${p.meter.reading} ${p.meter.kind}`}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">

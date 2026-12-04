@@ -92,7 +92,7 @@ export function PlantDetail({ id }: { id: string }) {
       </Link>
       <PageHeading
         title={p.name}
-        sub={`${typed ? type.label : p.kind} · ${p.serial}${p.meter ? ` · ${p.meter.reading} ${p.meter.kind}` : ""}`}
+        sub={`${typed ? type.label : p.kind} · ${p.serial}${p.regoPlate ? ` · Rego ${p.regoPlate}` : ""}${p.meter ? ` · ${p.meter.reading} ${p.meter.kind}` : ""}`}
         actions={
           <Pill tone={p.status === "Out of service" ? "solid" : p.status === "Off site" ? "neutral" : "ok"}>
             {p.status}

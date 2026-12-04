@@ -82,6 +82,7 @@ export function PlantSubmitForm({
       peopleLifting: false,
     },
   );
+  const [regoPlate, setRegoPlate] = useState(existing?.regoPlate ?? "");
   const [operatorMode, setOperatorMode] = useState<OperatorMode | "">(
     existing?.operatorMode ?? "",
   );
@@ -134,6 +135,8 @@ export function PlantSubmitForm({
     },
     capacityT,
   );
+  // road registration needs the plate and its expiry, wherever the type asks for it
+  const roadOn = specs.some((d) => d.key === "roadReg");
   const hasMeter = t.meter !== "none";
   const unit = t.meter === "km" ? "km" : "hours";
   const docOf = (k: string) => docs[k] ?? { expires: "", files: [] };
@@ -169,7 +172,13 @@ export function PlantSubmitForm({
   for (const d of specs.filter((x) => !x.later)) {
     const v = docOf(d.key);
     need(v.files.length > 0, `${d.label}: attach the file`);
-    if (d.expiry) need(!!v.expires, `${d.label}: date`);
+    if (d.expiry && d.key !== "roadReg") need(!!v.expires, `${d.label}: date`);
+  }
+  if (roadOn) {
+    need(!!regoPlate.trim(), "Registration plate");
+    const re = docOf("roadReg").expires;
+    need(!!re, "Registration expiry date");
+    if (re) need(re >= todayISO(), "The registration has expired");
   }
 
   const submit = () => {
@@ -186,6 +195,7 @@ export function PlantSubmitForm({
         electrical: !!tagDoc,
         peopleLifting: !!t.asks?.includes("peopleLifting") && flags.peopleLifting,
       },
+      regoPlate: roadOn ? regoPlate.trim().toUpperCase() : undefined,
       operatorMode: operatorMode as OperatorMode,
       onSiteFrom,
       meter: hasMeter
@@ -326,6 +336,32 @@ export function PlantSubmitForm({
               </label>
             )}
           </div>
+          {roadOn && (
+            <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+              <Field label="Registration plate">
+                <input
+                  value={regoPlate}
+                  onChange={(e) => setRegoPlate(e.target.value.toUpperCase())}
+                  placeholder="ABC123"
+                  autoComplete="off"
+                  className={`${field} uppercase`}
+                />
+              </Field>
+              <Field label="Registration expiry">
+                <input
+                  type="date"
+                  value={docOf("roadReg").expires}
+                  onChange={(e) =>
+                    setDocs((x) => ({
+                      ...x,
+                      roadReg: { ...docOf("roadReg"), expires: e.target.value },
+                    }))
+                  }
+                  className={field}
+                />
+              </Field>
+            </div>
+          )}
           <div className="sm:col-span-2">
             <p className="mb-1 text-sm font-medium">
               Photo of the whole machine
@@ -525,7 +561,11 @@ export function PlantSubmitForm({
                 )}
               </div>
               <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
-                {d.expiry ? (
+                {d.key === "roadReg" ? (
+                  <p className="self-end text-xs text-ink-soft">
+                    Plate and expiry are entered above
+                  </p>
+                ) : d.expiry ? (
                   <Field label="Date">
                     <input
                       type="date"

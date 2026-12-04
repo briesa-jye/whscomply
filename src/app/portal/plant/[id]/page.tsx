@@ -75,7 +75,7 @@ export default function PortalPlantDetail() {
       </Link>
       <PageHeading
         title={x.name}
-        sub={`${x.kind} · ${x.serial} · ${site?.name ?? "Site"}`}
+        sub={`${x.kind} · ${x.serial}${x.regoPlate ? ` · Rego ${x.regoPlate}` : ""} · ${site?.name ?? "Site"}`}
         actions={
           <Pill
             tone={

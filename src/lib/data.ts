@@ -489,6 +489,8 @@ export type Plant = {
   /** rated capacity in tonnes, for mobile cranes */
   capacityT?: number | null;
   flags?: { roadRegistered: boolean; electrical: boolean; peopleLifting: boolean };
+  /** the registration plate, for road registered plant. The expiry is on the road registration document. */
+  regoPlate?: string;
   operatorMode?: "own" | "labour-hire" | "mixed";
   /** the meter that service and maintenance run on */
   meter?: { kind: "hours" | "km"; reading: number; readAt: string };

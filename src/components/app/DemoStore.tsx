@@ -465,6 +465,8 @@ export type NewPlantSubmission = {
   ownerId: string;
   capacityT: number | null;
   flags: { roadRegistered: boolean; electrical: boolean; peopleLifting: boolean };
+  /** the registration plate, when the plant is road registered */
+  regoPlate?: string;
   operatorMode: "own" | "labour-hire" | "mixed";
   onSiteFrom: string;
   meter: { kind: "hours" | "km"; reading: number } | null;
@@ -1994,6 +1996,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             ownerId: i.ownerId,
             capacityT: i.capacityT,
             flags: i.flags,
+          regoPlate: i.regoPlate,
             operatorMode: i.operatorMode,
             meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
             serviceReading: i.serviceReading ?? undefined,
@@ -2056,6 +2059,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           serial: i.serial,
           capacityT: i.capacityT,
           flags: i.flags,
+          regoPlate: i.regoPlate,
           operatorMode: i.operatorMode,
           meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
           serviceReading: i.serviceReading ?? undefined,
@@ -2126,6 +2130,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           ownerId: i.ownerId,
           capacityT: i.capacityT,
           flags: i.flags,
+          regoPlate: i.regoPlate,
           operatorMode: i.operatorMode,
           meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
           serviceReading: i.serviceReading ?? undefined,
