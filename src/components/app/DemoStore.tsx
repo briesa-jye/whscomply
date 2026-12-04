@@ -553,6 +553,8 @@ type Store = Saved & {
   addPlant: (i: NewPlant) => void;
   submitPlant: (i: NewPlantSubmission) => string;
   resubmitPlant: (id: string, i: NewPlantSubmission) => void;
+  /** fill in the missing details of plant added before onboarding existed, keeping it on site */
+  completePlant: (id: string, i: NewPlantSubmission) => void;
   withdrawPlant: (id: string) => void;
   verifyPlantDoc: (id: string, docId: string, verified: boolean) => void;
   setPlantCheck: (
@@ -2096,6 +2098,74 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         `resubmitted ${i.name} for ${projectName(s0, i.projectId)}`,
         "Declined",
         "Submitted",
+      ),
+    );
+  },
+  completePlant: (id, i) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    // only for older records that were added before onboarding existed
+    if (!x || x.onboarding) return;
+    const sub = s0.subs.find((c) => c.id === i.ownerId);
+    const keepOwner =
+      !!x.owner &&
+      x.owner !== "Owned" &&
+      !s0.subs.some((c) => x.owner.toLowerCase().includes(c.name.toLowerCase()));
+    const t = plantTypeByKey(i.typeKey);
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          name: i.name,
+          kind: t?.label ?? i.typeKey,
+          typeKey: i.typeKey,
+          serial: i.serial,
+          // keep a label such as "Hired, Skyline Cranes" when the owner is not a subcontractor here
+          owner: sub ? sub.name : keepOwner ? p.owner : "Owned",
+          ownerId: i.ownerId,
+          capacityT: i.capacityT,
+          flags: i.flags,
+          operatorMode: i.operatorMode,
+          meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
+          serviceReading: i.serviceReading ?? undefined,
+          maintenance: i.maintenance,
+          photo: i.photo,
+          lastService: i.lastService,
+          nextService: i.nextService,
+          tagDue: i.tagDue,
+          // it is already on site, so its status, defect and pre-starts stay as they are
+          onboarding: {
+            status: "Approved" as const,
+            ownerId: i.ownerId,
+            submittedAt: stamp(),
+            submittedBy: me.name,
+            operator: OPERATOR_LABEL[i.operatorMode],
+            onSiteFrom: i.onSiteFrom,
+            docs: i.docs.map(
+              (d, n): PlantDoc => ({
+                id: `d${n + 1}`,
+                key: d.key,
+                later: d.later,
+                kind: d.kind,
+                expires: d.expires,
+                files: d.files,
+                // the site staff check each one from the plant profile
+                verified: false,
+              }),
+            ),
+            inspection: [],
+            decidedAt: stamp(),
+            decidedBy: me.name,
+          },
+        })),
+      }),
+      ev(
+        "Plant",
+        x.projectId,
+        `completed the details for ${i.name}`,
+        "Details missing",
+        "Details complete",
       ),
     );
   },

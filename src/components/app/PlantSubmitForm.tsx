@@ -14,13 +14,14 @@ import {
   Pill,
 } from "@/components/app/ui";
 import { addDays, type Plant } from "@/lib/data";
+import { todayISO } from "@/lib/format";
 import {
   contractorPl,
+  guessPlantType,
   OPERATOR_LABEL,
   PLANT_TYPES,
   plantDocSpecs,
   plantTypeByKey,
-  plantTypeOf,
 } from "@/lib/plant-types";
 import type { Attachment } from "@/lib/files";
 
@@ -38,12 +39,15 @@ const num = (v: string) => (v.trim() !== "" && Number.isFinite(Number(v)) ? Numb
 export function PlantSubmitForm({
   mode,
   existing,
+  completing,
   onDone,
   cancelHref,
 }: {
   mode: "builder" | "portal";
   /** declined or withdrawn plant being corrected and sent again */
   existing?: Plant;
+  /** older plant already on site, having its missing details filled in. Its site is fixed. */
+  completing?: boolean;
   onDone: (id: string) => void;
   cancelHref: string;
 }) {
@@ -54,11 +58,18 @@ export function PlantSubmitForm({
 
   const [name, setName] = useState(existing?.name ?? "");
   const [typeKey, setTypeKey] = useState(
-    existing ? plantTypeOf(existing).key : PLANT_TYPES[0].key,
+    existing ? guessPlantType(existing) : PLANT_TYPES[0].key,
   );
   const [serial, setSerial] = useState(existing?.serial ?? "");
   const [ownerId, setOwnerId] = useState(
-    existing?.ownerId ?? (mode === "portal" ? subId : "own"),
+    existing?.ownerId ??
+      (completing && existing
+        ? (s.subs.find((x) =>
+            existing.owner.toLowerCase().includes(x.name.toLowerCase()),
+          )?.id ?? "own")
+        : mode === "portal"
+          ? subId
+          : "own"),
   );
   const [projectId, setProjectId] = useState(existing?.projectId ?? "");
   const [capacity, setCapacity] = useState(
@@ -74,7 +85,9 @@ export function PlantSubmitForm({
   const [operatorMode, setOperatorMode] = useState<OperatorMode | "">(
     existing?.operatorMode ?? "",
   );
-  const [onSiteFrom, setOnSiteFrom] = useState(prev?.onSiteFrom ?? addDays(1));
+  const [onSiteFrom, setOnSiteFrom] = useState(
+    prev?.onSiteFrom ?? (completing ? todayISO() : addDays(1)),
+  );
   const [photo, setPhoto] = useState<Attachment[]>(existing?.photo ?? []);
   const [meter, setMeter] = useState(
     existing?.meter ? String(existing.meter.reading) : "",
@@ -100,12 +113,14 @@ export function PlantSubmitForm({
       : "",
   );
   const [docs, setDocs] = useState<DocState>(() =>
-    Object.fromEntries(
-      (prev?.docs ?? []).map((d) => [
-        d.key ?? d.kind,
-        { expires: d.expires ?? "", files: d.files ?? [] },
-      ]),
-    ),
+    completing && existing?.tagDue
+      ? { tag: { expires: existing.tagDue, files: [] } }
+      : Object.fromEntries(
+          (prev?.docs ?? []).map((d) => [
+            d.key ?? d.kind,
+            { expires: d.expires ?? "", files: d.files ?? [] },
+          ]),
+        ),
   );
 
   const t = plantTypeByKey(typeKey) ?? PLANT_TYPES[0];
@@ -197,7 +212,10 @@ export function PlantSubmitForm({
         later: d.later,
       })),
     };
-    if (existing) {
+    if (completing && existing) {
+      s.completePlant(existing.id, payload);
+      onDone(existing.id);
+    } else if (existing) {
       s.resubmitPlant(existing.id, payload);
       onDone(existing.id);
     } else onDone(s.submitPlant(payload));
@@ -324,11 +342,13 @@ export function PlantSubmitForm({
 
       <Card>
         <CardHead
-          title="Where it is going and who runs it"
+          title={completing ? "Where it is and who runs it" : "Where it is going and who runs it"}
           sub={
-            mode === "portal"
-              ? "You can choose any site you have been allocated to."
-              : undefined
+            completing
+              ? "It is already on this site. To put it on another site, move it from its profile once these details are in."
+              : mode === "portal"
+                ? "You can choose any site you have been allocated to."
+                : undefined
           }
         />
         <div className="grid gap-4 p-5 sm:grid-cols-2">
@@ -351,6 +371,7 @@ export function PlantSubmitForm({
           <Field label="Site">
             <select
               value={projectId}
+              disabled={completing}
               onChange={(e) => setProjectId(e.target.value)}
               className={field}
             >
@@ -386,14 +407,16 @@ export function PlantSubmitForm({
               Operators are linked to the plant after their site induction.
             </span>
           </Field>
-          <Field label="Arrives on site">
-            <input
-              type="date"
-              value={onSiteFrom}
-              onChange={(e) => setOnSiteFrom(e.target.value)}
-              className={field}
-            />
-          </Field>
+          {!completing && (
+            <Field label="Arrives on site">
+              <input
+                type="date"
+                value={onSiteFrom}
+                onChange={(e) => setOnSiteFrom(e.target.value)}
+                className={field}
+              />
+            </Field>
+          )}
         </div>
       </Card>
 
@@ -469,7 +492,11 @@ export function PlantSubmitForm({
       <Card>
         <CardHead
           title={`Documents for a ${t.label.toLowerCase()}`}
-          sub="Attach a file for every document and enter any date it asks for. The builder checks each one before the plant is approved."
+          sub={
+            completing
+              ? "Attach a file for every document and enter any date it asks for. The site staff tick each one as verified on the plant's profile."
+              : "Attach a file for every document and enter any date it asks for. The builder checks each one before the plant is approved."
+          }
           right={
             mode === "portal" || ownerId !== "own" ? (
               <Pill tone={pl === "ok" ? "ok" : pl === "n/a" ? "neutral" : "owed"}>
@@ -565,7 +592,9 @@ export function PlantSubmitForm({
             disabled={problems.length > 0}
             className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}
           >
-            {existing
+            {completing
+              ? "Save the details"
+              : existing
               ? "Send again for approval"
               : mode === "portal"
                 ? "Submit to the builder"

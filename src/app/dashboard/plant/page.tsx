@@ -168,6 +168,7 @@ export default function PlantPage() {
             {!plantCommissioned(p) && (
               <Pill tone="owed">Awaiting commissioning paperwork</Pill>
             )}
+            {!p.onboarding && <Pill tone="owed">Details incomplete</Pill>}
             {p.typeKey && !p.operators?.length ? (
               <Pill tone="owed">No operators assigned</Pill>
             ) : p.operators?.length ? (
@@ -177,6 +178,14 @@ export default function PlantPage() {
             ) : null}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
+            {!p.onboarding && (
+              <Link
+                href={`/dashboard/plant/${p.id}/complete`}
+                className={`${btnLight} !px-3 !py-1.5 text-xs`}
+              >
+                Complete details
+              </Link>
+            )}
             {p.status === "In service" &&
               !prestartDone &&
               (!plantCommissioned(p) ? (

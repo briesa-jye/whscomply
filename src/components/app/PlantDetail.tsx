@@ -101,6 +101,24 @@ export function PlantDetail({ id }: { id: string }) {
       />
 
       <div className="space-y-6">
+        {!p.onboarding && (
+          <Card>
+            <div className="flex flex-wrap items-center gap-4 p-5">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">Details incomplete</p>
+                <p className="text-sm text-ink-soft">
+                  This plant was added before onboarding existed, so it has no
+                  type, photo, meter or documents on file. It stays on site and
+                  in use. Complete its details to assign operators and to be
+                  able to move it to another site.
+                </p>
+              </div>
+              <Link href={`/dashboard/plant/${p.id}/complete`} className={btnDark}>
+                Complete the details
+              </Link>
+            </div>
+          </Card>
+        )}
         <Card>
           <div className="flex flex-wrap items-center gap-5 p-5">
             {p.photo?.[0] ? (

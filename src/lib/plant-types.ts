@@ -349,6 +349,38 @@ export const plantTypeOf = (p: Pick<Plant, "typeKey" | "kind">): PlantType =>
   PLANT_TYPES.find((t) => t.label.toLowerCase() === p.kind.toLowerCase()) ??
   OTHER;
 
+/**
+ * A best guess at the type of an older record, from its label, name and kind, so completing its
+ * details starts from something close. The person can change it.
+ */
+export function guessPlantType(
+  p: Pick<Plant, "typeKey" | "kind"> & { name?: string },
+): string {
+  const known = plantTypeByKey(p.typeKey);
+  if (known) return known.key;
+  const byLabel = PLANT_TYPES.find(
+    (t) => t.label.toLowerCase() === p.kind.toLowerCase(),
+  );
+  if (byLabel) return byLabel.key;
+  const text = `${p.name ?? ""} ${p.kind}`.toLowerCase();
+  const rules: [RegExp, string][] = [
+    [/tower crane/, "tower-crane"],
+    [/crane/, "mobile-crane"],
+    [/scissor/, "scissor-lift"],
+    [/boom lift|ewp|cherry picker/, "boom-ewp"],
+    [/concrete.*(pump|boom)|pump/, "concrete-boom-portable"],
+    [/forklift/, "forklift"],
+    [/telehandler/, "telehandler"],
+    [/excavator/, "excavator"],
+    [/piling/, "piling-rig"],
+    [/skid|bobcat/, "skid-steer"],
+    [/loader/, "loader"],
+    [/hoist/, "hoist"],
+    [/lead|power tool|electrical|test and tag/, "electrical"],
+  ];
+  return rules.find(([re]) => re.test(text))?.[1] ?? OTHER.key;
+}
+
 export type PlantFlags = {
   roadRegistered: boolean;
   electrical: boolean;
