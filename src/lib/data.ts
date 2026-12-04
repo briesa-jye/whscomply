@@ -708,7 +708,7 @@ export const siteOnboardingOk = (
 
 /** How long a safety data sheet counts as current, and when to start warning that it is running out. */
 export const SDS_VALID_YEARS = 5;
-export const SDS_SOON_DAYS = 90;
+export const SDS_SOON_DAYS = 30;
 
 /**
  * When a safety data sheet runs out: five years from its issue date, or the earlier expiry or
@@ -721,6 +721,17 @@ export function sdsExpires(
   if (!issued) return null;
   const limit = addYears(SDS_VALID_YEARS, issued);
   return stated && stated < limit ? stated : limit;
+}
+
+/** Green while it has time, amber within 30 days of expiry, red once it has expired. */
+export function sdsExpiryTone(
+  issued: string | null,
+  stated?: string | null,
+): "green" | "amber" | "red" | null {
+  const e = sdsExpires(issued, stated);
+  if (!e) return null;
+  const n = daysUntil(e);
+  return n < 0 ? "red" : n <= SDS_SOON_DAYS ? "amber" : "green";
 }
 
 /** True once the sheet has passed its expiry. */

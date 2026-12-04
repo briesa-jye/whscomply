@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
-import { sdsLabel } from "@/components/app/ChemicalDetail";
+import {
+  sdsExpiryStatus,
+  sdsFileStatus,
+} from "@/components/app/ChemicalDetail";
 import {
   btnDark,
   btnLight,
@@ -14,11 +17,11 @@ import {
   Pill,
   field,
 } from "@/components/app/ui";
-import { chemicalSds, type Chemical } from "@/lib/data";
+import { chemicalSds, sdsExpires, type Chemical } from "@/lib/data";
 
 const FILTERS = ["In use", "Needs attention", "Removed", "All"] as const;
 type Filter = (typeof FILTERS)[number];
-type SortKey = "name" | "hazard" | "owner" | "sds";
+type SortKey = "name" | "hazard" | "owner" | "sds" | "expires";
 
 const PAGE = 25;
 
@@ -27,7 +30,7 @@ const needsAttention = (c: Chemical) =>
 
 /** Grid used by the header and every row, so the columns line up. */
 const COLS =
-  "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.2fr)_12rem]";
+  "md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_6.5rem_11rem]";
 
 export default function ChemicalsPage() {
   const s = useScope();
@@ -93,6 +96,11 @@ export default function ChemicalsPage() {
           ownerName(a).localeCompare(ownerName(b)) ||
           a.name.localeCompare(b.name)
         );
+      if (sort === "expires") {
+        const ea = sdsExpires(a.sdsDate, a.sdsExpiry) ?? "9999";
+        const eb = sdsExpires(b.sdsDate, b.sdsExpiry) ?? "9999";
+        return ea.localeCompare(eb) || a.name.localeCompare(b.name);
+      }
       if (sort === "sds") {
         const bad = Number(needsAttention(b)) - Number(needsAttention(a));
         return bad || a.name.localeCompare(b.name);
@@ -219,11 +227,14 @@ export default function ChemicalsPage() {
               {head("Stored at")}
               {head(s.all ? "Site and owner" : "Brought by", "owner")}
               {head("SDS", "sds")}
+              {head("Expires", "expires")}
             </div>
             <ul>
               {shown.map((c) => {
                 const bad = needsAttention(c);
-                const sds = sdsLabel(c);
+                const file = sdsFileStatus(c);
+                const expiry = sdsExpiryStatus(c);
+                const removed = c.status === "Removed";
                 return (
                   <li key={c.id}>
                     <Link
@@ -248,11 +259,16 @@ export default function ChemicalsPage() {
                         {s.all && `${siteName(c)} · `}
                         {ownerName(c)}
                       </span>
-                      <span className="flex items-center gap-2 justify-self-start md:justify-self-end">
-                        {c.status === "Removed" ? (
+                      <span className="justify-self-start">
+                        {removed ? (
                           <Pill tone="neutral">Removed</Pill>
                         ) : (
-                          <Pill tone={sds.tone}>{sds.text}</Pill>
+                          <Pill tone={file.tone}>{file.text}</Pill>
+                        )}
+                      </span>
+                      <span className="justify-self-start">
+                        {!removed && (
+                          <Pill tone={expiry.tone}>{expiry.text}</Pill>
                         )}
                       </span>
                     </Link>

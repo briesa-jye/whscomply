@@ -14,40 +14,48 @@ import {
   EmptyState,
   PageHeading,
   Pill,
+  type Tone,
 } from "./ui";
 import {
   chemicalSds,
   daysUntil,
   sdsExpires,
+  sdsExpiryTone,
   sdsProblems,
   type Chemical,
 } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
 import { fmtDate, todayISO } from "@/lib/format";
 
-/** The label and tone for a chemical's safety data sheet, shared by the register and this page. */
-export function sdsLabel(c: Chemical): {
-  tone: "ok" | "owed";
-  text: string;
-} {
-  const e = sdsExpires(c.sdsDate, c.sdsExpiry);
+/** Whether the safety data sheet itself is on file. Shared by the register and this page. */
+export function sdsFileStatus(c: Chemical): { tone: Tone; text: string } {
   switch (chemicalSds(c)) {
     case "missing":
-      return { tone: "owed", text: "SDS missing" };
+      return { tone: "red", text: "Missing" };
     case "nofile":
-      return { tone: "owed", text: "SDS not attached" };
-    case "old":
-      return { tone: "owed", text: `SDS expired ${fmtDate(e ?? "")}` };
-    case "soon": {
-      const n = e ? daysUntil(e) : 0;
-      return {
-        tone: "owed",
-        text: n === 0 ? "SDS expires today" : `SDS expires in ${n} day${n === 1 ? "" : "s"}`,
-      };
-    }
+      return { tone: "red", text: "Not attached" };
     default:
-      return { tone: "ok", text: `SDS expires ${fmtDate(e ?? "")}` };
+      return { tone: "green", text: "On file" };
   }
+}
+
+/** The expiry on its own: green while it has time, amber within 30 days, red once expired. */
+export function sdsExpiryStatus(c: Chemical): { tone: Tone; text: string } {
+  const e = sdsExpires(c.sdsDate, c.sdsExpiry);
+  const tone = sdsExpiryTone(c.sdsDate, c.sdsExpiry);
+  if (!e || !tone || chemicalSds(c) === "missing")
+    return { tone: "neutral", text: "No SDS" };
+  const n = daysUntil(e);
+  if (tone === "red") return { tone, text: `${fmtDate(e)} · expired` };
+  if (tone === "amber")
+    return {
+      tone,
+      text:
+        n === 0
+          ? `${fmtDate(e)} · today`
+          : `${fmtDate(e)} · ${n} day${n === 1 ? "" : "s"}`,
+    };
+  return { tone, text: fmtDate(e) };
 }
 
 /** Recording a new safety data sheet: the file and its issue date are both required. */
@@ -137,7 +145,9 @@ export function ChemicalDetail({ id }: { id: string }) {
       </>
     );
 
-  const sds = sdsLabel(c);
+  const file = sdsFileStatus(c);
+  const expiry = sdsExpiryStatus(c);
+  const sdsOk = chemicalSds(c) === "ok";
   const site = s.projects.find((p) => p.id === c.projectId)?.name ?? "Site";
   const owner = c.ownerId
     ? (s.subs.find((x) => x.id === c.ownerId)?.name ?? "Contractor")
@@ -191,7 +201,12 @@ export function ChemicalDetail({ id }: { id: string }) {
           <CardHead
             title="Safety data sheet"
             sub="Must be attached and in date. It counts as current for five years from issue, or to the expiry printed on it."
-            right={<Pill tone={sds.tone}>{sds.text}</Pill>}
+            right={
+              <div className="flex flex-wrap justify-end gap-2">
+                <Pill tone={file.tone}>{file.text}</Pill>
+                <Pill tone={expiry.tone}>Expires {expiry.text}</Pill>
+              </div>
+            }
           />
           <div className="space-y-3 p-5">
             {c.files?.length ? (
@@ -208,7 +223,7 @@ export function ChemicalDetail({ id }: { id: string }) {
                   ` · expires ${fmtDate(sdsExpires(c.sdsDate, c.sdsExpiry) ?? "")}`}
               </p>
             )}
-            {inUse && sds.tone === "owed" && (
+            {inUse && !sdsOk && (
               <button
                 type="button"
                 onClick={() => setRenewing(true)}

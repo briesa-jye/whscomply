@@ -382,8 +382,8 @@ Add each hazardous chemical with its supplier, hazard class, quantity and where 
 
 ## Keeping SDSs current
 - Products with **no SDS** are flagged.
-- Each SDS expires five years after its issue date, or on the earlier expiry date printed on the sheet if you enter one. The expiry shows on the register.
-- An SDS expiring within 90 days, or already expired, is flagged for renewal. Choose **Record a new SDS** when you receive one.
+- Each SDS expires five years after its issue date, or on the earlier expiry date printed on the sheet if you enter one. The expiry has its own column on the register: green while it has time, amber within 30 days, red once expired.
+- An SDS expiring within 30 days, or already expired, is flagged for renewal. Choose **Record a new SDS** when you receive one.
 - Choose **Removed from site** when a product leaves.`,
   },
   {

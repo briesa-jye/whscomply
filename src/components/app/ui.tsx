@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
 import { Icon } from "../Icons";
 
-export type Tone = "ok" | "owed" | "neutral" | "solid";
+export type Tone =
+  | "ok"
+  | "owed"
+  | "neutral"
+  | "solid"
+  | "green"
+  | "amber"
+  | "red";
 
 export function Pill({
   tone = "neutral",
@@ -15,6 +22,14 @@ export function Pill({
     owed: "bg-accent/15 text-ink",
     neutral: "bg-tint text-ink-soft",
     solid: "bg-ink text-bg",
+    green: "bg-green-100 text-green-900",
+    amber: "bg-amber-100 text-amber-900",
+    red: "bg-red-100 text-red-900",
+  };
+  const dot: Partial<Record<Tone, string>> = {
+    green: "bg-green-600",
+    amber: "bg-amber-500",
+    red: "bg-red-600",
   };
   return (
     <span
@@ -23,6 +38,9 @@ export function Pill({
       {tone === "ok" && <Icon name="check" className="h-3 w-3" />}
       {tone === "owed" && (
         <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+      )}
+      {dot[tone] && (
+        <span className={`h-1.5 w-1.5 rounded-full ${dot[tone]}`} />
       )}
       {children}
     </span>
