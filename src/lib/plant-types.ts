@@ -6,7 +6,6 @@ import type {
   Subcontractor,
   Worker,
 } from "./data";
-
 /*
  * What each kind of plant has to supply before it comes onto a site.
  *
@@ -430,6 +429,54 @@ export function plantBlockers(
   if (o.inspection.some((c) => c.result === null))
     out.push("Arrival inspection not finished");
   if (o.inspection.some((c) => c.result === "fail"))
+    out.push("Arrival inspection has a failed item");
+  return out;
+}
+
+/**
+ * What stops plant being put forward for another site. Its documents are reused, so none of
+ * them may have lapsed or still be waiting to be checked. Empty means it can be requested.
+ */
+export function plantMoveBlockers(
+  p: Pick<Plant, "onboarding" | "move">,
+  ctx: { pl: ReturnType<typeof contractorPl> },
+): string[] {
+  const o = p.onboarding;
+  if (!o)
+    return [
+      "This plant was added before onboarding existed. Complete its details first.",
+    ];
+  if (o.status !== "Approved") return ["The plant has not been approved yet"];
+  if (p.move?.status === "Requested")
+    return ["A move for this plant is already waiting for a decision"];
+  const out: string[] = [];
+  if (ctx.pl === "missing")
+    out.push("The contractor has no public liability insurance on file");
+  if (ctx.pl === "expired")
+    out.push("The contractor's public liability insurance has expired");
+  for (const d of o.docs.filter((x) => !x.later)) {
+    if (d.expires && daysUntil(d.expires) < 0)
+      out.push(`${d.kind} has expired. Renew it on the plant profile first.`);
+    else if (!d.verified)
+      out.push(`${d.kind} is waiting to be checked by the site staff`);
+  }
+  return out;
+}
+
+/** What still stops a requested move being approved at the destination. */
+export function plantMoveApprovalBlockers(
+  p: Pick<Plant, "onboarding" | "move">,
+  ctx: { pl: ReturnType<typeof contractorPl> },
+): string[] {
+  const m = p.move;
+  if (!m) return [];
+  const out = plantMoveBlockers(
+    { onboarding: p.onboarding, move: undefined },
+    ctx,
+  );
+  if (m.inspection.some((c) => c.result === null))
+    out.push("Arrival inspection not finished");
+  if (m.inspection.some((c) => c.result === "fail"))
     out.push("Arrival inspection has a failed item");
   return out;
 }

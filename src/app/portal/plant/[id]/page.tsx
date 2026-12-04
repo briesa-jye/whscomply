@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AttachField, AttachmentStrip } from "@/components/app/Attachments";
+import { PlantDocRenew } from "@/components/app/PlantDocRenew";
 import { PlantSubmitForm } from "@/components/app/PlantSubmitForm";
 import {
   btnLight,
@@ -123,6 +124,21 @@ export default function PortalPlantDetail() {
                     {o.conditions}
                   </p>
                 )}
+                {x.move?.status === "Requested" && (
+                  <p className="rounded-xl bg-tint px-4 py-3">
+                    A move to{" "}
+                    {p.projects.find((pr) => pr.id === x.move?.toProjectId)?.name}{" "}
+                    is waiting for the site staff.
+                  </p>
+                )}
+                <Link
+                  href={`/portal/plant/${x.id}/move`}
+                  className={btnLight}
+                >
+                  {x.move?.status === "Requested"
+                    ? "See the move"
+                    : "Move to another site"}
+                </Link>
               </>
             )}
             {o.status === "Declined" && (
@@ -207,6 +223,9 @@ export default function PortalPlantDetail() {
                   <Pill tone={d.verified ? "ok" : "neutral"}>
                     {d.verified ? "Verified" : "Not checked yet"}
                   </Pill>
+                  {o.status === "Approved" && !d.later && d.expires && (
+                    <PlantDocRenew plantId={x.id} docId={d.id} label={d.kind} />
+                  )}
                 </div>
                 <AttachmentStrip files={d.files} />
               </li>

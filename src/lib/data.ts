@@ -501,6 +501,44 @@ export type Plant = {
   operators?: string[];
   /** the daily pre-starts, newest first */
   prestarts?: PlantPrestart[];
+  /** the latest request to move it to another site, open or decided */
+  move?: PlantMove;
+  /** the sites it has been moved between, oldest first */
+  moves?: PlantMoveLog[];
+};
+
+/**
+ * A request to move approved plant to another site. Its documents, photo, service history and
+ * pre-starts go with it, so nothing is uploaded again. What is done fresh at the new site is the
+ * arrival inspection and the operators; commissioning paperwork is redone for crane installs.
+ * The PCBU site staff at the destination decide it.
+ */
+export type PlantMove = {
+  id: string;
+  fromProjectId: string;
+  toProjectId: string;
+  status: "Requested" | "Approved" | "Declined" | "Cancelled";
+  /** "yyyy-mm-dd hh:mm" */
+  requestedAt: string;
+  requestedBy: string;
+  /** planned arrival at the new site, "yyyy-mm-dd" */
+  onSiteFrom: string;
+  /** the arrival inspection at the new site */
+  inspection: PlantCheck[];
+  inspectedBy?: string;
+  inspectedAt?: string;
+  conditions?: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  /** why it was declined */
+  note?: string;
+};
+
+export type PlantMoveLog = {
+  at: string;
+  fromProjectId: string;
+  toProjectId: string;
+  approvedBy: string;
 };
 
 /** One daily pre-start: who operated the plant and what the meter read. */

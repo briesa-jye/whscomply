@@ -8,6 +8,7 @@ import {
   Thumb,
 } from "@/components/app/Attachments";
 import { useStore } from "@/components/app/DemoStore";
+import { PlantDocRenew } from "@/components/app/PlantDocRenew";
 import {
   btnDark,
   btnLight,
@@ -119,6 +120,26 @@ export function PlantDetail({ id }: { id: string }) {
                 {contractor ? `Contractor: ${ownerName}` : "Company plant"}
               </span>
             </div>
+            {approved && (
+              <div className="ml-auto flex items-center gap-3">
+                {p.move?.status === "Requested" && (
+                  <Pill tone="neutral">
+                    Move to{" "}
+                    {s.projects.find((x) => x.id === p.move?.toProjectId)?.name ??
+                      "another site"}{" "}
+                    waiting
+                  </Pill>
+                )}
+                <Link
+                  href={`/dashboard/plant/${p.id}/move`}
+                  className={`${btnLight} !px-3 !py-1.5 text-xs`}
+                >
+                  {p.move?.status === "Requested"
+                    ? "Review the move"
+                    : "Move to another site"}
+                </Link>
+              </div>
+            )}
           </div>
         </Card>
 
@@ -381,6 +402,27 @@ export function PlantDetail({ id }: { id: string }) {
                       <ExpiryPill expires={d.expires} warn={s.settings.warnDays} />
                     ) : (
                       <Pill tone="neutral">No date</Pill>
+                    )}
+                    {!d.later && (
+                      <label className="flex items-center gap-1.5 text-xs font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={d.verified}
+                          disabled={!d.files?.length}
+                          onChange={(e) =>
+                            s.verifyPlantDoc(p.id, d.id, e.target.checked)
+                          }
+                          className="accent-[var(--ink)]"
+                        />
+                        Verified
+                      </label>
+                    )}
+                    {!d.later && d.expires && (
+                      <PlantDocRenew
+                        plantId={p.id}
+                        docId={d.id}
+                        label={d.kind}
+                      />
                     )}
                   </div>
                   <AttachmentStrip files={d.files} />

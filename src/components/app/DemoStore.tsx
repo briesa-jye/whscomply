@@ -37,6 +37,7 @@ import {
   newSiteOnboarding,
   siteOnboardingBlockers,
   siteOnboardingProblems,
+  siteOnboardingOk,
   plantApproval,
   seedSiteRequests,
   seedAudit,
@@ -99,6 +100,8 @@ import {
   newPlantChecks,
   OPERATOR_LABEL,
   plantBlockers,
+  plantMoveApprovalBlockers,
+  plantMoveBlockers,
   plantTypeByKey,
 } from "@/lib/plant-types";
 import { clearFiles, type Attachment } from "@/lib/files";
@@ -565,6 +568,31 @@ type Store = Saved & {
   ) => void;
   logPrestart: (id: string) => void;
   logService: (id: string, nextService: string) => void;
+  /** upload a renewed document for plant, with its new expiry date. It is checked again. */
+  renewPlantDoc: (
+    id: string,
+    docId: string,
+    expires: string,
+    files: Attachment[],
+  ) => void;
+  /** ask to move approved plant to another site, keeping its documents */
+  requestPlantMove: (
+    id: string,
+    i: { toProjectId: string; onSiteFrom: string },
+  ) => void;
+  cancelPlantMove: (id: string) => void;
+  /** the arrival inspection at the destination site */
+  setMoveCheck: (
+    id: string,
+    checkId: string,
+    result: PlantCheck["result"],
+    note?: string,
+  ) => void;
+  decidePlantMove: (
+    id: string,
+    decision: "Approved" | "Declined",
+    note?: string,
+  ) => void;
   /** add or remove someone from the people who may operate a piece of plant */
   setPlantOperator: (id: string, workerId: string, on: boolean) => void;
   /** attach files to a plant document, such as commissioning paperwork supplied after onboarding */
@@ -2183,6 +2211,200 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           : p,
       ),
     })),
+  renewPlantDoc: (id, docId, expires, files) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        p.onboarding && files.length
+          ? {
+              ...p,
+              onboarding: {
+                ...p.onboarding,
+                // a renewed document is checked again by the site staff
+                docs: p.onboarding.docs.map((d) =>
+                  d.id === docId ? { ...d, expires, files, verified: false } : d,
+                ),
+              },
+            }
+          : p,
+      ),
+    })),
+  requestPlantMove: (id, i) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    const to = s0.projects.find((p) => p.id === i.toProjectId);
+    if (!x || !to || to.closedAt || x.projectId === to.id || !i.onSiteFrom) return;
+    const sub = s0.subs.find((c) => c.id === x.ownerId);
+    if (plantMoveBlockers(x, { pl: contractorPl(sub) }).length) return;
+    // contractor plant can only go where the contractor is allocated and approved
+    if (
+      sub &&
+      (!sub.projects.includes(to.id) ||
+        !siteOnboardingOk(s0.siteOnboardings, sub.id, to.id))
+    )
+      return;
+    const acct = s0.settings.account;
+    const by =
+      acct === "subcontractor" && sub ? sub.contact || sub.name : me.name;
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          move: {
+            id: `mv-${uid()}`,
+            fromProjectId: p.projectId,
+            toProjectId: to.id,
+            status: "Requested" as const,
+            requestedAt: stamp(),
+            requestedBy: by,
+            onSiteFrom: i.onSiteFrom,
+            inspection: newPlantChecks(p.typeKey),
+          },
+        })),
+      }),
+      ev(
+        "Plant",
+        to.id,
+        `asked to move ${x.name} from ${projectName(s0, x.projectId)} to ${to.name}`,
+        "On site",
+        "Move requested",
+      ),
+    );
+  },
+  cancelPlantMove: (id) => {
+    const x = current().plant.find((p) => p.id === id);
+    if (x?.move?.status !== "Requested") return;
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          move: { ...p.move!, status: "Cancelled" as const },
+        })),
+      }),
+      ev(
+        "Plant",
+        x.move.toProjectId,
+        `cancelled the move of ${x.name}`,
+        "Move requested",
+        "Cancelled",
+      ),
+    );
+  },
+  setMoveCheck: (id, checkId, result, note) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        p.move?.status === "Requested"
+          ? {
+              ...p,
+              move: {
+                ...p.move,
+                inspection: p.move.inspection.map((c) =>
+                  c.id === checkId
+                    ? { ...c, result, note: note ?? c.note }
+                    : c,
+                ),
+                inspectedBy: me.name,
+                inspectedAt: stamp(),
+              },
+            }
+          : p,
+      ),
+    })),
+  decidePlantMove: (id, decision, note) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    const m = x?.move;
+    if (!x || !m || m.status !== "Requested") return;
+    if (
+      decision === "Approved" &&
+      plantMoveApprovalBlockers(x, {
+        pl: contractorPl(s0.subs.find((c) => c.id === x.ownerId)),
+      }).length
+    )
+      return;
+    const text = note?.trim() || undefined;
+    const e1 = ev(
+      "Plant",
+      m.toProjectId,
+      decision === "Approved"
+        ? `approved ${x.name} for ${projectName(s0, m.toProjectId)}, moved from ${projectName(s0, m.fromProjectId)}`
+        : `declined the move of ${x.name} to ${projectName(s0, m.toProjectId)}`,
+      "Move requested",
+      decision,
+    );
+    const e2 =
+      decision === "Approved"
+        ? ev(
+            "Plant",
+            m.fromProjectId,
+            `${x.name} moved to ${projectName(s0, m.toProjectId)}`,
+            "On site",
+            "Moved",
+          )
+        : null;
+    update((s0b) => {
+      const s = {
+        ...s0b,
+        plant: patchIn(s0b.plant, id, (p) => {
+          const mv = p.move!;
+          const done = {
+            ...mv,
+            status: decision,
+            decidedAt: stamp(),
+            decidedBy: me.name,
+            conditions: decision === "Approved" ? text : undefined,
+            note: decision === "Declined" ? text : undefined,
+          };
+          if (decision === "Declined") return { ...p, move: done };
+          return {
+            ...p,
+            projectId: mv.toProjectId,
+            status:
+              p.status === "Out of service"
+                ? p.status
+                : ("In service" as const),
+            // operators are chosen again from the people inducted to the new site
+            operators: (p.operators ?? []).filter((w) =>
+              s0b.workers
+                .find((k) => k.id === w)
+                ?.inducted.includes(mv.toProjectId),
+            ),
+            onboarding: {
+              ...p.onboarding!,
+              onSiteFrom: mv.onSiteFrom,
+              inspection: mv.inspection,
+              inspectedBy: mv.inspectedBy,
+              inspectedAt: mv.inspectedAt,
+              conditions: text,
+              decidedAt: done.decidedAt,
+              decidedBy: done.decidedBy,
+              // commissioning is done again for each install
+              docs: p.onboarding!.docs.map((d) =>
+                d.later ? { ...d, files: [], verified: false } : d,
+              ),
+            },
+            move: done,
+            moves: [
+              ...(p.moves ?? []),
+              {
+                at: done.decidedAt,
+                fromProjectId: mv.fromProjectId,
+                toProjectId: mv.toProjectId,
+                approvedBy: me.name,
+              },
+            ],
+          };
+        }),
+      };
+      return {
+        ...s,
+        audit: e2 ? [e1, e2, ...s.audit] : [e1, ...s.audit],
+      };
+    });
+  },
   setPlantOperator: (id, workerId, on) =>
     update((s) => ({
       ...s,

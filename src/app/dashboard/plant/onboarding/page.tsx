@@ -35,7 +35,17 @@ export default function PlantOnboardingPage() {
     .sort((a, b) =>
       b.onboarding!.submittedAt.localeCompare(a.onboarding!.submittedAt),
     );
-  const waiting = all.filter((p) => p.onboarding!.status === "Submitted").length;
+  // approved plant asking to move here from another site, shown at the destination
+  const moves = s.plant.filter(
+    (p) =>
+      p.move?.status === "Requested" &&
+      (s.all || p.move.toProjectId === s.scopeId),
+  );
+  const siteName = (id: string) =>
+    s.projects.find((x) => x.id === id)?.name ?? "Unknown site";
+  const waiting =
+    all.filter((p) => p.onboarding!.status === "Submitted").length +
+    moves.length;
 
   return (
     <>
@@ -48,6 +58,43 @@ export default function PlantOnboardingPage() {
           </Link>
         }
       />
+      {moves.length > 0 && (
+        <Card className="mb-6">
+          <div className="border-b border-line px-5 py-3 text-sm font-semibold">
+            Plant moving between sites
+            <span className="ml-2 text-xs font-normal text-ink-soft">
+              Already approved elsewhere, so nothing is uploaded again.
+            </span>
+          </div>
+          <ul>
+            {moves.map((p) => (
+              <li key={p.id} className="border-b border-line last:border-0">
+                <Link
+                  href={`/dashboard/plant/${p.id}/move`}
+                  className="flex items-center gap-4 px-5 py-4 hover:bg-tint/60"
+                >
+                  <Photo a={p.photo?.[0]} className="h-16 w-16" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{p.name}</span>
+                    <span className="block truncate text-xs text-ink-soft">
+                      {p.kind} · {p.serial} · {p.owner}
+                    </span>
+                  </span>
+                  <span className="text-xs text-ink-soft">
+                    {siteName(p.move!.fromProjectId)} to{" "}
+                    {siteName(p.move!.toProjectId)}
+                    <span className="block">
+                      Arrives {fmtDate(p.move!.onSiteFrom)}
+                    </span>
+                  </span>
+                  <Pill tone="neutral">To review</Pill>
+                  <Icon name="arrow" className="h-4 w-4 text-ink-soft" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card>
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <Chips value={f} options={[...FILTERS]} onChange={setF} />
