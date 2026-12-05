@@ -39,6 +39,7 @@ import {
   siteOnboardingProblems,
   siteOnboardingOk,
   plantApproval,
+  onRegister,
   seedSiteRequests,
   seedAudit,
   seedIncidents,
@@ -626,7 +627,15 @@ type Store = Saved & {
   ) => void;
   tagPlant: (id: string, nextDue: string) => void;
 
-  addChemical: (i: NewChemical) => void;
+  /** put a chemical forward for approval. It joins the register once approved. Returns its id. */
+  addChemical: (i: NewChemical) => string;
+  /** tick the SDS as checked, needs the file */
+  verifyChemical: (id: string, verified: boolean) => void;
+  decideChemical: (
+    id: string,
+    decision: "Approved" | "Declined",
+    note?: string,
+  ) => void;
   /** open, or find, a subcontractor's onboarding for a project */
   startSiteOnboarding: (subId: string, projectId: string) => string;
   saveSiteOnboarding: (
@@ -2779,23 +2788,73 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
   },
-  addChemical: (i) =>
+  addChemical: (i) => {
+    const id = `ch-${uid()}`;
     act(
       (s) => ({
         ...s,
         chemicals: [
-          { ...i, id: `ch-${uid()}`, status: "In use" },
+          {
+            ...i,
+            id,
+            status: "In use" as const,
+            onboarding: {
+              status: "Submitted" as const,
+              submittedAt: stamp(),
+              submittedBy: me.name,
+              verified: false,
+            },
+          },
           ...s.chemicals,
         ],
       }),
       ev(
         "Chemicals",
         i.projectId,
-        `added ${i.name} to the chemicals register`,
+        `put ${i.name} forward for the chemicals register`,
         "Not registered",
-        i.hasSds ? "SDS on file" : "SDS missing",
+        "Submitted",
       ),
-    ),
+    );
+    return id;
+  },
+  verifyChemical: (id, verified) =>
+    update((s) => ({
+      ...s,
+      chemicals: patchIn(s.chemicals, id, (c) =>
+        c.onboarding?.status === "Submitted" && c.files?.length
+          ? { ...c, onboarding: { ...c.onboarding, verified } }
+          : c,
+      ),
+    })),
+  decideChemical: (id, decision, note) => {
+    const x = current().chemicals.find((c) => c.id === id);
+    if (!x?.onboarding || x.onboarding.status !== "Submitted") return;
+    if (decision === "Approved" && (!x.onboarding.verified || !x.files?.length))
+      return;
+    act(
+      (s) => ({
+        ...s,
+        chemicals: patchIn(s.chemicals, id, (c) => ({
+          ...c,
+          onboarding: {
+            ...c.onboarding!,
+            status: decision,
+            decidedAt: stamp(),
+            decidedBy: me.name,
+            note: decision === "Declined" ? note?.trim() || undefined : undefined,
+          },
+        })),
+      }),
+      ev(
+        "Chemicals",
+        x.projectId,
+        `${decision === "Approved" ? "approved" : "declined"} ${x.name} for the chemicals register`,
+        "Submitted",
+        decision,
+      ),
+    );
+  },
   updateChemical: (id, patch) => {
     const x = current().chemicals.find((c) => c.id === id);
     act(
@@ -3600,7 +3659,9 @@ export function useScope() {
         ? s.notices
         : s.notices.filter((x) => x.projectId === id || x.projectId === ALL),
       plantIn: inP(s.plant),
-      chemicalsIn: inP(s.chemicals),
+      chemicalsIn: inP(s.chemicals.filter(onRegister)),
+      /** the builder's own chemicals waiting for approval, or declined */
+      chemicalsPendingIn: inP(s.chemicals.filter((c) => !onRegister(c))),
       drillsIn: inP(s.drills),
       visitorsIn: inP(s.visitors),
       docsIn: all

@@ -5,7 +5,7 @@ import { useStore } from "@/components/app/DemoStore";
 import { CATALOGUE, docNumber } from "@/lib/iso/catalogue";
 import { buildFacts, generateDoc } from "@/lib/iso/client";
 import { docKey, type IsoDocSpec, type IsoStd } from "@/lib/iso/types";
-import { me } from "@/lib/data";
+import { me, onRegister } from "@/lib/data";
 import { todayISO } from "@/lib/format";
 
 /** Everything the ISO Vault pages need: the saved documents, progress, and generating. */
@@ -43,7 +43,7 @@ export function useIso() {
         subs: s.subs,
         swms: s.swms,
         risks: s.risks,
-        chemicals: s.chemicals.filter((c) => c.status === "In use"),
+        chemicals: s.chemicals.filter((c) => c.status === "In use" && onRegister(c)),
         plant: s.plant,
         incidents: s.incidents,
       }),

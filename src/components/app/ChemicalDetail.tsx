@@ -28,6 +28,7 @@ import {
   dgSummary,
   emptyDg,
   hCodes,
+  onRegister,
   sdsExpires,
   sdsExpiryTone,
   sdsProblems,
@@ -217,6 +218,29 @@ export function ChemicalDetail({ id }: { id: string }) {
         </Card>
       </>
     );
+  if (!onRegister(c))
+    return (
+      <>
+        {back}
+        <Card>
+          <EmptyState
+            title={
+              c.onboarding?.status === "Declined"
+                ? "This chemical was declined, so it is not on the register."
+                : "This chemical is waiting for approval, so it is not on the register yet."
+            }
+          />
+          <p className="px-5 pb-5 text-center text-sm">
+            <Link
+              href={`/dashboard/chemicals/onboarding/item/${c.id}`}
+              className="font-semibold underline"
+            >
+              Open it in chemical onboarding
+            </Link>
+          </p>
+        </Card>
+      </>
+    );
 
   const file = sdsFileStatus(c);
   const expiry = sdsExpiryStatus(c);
@@ -365,7 +389,9 @@ export function ChemicalDetail({ id }: { id: string }) {
         </Card>
         <ChemicalThresholds
           c={c}
-          siteChemicals={s.chemicals.filter((x) => x.projectId === c.projectId)}
+          siteChemicals={s.chemicals.filter(
+            (x) => x.projectId === c.projectId && onRegister(x),
+          )}
         />
         <Card>
           <CardHead title="Details" />

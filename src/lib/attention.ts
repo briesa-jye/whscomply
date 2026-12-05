@@ -83,6 +83,8 @@ type Input = {
   permits: Permit[];
   plant: Plant[];
   chemicals: Chemical[];
+  /** the builder's own chemicals waiting for approval */
+  pendingChemicals: Chemical[];
   drills: Drill[];
   docs: Doc[];
   visitors: Visitor[];
@@ -510,6 +512,22 @@ export function attentionFor(i: Input): Attention[] {
         projectId: p.projectId,
       });
     }
+  }
+
+  for (const c of i.pendingChemicals) {
+    if (c.onboarding?.status !== "Submitted") continue;
+    out.push({
+      id: `chob-${c.id}`,
+      kind: "chemical",
+      title: `Chemical waiting for approval: ${c.name}`,
+      where: i.projectName(c.projectId),
+      due: "Waiting for review",
+      href: `/dashboard/chemicals/onboarding/item/${c.id}`,
+      tone: "owed",
+      rank: -800,
+      who: ini(c.supplier),
+      projectId: c.projectId,
+    });
   }
 
   for (const o of i.onboardings) {

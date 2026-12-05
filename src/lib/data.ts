@@ -610,6 +610,31 @@ export type PlantOnboarding = {
 export const plantApproval = (p: Pick<Plant, "onboarding">) =>
   p.onboarding?.status ?? "Approved";
 
+/**
+ * A chemical the builder adds is put forward, its safety data sheet checked, and approved before
+ * it is placed on the register, the same path plant takes. A chemical with no `onboarding` was
+ * added before this existed, or came through a subcontractor's site onboarding, and is on the
+ * register already.
+ */
+export type ChemicalOnboarding = {
+  status: "Submitted" | "Approved" | "Declined";
+  submittedAt: string;
+  submittedBy: string;
+  /** the SDS has been opened and checked against the product */
+  verified: boolean;
+  decidedAt?: string;
+  decidedBy?: string;
+  /** why it was declined */
+  note?: string;
+};
+
+export const chemicalApproval = (c: Pick<Chemical, "onboarding">) =>
+  c.onboarding?.status ?? "Approved";
+
+/** True once the chemical is on the register. */
+export const onRegister = (c: Pick<Chemical, "onboarding">) =>
+  chemicalApproval(c) === "Approved";
+
 export type Chemical = {
   id: string;
   projectId: string;
@@ -626,6 +651,8 @@ export type Chemical = {
   controls: string;
   /** GHS and ADG classification from the SDS. Missing on records made before it was captured. */
   dg?: DgInfo;
+  /** set while the builder's own chemical is waiting for approval, or if it was declined */
+  onboarding?: ChemicalOnboarding;
   status: "In use" | "Removed";
   /** the safety data sheet itself */
   files?: Attachment[];

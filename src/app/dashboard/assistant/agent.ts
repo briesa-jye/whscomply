@@ -4,6 +4,7 @@ import {
   addDays,
   daysUntil,
   dgState,
+  onRegister,
   sdsExpires,
   sdsOld,
   expiryOf,
@@ -425,7 +426,7 @@ export async function executeTool(
         return {
           ok: true,
           text: json(
-            inProject(store.chemicals).map((c) => ({
+            inProject(store.chemicals.filter(onRegister)).map((c) => ({
               id: c.id,
               name: c.name,
               project: pname(c.projectId),

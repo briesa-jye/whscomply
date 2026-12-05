@@ -66,13 +66,13 @@ export default function AddChemicalPage() {
       </Link>
       <PageHeading
         title="Add a hazardous chemical"
-        sub="For chemicals your own business brings to site. Subcontractors' chemicals come through their site onboarding."
+        sub="For chemicals your own business brings to site. It goes to chemical onboarding to have its SDS verified and be approved, then it is placed on the register. Subcontractors' chemicals come through their site onboarding."
       />
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (problems.length > 0) return;
-          s.addChemical({
+          const newId = s.addChemical({
             projectId,
             name: name.trim(),
             supplier: supplier.trim(),
@@ -86,7 +86,7 @@ export default function AddChemicalPage() {
             controls: controls.trim(),
             files,
           });
-          router.push("/dashboard/chemicals");
+          router.push(`/dashboard/chemicals/onboarding/item/${newId}`);
         }}
         className="max-w-3xl space-y-6"
       >
@@ -201,7 +201,7 @@ export default function AddChemicalPage() {
             <div className="rounded-xl bg-accent/15 px-4 py-3 text-sm">
               <p className="font-semibold">
                 {problems.length} thing{problems.length === 1 ? "" : "s"} still
-                to complete before you can add it:
+                to complete before you can put it forward:
               </p>
               <ul className="mt-1 list-inside list-disc text-xs">
                 {problems.slice(0, 8).map((x) => (
@@ -220,7 +220,7 @@ export default function AddChemicalPage() {
               disabled={problems.length > 0}
               className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}
             >
-              Add chemical
+              Put forward for approval
             </button>
           </div>
         </div>

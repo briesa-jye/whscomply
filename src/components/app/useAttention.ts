@@ -26,6 +26,7 @@ export function useAttention(): Attention[] {
       permits: s.permitsIn,
       plant: s.plantIn,
       chemicals: s.chemicalsIn,
+      pendingChemicals: s.chemicalsPendingIn,
       drills: s.drillsIn,
       docs: s.docsIn,
       visitors: s.visitorsIn,

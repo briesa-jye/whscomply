@@ -58,9 +58,12 @@ export default function ChemicalsPage() {
   const siteName = (c: Chemical) =>
     s.projects.find((x) => x.id === c.projectId)?.name ?? "";
 
-  const waiting = s.siteOnboardings.filter(
-    (o) => o.status === "Submitted" && (s.all || o.projectId === s.scopeId),
-  ).length;
+  const waiting =
+    s.siteOnboardings.filter(
+      (o) => o.status === "Submitted" && (s.all || o.projectId === s.scopeId),
+    ).length +
+    s.chemicalsPendingIn.filter((c) => c.onboarding?.status === "Submitted")
+      .length;
 
   const counts = {
     "In use": s.chemicalsIn.filter((c) => c.status === "In use").length,
@@ -160,8 +163,8 @@ export default function ChemicalsPage() {
           className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-accent/15 px-4 py-3 text-sm font-medium"
         >
           <span>
-            {waiting} subcontractor onboarding{waiting === 1 ? "" : "s"} with SWMS
-            and SDS waiting for approval.
+            {waiting} chemical onboarding{waiting === 1 ? "" : "s"} waiting for
+            approval before {waiting === 1 ? "it joins" : "they join"} the register.
           </span>
           <span className="font-semibold underline">Review</span>
         </Link>

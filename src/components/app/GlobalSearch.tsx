@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { meetingHref, rating } from "@/lib/data";
+import { meetingHref, onRegister, rating } from "@/lib/data";
 import { HELP } from "@/lib/help";
 import { fmtDate } from "@/lib/format";
 import { Icon, type IconName } from "../Icons";
@@ -427,7 +427,7 @@ export function GlobalSearch({
         text: `${p.name} ${p.kind} ${p.serial} ${p.owner} ${pn(p.projectId)} ${p.status}`,
       });
 
-    for (const c of store.chemicals)
+    for (const c of store.chemicals.filter(onRegister))
       hits.push({
         id: `ch-${c.id}`,
         group: "Chemicals",
