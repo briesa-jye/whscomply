@@ -118,6 +118,19 @@ export function StorageThresholds({
     .filter((x) => x.list.some((c) => c.status === "In use"));
   if (sites.length === 0) return null;
   const sums = sites.map((x) => ({ ...x, s: siteS11(x.list) }));
+  // nothing to total yet: say so once, briefly, rather than an empty block per site
+  if (sums.every((x) => x.s.rows.length === 0)) {
+    const unclassified = sums.reduce((n, x) => n + x.s.unclassified.length, 0);
+    const unreadable = sums.reduce((n, x) => n + x.s.unreadable.length, 0);
+    return (
+      <p className="mb-4 rounded-xl bg-tint px-4 py-3 text-xs">
+        <span className="font-semibold">Placards and manifests:</span>{" "}
+        {unclassified + unreadable > 0
+          ? `nothing is counted yet. ${unclassified > 0 ? `${unclassified} chemical${unclassified === 1 ? " is" : "s are"} not classified (open one and choose Classify). ` : ""}${unreadable > 0 ? `${unreadable} ${unreadable === 1 ? "has" : "have"} a quantity without a number and unit.` : ""}`
+          : "no hazard class in the table applies to what is on site."}
+      </p>
+    );
+  }
   const worst = sums.reduce<S11Status>(
     (w, x) =>
       ["ok", "near", "placard", "manifest"].indexOf(x.s.status) >

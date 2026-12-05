@@ -25,6 +25,7 @@ const FILTERS = [
   "In use",
   "Needs attention",
   "Dangerous goods",
+  "Not classified",
   "Removed",
   "All",
 ] as const;
@@ -35,6 +36,9 @@ const PAGE = 25;
 
 const needsAttention = (c: Chemical) =>
   c.status === "In use" && chemicalSds(c) !== "ok";
+
+const unclassified = (c: Chemical) =>
+  c.status === "In use" && dgState(c) === "unassessed";
 
 const isDg = (c: Chemical) => c.status === "In use" && dgState(c) === "dg";
 
@@ -69,6 +73,7 @@ export default function ChemicalsPage() {
     "In use": s.chemicalsIn.filter((c) => c.status === "In use").length,
     "Needs attention": s.chemicalsIn.filter(needsAttention).length,
     "Dangerous goods": s.chemicalsIn.filter(isDg).length,
+    "Not classified": s.chemicalsIn.filter(unclassified).length,
     Removed: s.chemicalsIn.filter((c) => c.status === "Removed").length,
     All: s.chemicalsIn.length,
   } satisfies Record<Filter, number>;
@@ -102,7 +107,9 @@ export default function ChemicalsPage() {
             ? needsAttention(c)
             : f === "Dangerous goods"
               ? isDg(c)
-              : c.status === f)) &&
+              : f === "Not classified"
+                ? unclassified(c)
+                : c.status === f)) &&
         (hazard === "All" || c.hazard === hazard) &&
         (owner === "All" || ownerName(c) === owner),
     )

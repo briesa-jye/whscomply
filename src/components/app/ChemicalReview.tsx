@@ -204,11 +204,19 @@ export function ChemicalReview({ id }: { id: string }) {
               </>
             )}
             {o.status === "Declined" && (
-              <p className="text-sm">
-                Declined by {o.decidedBy}.{" "}
-                <span className="font-semibold">Reason: </span>
-                {o.note || "No reason recorded."}
-              </p>
+              <>
+                <p className="text-sm">
+                  Declined by {o.decidedBy}.{" "}
+                  <span className="font-semibold">Reason: </span>
+                  {o.note || "No reason recorded."}
+                </p>
+                <Link
+                  href={`${BASE}/item/${c.id}/edit`}
+                  className={`${btnDark} inline-block`}
+                >
+                  Correct it and put it forward again
+                </Link>
+              </>
             )}
             {open && (
               <>

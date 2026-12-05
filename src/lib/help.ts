@@ -370,15 +370,26 @@ Choose **Record service** or **Record maintenance** to open its page. Enter the 
     category: "Plant and materials",
     icon: "flag",
     summary:
-      "Keep a register with a current safety data sheet for each product, and onboard subcontractors' SWMS and SDS.",
+      "Keep a register with a current safety data sheet, GHS and dangerous goods classification for each product, and onboard chemicals before they join it.",
     open: { href: "/dashboard/chemicals", label: "Open chemicals" },
     body: `## Subcontractor onboarding
 When a subcontractor accepts an invitation to a project, an onboarding starts for that project. It supplies its SWMS and a safety data sheet for every hazardous chemical it will bring, or says it will bring none. Plant can be skipped at first and put forward later.
 
 Open **Chemical onboarding** to review it. Verify each SWMS and SDS, then choose **Approve for site**. You can decline with a reason, and the subcontractor corrects it and sends it again. This is a hold point: until you approve it, that subcontractor's workers cannot be approved for the site or signed on. Approved chemicals go onto the register, labelled with the subcontractor.
 
+## Your own chemicals
+Choose **Add chemical**, on the register or on Chemical onboarding. The safety data sheet file is a hold point: it cannot be put forward without it. Choose **Read an SDS** to have the AI fill in the product, supplier, hazard class, dates and classification from the sheet, then check them. Give the quantity with a unit, like 4 x 20 L or 200 kg.
+
+Your chemical then waits on Chemical onboarding, the same as plant: open it, tick the SDS verified, then **Approve onto the register**. If you decline it, you can correct it and put it forward again. Only approved chemicals appear on the register.
+
 ## The register
-Add each hazardous chemical with its supplier, hazard class, quantity and where it is stored. The safety data sheet file is a hold point: a chemical cannot be added without it. Choose **Read an SDS** to have the AI fill in the product, supplier, hazard class and dates from the sheet, then check them. Choose **Add chemical** for your own chemicals; it opens its own page. Each row opens the chemical's own page.
+Each row opens the chemical's own page. Filter by hazard class, who brought it, status or **Dangerous goods**.
+
+## GHS and dangerous goods
+Each chemical records the GHS signal word and hazard statements (SDS section 2) and whether the SDS lists it as a dangerous good under the ADG (section 14): the class, UN number, packing group and shipping name. The system compares the two and warns if they do not agree, for example H225 with "not a dangerous good". It never overrides the SDS.
+
+## Placards and manifests
+The register adds up everything in use on each site against the placard and manifest quantities in Schedule 11 of the WHS Regulations. A duty starts when a total is exceeded: placards above the placard quantity, a manifest and notice to the regulator above the manifest quantity. Chemicals not yet classified, or without a readable quantity, are not counted, and the panel says so. Gases are counted by water capacity in litres.
 
 ## Keeping SDSs current
 - Products with **no SDS** are flagged.

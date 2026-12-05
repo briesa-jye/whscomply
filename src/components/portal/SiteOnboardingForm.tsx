@@ -296,7 +296,7 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
                           onChange={(e) =>
                             setChem(c.id, { quantity: e.target.value })
                           }
-                          placeholder="4 x 20 L"
+                          placeholder="4 x 20 L or 200 kg"
                           className={field}
                         />
                       </Field>

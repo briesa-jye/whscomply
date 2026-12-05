@@ -944,6 +944,27 @@ export function dgCheck(d: DgInfo | undefined): string | null {
   return null;
 }
 
+/**
+ * The quantity written on the register, in litres or kilograms (counted alike, which suits
+ * liquids and solids sold by the pack). "4 x 20 L" is 80 and "2 x 500 mL" is 1. Null when no
+ * number with a unit can be found.
+ */
+export function parseQuantity(text: string): number | null {
+  const re =
+    /(\d+(?:\.\d+)?)\s*(?:x|×|\*)\s*(\d+(?:\.\d+)?)\s*(kg|g|t|ml|l|litres?|liters?)\b|(\d+(?:\.\d+)?)\s*(kg|g|t|ml|l|litres?|liters?)\b/g;
+  const to = (u: string) =>
+    u === "ml" || u === "g" ? 0.001 : u === "t" ? 1000 : 1;
+  let total = 0;
+  let found = false;
+  for (const m of text.toLowerCase().replace(/,/g, "").matchAll(re)) {
+    found = true;
+    total += m[1]
+      ? Number(m[1]) * Number(m[2]) * to(m[3])
+      : Number(m[4]) * to(m[5]);
+  }
+  return found ? total : null;
+}
+
 /** What the subcontractor still has to finish before it can submit. */
 export function siteOnboardingProblems(o: SiteOnboarding): string[] {
   const out: string[] = [];
@@ -959,6 +980,8 @@ export function siteOnboardingProblems(o: SiteOnboarding): string[] {
     )
   )
     out.push("Complete each chemical, including the SDS issue date");
+  if (o.chemicals.some((c) => parseQuantity(c.quantity) === null))
+    out.push("Give each chemical's quantity with a unit, like 4 x 20 L");
   if (o.chemicals.some((c) => c.files.length === 0))
     out.push("Attach the safety data sheet for each chemical");
   if (o.chemicals.some((c) => dgProblems(c.dg).length > 0))

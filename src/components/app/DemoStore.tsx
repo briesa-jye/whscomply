@@ -629,6 +629,8 @@ type Store = Saved & {
 
   /** put a chemical forward for approval. It joins the register once approved. Returns its id. */
   addChemical: (i: NewChemical) => string;
+  /** correct a declined chemical and put it forward again */
+  resubmitChemical: (id: string, i: NewChemical) => void;
   /** tick the SDS as checked, needs the file */
   verifyChemical: (id: string, verified: boolean) => void;
   decideChemical: (
@@ -2817,6 +2819,33 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
     return id;
+  },
+  resubmitChemical: (id, i) => {
+    const x = current().chemicals.find((c) => c.id === id);
+    if (x?.onboarding?.status !== "Declined") return;
+    act(
+      (s) => ({
+        ...s,
+        chemicals: patchIn(s.chemicals, id, (c) => ({
+          ...c,
+          ...i,
+          status: "In use" as const,
+          onboarding: {
+            status: "Submitted" as const,
+            submittedAt: stamp(),
+            submittedBy: me.name,
+            verified: false,
+          },
+        })),
+      }),
+      ev(
+        "Chemicals",
+        i.projectId,
+        `put ${i.name} forward again for the chemicals register`,
+        "Declined",
+        "Submitted",
+      ),
+    );
   },
   verifyChemical: (id, verified) =>
     update((s) => ({
