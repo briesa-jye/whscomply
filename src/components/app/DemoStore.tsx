@@ -579,6 +579,8 @@ type Store = Saved & {
     expires: string,
     files: Attachment[],
   ) => void;
+  /** correct the registration plate on road registered plant */
+  setPlantRego: (id: string, plate: string) => void;
   /** ask to move approved plant to another site, keeping its documents */
   requestPlantMove: (
     id: string,
@@ -2302,6 +2304,13 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
               },
             }
           : p,
+      ),
+    })),
+  setPlantRego: (id, plate) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        plate.trim() ? { ...p, regoPlate: plate.trim().toUpperCase() } : p,
       ),
     })),
   requestPlantMove: (id, i) => {

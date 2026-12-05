@@ -31,6 +31,63 @@ import {
   readingTone,
 } from "@/lib/plant-types";
 
+/** The registration plate, corrected in place. Shown only for road registered plant. */
+function RegoPlate({ id, plate }: { id: string; plate: string }) {
+  const s = useStore();
+  const [editing, setEditing] = useState(false);
+  const [v, setV] = useState(plate);
+  if (!editing)
+    return (
+      <span className="flex items-center gap-2 rounded-full bg-tint px-3 py-1 text-xs font-semibold">
+        {plate ? `Rego ${plate}` : "No registration plate recorded"}
+        <button
+          type="button"
+          onClick={() => {
+            setV(plate);
+            setEditing(true);
+          }}
+          className="underline"
+        >
+          {plate ? "Edit" : "Add"}
+        </button>
+      </span>
+    );
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!v.trim()) return;
+        s.setPlantRego(id, v);
+        setEditing(false);
+      }}
+      className="flex items-center gap-2"
+    >
+      <input
+        autoFocus
+        value={v}
+        onChange={(e) => setV(e.target.value.toUpperCase())}
+        aria-label="Registration plate"
+        placeholder="Registration plate"
+        className={`${field} !mt-0 !w-40 !py-1.5 text-xs uppercase`}
+      />
+      <button
+        type="submit"
+        disabled={!v.trim()}
+        className={`${btnLight} !px-3 !py-1.5 text-xs disabled:opacity-40`}
+      >
+        Save
+      </button>
+      <button
+        type="button"
+        onClick={() => setEditing(false)}
+        className="text-xs font-semibold underline"
+      >
+        Cancel
+      </button>
+    </form>
+  );
+}
+
 /**
  * One piece of plant: who may operate it, its daily pre-starts, service and maintenance,
  * and the documents it was approved with (kept here once, not uploaded again).
@@ -75,6 +132,8 @@ export function PlantDetail({ id }: { id: string }) {
   const svc = readingLeft(p, "service");
   const mnt = readingLeft(p, "maintenance");
   const later = plantLaterDocs(p);
+  const roadRego =
+    !!p.regoPlate || !!p.onboarding?.docs.some((d) => d.key === "roadReg");
   const commissioned = plantCommissioned(p);
   const canPrestart =
     approved &&
@@ -137,6 +196,7 @@ export function PlantDetail({ id }: { id: string }) {
               >
                 {contractor ? `Contractor: ${ownerName}` : "Company plant"}
               </span>
+              {roadRego && <RegoPlate id={p.id} plate={p.regoPlate ?? ""} />}
             </div>
             {approved && (
               <div className="ml-auto flex items-center gap-3">
