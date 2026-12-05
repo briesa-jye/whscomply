@@ -388,6 +388,9 @@ Each row opens the chemical's own page. Filter by hazard class, who brought it, 
 ## GHS and dangerous goods
 Each chemical records the GHS signal word and hazard statements (SDS section 2) and whether the SDS lists it as a dangerous good under the ADG (section 14): the class, UN number, packing group and shipping name. The system compares the two and warns if they do not agree, for example H225 with "not a dangerous good". It never overrides the SDS.
 
+## Crystalline silica
+Each chemical also says whether it contains crystalline silica (SDS section 3). Concrete, mortar, brick, tiles and stone do, and cutting, grinding or drilling them makes respirable dust. If it does, record the silica content and the work that makes the dust. The chemical's page then shows the controls to expect (wet cutting or on-tool extraction first, a respirator last), the health monitoring duty under Schedule 14, and a warning if it is engineered stone, which cannot be newly used or installed in Australia. Use the **Silica** filter on the register to list them.
+
 ## Placards and manifests
 The register adds up everything in use on each site against the placard and manifest quantities in Schedule 11 of the WHS Regulations. A duty starts when a total is exceeded: placards above the placard quantity, a manifest and notice to the regulator above the manifest quantity. Chemicals not yet classified, or without a readable quantity, are not counted, and the panel says so. Gases are counted by water capacity in litres.
 

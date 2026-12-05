@@ -6,7 +6,10 @@ import {
   adgClassLabel,
   adgSuggested,
   dgCheck,
+  emptySilica,
+  SILICA_GUIDE,
   type DgInfo,
+  type SilicaInfo,
 } from "@/lib/data";
 import type { SdsRead } from "@/lib/ai-types";
 
@@ -20,6 +23,16 @@ export function dgFromRead(r: SdsRead, prev: DgInfo): DgInfo {
     shippingName: r.shippingName || prev.shippingName,
     signal: r.signal || prev.signal,
     hStatements: r.hStatements || prev.hStatements,
+    silica: {
+      ...(prev.silica ?? emptySilica()),
+      contains:
+        r.silica === "yes"
+          ? true
+          : r.silica === "no"
+            ? false
+            : (prev.silica?.contains ?? null),
+      percent: r.silicaPercent || prev.silica?.percent || "",
+    },
   };
 }
 
@@ -40,6 +53,9 @@ export function DgEntry({
   const set = (patch: Partial<DgInfo>) => onChange({ ...value, ...patch });
   const check = dgCheck(value);
   const hint = adgSuggested(value.hStatements);
+  const sil = value.silica ?? emptySilica();
+  const setSil = (patch: Partial<SilicaInfo>) =>
+    set({ silica: { ...sil, ...patch } });
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -170,6 +186,71 @@ export function DgEntry({
           {check}
         </p>
       )}
+
+      <div className="space-y-4 border-t border-line pt-4">
+        <Field
+          label="Contains crystalline silica?"
+          hint="SDS section 3. Concrete, mortar, brick, tiles and stone do"
+        >
+          <select
+            value={sil.contains === null ? "" : sil.contains ? "yes" : "no"}
+            disabled={disabled}
+            onChange={(e) =>
+              setSil(
+                e.target.value === "no"
+                  ? { contains: false, percent: "", engineeredStone: false, work: "" }
+                  : { contains: e.target.value === "" ? null : true },
+              )
+            }
+            className={field}
+          >
+            <option value="" disabled>
+              Choose
+            </option>
+            <option value="yes">Yes, it contains crystalline silica</option>
+            <option value="no">No, the SDS does not list it</option>
+          </select>
+        </Field>
+        {sil.contains && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Crystalline silica content" hint="from section 3, or write Not stated">
+                <input
+                  value={sil.percent}
+                  disabled={disabled}
+                  onChange={(e) => setSil({ percent: e.target.value })}
+                  placeholder="10 to 30%"
+                  className={field}
+                />
+              </Field>
+              <Field label="Work that makes the dust">
+                <input
+                  value={sil.work}
+                  disabled={disabled}
+                  onChange={(e) => setSil({ work: e.target.value })}
+                  placeholder="Cutting, grinding, drilling"
+                  className={field}
+                />
+              </Field>
+            </div>
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={sil.engineeredStone}
+                disabled={disabled}
+                onChange={(e) => setSil({ engineeredStone: e.target.checked })}
+                className="accent-[var(--ink)]"
+              />
+              It is engineered stone, such as a benchtop slab
+            </label>
+            {sil.engineeredStone && (
+              <p className="rounded-xl bg-accent/15 px-4 py-2.5 text-xs font-medium">
+                {SILICA_GUIDE.engineered}
+              </p>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

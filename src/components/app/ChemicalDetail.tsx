@@ -26,6 +26,7 @@ import {
   dgProblems,
   dgState,
   dgSummary,
+  SILICA_GUIDE,
   emptyDg,
   hCodes,
   onRegister,
@@ -372,6 +373,14 @@ export function ChemicalDetail({ id }: { id: string }) {
                 "GHS hazard statements",
                 hCodes(c.dg.hStatements).join(", ") || "None recorded",
               )}
+              {row(
+                "Crystalline silica",
+                c.dg.silica
+                  ? c.dg.silica.contains
+                    ? "Yes"
+                    : "No"
+                  : "Not recorded. Choose Edit to answer it",
+              )}
             </dl>
           )}
           {dgCheckNote && (
@@ -387,6 +396,28 @@ export function ChemicalDetail({ id }: { id: string }) {
             </p>
           )}
         </Card>
+        {c.dg?.silica?.contains && (
+          <Card>
+            <CardHead
+              title="Crystalline silica"
+              sub="Dust from working this product is a serious long-term lung hazard."
+              right={<Pill tone="solid">Contains silica</Pill>}
+            />
+            <dl className="grid gap-4 p-5 sm:grid-cols-2">
+              {row("Crystalline silica content", c.dg.silica.percent)}
+              {row("Work that makes the dust", c.dg.silica.work)}
+            </dl>
+            {c.dg.silica.engineeredStone && (
+              <p className="border-t border-line bg-accent/15 px-5 py-3 text-xs font-medium">
+                Engineered stone. {SILICA_GUIDE.engineered}
+              </p>
+            )}
+            <ul className="space-y-2 border-t border-line px-5 py-3 text-xs text-ink-soft">
+              <li>{SILICA_GUIDE.controls}</li>
+              <li>{SILICA_GUIDE.monitoring}</li>
+            </ul>
+          </Card>
+        )}
         <ChemicalThresholds
           c={c}
           siteChemicals={s.chemicals.filter(

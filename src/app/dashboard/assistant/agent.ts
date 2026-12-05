@@ -436,6 +436,7 @@ export async function executeTool(
                 ? { class: c.dg.dgClass, un: c.dg.unNumber, packingGroup: c.dg.packingGroup }
                 : undefined,
               ghs: c.dg ? { signal: c.dg.signal, hazardStatements: c.dg.hStatements } : undefined,
+              containsCrystallineSilica: c.dg?.silica ? c.dg.silica.contains : undefined,
               storedAt: c.location,
               status: c.status,
               sdsOnFile: c.hasSds && !!c.files?.length,

@@ -831,7 +831,40 @@ export type DgInfo = {
   signal: "" | "Danger" | "Warning" | "None";
   /** GHS hazard statements, e.g. "H225, H319" */
   hStatements: string;
+  /** crystalline silica, from SDS section 3. Absent on records made before it was asked. */
+  silica?: SilicaInfo;
 };
+
+/**
+ * Whether a product contains crystalline silica, or makes it when worked. Concrete, mortar, brick,
+ * tiles, stone and engineered stone all do. Cutting, grinding or drilling them makes respirable
+ * crystalline silica dust, which is a serious long-term lung hazard and has its own duties.
+ */
+export type SilicaInfo = {
+  /** true: contains it. false: the sheet says it does not. null: not yet said. */
+  contains: boolean | null;
+  /** the content as printed in SDS section 3, e.g. "10 to 30%", or "Not stated" */
+  percent: string;
+  /** engineered stone (benchtop slabs and the like): banned for new use since 1 July 2024 */
+  engineeredStone: boolean;
+  /** the work that makes the dust, e.g. "Cutting and grinding" */
+  work: string;
+};
+
+export const emptySilica = (): SilicaInfo => ({
+  contains: null,
+  percent: "",
+  engineeredStone: false,
+  work: "",
+});
+
+/** The sheet says no crystalline silica. */
+export const noSilica = (): SilicaInfo => ({
+  contains: false,
+  percent: "",
+  engineeredStone: false,
+  work: "",
+});
 
 export const emptyDg = (): DgInfo => ({
   dg: null,
@@ -841,7 +874,31 @@ export const emptyDg = (): DgInfo => ({
   shippingName: "",
   signal: "",
   hStatements: "",
+  silica: emptySilica(),
 });
+
+/** What to expect where a product contains crystalline silica. */
+export const SILICA_GUIDE = {
+  controls:
+    "Cutting, grinding, drilling, chasing, crushing or sanding it makes respirable crystalline silica dust. Control it at the source: wet methods or on-tool extraction first, then isolation, and a fitted respirator only as the last layer. The SWMS for the work should say which.",
+  monitoring:
+    "Respirable crystalline silica is listed in Schedule 14 of the WHS Regulation. Workers at significant risk of exposure need health monitoring, and air monitoring is needed where you cannot be sure the exposure standard is met.",
+  engineered:
+    "Using, supplying or installing new engineered stone has been banned in Australia since 1 July 2024. Work on stone already installed is tightly restricted, so confirm what is allowed before it comes on site.",
+};
+
+/** What is still missing from the silica answer. */
+export function silicaProblems(s: SilicaInfo | undefined): string[] {
+  if (!s || s.contains === null)
+    return ["Say whether it contains crystalline silica (SDS section 3)"];
+  if (!s.contains) return [];
+  const out: string[] = [];
+  if (!s.percent.trim())
+    out.push("Enter the crystalline silica content from SDS section 3, or write Not stated");
+  if (!s.work.trim())
+    out.push("Say what work makes the silica dust, such as cutting or grinding");
+  return out;
+}
 
 /** The nine ADG classes and their divisions. */
 export const ADG_CLASSES: { code: string; label: string }[] = [
@@ -925,6 +982,7 @@ export function dgProblems(d: DgInfo | undefined): string[] {
   if (!d?.signal) out.push("Choose the GHS signal word (SDS section 2)");
   if (!d || hCodes(d.hStatements).length === 0)
     out.push("Enter the GHS hazard statements, for example H225");
+  out.push(...silicaProblems(d?.silica));
   return out;
 }
 
@@ -2318,6 +2376,7 @@ export const seedChemicals: Chemical[] = [
       shippingName: "FLAMMABLE LIQUID, N.O.S.",
       signal: "Warning",
       hStatements: "H226, H336",
+      silica: noSilica(),
     },
     status: "In use",
   },
@@ -2340,6 +2399,7 @@ export const seedChemicals: Chemical[] = [
       shippingName: "",
       signal: "Warning",
       hStatements: "H315",
+      silica: noSilica(),
     },
     status: "In use",
   },
@@ -2362,6 +2422,7 @@ export const seedChemicals: Chemical[] = [
       shippingName: "ACETYLENE, DISSOLVED",
       signal: "Danger",
       hStatements: "H220, H280",
+      silica: noSilica(),
     },
     status: "In use",
   },
@@ -2384,8 +2445,38 @@ export const seedChemicals: Chemical[] = [
       shippingName: "",
       signal: "Danger",
       hStatements: "H350",
+      silica: noSilica(),
     },
     status: "Removed",
+  },
+  {
+    id: "ch5",
+    projectId: "p-marsh",
+    name: "Bagged cement and sand mix",
+    supplier: "Boral",
+    hazard: "Skin irritant",
+    quantity: "40 x 20 kg",
+    location: "Laydown area, covered pallet",
+    hasSds: true,
+    sdsDate: addDays(-300),
+    controls:
+      "Wet cutting or on-tool extraction for any cutting or grinding, P2 respirator when mixing, gloves and eye protection.",
+    dg: {
+      dg: false,
+      dgClass: "",
+      unNumber: "",
+      packingGroup: "",
+      shippingName: "",
+      signal: "Danger",
+      hStatements: "H315, H317, H318, H335",
+      silica: {
+        contains: true,
+        percent: "10 to 30%",
+        engineeredStone: false,
+        work: "Mixing, and cutting or grinding cured mortar",
+      },
+    },
+    status: "In use",
   },
 ];
 
@@ -2475,6 +2566,7 @@ export const seedSiteOnboardings: SiteOnboarding[] = [
           shippingName: "ADHESIVES, containing flammable liquid",
           signal: "Danger",
           hStatements: "H225, H319, H336",
+          silica: noSilica(),
         },
         files: [],
         verified: false,

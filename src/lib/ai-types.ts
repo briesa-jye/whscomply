@@ -144,6 +144,9 @@ export type SdsRead = {
   shippingName: string;
   signal: "" | "Danger" | "Warning" | "None";
   hStatements: string;
+  /** section 3: "yes" it lists crystalline silica, "no" it clearly does not, "" unclear */
+  silica: "yes" | "no" | "";
+  silicaPercent: string;
 };
 
 export type DrawingRead = {

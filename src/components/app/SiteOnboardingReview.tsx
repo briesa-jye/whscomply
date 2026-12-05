@@ -17,6 +17,7 @@ import {
   dgCheck,
   dgState,
   dgSummary,
+  SILICA_GUIDE,
   hCodes,
   sdsExpires,
   sdsExpiryTone,
@@ -211,6 +212,7 @@ export function SiteOnboardingReview({
                             ? "Not a dangerous good"
                             : "Not classified"}
                       </Pill>
+                      {c.dg?.silica?.contains && <Pill tone="solid">Silica</Pill>}
                       <Pill tone={sdsExpiryTone(c.sdsDate) ?? "neutral"}>
                         {sdsOld(c.sdsDate)
                           ? "SDS expired"
@@ -241,6 +243,17 @@ export function SiteOnboardingReview({
                         Hazard statements:{" "}
                         {hCodes(c.dg.hStatements).join(", ") || "none recorded"}.
                         {c.dg.shippingName && ` Shipping name: ${c.dg.shippingName}.`}
+                      </p>
+                    )}
+                    {c.dg?.silica?.contains && (
+                      <p className="text-xs text-ink-soft">
+                        Crystalline silica: {c.dg.silica.percent}. Dust from:{" "}
+                        {c.dg.silica.work}.
+                      </p>
+                    )}
+                    {c.dg?.silica?.engineeredStone && (
+                      <p className="rounded-xl bg-accent/15 px-3 py-2 text-xs font-medium">
+                        Engineered stone. {SILICA_GUIDE.engineered}
                       </p>
                     )}
                     {dgCheck(c.dg) && (

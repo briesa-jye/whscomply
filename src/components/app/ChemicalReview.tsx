@@ -21,6 +21,7 @@ import {
   hCodes,
   sdsExpires,
   sdsOld,
+  SILICA_GUIDE,
 } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 
@@ -169,11 +170,21 @@ export function ChemicalReview({ id }: { id: string }) {
                 "GHS",
                 `${c.dg.signal === "None" ? "No signal word" : c.dg.signal}, ${hCodes(c.dg.hStatements).join(", ") || "no hazard statements"}`,
               )}
+            {c.dg?.silica?.contains &&
+              row(
+                "Crystalline silica",
+                `Yes, ${c.dg.silica.percent}. Dust from: ${c.dg.silica.work}`,
+              )}
             <div className="sm:col-span-2">
               <dt className="text-xs font-semibold text-ink-soft">Controls</dt>
               <dd className="mt-0.5 text-sm">{c.controls}</dd>
             </div>
           </dl>
+          {c.dg?.silica?.engineeredStone && (
+            <p className="border-t border-line bg-accent/15 px-5 py-3 text-xs font-medium">
+              Engineered stone. {SILICA_GUIDE.engineered}
+            </p>
+          )}
           {check && (
             <p className="border-t border-line bg-accent/15 px-5 py-3 text-xs font-medium">
               {check}
