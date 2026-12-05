@@ -29,7 +29,7 @@ export function SdsEntry({
   stated,
   onStated,
   onRead,
-  readNote = "Upload the SDS and the AI reads the product, supplier, hazard class and dates.",
+  readNote = "Upload the SDS and the AI reads the product, supplier, hazard class, dates and GHS and dangerous goods classification.",
 }: {
   files: Attachment[];
   onFiles: (next: Attachment[]) => void;

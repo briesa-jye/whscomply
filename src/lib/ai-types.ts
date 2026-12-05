@@ -136,6 +136,14 @@ export type SdsRead = {
   issueDate: string | null;
   expiry: string | null;
   hazardNote: string;
+  /** section 14: "yes" a dangerous good, "no" it says not, "" not stated */
+  dg: "yes" | "no" | "";
+  dgClass: string;
+  unNumber: string;
+  packingGroup: "" | "I" | "II" | "III";
+  shippingName: string;
+  signal: "" | "Danger" | "Warning" | "None";
+  hStatements: string;
 };
 
 export type DrawingRead = {

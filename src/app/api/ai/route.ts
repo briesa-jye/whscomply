@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AiFile, AiTask } from "@/lib/ai-types";
-import { HAZARD_CLASSES } from "@/lib/data";
+import { ADG_CLASSES, HAZARD_CLASSES, hCodes } from "@/lib/data";
 import {
   apiError,
   client,
@@ -328,7 +328,7 @@ Task: read the title block of a construction drawing (a photo or PDF) and return
 Task: read a safety data sheet (SDS) for a hazardous chemical, supplied as a PDF or photo, and return its key details. Read only what is printed on the sheet. If a field is not shown, leave it empty. Do not guess. The issue date is the date of issue, or the latest revision date if the sheet gives several. Only give an expiry if the sheet itself states an expiry or review-by date.`,
     needsFile: true,
     prompt: () =>
-      `Return JSON: {"name": the product name, "supplier": the manufacturer or supplier, "hazard": the most serious hazard, exactly one of ${HAZARD_CLASSES.join(" | ")}, or empty if unsure, "issueDate": date of issue or latest revision as yyyy-mm-dd, or empty, "expiry": an expiry or review-by date printed on the sheet as yyyy-mm-dd, or empty, "hazardNote": the hazard classification as printed, in under 20 words}`,
+      `Return JSON: {"name": the product name, "supplier": the manufacturer or supplier, "hazard": the most serious hazard, exactly one of ${HAZARD_CLASSES.join(" | ")}, or empty if unsure, "issueDate": date of issue or latest revision as yyyy-mm-dd, or empty, "expiry": an expiry or review-by date printed on the sheet as yyyy-mm-dd, or empty, "hazardNote": the hazard classification as printed, in under 20 words, "dg": "yes" if section 14 gives a UN number or an ADG/IMDG/IATA dangerous goods class, "no" if it says not classified as dangerous goods or not regulated for transport, or empty if unclear, "dgClass": the dangerous goods class or division from section 14, exactly one of ${ADG_CLASSES.map((c) => c.code).join(" | ")}, or empty, "unNumber": the four digit UN number, or empty, "packingGroup": I, II or III as printed, or empty, "shippingName": the proper shipping name from section 14, or empty, "signal": the GHS signal word, exactly one of Danger | Warning | None, or empty if not shown, "hStatements": every GHS hazard statement code printed in section 2, comma separated like H225, H319, or empty}`,
     shape: (r) => ({
       name: str(r.name, 160),
       supplier: str(r.supplier, 120),
@@ -336,6 +336,17 @@ Task: read a safety data sheet (SDS) for a hazardous chemical, supplied as a PDF
       issueDate: isoDate(r.issueDate),
       expiry: isoDate(r.expiry),
       hazardNote: str(r.hazardNote, 200),
+      dg: pick(r.dg, ["yes", "no"] as const, ""),
+      dgClass: pick(
+        r.dgClass,
+        ADG_CLASSES.map((c) => c.code),
+        "",
+      ),
+      unNumber: /d{4}/.exec(String(r.unNumber ?? ""))?.[0] ?? "",
+      packingGroup: pick(r.packingGroup, ["I", "II", "III"] as const, ""),
+      shippingName: str(r.shippingName, 160),
+      signal: pick(r.signal, ["Danger", "Warning", "None"] as const, ""),
+      hStatements: hCodes(String(r.hStatements ?? "")).join(", "),
     }),
   },
 

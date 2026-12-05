@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DgEntry, dgFromRead } from "@/components/app/DgEntry";
 import { SdsEntry } from "@/components/app/SdsEntry";
 import { useStore } from "@/components/app/DemoStore";
 import {
@@ -14,7 +15,13 @@ import {
   field,
   PageHeading,
 } from "@/components/app/ui";
-import { HAZARD_CLASSES, sdsProblems } from "@/lib/data";
+import {
+  dgProblems,
+  emptyDg,
+  HAZARD_CLASSES,
+  sdsProblems,
+  type DgInfo,
+} from "@/lib/data";
 import type { Attachment } from "@/lib/files";
 
 export default function AddChemicalPage() {
@@ -33,6 +40,7 @@ export default function AddChemicalPage() {
   const [sdsExpiry, setSdsExpiry] = useState("");
   const [controls, setControls] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
+  const [dg, setDg] = useState<DgInfo>(emptyDg());
 
   const problems = [
     ...sdsProblems(files, sdsDate || null, sdsExpiry || null),
@@ -41,6 +49,7 @@ export default function AddChemicalPage() {
     ...(supplier.trim() ? [] : ["Enter the supplier"]),
     ...(quantity.trim() ? [] : ["Enter the quantity on site"]),
     ...(location.trim() ? [] : ["Say where it is stored"]),
+    ...dgProblems(dg),
     ...(controls.trim() ? [] : ["Describe the controls"]),
   ];
 
@@ -70,6 +79,7 @@ export default function AddChemicalPage() {
             hasSds: true,
             sdsDate,
             sdsExpiry: sdsExpiry || null,
+            dg: { ...dg, unNumber: dg.dg ? dg.unNumber.trim() : "" },
             controls: controls.trim(),
             files,
           });
@@ -94,12 +104,22 @@ export default function AddChemicalPage() {
                 setName((p) => p || r.name);
                 setSupplier((p) => p || r.supplier);
                 if (r.hazard) setHazard(r.hazard);
+                setDg((p) => dgFromRead(r, p));
               }}
             />
           </div>
         </Card>
         <Card>
-          <CardHead title="2. The chemical" />
+          <CardHead
+            title="2. GHS and dangerous goods"
+            sub="From the SDS. GHS says how it is hazardous. The ADG says whether it is also a dangerous good for storage and transport."
+          />
+          <div className="p-5">
+            <DgEntry value={dg} onChange={setDg} />
+          </div>
+        </Card>
+        <Card>
+          <CardHead title="3. The chemical" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <Field label="Product name" className="sm:col-span-2">
               <input

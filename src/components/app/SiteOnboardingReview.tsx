@@ -14,6 +14,10 @@ import {
   Pill,
 } from "@/components/app/ui";
 import {
+  dgCheck,
+  dgState,
+  dgSummary,
+  hCodes,
   sdsExpires,
   sdsExpiryTone,
   sdsOld,
@@ -200,6 +204,13 @@ export function SiteOnboardingReview({
                         </span>
                       </span>
                       <Pill tone="neutral">{c.hazard}</Pill>
+                      <Pill tone={dgState(c) === "dg" ? "solid" : "neutral"}>
+                        {dgState(c) === "dg"
+                          ? `Dangerous good${c.dg ? ` · ${dgSummary(c.dg)}` : ""}`
+                          : dgState(c) === "not"
+                            ? "Not a dangerous good"
+                            : "Not classified"}
+                      </Pill>
                       <Pill tone={sdsExpiryTone(c.sdsDate) ?? "neutral"}>
                         {sdsOld(c.sdsDate)
                           ? "SDS expired"
@@ -223,6 +234,20 @@ export function SiteOnboardingReview({
                         Verified
                       </label>
                     </div>
+                    {c.dg && (
+                      <p className="text-xs text-ink-soft">
+                        GHS signal word:{" "}
+                        {c.dg.signal === "None" ? "none shown" : c.dg.signal}.
+                        Hazard statements:{" "}
+                        {hCodes(c.dg.hStatements).join(", ") || "none recorded"}.
+                        {c.dg.shippingName && ` Shipping name: ${c.dg.shippingName}.`}
+                      </p>
+                    )}
+                    {dgCheck(c.dg) && (
+                      <p className="rounded-xl bg-accent/15 px-3 py-2 text-xs font-medium">
+                        {dgCheck(c.dg)}
+                      </p>
+                    )}
                     {c.files.length ? (
                       <AttachmentStrip files={c.files} />
                     ) : (

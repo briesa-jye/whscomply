@@ -2760,6 +2760,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
                   location: c.location,
                   hasSds: true,
                   sdsDate: c.sdsDate,
+                  dg: c.dg,
                   controls: `Brought by ${sub?.name ?? "a subcontractor"}. Follow the safety data sheet and the subcontractor's SWMS.`,
                   status: "In use" as const,
                   files: c.files,

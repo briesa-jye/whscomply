@@ -624,6 +624,8 @@ export type Chemical = {
   /** an earlier expiry or review date printed on the sheet itself, if it states one */
   sdsExpiry?: string | null;
   controls: string;
+  /** GHS and ADG classification from the SDS. Missing on records made before it was captured. */
+  dg?: DgInfo;
   status: "In use" | "Removed";
   /** the safety data sheet itself */
   files?: Attachment[];
@@ -650,6 +652,8 @@ export type OnboardingSds = {
   location: string;
   /** SDS issue date, "yyyy-mm-dd" */
   sdsDate: string | null;
+  /** GHS and ADG classification from the SDS */
+  dg?: DgInfo;
   files: Attachment[];
   verified: boolean;
 };
@@ -777,6 +781,142 @@ export function sdsProblems(
   return out;
 }
 
+/* ---------- dangerous goods (ADG) and GHS ---------- */
+
+/**
+ * How a chemical is classified, read from its safety data sheet. Section 2 gives the GHS
+ * classification (signal word, hazard statements) and section 14 gives the transport
+ * classification under the Australian Dangerous Goods Code (ADG): UN number, class, packing group.
+ * A hazardous chemical is anything GHS classifies as hazardous. It is also a dangerous good only
+ * when the ADG classifies it, and that changes how it is stored, labelled, placarded and moved.
+ */
+export type DgInfo = {
+  /** true: a dangerous good under the ADG. false: the sheet says it is not. null: not yet said. */
+  dg: boolean | null;
+  /** ADG class or division, e.g. "3" or "2.1" */
+  dgClass: string;
+  /** four digits, e.g. "1993" */
+  unNumber: string;
+  packingGroup: "" | "I" | "II" | "III";
+  /** proper shipping name as printed in section 14 */
+  shippingName: string;
+  /** GHS signal word */
+  signal: "" | "Danger" | "Warning" | "None";
+  /** GHS hazard statements, e.g. "H225, H319" */
+  hStatements: string;
+};
+
+export const emptyDg = (): DgInfo => ({
+  dg: null,
+  dgClass: "",
+  unNumber: "",
+  packingGroup: "",
+  shippingName: "",
+  signal: "",
+  hStatements: "",
+});
+
+/** The nine ADG classes and their divisions. */
+export const ADG_CLASSES: { code: string; label: string }[] = [
+  { code: "1", label: "1 Explosives" },
+  { code: "2.1", label: "2.1 Flammable gas" },
+  { code: "2.2", label: "2.2 Non-flammable, non-toxic gas" },
+  { code: "2.3", label: "2.3 Toxic gas" },
+  { code: "3", label: "3 Flammable liquid" },
+  { code: "4.1", label: "4.1 Flammable solid" },
+  { code: "4.2", label: "4.2 Spontaneously combustible" },
+  { code: "4.3", label: "4.3 Dangerous when wet" },
+  { code: "5.1", label: "5.1 Oxidising agent" },
+  { code: "5.2", label: "5.2 Organic peroxide" },
+  { code: "6.1", label: "6.1 Toxic substance" },
+  { code: "6.2", label: "6.2 Infectious substance" },
+  { code: "7", label: "7 Radioactive material" },
+  { code: "8", label: "8 Corrosive substance" },
+  { code: "9", label: "9 Miscellaneous dangerous goods" },
+];
+
+export const adgClassLabel = (code: string) =>
+  ADG_CLASSES.find((c) => c.code === code)?.label ?? code;
+
+/** The GHS hazard statement codes (H200 to H420) found in free text, in order, without repeats. */
+export const hCodes = (text: string): string[] => [
+  ...new Set((text.toUpperCase().match(/H\d{3}[A-Z]{0,2}/g) ?? []).map((x) => x.slice(0, 4))),
+];
+
+/**
+ * The ADG class a GHS hazard statement usually points to. Only the statements that map cleanly
+ * are listed. Used to cross-check the SDS, never to decide for it: section 14 is what counts.
+ */
+const GHS_TO_ADG: Record<string, string[]> = {
+  H200: ["1"], H201: ["1"], H202: ["1"], H203: ["1"], H204: ["1"], H205: ["1"],
+  H220: ["2.1"], H221: ["2.1"], H222: ["2.1"], H223: ["2.1"],
+  H224: ["3"], H225: ["3"], H226: ["3"],
+  H228: ["4.1"],
+  H240: ["4.1", "5.2"], H241: ["4.1", "5.2"], H242: ["4.1", "5.2"],
+  H250: ["4.2"], H251: ["4.2"], H252: ["4.2"],
+  H260: ["4.3"], H261: ["4.3"],
+  H270: ["2.2"], H271: ["5.1"], H272: ["5.1"],
+  H280: ["2.2"], H281: ["2.2"],
+  H290: ["8"],
+  H300: ["6.1"], H301: ["6.1"], H310: ["6.1"], H311: ["6.1"],
+  H330: ["2.3", "6.1"], H331: ["2.3", "6.1"],
+  H314: ["8"],
+};
+
+/** Classes the GHS statements suggest, for example H225 suggests Class 3. */
+export function adgSuggested(hStatements: string): string[] {
+  const out = new Set<string>();
+  for (const h of hCodes(hStatements)) for (const c of GHS_TO_ADG[h] ?? []) out.add(c);
+  return [...out];
+}
+
+export type DgState = "dg" | "not" | "unassessed";
+
+export const dgState = (c: { dg?: DgInfo }): DgState =>
+  c.dg?.dg === true ? "dg" : c.dg?.dg === false ? "not" : "unassessed";
+
+/** "Class 3 · UN 1993 · PG II" for a dangerous good. */
+export function dgSummary(d: DgInfo): string {
+  return [
+    d.dgClass ? `Class ${d.dgClass}` : "",
+    d.unNumber ? `UN ${d.unNumber}` : "",
+    d.packingGroup ? `PG ${d.packingGroup}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** What is still missing from the classification, for the add and onboarding forms. */
+export function dgProblems(d: DgInfo | undefined): string[] {
+  const out: string[] = [];
+  if (!d || d.dg === null)
+    out.push("Say whether it is a dangerous good (SDS section 14)");
+  else if (d.dg) {
+    if (!d.dgClass) out.push("Choose the ADG class");
+    if (!/^\d{4}$/.test(d.unNumber.trim())) out.push("Enter the four digit UN number");
+  }
+  if (!d?.signal) out.push("Choose the GHS signal word (SDS section 2)");
+  if (!d || hCodes(d.hStatements).length === 0)
+    out.push("Enter the GHS hazard statements, for example H225");
+  return out;
+}
+
+/**
+ * A point to check, when the GHS statements and the transport classification do not agree.
+ * It does not block anything: the supplier's SDS is the authority.
+ */
+export function dgCheck(d: DgInfo | undefined): string | null {
+  if (!d || d.dg === null) return null;
+  const hint = adgSuggested(d.hStatements);
+  if (hint.length === 0) return null;
+  const names = hint.map((c) => `Class ${c}`).join(" or ");
+  if (d.dg === false)
+    return `The hazard statements point to ${names}, but this is marked as not a dangerous good. Check section 14 of the SDS, or ask the supplier.`;
+  if (d.dgClass && !hint.includes(d.dgClass))
+    return `The hazard statements point to ${names}, but the class entered is ${d.dgClass}. It may be a subsidiary risk. Check section 14 of the SDS.`;
+  return null;
+}
+
 /** What the subcontractor still has to finish before it can submit. */
 export function siteOnboardingProblems(o: SiteOnboarding): string[] {
   const out: string[] = [];
@@ -794,6 +934,8 @@ export function siteOnboardingProblems(o: SiteOnboarding): string[] {
     out.push("Complete each chemical, including the SDS issue date");
   if (o.chemicals.some((c) => c.files.length === 0))
     out.push("Attach the safety data sheet for each chemical");
+  if (o.chemicals.some((c) => dgProblems(c.dg).length > 0))
+    out.push("Give each chemical's GHS and dangerous goods classification");
   if (o.chemicals.some((c) => sdsOld(c.sdsDate)))
     out.push("Replace any SDS that is more than five years old");
   return out;

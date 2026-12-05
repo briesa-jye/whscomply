@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import {
+  dgStatus,
   sdsExpiryStatus,
   sdsFileStatus,
 } from "@/components/app/ChemicalDetail";
@@ -17,9 +18,15 @@ import {
   Pill,
   field,
 } from "@/components/app/ui";
-import { chemicalSds, sdsExpires, type Chemical } from "@/lib/data";
+import { chemicalSds, dgState, sdsExpires, type Chemical } from "@/lib/data";
 
-const FILTERS = ["In use", "Needs attention", "Removed", "All"] as const;
+const FILTERS = [
+  "In use",
+  "Needs attention",
+  "Dangerous goods",
+  "Removed",
+  "All",
+] as const;
 type Filter = (typeof FILTERS)[number];
 type SortKey = "name" | "hazard" | "owner" | "sds" | "expires";
 
@@ -28,9 +35,11 @@ const PAGE = 25;
 const needsAttention = (c: Chemical) =>
   c.status === "In use" && chemicalSds(c) !== "ok";
 
+const isDg = (c: Chemical) => c.status === "In use" && dgState(c) === "dg";
+
 /** Grid used by the header and every row, so the columns line up. */
 const COLS =
-  "md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_6.5rem_11rem]";
+  "md:grid-cols-[minmax(0,1.8fr)_minmax(0,1.7fr)_minmax(0,1.4fr)_minmax(0,1.5fr)_6.5rem_11rem]";
 
 export default function ChemicalsPage() {
   const s = useScope();
@@ -55,6 +64,7 @@ export default function ChemicalsPage() {
   const counts = {
     "In use": s.chemicalsIn.filter((c) => c.status === "In use").length,
     "Needs attention": s.chemicalsIn.filter(needsAttention).length,
+    "Dangerous goods": s.chemicalsIn.filter(isDg).length,
     Removed: s.chemicalsIn.filter((c) => c.status === "Removed").length,
     All: s.chemicalsIn.length,
   } satisfies Record<Filter, number>;
@@ -84,7 +94,11 @@ export default function ChemicalsPage() {
           .toLowerCase()
           .includes(q.toLowerCase()) &&
         (f === "All" ||
-          (f === "Needs attention" ? needsAttention(c) : c.status === f)) &&
+          (f === "Needs attention"
+            ? needsAttention(c)
+            : f === "Dangerous goods"
+              ? isDg(c)
+              : c.status === f)) &&
         (hazard === "All" || c.hazard === hazard) &&
         (owner === "All" || ownerName(c) === owner),
     )
@@ -234,6 +248,7 @@ export default function ChemicalsPage() {
                 const bad = needsAttention(c);
                 const file = sdsFileStatus(c);
                 const expiry = sdsExpiryStatus(c);
+                const dgs = dgStatus(c);
                 const removed = c.status === "Removed";
                 return (
                   <li key={c.id}>
@@ -249,8 +264,16 @@ export default function ChemicalsPage() {
                           {c.supplier}
                         </span>
                       </span>
-                      <span className="min-w-0 truncate text-xs text-ink-soft md:text-sm md:text-ink" title={c.hazard}>
-                        {c.hazard}
+                      <span className="min-w-0 text-xs text-ink-soft md:text-sm md:text-ink">
+                        <span className="block truncate" title={c.hazard}>
+                          {c.hazard}
+                        </span>
+                        <span
+                          className={`block truncate text-xs ${dgState(c) === "dg" ? "font-semibold text-ink" : "text-ink-soft"}`}
+                          title={dgState(c) === "dg" ? `Dangerous good: ${dgs.text}` : dgs.text}
+                        >
+                          {dgs.text}
+                        </span>
                       </span>
                       <span className="min-w-0 truncate text-xs text-ink-soft" title={`${c.location} · ${c.quantity}`}>
                         {c.location} · {c.quantity}

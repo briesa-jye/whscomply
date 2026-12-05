@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AttachmentStrip } from "./Attachments";
+import { DgEntry } from "./DgEntry";
 import { SdsEntry } from "./SdsEntry";
 import { useStore } from "./DemoStore";
 import { Modal } from "./Modal";
@@ -17,12 +18,20 @@ import {
   type Tone,
 } from "./ui";
 import {
+  adgClassLabel,
   chemicalSds,
   daysUntil,
+  dgCheck,
+  dgProblems,
+  dgState,
+  dgSummary,
+  emptyDg,
+  hCodes,
   sdsExpires,
   sdsExpiryTone,
   sdsProblems,
   type Chemical,
+  type DgInfo,
 } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
 import { fmtDate, todayISO } from "@/lib/format";
@@ -56,6 +65,68 @@ export function sdsExpiryStatus(c: Chemical): { tone: Tone; text: string } {
           : `${fmtDate(e)} · ${n} day${n === 1 ? "" : "s"}`,
     };
   return { tone, text: fmtDate(e) };
+}
+
+/** The dangerous goods status for the register and this page. */
+export function dgStatus(c: Chemical): { tone: Tone; text: string } {
+  const st = dgState(c);
+  if (st === "dg")
+    return {
+      tone: "solid",
+      text: c.dg ? dgSummary(c.dg) || "Dangerous good" : "Dangerous good",
+    };
+  if (st === "not") return { tone: "neutral", text: "Not a dangerous good" };
+  return { tone: "owed", text: "Not classified" };
+}
+
+/** Recording or correcting the GHS and dangerous goods classification, from the SDS. */
+function EditClass({ c, onClose }: { c: Chemical; onClose: () => void }) {
+  const s = useStore();
+  const [dg, setDg] = useState<DgInfo>(c.dg ?? emptyDg());
+  const problems = dgProblems(dg);
+  return (
+    <Modal
+      title={`Classify: ${c.name}`}
+      sub="From the safety data sheet: GHS in section 2, dangerous goods (ADG) in section 14."
+      onClose={onClose}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (problems.length > 0) return;
+          s.updateChemical(c.id, {
+            dg: { ...dg, unNumber: dg.dg ? dg.unNumber.trim() : "" },
+          });
+          onClose();
+        }}
+        className="space-y-4"
+      >
+        <DgEntry value={dg} onChange={setDg} />
+        {problems.length > 0 && (
+          <div className="rounded-xl bg-accent/15 px-4 py-3 text-xs">
+            <p className="font-semibold">Still needed:</p>
+            <ul className="mt-1 list-inside list-disc">
+              {problems.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className={btnLight}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={problems.length > 0}
+            className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}
+          >
+            Save the classification
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
 }
 
 /** Recording a new safety data sheet: the file and its issue date are both required. */
@@ -124,6 +195,7 @@ function RenewSds({ c, onClose }: { c: Chemical; onClose: () => void }) {
 export function ChemicalDetail({ id }: { id: string }) {
   const s = useStore();
   const [renewing, setRenewing] = useState(false);
+  const [classing, setClassing] = useState(false);
   const c = s.chemicals.find((x) => x.id === id);
 
   const back = (
@@ -147,6 +219,8 @@ export function ChemicalDetail({ id }: { id: string }) {
 
   const file = sdsFileStatus(c);
   const expiry = sdsExpiryStatus(c);
+  const dgs = dgStatus(c);
+  const dgCheckNote = dgCheck(c.dg);
   const sdsOk = chemicalSds(c) === "ok";
   const site = s.projects.find((p) => p.id === c.projectId)?.name ?? "Site";
   const owner = c.ownerId
@@ -237,6 +311,58 @@ export function ChemicalDetail({ id }: { id: string }) {
           </div>
         </Card>
         <Card>
+          <CardHead
+            title="GHS and dangerous goods"
+            sub="GHS (SDS section 2) says how it is hazardous. The ADG (SDS section 14) says whether it is also a dangerous good, which changes how it is stored, labelled and moved."
+            right={
+              <div className="flex flex-wrap justify-end gap-2">
+                <Pill tone={dgs.tone}>{dgs.text}</Pill>
+                <button
+                  type="button"
+                  onClick={() => setClassing(true)}
+                  className={`${btnLight} !px-3 !py-1.5 text-xs`}
+                >
+                  {c.dg?.dg == null ? "Classify" : "Edit"}
+                </button>
+              </div>
+            }
+          />
+          {c.dg?.dg == null ? (
+            <p className="p-5 text-sm text-ink-soft">
+              This chemical has not been classified. Record its GHS signal word
+              and hazard statements and say whether the SDS lists it as a
+              dangerous good.
+            </p>
+          ) : (
+            <dl className="grid gap-4 p-5 sm:grid-cols-2">
+              {row("Dangerous good (ADG)", c.dg.dg ? "Yes" : "No")}
+              {c.dg.dg && row("ADG class", adgClassLabel(c.dg.dgClass))}
+              {c.dg.dg && row("UN number", `UN ${c.dg.unNumber}`)}
+              {c.dg.dg && row("Packing group", c.dg.packingGroup || "Not shown")}
+              {c.dg.dg &&
+                c.dg.shippingName &&
+                row("Proper shipping name", c.dg.shippingName)}
+              {row("GHS signal word", c.dg.signal === "None" ? "None shown" : c.dg.signal)}
+              {row(
+                "GHS hazard statements",
+                hCodes(c.dg.hStatements).join(", ") || "None recorded",
+              )}
+            </dl>
+          )}
+          {dgCheckNote && (
+            <p className="border-t border-line bg-accent/15 px-5 py-3 text-xs font-medium">
+              {dgCheckNote}
+            </p>
+          )}
+          {c.dg?.dg && (
+            <p className="border-t border-line px-5 py-3 text-xs text-ink-soft">
+              Dangerous goods must be stored to the ADG and the WHS Regulation.
+              Check the quantity on site against the manifest quantities in
+              Schedule 11, which decide when a manifest and placards are needed.
+            </p>
+          )}
+        </Card>
+        <Card>
           <CardHead title="Details" />
           <dl className="grid gap-4 p-5 sm:grid-cols-2">
             {row("Hazard class", c.hazard)}
@@ -253,6 +379,7 @@ export function ChemicalDetail({ id }: { id: string }) {
         </Card>
       </div>
       {renewing && <RenewSds c={c} onClose={() => setRenewing(false)} />}
+      {classing && <EditClass c={c} onClose={() => setClassing(false)} />}
     </>
   );
 }

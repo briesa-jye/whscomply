@@ -3,6 +3,7 @@ import { toolByName } from "@/lib/agent-tools";
 import {
   addDays,
   daysUntil,
+  dgState,
   sdsExpires,
   sdsOld,
   expiryOf,
@@ -429,6 +430,11 @@ export async function executeTool(
               name: c.name,
               project: pname(c.projectId),
               hazard: c.hazard,
+              dangerousGood: dgState(c),
+              adg: c.dg?.dg
+                ? { class: c.dg.dgClass, un: c.dg.unNumber, packingGroup: c.dg.packingGroup }
+                : undefined,
+              ghs: c.dg ? { signal: c.dg.signal, hazardStatements: c.dg.hStatements } : undefined,
               storedAt: c.location,
               status: c.status,
               sdsOnFile: c.hasSds && !!c.files?.length,

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AttachField } from "@/components/app/Attachments";
+import { DgEntry } from "@/components/app/DgEntry";
 import {
   btnDark,
   btnLight,
@@ -14,6 +15,7 @@ import {
 } from "@/components/app/ui";
 import { usePortal } from "@/components/portal/usePortal";
 import {
+  emptyDg,
   HAZARD_CLASSES,
   sdsExpires,
   sdsOld,
@@ -309,6 +311,16 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
                         />
                       </Field>
                     </div>
+                    <div className="rounded-xl bg-tint p-3">
+                      <p className="mb-2 text-xs font-semibold">
+                        GHS and dangerous goods, from the SDS
+                      </p>
+                      <DgEntry
+                        value={c.dg ?? emptyDg()}
+                        disabled={!editable}
+                        onChange={(dg) => setChem(c.id, { dg })}
+                      />
+                    </div>
                     <div className="flex items-center justify-between gap-3">
                       {!editable ? (
                         <Pill tone={c.verified ? "ok" : "neutral"}>
@@ -351,6 +363,7 @@ export function SiteOnboardingForm({ projectId }: { projectId: string }) {
                           quantity: "",
                           location: "",
                           sdsDate: null,
+                          dg: emptyDg(),
                           files: [],
                           verified: false,
                         },
