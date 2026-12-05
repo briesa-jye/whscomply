@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AttachmentStrip } from "./Attachments";
 import { DgEntry } from "./DgEntry";
+import { ChemicalThresholds } from "./StorageThresholds";
 import { SdsEntry } from "./SdsEntry";
 import { useStore } from "./DemoStore";
 import { Modal } from "./Modal";
@@ -357,11 +358,15 @@ export function ChemicalDetail({ id }: { id: string }) {
           {c.dg?.dg && (
             <p className="border-t border-line px-5 py-3 text-xs text-ink-soft">
               Dangerous goods must be stored to the ADG and the WHS Regulation.
-              Check the quantity on site against the manifest quantities in
-              Schedule 11, which decide when a manifest and placards are needed.
+              The placard and manifest quantities that apply to it are worked
+              out below.
             </p>
           )}
         </Card>
+        <ChemicalThresholds
+          c={c}
+          siteChemicals={s.chemicals.filter((x) => x.projectId === c.projectId)}
+        />
         <Card>
           <CardHead title="Details" />
           <dl className="grid gap-4 p-5 sm:grid-cols-2">

@@ -1,4 +1,5 @@
 import { todayISO } from "./format";
+import { siteS11 } from "./schedule11";
 import { plantLaterDocs, readingLeft, readingTone } from "./plant-types";
 import {
   daysUntil,
@@ -398,6 +399,29 @@ export function attentionFor(i: Input): Attention[] {
           who: ini(c.supplier),
           projectId: c.projectId,
         });
+    }
+  }
+
+  // placard and manifest quantities, per site
+  for (const pid of new Set(i.chemicals.map((c) => c.projectId))) {
+    const site = siteS11(i.chemicals.filter((c) => c.projectId === pid));
+    for (const r of site.rows) {
+      if (r.status !== "placard" && r.status !== "manifest") continue;
+      out.push({
+        id: `s11-${pid}-${r.key}`,
+        kind: "chemical",
+        title:
+          r.status === "manifest"
+            ? `Manifest quantity exceeded: ${r.label}`
+            : `Placard quantity exceeded: ${r.label}`,
+        where: i.projectName(pid),
+        due: r.status === "manifest" ? "Manifest and notice needed" : "Placards needed",
+        href: "/dashboard/chemicals",
+        tone: "owed",
+        rank: -1,
+        who: "CH",
+        projectId: pid,
+      });
     }
   }
 

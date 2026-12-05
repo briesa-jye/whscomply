@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
+import { StorageThresholds } from "@/components/app/StorageThresholds";
 import {
   dgStatus,
   sdsExpiryStatus,
@@ -165,6 +166,11 @@ export default function ChemicalsPage() {
           <span className="font-semibold underline">Review</span>
         </Link>
       )}
+      <StorageThresholds
+        chemicals={s.chemicalsIn}
+        projects={s.projects}
+        showSite={s.all}
+      />
       <Card>
         <div className="space-y-3 border-b border-line p-3">
           <div className="flex flex-wrap items-center gap-3">

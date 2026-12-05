@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DgEntry, dgFromRead } from "@/components/app/DgEntry";
+import { parseQuantity } from "@/lib/schedule11";
 import { SdsEntry } from "@/components/app/SdsEntry";
 import { useStore } from "@/components/app/DemoStore";
 import {
@@ -47,7 +48,9 @@ export default function AddChemicalPage() {
     ...(projectId ? [] : ["Choose a project"]),
     ...(name.trim() ? [] : ["Enter the product name"]),
     ...(supplier.trim() ? [] : ["Enter the supplier"]),
-    ...(quantity.trim() ? [] : ["Enter the quantity on site"]),
+    ...(parseQuantity(quantity) !== null
+      ? []
+      : ["Enter the quantity on site with a unit, like 4 x 20 L or 200 kg"]),
     ...(location.trim() ? [] : ["Say where it is stored"]),
     ...dgProblems(dg),
     ...(controls.trim() ? [] : ["Describe the controls"]),
@@ -170,7 +173,7 @@ export default function AddChemicalPage() {
                 required
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                placeholder="4 x 20 L"
+                placeholder="4 x 20 L or 200 kg"
                 className={field}
               />
             </Field>
