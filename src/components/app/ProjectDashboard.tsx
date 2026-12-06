@@ -20,46 +20,27 @@ import {
   Pill,
   RiskPill,
   Stat,
-  type Tone,
 } from "./ui";
-import { daysUntil, type Project } from "@/lib/data";
+import { daysUntil, INCIDENT_FLOW, type Project } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
+import {
+  causeCounts,
+  daysOpen,
+  incidentColumns,
+  incidentMeasures,
+  isLostTime,
+  nextToDo,
+  potentialCounts,
+  stageCounts,
+  typeCounts,
+  WARNING_SERIES,
+} from "@/lib/incidents";
 
 const initialsOf = (name: string) =>
   name
     .split(" ")
     .map((x) => x[0])
     .join("");
-
-type TileProps = {
-  label: string;
-  value: string;
-  note: string;
-  href: string;
-  tone?: Tone;
-  flag?: string;
-  onGo: () => void;
-};
-
-/** One module on the project dashboard: the headline number, a line of detail, and a way in. */
-function Tile({ label, value, note, href, tone, flag, onGo }: TileProps) {
-  return (
-    <Link
-      href={href}
-      onClick={onGo}
-      className="group block rounded-2xl border border-line bg-surface p-4 transition-colors hover:bg-tint/60"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-semibold text-ink-soft">{label}</p>
-        {flag && <Pill tone={tone ?? "owed"}>{flag}</Pill>}
-      </div>
-      <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums tracking-tight">
-        {value}
-      </p>
-      <p className="mt-1 text-xs text-ink-soft">{note}</p>
-    </Link>
-  );
-}
 
 const dueText = (d: number) =>
   d < 0
@@ -89,6 +70,29 @@ export function ProjectDashboard({
   const charts = useMemo(() => projectCharts(s), [s]);
   const approvals = useMemo(() => projectApprovals(s, p), [s, p]);
   const go = () => s.setProject(p.id);
+  const inc = s.incidentsIn;
+  const im = useMemo(() => incidentMeasures(inc), [inc]);
+  const incCols = useMemo(() => incidentColumns(inc, 6), [inc]);
+  const kinds = typeCounts(inc).filter((k) => k.n > 0);
+  const maxKind = Math.max(1, ...kinds.map((k) => k.n));
+  const stages = stageCounts(inc);
+  const causes = causeCounts(inc).slice(0, 5);
+  const maxCause = Math.max(1, ...causes.map((c) => c.n));
+  const worst = potentialCounts(inc);
+  const maxWorst = Math.max(1, ...worst.map((w) => w.n));
+  const lastLti = inc
+    .filter(isLostTime)
+    .sort((x, y) => y.date.localeCompare(x.date))[0];
+  const openInc = inc
+    .filter((i) => i.status !== "Closed")
+    .sort((x, y) => `${y.date} ${y.time}`.localeCompare(`${x.date} ${x.time}`));
+  const incActions = (i: (typeof inc)[number]) =>
+    s.actionsIn.filter(
+      (a) =>
+        a.source === "Incident" &&
+        a.sourceLabel === i.title &&
+        a.projectId === i.projectId,
+    );
   const openActions = s.actionsIn
     .filter((a) => a.status === "Open")
     .sort((a, b) => a.due.localeCompare(b.due));
@@ -106,40 +110,218 @@ export function ProjectDashboard({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat
-          label="On site now"
-          value={String(sum.crewOnSite + sum.visitorsOn)}
-          note={`${plural(sum.crewOnSite, "worker")} and ${plural(sum.visitorsOn, "visitor")}${sum.awaitingInduction ? ` · ${sum.awaitingInduction} awaiting induction` : ""}`}
-        />
-        <Stat
-          label="SWMS signatures owed"
-          value={String(sum.unsigned)}
-          note={
-            sum.unsigned
-              ? "Work cannot start until signed"
-              : sum.swmsActive
-                ? "Every crew is signed"
-                : "No active SWMS"
-          }
-          tone={sum.unsigned ? "owed" : undefined}
-        />
-        <Stat
-          label="Tickets and insurances expiring"
-          value={String(sum.expiring.length)}
-          note={
-            sum.expiring[0]
-              ? `${sum.expiring[0].who}, ${sum.expiring[0].d < 0 ? "expired" : `in ${sum.expiring[0].d} days`}`
-              : "None in 60 days"
-          }
-          tone={sum.expiring.length ? "owed" : undefined}
-        />
-        <Stat
-          label="Open actions"
-          value={String(sum.openActions)}
-          note={`${sum.overdueActions} overdue · ${plural(sum.incidentsOpen, "open incident")}`}
-          tone={sum.overdueActions ? "owed" : undefined}
-        />
+      <div>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+            Incidents on this project
+          </p>
+          <Link
+            href="/dashboard/incidents"
+            onClick={go}
+            className="text-xs font-semibold underline"
+          >
+            Open the register
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Stat
+            label="Open incidents"
+            value={String(im.open)}
+            note={
+              im.awaiting
+                ? `${im.awaiting} to assess for notifiability`
+                : im.notifiable
+                  ? `${im.notifiable} notifiable on record`
+                  : "none waiting on you"
+            }
+            tone={im.awaiting ? "owed" : undefined}
+          />
+          <Stat
+            label="Days since a lost time injury"
+            value={im.sinceLti === null ? "None" : String(im.sinceLti)}
+            note={
+              lastLti
+                ? `last on ${fmtDate(lastLti.date)}`
+                : "no lost time injuries recorded"
+            }
+          />
+          <Stat
+            label="Near misses and hazards"
+            value={String(im.warnings)}
+            note={
+              im.injuries
+                ? `${(im.warnings / im.injuries).toFixed(1)} for every injury or illness`
+                : "reported, with no injuries"
+            }
+          />
+          <Stat
+            label="Average days to close"
+            value={im.avgClose === null ? "n/a" : String(im.avgClose)}
+            note={
+              im.oldest !== null
+                ? `oldest open is ${im.oldest} day${im.oldest === 1 ? "" : "s"}`
+                : "nothing open"
+            }
+            tone={im.oldest !== null && im.oldest > 30 ? "owed" : undefined}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <ChartCard
+          title="Incidents by month"
+          sub="Warnings reported, against harm and damage. More warnings and less harm is the direction you want."
+        >
+          <ColumnChart cols={incCols} series={WARNING_SERIES} unit="report" />
+        </ChartCard>
+        <Card>
+          <CardHead
+            title="Open incidents"
+            sub="Each with the next thing to do"
+            right={
+              <Pill tone={openInc.length ? "owed" : "ok"}>
+                {openInc.length} open
+              </Pill>
+            }
+          />
+          {openInc.length === 0 ? (
+            <EmptyState
+              title="No open incidents."
+              body="Everything reported on this project has been closed out."
+            />
+          ) : (
+            <ul>
+              {openInc.slice(0, 5).map((i) => {
+                const todo = nextToDo(i, incActions(i));
+                return (
+                  <li key={i.id} className="border-b border-line last:border-0">
+                    <Link
+                      href={`/dashboard/incidents/${i.id}`}
+                      onClick={go}
+                      className="row-hover block px-5 py-3"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                          {i.title}
+                        </span>
+                        <RiskPill level={i.severity} />
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                        {i.type} · {i.status} · {daysOpen(i)}d open
+                        {todo && ` · Next: ${todo}`}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {openInc.length > 5 && (
+            <p className="border-t border-line px-5 py-3 text-xs text-ink-soft">
+              Showing the 5 most recent of {openInc.length}.
+            </p>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <ChartCard title="By kind" sub="Every report on this project">
+          {kinds.length === 0 ? (
+            <EmptyState title="Nothing reported yet." />
+          ) : (
+            <BarList
+              rows={kinds.map((k) => ({
+                key: k.type,
+                label: k.type,
+                pct: (k.n / maxKind) * 100,
+                note: String(k.n),
+                hot: k.type === "Dangerous incident" || k.type === "Injury",
+              }))}
+            />
+          )}
+        </ChartCard>
+        <ChartCard title="Where they are" sub="By the step each has reached">
+          <BarList
+            rows={INCIDENT_FLOW.map((st) => ({
+              key: st,
+              label: st,
+              pct: (stages[st] / Math.max(1, ...Object.values(stages))) * 100,
+              note: String(stages[st]),
+            }))}
+          />
+        </ChartCard>
+        <ChartCard title="Why they happen" sub="The most common cause factors">
+          {causes.length === 0 ? (
+            <EmptyState
+              title="No causes recorded yet."
+              body="They appear as investigations are finished."
+            />
+          ) : (
+            <BarList
+              rows={causes.map((c) => ({
+                key: c.label,
+                label: c.label,
+                pct: (c.n / maxCause) * 100,
+                note: String(c.n),
+              }))}
+            />
+          )}
+        </ChartCard>
+        <ChartCard
+          title="What it could have been"
+          sub="Worst credible outcome, however it ended"
+        >
+          <BarList
+            rows={worst.map((w) => ({
+              key: w.level,
+              label: w.level,
+              pct: (w.n / maxWorst) * 100,
+              note: String(w.n),
+              hot: (w.level === "Extreme" || w.level === "High") && w.n > 0,
+            }))}
+          />
+        </ChartCard>
+      </div>
+
+      <div>
+        <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+          On site and owed
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Stat
+            label="On site now"
+            value={String(sum.crewOnSite + sum.visitorsOn)}
+            note={`${plural(sum.crewOnSite, "worker")} and ${plural(sum.visitorsOn, "visitor")}${sum.awaitingInduction ? ` · ${sum.awaitingInduction} awaiting induction` : ""}`}
+          />
+          <Stat
+            label="SWMS signatures owed"
+            value={String(sum.unsigned)}
+            note={
+              sum.unsigned
+                ? "Work cannot start until signed"
+                : sum.swmsActive
+                  ? "Every crew is signed"
+                  : "No active SWMS"
+            }
+            tone={sum.unsigned ? "owed" : undefined}
+          />
+          <Stat
+            label="Tickets and insurances expiring"
+            value={String(sum.expiring.length)}
+            note={
+              sum.expiring[0]
+                ? `${sum.expiring[0].who}, ${sum.expiring[0].d < 0 ? "expired" : `in ${sum.expiring[0].d} days`}`
+                : "None in 60 days"
+            }
+            tone={sum.expiring.length ? "owed" : undefined}
+          />
+          <Stat
+            label="Open actions"
+            value={String(sum.openActions)}
+            note={`${sum.overdueActions} overdue · ${plural(sum.incidentsOpen, "open incident")}`}
+            tone={sum.overdueActions ? "owed" : undefined}
+          />
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -384,26 +566,15 @@ export function ProjectDashboard({
         </p>
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           <ChartCard
-            title="Incidents by month"
-            sub="Last six months, lost time injuries apart"
-          >
-            <ColumnChart
-              cols={charts.incidents}
-              unit="incident"
-              series={[
-                { key: "other", name: "Other incidents", color: "var(--ink)" },
-                { key: "lost", name: "Lost time", color: "var(--accent)" },
-              ]}
-            />
-          </ChartCard>
-          <ChartCard
             title="Inspections by month"
             sub="Last six months, all kinds"
           >
             <ColumnChart
               cols={charts.inspections}
               unit="inspection"
-              series={[{ key: "done", name: "Inspections", color: "var(--ink)" }]}
+              series={[
+                { key: "done", name: "Inspections", color: "var(--ink)" },
+              ]}
             />
           </ChartCard>
           <ChartCard
@@ -416,15 +587,14 @@ export function ProjectDashboard({
               series={[{ key: "n", name: "Expiring", color: "var(--ink)" }]}
             />
           </ChartCard>
-          <ChartCard
-            title="Open actions by due date"
-            sub="Overdue in orange"
-          >
+          <ChartCard title="Open actions by due date" sub="Overdue in orange">
             <BarList
               rows={charts.actions.map((r) => ({
                 key: r.label,
                 label: r.label,
-                pct: openActions.length ? (r.value / openActions.length) * 100 : 0,
+                pct: openActions.length
+                  ? (r.value / openActions.length) * 100
+                  : 0,
                 note: String(r.value),
                 hot: r.hot && r.value > 0,
               }))}
@@ -470,123 +640,6 @@ export function ProjectDashboard({
               />
             )}
           </ChartCard>
-        </div>
-      </div>
-
-      <div>
-        <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
-          Across the project
-        </p>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <Tile
-            label="SWMS"
-            value={String(sum.swmsActive)}
-            note={`active${sum.swmsDraft ? ` · ${sum.swmsDraft} draft` : ""}`}
-            href="/dashboard/swms"
-            flag={sum.unsigned ? `${sum.unsigned} unsigned` : undefined}
-            onGo={go}
-          />
-          <Tile
-            label="Permits to work"
-            value={String(sum.permitsLive)}
-            note={
-              sum.permitsRequested
-                ? `live · ${sum.permitsRequested} waiting for approval`
-                : "live"
-            }
-            href="/dashboard/permits"
-            flag={sum.permitsRequested ? "To approve" : undefined}
-            onGo={go}
-          />
-          <Tile
-            label="Inspections"
-            value={String(sum.inspections)}
-            note={
-              sum.lastInspection
-                ? `last on ${fmtDate(sum.lastInspection)}`
-                : "none recorded"
-            }
-            href="/dashboard/inspections"
-            onGo={go}
-          />
-          <Tile
-            label="Incidents"
-            value={String(sum.incidentsOpen)}
-            note="open"
-            href="/dashboard/incidents"
-            flag={sum.incidentsOpen ? "Open" : undefined}
-            onGo={go}
-          />
-          <Tile
-            label="Risks"
-            value={String(sum.riskOpen)}
-            note={`open · ${sum.risk.Extreme + sum.risk.High} high or extreme`}
-            href="/dashboard/risks"
-            flag={sum.risk.Extreme ? "Extreme" : undefined}
-            onGo={go}
-          />
-          <Tile
-            label="Plant and equipment"
-            value={String(sum.plantIn)}
-            note={`in service${sum.plantOut ? ` · ${sum.plantOut} out of service` : ""}${sum.plantWaiting ? ` · ${sum.plantWaiting} to approve` : ""}`}
-            href="/dashboard/plant"
-            flag={sum.plantOut || sum.plantWaiting ? "Check" : undefined}
-            onGo={go}
-          />
-          <Tile
-            label="Hazardous chemicals"
-            value={String(sum.chemInUse)}
-            note={`in use${sum.chemDg ? ` · ${sum.chemDg} dangerous goods` : ""}${sum.chemSilica ? ` · ${sum.chemSilica} silica` : ""}${sum.chemWaiting ? ` · ${sum.chemWaiting} to approve` : ""}`}
-            href="/dashboard/chemicals"
-            flag={sum.chemAttention ? `${sum.chemAttention} SDS` : undefined}
-            onGo={go}
-          />
-          <Tile
-            label="Subcontractors"
-            value={String(sum.subs)}
-            note={`on this project${sum.pendingInvites ? ` · ${sum.pendingInvites} invited` : ""}${sum.siteOnboardingsWaiting ? ` · ${sum.siteOnboardingsWaiting} onboarding to review` : ""}`}
-            href="/dashboard/subcontractors"
-            flag={sum.siteOnboardingsWaiting ? "To review" : undefined}
-            onGo={go}
-          />
-          <Tile
-            label="Defects"
-            value={String(sum.defectsOpen)}
-            note="open"
-            href="/dashboard/defects"
-            onGo={go}
-          />
-          <Tile
-            label="RFIs"
-            value={String(sum.rfisOpen)}
-            note="open"
-            href="/dashboard/rfis"
-            onGo={go}
-          />
-          <Tile
-            label="Programme"
-            value={sum.progress === null ? "None" : `${sum.progress}%`}
-            note={
-              sum.taskCount
-                ? `${plural(sum.taskCount, "task")}${sum.lateTasks ? ` · ${sum.lateTasks} late` : ""}`
-                : "no tasks yet"
-            }
-            href="/dashboard/programme"
-            flag={sum.lateTasks ? "Late" : undefined}
-            onGo={go}
-          />
-          <Tile
-            label="Workers and tickets"
-            value={String(s.workersIn.length)}
-            note={
-              sum.lapsed
-                ? `${plural(sum.lapsed, "worker")} with an expired ticket`
-                : "every ticket in date"
-            }
-            href="/dashboard/people"
-            flag={sum.lapsed ? "Expired" : undefined}
-            onGo={go}
-          />
         </div>
       </div>
 
@@ -785,7 +838,11 @@ export function ProjectDashboard({
             </ul>
           )}
           <div className="border-t border-line px-5 py-3">
-            <Link href="/dashboard" onClick={go} className={`${btnLight} !px-3 !py-1.5 text-xs`}>
+            <Link
+              href="/dashboard"
+              onClick={go}
+              className={`${btnLight} !px-3 !py-1.5 text-xs`}
+            >
               Open the main dashboard on this project
             </Link>
           </div>

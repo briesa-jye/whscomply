@@ -94,7 +94,9 @@ export function projectSummary(sc: Scope, p: Project) {
     if (r.status !== "Closed") risk[rating(r.resL, r.resC)]++;
   const riskOpen = LEVELS.reduce((n, l) => n + risk[l], 0);
 
-  const permitsLive = sc.permitsIn.filter((x) => x.status === "Approved").length;
+  const permitsLive = sc.permitsIn.filter(
+    (x) => x.status === "Approved",
+  ).length;
   const permitsRequested = sc.permitsIn.filter(
     (x) => x.status === "Requested",
   ).length;
@@ -110,7 +112,9 @@ export function projectSummary(sc: Scope, p: Project) {
   const chemUse = sc.chemicalsIn.filter((c) => c.status === "In use");
   const chemAttention = chemUse.filter((c) => chemicalSds(c) !== "ok").length;
   const chemDg = chemUse.filter((c) => c.dg?.dg === true).length;
-  const chemSilica = chemUse.filter((c) => c.dg?.silica?.contains === true).length;
+  const chemSilica = chemUse.filter(
+    (c) => c.dg?.silica?.contains === true,
+  ).length;
   const chemWaiting = sc.chemicalsPendingIn.filter(
     (c) => c.onboarding?.status === "Submitted",
   ).length;
@@ -275,7 +279,20 @@ export function projectApprovals(sc: Scope, p: Project): Approval[] {
 
 /* ---------- chart data ---------- */
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /** The last `n` calendar months ending this month, oldest first. */
 function lastMonths(n: number) {
@@ -304,11 +321,6 @@ function nextMonths(n: number) {
 /** What the project dashboard's graphs draw. */
 export function projectCharts(sc: Scope) {
   const back = lastMonths(6);
-  const incidents = back.map((m) => {
-    const here = sc.incidentsIn.filter((x) => x.date.slice(0, 7) === m.key);
-    const lost = here.filter((x) => x.lostTime).length;
-    return { label: m.label, values: { lost, other: here.length - lost } };
-  });
   const inspections = back.map((m) => ({
     label: m.label,
     values: {
@@ -319,9 +331,19 @@ export function projectCharts(sc: Scope) {
   const open = sc.actionsIn.filter((a) => a.status === "Open");
   const dueIn = (a: (typeof open)[number]) => daysUntil(a.due);
   const actions = [
-    { label: "Overdue", value: open.filter((a) => dueIn(a) < 0).length, hot: true },
-    { label: "Due this week", value: open.filter((a) => dueIn(a) >= 0 && dueIn(a) <= 7).length },
-    { label: "Due in 8 to 30 days", value: open.filter((a) => dueIn(a) > 7 && dueIn(a) <= 30).length },
+    {
+      label: "Overdue",
+      value: open.filter((a) => dueIn(a) < 0).length,
+      hot: true,
+    },
+    {
+      label: "Due this week",
+      value: open.filter((a) => dueIn(a) >= 0 && dueIn(a) <= 7).length,
+    },
+    {
+      label: "Due in 8 to 30 days",
+      value: open.filter((a) => dueIn(a) > 7 && dueIn(a) <= 30).length,
+    },
     { label: "Due later", value: open.filter((a) => dueIn(a) > 30).length },
   ];
 
@@ -365,5 +387,5 @@ export function projectCharts(sc: Scope) {
     .sort((a, b) => a.pct - b.pct)
     .slice(0, 6);
 
-  return { incidents, inspections, actions, expiries, programme, swms };
+  return { inspections, actions, expiries, programme, swms };
 }
