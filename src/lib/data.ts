@@ -268,8 +268,27 @@ export type IncidentType =
   | "Hazard"
   | "First aid"
   | "Injury"
+  | "Illness"
   | "Property damage"
+  | "Environmental"
   | "Dangerous incident";
+
+/** How badly someone was hurt or made ill. First aid is its own incident type. */
+export type InjuryOutcome =
+  | "Medical treatment"
+  | "Restricted duties"
+  | "Lost time"
+  | "Hospital admission"
+  | "Fatality";
+
+/** The hierarchy of control, strongest first. */
+export type ControlLevel =
+  | "Eliminate"
+  | "Substitute"
+  | "Isolate"
+  | "Engineering"
+  | "Administrative"
+  | "PPE";
 
 export type IncidentStatus =
   "Reported" | "Investigating" | "Corrective actions" | "Closed";
@@ -300,6 +319,68 @@ export type Incident = {
   /** an injury that kept someone off work, for the injury frequency rate */
   lostTime?: boolean;
   files?: Attachment[];
+
+  /* What follows was added with the incident process. Older records do not have it, so every field is optional. */
+
+  /** what was done straight away: first aid, made safe, area barricaded */
+  immediate?: string;
+  /** the worst credible outcome, judged apart from what actually happened */
+  potential?: RiskLevel;
+  /** the person who was hurt or made ill */
+  injured?: InjuredPerson;
+  outcome?: InjuryOutcome;
+  /** working days lost, for a lost time injury */
+  daysLost?: number;
+  /** what was damaged, or what was released and where it went */
+  affected?: string;
+  /** ids of the notifiable-incident tests that apply (see NOTIFIABLE_TESTS) */
+  basis?: string[];
+  /** the notification given to the regulator */
+  notice?: NoticeRecord;
+  /** the site is being left undisturbed until the regulator says otherwise */
+  preserved?: boolean;
+  /** the workers compensation insurer has been told */
+  insurer?: { date: string; claim: string; by: string };
+  investigator?: string;
+  witnesses?: Witness[];
+  /** nobody saw it happen */
+  noWitnesses?: boolean;
+  /** cause factors, from CAUSE_FACTORS */
+  causes?: string[];
+  review?: IncidentReview;
+  /** the date each stage was reached */
+  stepAt?: Partial<Record<IncidentStatus, string>>;
+};
+
+export type InjuredPerson = {
+  name: string;
+  employer: string;
+  role: string;
+  workerId?: string;
+  bodyPart: string;
+  nature: string;
+};
+
+export type NoticeRecord = {
+  date: string;
+  time: string;
+  /** Phone, Online form or Email */
+  method: string;
+  reference: string;
+  by: string;
+  /** the written notice some regulators ask for afterwards has been sent */
+  written: boolean;
+};
+
+export type Witness = { id: string; name: string; statement: string };
+
+export type IncidentReview = {
+  note: string;
+  /** workers were told what happened and what changed */
+  shared: boolean;
+  /** the risk register and SWMS were checked against it */
+  riskReviewed: boolean;
+  by: string;
 };
 
 export type Action = {
@@ -311,6 +392,8 @@ export type Action = {
   owner: string;
   due: string;
   status: "Open" | "Done";
+  /** for actions that come from an incident: how strong the fix is */
+  control?: ControlLevel;
 };
 
 export type AuditArea =
@@ -1926,6 +2009,27 @@ export const seedInspections: Inspection[] = [
   },
 ];
 
+/** The dates a seeded incident reached each stage: the day it happened, then days after that. */
+const stages = (offset: number, ...after: number[]): Incident["stepAt"] => {
+  const names: IncidentStatus[] = [
+    "Investigating",
+    "Corrective actions",
+    "Closed",
+  ];
+  const out: NonNullable<Incident["stepAt"]> = { Reported: addDays(offset) };
+  after.forEach((n, i) => {
+    out[names[i]] = addDays(offset + n);
+  });
+  return out;
+};
+
+const closedReview = (by: string, note: string): IncidentReview => ({
+  note,
+  shared: true,
+  riskReviewed: true,
+  by,
+});
+
 export const seedIncidents: Incident[] = [
   {
     id: "inc1",
@@ -1943,6 +2047,19 @@ export const seedIncidents: Incident[] = [
     notifiable: false,
     status: "Investigating",
     cause: "",
+    immediate:
+      "Level 2 below the north edge cleared and barricaded. Ryan checked every remaining tie on the Level 3 deck.",
+    potential: "High",
+    investigator: "Sam Kowalski",
+    witnesses: [
+      {
+        id: "wi1",
+        name: "Ryan Dunn",
+        statement:
+          "I saw the tie come off as the sheet was lifted. It landed inside the exclusion zone and nobody was under it.",
+      },
+    ],
+    stepAt: stages(0, 0),
   },
   {
     id: "inc2",
@@ -1960,6 +2077,23 @@ export const seedIncidents: Incident[] = [
     notifiable: false,
     status: "Closed",
     cause: "Unprotected sheet metal edge, gloves not worn.",
+    immediate: "Dana cleaned and dressed the cut. Tom went back to work.",
+    potential: "Low",
+    injured: {
+      name: "Tom Becker",
+      employer: "Voltline Electrical",
+      role: "Electrician",
+      workerId: "w-becker",
+      bodyPart: "Wrist or hand",
+      nature: "Cut or laceration",
+    },
+    noWitnesses: true,
+    causes: ["Plant or equipment", "Training or competence"],
+    review: closedReview(
+      "Dana Whitfield",
+      "Edge deburred and cut-resistant gloves issued to the plant room crew.",
+    ),
+    stepAt: stages(-9, 0, 2, 4),
   },
   {
     id: "inc3",
@@ -1977,6 +2111,10 @@ export const seedIncidents: Incident[] = [
     notifiable: false,
     status: "Corrective actions",
     cause: "Lead run across a walkway and driven over by a trolley.",
+    immediate: "Lead isolated and tagged out. Landing cleared.",
+    potential: "Medium",
+    causes: ["Housekeeping", "Site conditions"],
+    stepAt: stages(-3, 0, 1),
   },
 ];
 
@@ -1990,6 +2128,7 @@ export const seedActions: Action[] = [
     owner: "Ryan Dunn",
     due: addDays(2),
     status: "Open",
+    control: "Engineering",
   },
   {
     id: "a2",
@@ -2000,6 +2139,7 @@ export const seedActions: Action[] = [
     owner: "Tran Nguyen",
     due: addDays(-2),
     status: "Open",
+    control: "Engineering",
   },
   {
     id: "a3",
@@ -2020,6 +2160,7 @@ export const seedActions: Action[] = [
     owner: "Dana Whitfield",
     due: addDays(-6),
     status: "Done",
+    control: "PPE",
   },
   {
     id: "a5",
@@ -2032,6 +2173,51 @@ export const seedActions: Action[] = [
     status: "Open",
   },
 ];
+
+/** A finished corrective action from a closed incident. */
+const doneAction = (
+  id: string,
+  projectId: string,
+  title: string,
+  label: string,
+  owner: string,
+  due: number,
+  control: ControlLevel,
+): Action => ({
+  id,
+  projectId,
+  title,
+  source: "Incident",
+  sourceLabel: label,
+  owner,
+  due: addDays(due),
+  status: "Done",
+  control,
+});
+
+seedActions.push(
+  doneAction("a6", "p-quarry", "Replace the loose sole board and check every ladder base", "Sprained ankle stepping off scaffold", "Dana Whitfield", -38, "Engineering"),
+  doneAction("a7", "p-marsh", "Re-batter and shore the lift pit to the engineer's design", "Lift pit edge collapsed during excavation", "Sam Kowalski", -68, "Engineering"),
+  doneAction("a8", "p-marsh", "Keep spoil at least 2 m back from every excavation edge", "Lift pit edge collapsed during excavation", "Ryan Dunn", -67, "Isolate"),
+  doneAction("a9", "p-marsh", "Inspect shoring after rain before anyone enters", "Lift pit edge collapsed during excavation", "Sam Kowalski", -60, "Administrative"),
+  doneAction("a10", "p-quarry", "Repair the reversing alarm and add it to the daily pre-start", "Forklift reversed towards a pedestrian", "Dana Whitfield", -24, "Engineering"),
+  doneAction("a11", "p-quarry", "Fence a separate pedestrian walkway across the rear yard", "Forklift reversed towards a pedestrian", "Dana Whitfield", -20, "Isolate"),
+  doneAction("a12", "p-marsh", "Fit mesh screens to the Level 2 slab edge", "Plywood sheet blown off the Level 2 slab edge", "Michael Okafor", -52, "Engineering"),
+  doneAction("a13", "p-marsh", "Add a wind check to the daily pre-start", "Plywood sheet blown off the Level 2 slab edge", "Sam Kowalski", -50, "Administrative"),
+  doneAction("a14", "p-marsh", "Fit a pinned, removable rail to the stair void", "Stair void edge protection missing, Level 1", "Tran Nguyen", -13, "Engineering"),
+  doneAction("a15", "p-marsh", "Add edge protection to the end of shift walk", "Stair void edge protection missing, Level 1", "Ryan Dunn", -12, "Administrative"),
+  doneAction("a16", "p-quarry", "Mark and flag every pit and service before digging", "Excavator bucket struck a stormwater pit", "Dana Whitfield", -30, "Administrative"),
+  doneAction("a17", "p-quarry", "Use a spotter for excavator work near pits", "Excavator bucket struck a stormwater pit", "Dana Whitfield", -29, "Administrative"),
+  doneAction("a18", "p-marsh", "Replace the generator fuel lines and fit a bund tray", "Diesel leak from the site generator", "Ryan Dunn", -82, "Engineering"),
+  doneAction("a19", "p-marsh", "Add hoses to the weekly plant inspection", "Diesel leak from the site generator", "Sam Kowalski", -80, "Administrative"),
+  doneAction("a20", "p-marsh", "Add skin protection and wash-down to the pour SWMS", "Chemical burns to forearms from wet cement", "Ryan Dunn", -58, "Administrative"),
+  doneAction("a21", "p-marsh", "Supply long cuff waterproof gloves and pH neutral wash at every pour", "Chemical burns to forearms from wet cement", "Ryan Dunn", -56, "PPE"),
+  doneAction("a22", "p-marsh", "Check landing gates at the pre-start", "Hoisted pallet clipped the Level 3 slab edge", "Michael Okafor", -9, "Administrative"),
+  doneAction("a23", "p-marsh", "Chain the end hose at every pour", "Concrete pump end hose kicked sideways", "Ryan Dunn", -98, "Engineering"),
+  doneAction("a24", "p-marsh", "Agree hand signals at the pre-pour briefing", "Concrete pump end hose kicked sideways", "Sam Kowalski", -97, "Administrative"),
+  doneAction("a25", "p-quarry", "Replace the temporary board with a lockable enclosure", "Switchboard open with live terminals in the plant room", "Tom Becker", -112, "Engineering"),
+  doneAction("a26", "p-quarry", "Make a cover-on check part of every test", "Switchboard open with live terminals in the plant room", "Dana Whitfield", -111, "Administrative"),
+);
 
 export const seedAudit: AuditEvent[] = [
   {
@@ -2134,24 +2320,439 @@ export const seedSettings: Settings = {
 
 /* ---------- seeds for the newer modules ---------- */
 
-seedIncidents.push({
-  id: "inc4",
-  projectId: "p-quarry",
-  type: "Injury",
-  title: "Sprained ankle stepping off scaffold",
-  date: addDays(-41),
-  time: "11:15",
-  location: "Stage 2, south scaffold",
-  reporter: "Dana Whitfield",
-  people: "Ana Reyes",
-  description:
-    "Ana missed the last rung stepping off the scaffold and rolled an ankle. Medical treatment was given and she took two days off work.",
-  severity: "Medium",
-  notifiable: false,
-  status: "Closed",
-  cause: "Loose sole board at the base of the access ladder.",
-  lostTime: true,
-});
+seedIncidents.push(
+  {
+    id: "inc4",
+    projectId: "p-quarry",
+    type: "Injury",
+    title: "Sprained ankle stepping off scaffold",
+    date: addDays(-41),
+    time: "11:15",
+    location: "Stage 2, south scaffold",
+    reporter: "Dana Whitfield",
+    people: "Ana Reyes",
+    description:
+      "Ana missed the last rung stepping off the scaffold and rolled an ankle. Medical treatment was given and she took two days off work.",
+    severity: "Medium",
+    notifiable: false,
+    status: "Closed",
+    cause: "Loose sole board at the base of the access ladder.",
+    lostTime: true,
+    immediate: "Ice and rest on site, then Dana drove Ana to the medical centre.",
+    potential: "Medium",
+    injured: {
+      name: "Ana Reyes",
+      employer: "Northgate Builders",
+      role: "Site engineer",
+      workerId: "w-reyes",
+      bodyPart: "Ankle or foot",
+      nature: "Sprain or strain",
+    },
+    outcome: "Lost time",
+    daysLost: 2,
+    insurer: { date: addDays(-39), claim: "WC-2291", by: "Dana Whitfield" },
+    investigator: "Dana Whitfield",
+    witnesses: [
+      {
+        id: "wi2",
+        name: "Tom Becker",
+        statement:
+          "Ana was carrying a roll of cable. The bottom board moved under her as she stepped off.",
+      },
+    ],
+    causes: ["Plant or equipment", "Site conditions"],
+    review: closedReview(
+      "Dana Whitfield",
+      "Sole boards on every scaffold ladder checked and the weekly scaffold inspection now covers them.",
+    ),
+    stepAt: stages(-41, 1, 6, 12),
+  },
+  {
+    id: "inc5",
+    projectId: "p-marsh",
+    type: "Dangerous incident",
+    title: "Lift pit edge collapsed during excavation",
+    date: addDays(-72),
+    time: "08:50",
+    location: "Basement, lift pit",
+    reporter: "Ryan Dunn",
+    people: "Two workers in the pit",
+    description:
+      "A 1.5 m section of the unsupported pit edge slumped into the lift pit while two workers were setting out. Both climbed out before a second slump. No one was hurt.",
+    severity: "High",
+    notifiable: true,
+    status: "Closed",
+    cause:
+      "Spoil was stockpiled on the pit edge, adding load. The shoring plan was not followed on the south side after a wet week.",
+    immediate:
+      "Everyone out of the pit and the area barricaded. Regulator notified. The pit was left undisturbed until it was released.",
+    potential: "Extreme",
+    basis: ["d-excavation"],
+    notice: {
+      date: addDays(-72),
+      time: "09:25",
+      method: "Phone",
+      reference: "REF-48210",
+      by: "Sam Kowalski",
+      written: true,
+    },
+    preserved: true,
+    investigator: "Sam Kowalski",
+    witnesses: [
+      {
+        id: "wi3",
+        name: "Jae Kim",
+        statement:
+          "We heard the edge crack, looked up and climbed the ladder. The second slump came about a minute later.",
+      },
+      {
+        id: "wi4",
+        name: "Ryan Dunn",
+        statement:
+          "The spoil heap was about two metres back from the edge, then a loader moved it closer on Friday.",
+      },
+    ],
+    causes: ["Planning or design", "Supervision", "Site conditions"],
+    review: closedReview(
+      "Sam Kowalski",
+      "The excavation was re-battered and shored to the engineer's design. Spoil is now kept at least two metres back and the shoring is checked after rain.",
+    ),
+    stepAt: stages(-72, 1, 5, 21),
+  },
+  {
+    id: "inc6",
+    projectId: "p-quarry",
+    type: "Near miss",
+    title: "Forklift reversed towards a pedestrian",
+    date: addDays(-26),
+    time: "13:10",
+    location: "Rear yard",
+    reporter: "Ana Reyes",
+    people: "Tom Becker on foot, the forklift driver",
+    description:
+      "A forklift reversing with a load of conduit stopped about a metre from an electrician crossing the rear yard. The reversing alarm did not sound.",
+    severity: "High",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "The reversing alarm had failed and the pedestrian route crossed the forklift path with no spotter.",
+    immediate:
+      "Forklift taken out of service until the alarm was fixed. Everyone in the yard told about the new walking route.",
+    potential: "Extreme",
+    investigator: "Dana Whitfield",
+    witnesses: [
+      {
+        id: "wi5",
+        name: "Tom Becker",
+        statement:
+          "I was crossing to the site office and only saw it when the driver braked.",
+      },
+    ],
+    causes: ["Plant or equipment", "Planning or design"],
+    review: closedReview(
+      "Dana Whitfield",
+      "Alarm repaired and added to the daily pre-start. A fenced walkway now crosses the rear yard.",
+    ),
+    stepAt: stages(-26, 1, 3, 9),
+  },
+  {
+    id: "inc7",
+    projectId: "p-marsh",
+    type: "Near miss",
+    title: "Plywood sheet blown off the Level 2 slab edge",
+    date: addDays(-58),
+    time: "15:40",
+    location: "Level 2 slab edge",
+    reporter: "Michael Okafor",
+    people: "No one below",
+    description:
+      "A strong gust lifted an unsecured plywood sheet over the slab edge. It landed in the street frontage exclusion zone.",
+    severity: "High",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "Sheets were stacked at the slab edge without strapping while a wind warning was in force.",
+    immediate:
+      "Frontage checked and every loose sheet removed from the slab before work carried on.",
+    potential: "High",
+    investigator: "Sam Kowalski",
+    witnesses: [
+      {
+        id: "wi6",
+        name: "Michael Okafor",
+        statement: "I saw it lift and go over. Nobody was walking past at the time.",
+      },
+    ],
+    causes: ["Task or method", "Planning or design"],
+    review: closedReview(
+      "Sam Kowalski",
+      "Sheet materials are stored away from the edge and strapped. A wind check is now part of the daily pre-start.",
+    ),
+    stepAt: stages(-58, 1, 3, 8),
+  },
+  {
+    id: "inc8",
+    projectId: "p-marsh",
+    type: "Hazard",
+    title: "Stair void edge protection missing, Level 1",
+    date: addDays(-17),
+    time: "06:55",
+    location: "Level 1 stair void",
+    reporter: "Tran Nguyen",
+    people: "",
+    description:
+      "The handrail had been removed for a delivery and not put back. It was noticed at the start of shift.",
+    severity: "High",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "The rail was taken off for a materials delivery and no one was told to put it back.",
+    immediate: "Void barricaded and the handrail refitted before work started.",
+    potential: "High",
+    investigator: "Sam Kowalski",
+    noWitnesses: true,
+    causes: ["Communication", "Supervision"],
+    review: closedReview(
+      "Sam Kowalski",
+      "A pinned removable rail is now fitted and the end of shift walk covers edge protection.",
+    ),
+    stepAt: stages(-17, 0, 2, 6),
+  },
+  {
+    id: "inc9",
+    projectId: "p-quarry",
+    type: "Property damage",
+    title: "Excavator bucket struck a stormwater pit",
+    date: addDays(-33),
+    time: "10:25",
+    location: "Rear yard",
+    reporter: "Dana Whitfield",
+    people: "Excavator operator",
+    description:
+      "The bucket clipped the lid of an unmarked stormwater pit while slewing. The lid cracked and no services were hit.",
+    severity: "Medium",
+    notifiable: false,
+    status: "Closed",
+    cause: "The pit was not marked and the operator had no spotter.",
+    immediate: "Excavator shut down and the pit checked for damage.",
+    potential: "Medium",
+    affected:
+      "Concrete stormwater pit lid cracked. No services damaged. About a day to repair.",
+    witnesses: [
+      {
+        id: "wi7",
+        name: "Dana Whitfield",
+        statement: "I saw the bucket clip the lid as the operator slewed left.",
+      },
+    ],
+    causes: ["Planning or design", "Communication"],
+    review: closedReview(
+      "Dana Whitfield",
+      "Pits and services are now marked and flagged before any digging and a spotter works with the excavator.",
+    ),
+    stepAt: stages(-33, 1, 4, 10),
+  },
+  {
+    id: "inc10",
+    projectId: "p-marsh",
+    type: "Environmental",
+    title: "Diesel leak from the site generator",
+    date: addDays(-88),
+    time: "07:15",
+    location: "Laydown area",
+    reporter: "Ryan Dunn",
+    people: "",
+    description:
+      "A fuel line on the site generator split and leaked about 20 L of diesel onto the laydown gravel before it was noticed.",
+    severity: "Medium",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "The fuel line was worn and was not covered by the weekly plant inspection.",
+    immediate:
+      "Generator shut down, spill kit used and the nearest stormwater drain covered.",
+    potential: "Medium",
+    affected:
+      "About 20 L of diesel on gravel. Contained before reaching the drain. Contaminated gravel removed by a licensed carrier.",
+    witnesses: [
+      {
+        id: "wi8",
+        name: "Ryan Dunn",
+        statement: "I smelled it first, then found the pool under the generator.",
+      },
+    ],
+    causes: ["Plant or equipment", "Task or method"],
+    review: closedReview(
+      "Ryan Dunn",
+      "Fuel lines replaced and a bund tray fitted. Hoses are now part of the weekly plant inspection.",
+    ),
+    stepAt: stages(-88, 1, 3, 9),
+  },
+  {
+    id: "inc11",
+    projectId: "p-marsh",
+    type: "Illness",
+    title: "Chemical burns to forearms from wet cement",
+    date: addDays(-64),
+    time: "16:00",
+    location: "Level 2 slab",
+    reporter: "Ryan Dunn",
+    people: "Jess Hartley",
+    description:
+      "Jess developed a rash and chemical burns on both forearms after working on a wet pour with sleeves rolled up.",
+    severity: "Medium",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "Wet cement is alkaline. Long sleeves and waterproof gloves were not required for the pour and the SWMS did not mention skin contact.",
+    immediate: "Washed with clean water, then Jess was sent to a doctor.",
+    potential: "Medium",
+    injured: {
+      name: "Jess Hartley",
+      employer: "Ridgeline Concrete",
+      role: "Formwork carpenter",
+      workerId: "w-hartley",
+      bodyPart: "Arm or elbow",
+      nature: "Skin condition",
+    },
+    outcome: "Medical treatment",
+    insurer: { date: addDays(-63), claim: "WC-2144", by: "Ryan Dunn" },
+    witnesses: [
+      {
+        id: "wi9",
+        name: "Ryan Dunn",
+        statement:
+          "Jess had been on the pour since 11 am with the sleeves pushed up.",
+      },
+    ],
+    causes: ["Task or method", "Training or competence"],
+    review: closedReview(
+      "Ryan Dunn",
+      "The pour SWMS now covers skin protection and wash-down, with long cuff gloves and a pH neutral wash at every pour.",
+    ),
+    stepAt: stages(-64, 1, 4, 14),
+  },
+  {
+    id: "inc13",
+    projectId: "p-marsh",
+    type: "Injury",
+    title: "Finger crushed between formwork panel and prop",
+    date: addDays(-1),
+    time: "11:40",
+    location: "Level 2 slab",
+    reporter: "Ryan Dunn",
+    people: "Two carpenters nearby",
+    description:
+      "Lena's left index finger was caught between a formwork panel and a prop while the panel was being repositioned.",
+    severity: "Medium",
+    notifiable: null,
+    status: "Reported",
+    cause: "",
+    immediate:
+      "First aid on site, then Ryan took Lena to the medical centre. The X-ray showed no fracture.",
+    potential: "Medium",
+    injured: {
+      name: "Lena Petrov",
+      employer: "Ridgeline Concrete",
+      role: "Labourer",
+      workerId: "w-petrov",
+      bodyPart: "Finger",
+      nature: "Bruise or crush",
+    },
+    outcome: "Medical treatment",
+    stepAt: stages(-1),
+  },
+  {
+    id: "inc14",
+    projectId: "p-marsh",
+    type: "Near miss",
+    title: "Hoisted pallet clipped the Level 3 slab edge",
+    date: addDays(-12),
+    time: "14:25",
+    location: "Level 3, grid B2",
+    reporter: "Michael Okafor",
+    people: "",
+    description:
+      "A pallet of blocks swung into the edge of the Level 3 slab as the hoist landed it. Nothing fell.",
+    severity: "Medium",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "The landing gate was left open and the operator misjudged the swing in the wind.",
+    immediate: "Landing area checked and the hoist operator spoken to.",
+    potential: "Medium",
+    causes: ["Task or method", "Communication"],
+    review: closedReview(
+      "Sam Kowalski",
+      "Landing gates are checked at the pre-start and loads are tagged in wind.",
+    ),
+    stepAt: stages(-12, 0, 1, 4),
+  },
+  {
+    id: "inc16",
+    projectId: "p-marsh",
+    type: "Near miss",
+    title: "Concrete pump end hose kicked sideways",
+    date: addDays(-104),
+    time: "10:05",
+    location: "Level 1 slab",
+    reporter: "Ryan Dunn",
+    people: "No one struck",
+    description:
+      "The end hose of the concrete pump kicked sideways when a blockage cleared and swung through the pour area. No one was struck.",
+    severity: "High",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "The end hose was not restrained, and the boom operator and hose hand had not agreed on signals.",
+    immediate:
+      "Pumping stopped and the pour area cleared before restarting with the hose restrained.",
+    potential: "Extreme",
+    investigator: "Sam Kowalski",
+    witnesses: [
+      {
+        id: "wi10",
+        name: "Jae Kim",
+        statement:
+          "The hose went about two metres across the slab. I was standing just outside the swing.",
+      },
+    ],
+    causes: ["Task or method", "Communication", "Training or competence"],
+    review: closedReview(
+      "Sam Kowalski",
+      "End hoses are chained at every pour and signals are agreed at the pre-pour briefing.",
+    ),
+    stepAt: stages(-104, 1, 3, 11),
+  },
+  {
+    id: "inc17",
+    projectId: "p-quarry",
+    type: "Hazard",
+    title: "Switchboard open with live terminals in the plant room",
+    date: addDays(-118),
+    time: "09:15",
+    location: "Plant room",
+    reporter: "Tom Becker",
+    people: "",
+    description:
+      "The cover was off a temporary distribution board with the terminals live and within reach.",
+    severity: "High",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "The cover was removed for testing and not refitted before the crew left.",
+    immediate: "Board isolated and tagged out. Cover refitted by the electrician.",
+    potential: "Extreme",
+    investigator: "Dana Whitfield",
+    noWitnesses: true,
+    causes: ["Task or method", "Supervision"],
+    review: closedReview(
+      "Dana Whitfield",
+      "The board was replaced with a lockable enclosure and a cover-on check follows every test.",
+    ),
+    stepAt: stages(-118, 0, 2, 7),
+  },
+);
 
 seedTalks.push(
   {

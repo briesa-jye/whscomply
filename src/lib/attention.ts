@@ -31,6 +31,7 @@ import {
   type Talk,
   type Worker,
 } from "./data";
+import { nextToDo } from "./incidents";
 
 export type Attention = {
   id: string;
@@ -217,15 +218,29 @@ export function attentionFor(i: Input): Attention[] {
   if (i.notify.incidents)
     for (const n of i.incidents) {
       if (n.status === "Closed") continue;
+      const todo = nextToDo(
+        n,
+        i.actions.filter(
+          (a) =>
+            a.source === "Incident" &&
+            a.sourceLabel === n.title &&
+            a.projectId === n.projectId,
+        ),
+      );
       out.push({
         id: `i-${n.id}`,
         kind: "incident",
         title: n.title,
-        where: `${n.type} · ${n.status}`,
+        where: `${n.type} · ${todo || n.status}`,
         due: n.notifiable === null ? "Assess notifiability" : n.status,
         href: `/dashboard/incidents/${n.id}`,
         tone:
-          n.notifiable === null || n.severity === "High" ? "owed" : "neutral",
+          n.notifiable === null ||
+          n.severity === "High" ||
+          n.potential === "High" ||
+          n.potential === "Extreme"
+            ? "owed"
+            : "neutral",
         rank: 0,
         who: ini(n.reporter),
         projectId: n.projectId,

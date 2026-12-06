@@ -154,7 +154,7 @@ export function buildContext(c: ContextInput): string {
   out.push("\nINCIDENTS:");
   for (const i of c.incidents)
     out.push(
-      `- ${i.title} (${i.type}, ${i.severity}, ${name(i.projectId)}), ${i.date} ${i.time}, ${i.location}, status ${i.status}, notifiable ${i.notifiable === null ? "NOT ASSESSED" : i.notifiable ? "yes" : "no"}${i.lostTime ? ", lost time injury" : ""}. ${i.description}${i.cause ? ` Cause: ${i.cause}` : ""}`,
+      `- ${i.title} (${i.type}, ${i.severity}, ${name(i.projectId)}), ${i.date} ${i.time}, ${i.location}, status ${i.status}, notifiable ${i.notifiable === null ? "NOT ASSESSED" : i.notifiable ? "yes" : "no"}${i.lostTime ? ", lost time injury" : ""}${i.potential ? `, could have been ${i.potential}` : ""}${i.injured?.name ? `, ${i.injured.name} (${i.injured.employer})` : ""}${i.notice ? ", regulator notified" : ""}. ${i.description}${i.cause ? ` Cause: ${i.cause}` : ""}`,
     );
 
   out.push("\nCORRECTIVE ACTIONS:");

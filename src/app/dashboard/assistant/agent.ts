@@ -24,6 +24,7 @@ import {
   type RiskLevel,
   type Weather,
 } from "@/lib/data";
+import { depthOf, INCIDENT_TYPES, nextToDo } from "@/lib/incidents";
 import { fmtDate, todayISO } from "@/lib/format";
 
 export type AppStore = ReturnType<typeof useStore>;
@@ -484,6 +485,19 @@ export async function executeTool(
                     : i.notifiable
                       ? "yes"
                       : "no",
+                couldHaveBeen: i.potential ?? null,
+                outcome: i.outcome ?? null,
+                investigation: depthOf(i),
+                nextToDo:
+                  nextToDo(
+                    i,
+                    store.actions.filter(
+                      (a) =>
+                        a.source === "Incident" &&
+                        a.sourceLabel === i.title &&
+                        a.projectId === i.projectId,
+                    ),
+                  ) || null,
                 cause: i.cause || null,
                 openActions: store.actions.filter(
                   (a) =>
@@ -706,7 +720,7 @@ export async function executeTool(
         const hours = projects.reduce((n, p) => n + p.hours, 0);
         const lti = inc.filter((i) => i.lostTime).length;
         const recordable = inc.filter(
-          (i) => i.type === "Injury" || i.lostTime,
+          (i) => i.type === "Injury" || i.type === "Illness" || i.lostTime,
         ).length;
         const items = store.inspections
           .filter((i) => !id || i.projectId === id)
@@ -832,14 +846,7 @@ export async function executeTool(
       case "report_incident": {
         const projectId = pidIn(store, input);
         if (!projectId) return fail(BAD_PROJECT);
-        const type = oneOf(input.type, [
-          "Near miss",
-          "Hazard",
-          "First aid",
-          "Injury",
-          "Property damage",
-          "Dangerous incident",
-        ] as const);
+        const type = oneOf(input.type, INCIDENT_TYPES);
         const severity = oneOf(input.severity, [
           "Low",
           "Medium",
@@ -870,10 +877,18 @@ export async function executeTool(
           people: s(input.people),
           description,
           severity: severity as RiskLevel,
+          immediate: s(input.immediate) || undefined,
+          potential:
+            (oneOf(input.potential, [
+              "Low",
+              "Medium",
+              "High",
+              "Extreme",
+            ] as const) as RiskLevel | null) ?? (severity as RiskLevel),
         });
         return {
           ok: true,
-          text: `Incident reported (${id}) as ${type}. Notifiability is not assessed: a person must do that and progress it.`,
+          text: `Incident reported (${id}) as ${type}. Notifiability is not assessed, and photos, who was hurt and the cause are still to be recorded: a person must do that and progress it.`,
           outcome: `Reported: ${title}`,
           link: {
             path: `/dashboard/incidents/${id}`,

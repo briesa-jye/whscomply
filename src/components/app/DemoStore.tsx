@@ -106,6 +106,7 @@ import {
   plantTypeByKey,
 } from "@/lib/plant-types";
 import { clearFiles, type Attachment } from "@/lib/files";
+import { isLostOutcome, kindOf } from "@/lib/incidents";
 import { todayISO } from "@/lib/format";
 import {
   MIN_CHARGE,
@@ -120,7 +121,7 @@ import type { BuilderPlan } from "@/lib/plans";
 import { ISO_PRICE, money } from "@/lib/iso/standards";
 import type { IsoDocState, IsoProfile, IsoState, IsoStd } from "@/lib/iso/types";
 
-const KEY = "whscomply-demo-v10";
+const KEY = "whscomply-demo-v11";
 
 export const ALL = "all";
 
@@ -730,6 +731,7 @@ type Store = Saved & {
 
   addAction: (i: NewAction) => void;
   toggleAction: (id: string) => void;
+  updateAction: (id: string, patch: Partial<Action>) => void;
   removeAction: (id: string) => void;
 
   inviteMember: (m: Pick<Member, "name" | "email" | "role">) => void;
@@ -1770,7 +1772,15 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       (s) => ({
         ...s,
         incidents: [
-          { ...i, id, status: "Reported", notifiable: null, cause: "" },
+          {
+            ...i,
+            id,
+            status: "Reported",
+            notifiable: null,
+            cause: "",
+            lostTime: i.lostTime || isLostOutcome(i.outcome) || undefined,
+            stepAt: { Reported: todayISO() },
+          },
           ...s.incidents,
         ],
       }),
@@ -1784,17 +1794,66 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
     return id;
   },
-  updateIncident: (id, patch) =>
-    update((s) => ({
+  updateIncident: (id, patch) => {
+    const inc = current().incidents.find((x) => x.id === id);
+    // lost time follows the outcome, and an incident that is no longer an injury has no outcome
+    const next: Partial<Incident> = { ...patch };
+    if ("outcome" in patch) next.lostTime = isLostOutcome(patch.outcome);
+    if (patch.type && !kindOf(patch.type).outcome) {
+      next.outcome = undefined;
+      next.lostTime = false;
+    }
+    const fn = (s: Saved): Saved => ({
       ...s,
-      incidents: patchIn(s.incidents, id, (x) => ({ ...x, ...patch })),
-    })),
+      incidents: patchIn(s.incidents, id, (x) => ({ ...x, ...next })),
+    });
+    // the steps that matter to an auditor are logged; typing in a note is not
+    const title = inc?.title ?? "an incident";
+    let note: { text: string; from: string; to: string } | null = null;
+    if (inc && patch.notifiable !== undefined && patch.notifiable !== inc.notifiable)
+      note = {
+        text: `assessed ${title} as ${patch.notifiable ? "notifiable" : "not notifiable"}`,
+        from: inc.notifiable === null ? "Not assessed" : inc.notifiable ? "Notifiable" : "Not notifiable",
+        to: patch.notifiable ? "Notifiable" : "Not notifiable",
+      };
+    else if (inc && patch.notice && !inc.notice)
+      note = {
+        text: `recorded the notification to the regulator for ${title}`,
+        from: "Not notified",
+        to: "Notified",
+      };
+    else if (inc && patch.insurer && !inc.insurer)
+      note = {
+        text: `recorded the insurer notification for ${title}`,
+        from: "Not notified",
+        to: "Notified",
+      };
+    else if (inc && patch.type && patch.type !== inc.type)
+      note = {
+        text: `reclassified ${title} as ${patch.type.toLowerCase()}`,
+        from: inc.type,
+        to: patch.type,
+      };
+    else if (inc && patch.outcome && patch.outcome !== inc.outcome)
+      note = {
+        text: `recorded the outcome of ${title} as ${patch.outcome.toLowerCase()}`,
+        from: inc.outcome ?? "Not recorded",
+        to: patch.outcome,
+      };
+    if (note && inc)
+      act(fn, ev("Incidents", inc.projectId, note.text, note.from, note.to));
+    else update(fn);
+  },
   advanceIncident: (id, to) => {
     const inc = current().incidents.find((x) => x.id === id);
     act(
       (s) => ({
         ...s,
-        incidents: patchIn(s.incidents, id, (x) => ({ ...x, status: to })),
+        incidents: patchIn(s.incidents, id, (x) => ({
+          ...x,
+          status: to,
+          stepAt: { ...x.stepAt, [to]: todayISO() },
+        })),
       }),
       ev(
         "Incidents",
@@ -1840,6 +1899,11 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
   },
+  updateAction: (id, patch) =>
+    update((s) => ({
+      ...s,
+      actions: patchIn(s.actions, id, (x) => ({ ...x, ...patch })),
+    })),
   removeAction: (id) =>
     update((s) => ({ ...s, actions: s.actions.filter((x) => x.id !== id) })),
 

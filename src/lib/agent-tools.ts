@@ -314,7 +314,9 @@ export const AGENT_TOOLS: AgentTool[] = [
             "Hazard",
             "First aid",
             "Injury",
+            "Illness",
             "Property damage",
+            "Environmental",
             "Dangerous incident",
           ],
         },
@@ -323,6 +325,15 @@ export const AGENT_TOOLS: AgentTool[] = [
         location: str("Where on site."),
         description: str("What happened, factually."),
         people: str("People involved, if any."),
+        immediate: str(
+          "What was done straight away, such as first aid or making the area safe.",
+        ),
+        potential: {
+          type: "string",
+          enum: SEVERITY,
+          description:
+            "The worst credible outcome had it gone the worst way it reasonably could. Defaults to the severity.",
+        },
         date: iso("When it happened. Defaults to today."),
         time: str("24 hour time like 10:30. Defaults to now."),
       },

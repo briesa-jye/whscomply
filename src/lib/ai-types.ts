@@ -31,6 +31,15 @@ export type IncidentDraft = {
   notifiable: boolean | null;
   notifiableReason: string;
   actions: string[];
+  /** what was done straight away */
+  immediate: string;
+  /** the worst credible outcome */
+  potential: string;
+  injuredName: string;
+  bodyPart: string;
+  nature: string;
+  outcome: string;
+  affected: string;
 };
 
 export type SwmsDraft = {

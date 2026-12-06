@@ -35,8 +35,51 @@ const INCIDENT_TYPES = [
   "Hazard",
   "First aid",
   "Injury",
+  "Illness",
   "Property damage",
+  "Environmental",
   "Dangerous incident",
+] as const;
+const INJURY_OUTCOMES = [
+  "Medical treatment",
+  "Restricted duties",
+  "Lost time",
+  "Hospital admission",
+  "Fatality",
+] as const;
+const BODY_PARTS = [
+  "Head",
+  "Eye",
+  "Face or neck",
+  "Shoulder",
+  "Arm or elbow",
+  "Wrist or hand",
+  "Finger",
+  "Back",
+  "Chest or abdomen",
+  "Hip or groin",
+  "Leg or knee",
+  "Ankle or foot",
+  "Multiple areas",
+  "Whole body",
+] as const;
+const NATURES = [
+  "Cut or laceration",
+  "Bruise or crush",
+  "Sprain or strain",
+  "Fracture",
+  "Burn or scald",
+  "Foreign body",
+  "Electric shock",
+  "Puncture",
+  "Amputation",
+  "Skin condition",
+  "Breathing or lung",
+  "Hearing loss",
+  "Heat illness",
+  "Infection",
+  "Stress or fatigue",
+  "Other",
 ] as const;
 const CATEGORIES = [
   "Falls from height",
@@ -87,9 +130,9 @@ const SPECS: Record<AiTask, Spec> = {
   incident: {
     system: `${BASE}
 
-Task: turn a rough account of an incident, near miss or hazard into a structured report. Only use facts that are in the account. If a detail is not stated, leave the field empty rather than guessing. Judge severity by the potential outcome, not just what happened.`,
+Task: turn a rough account of an incident, near miss or hazard into a structured report. Only use facts that are in the account. If a detail is not stated, leave the field empty rather than guessing. Judge severity by the potential outcome, not just what happened. Type guide: Near miss = nothing happened but it could have. Hazard = an unsafe condition noticed. First aid = hurt and first aid was enough. Injury = needed a doctor, restricted duties, time off or hospital. Illness = unwell from work or an exposure. Property damage = plant, equipment or materials damaged. Environmental = a spill, leak or release. Dangerous incident = an event that could have killed or seriously hurt someone, such as a collapse, explosion, electric shock or something falling from height.`,
     prompt: (i) =>
-      `Today is ${str(i.today, 12)}.\nReturn JSON: {"title": short headline, "type": one of ${INCIDENT_TYPES.join(" | ")}, "severity": ${RISK_LEVELS.join(" | ")}, "location": where on site, "people": people involved or empty, "description": clear factual description in 2 to 4 sentences, "date": "YYYY-MM-DD" or "", "time": "HH:MM" 24 hour or "", "notifiable": true if it may be a notifiable incident (death, serious injury or illness, or dangerous incident) else false, or null if unclear, "notifiableReason": one sentence on why, noting the user must confirm with their regulator, "actions": up to 4 sensible immediate corrective actions}\n\nINPUT\n${j(i.text)}`,
+      `Today is ${str(i.today, 12)}.\nReturn JSON: {"title": short headline, "type": one of ${INCIDENT_TYPES.join(" | ")}, "severity": ${RISK_LEVELS.join(" | ")}, "location": where on site, "people": people involved or empty, "description": clear factual description in 2 to 4 sentences, "date": "YYYY-MM-DD" or "", "time": "HH:MM" 24 hour or "", "notifiable": true if it may be a notifiable incident (death, serious injury or illness, or dangerous incident) else false, or null if unclear, "notifiableReason": one sentence on why, noting the user must confirm with their regulator, "actions": up to 4 sensible immediate corrective actions, "immediate": what was done straight away such as first aid or making the area safe, or empty, "potential": the worst credible outcome had it gone the worst way it reasonably could, one of ${RISK_LEVELS.join(" | ")}, "injuredName": the name of the person hurt or made ill, or empty, "bodyPart": one of ${BODY_PARTS.join(" | ")} or empty, "nature": one of ${NATURES.join(" | ")} or empty, "outcome": for an injury or illness one of ${INJURY_OUTCOMES.join(" | ")}, or empty if it was only first aid or is not stated, "affected": for property damage or an environmental release what was damaged or released and where it went, otherwise empty}\n\nINPUT\n${j(i.text)}`,
     shape: (r) => ({
       title: str(r.title, 140),
       type: pick(r.type, INCIDENT_TYPES, "Near miss"),
@@ -102,6 +145,13 @@ Task: turn a rough account of an incident, near miss or hazard into a structured
       notifiable: typeof r.notifiable === "boolean" ? r.notifiable : null,
       notifiableReason: str(r.notifiableReason, 400),
       actions: strs(r.actions, 4, 200),
+      immediate: str(r.immediate, 400),
+      potential: pick(r.potential, RISK_LEVELS, "Medium"),
+      injuredName: str(r.injuredName, 120),
+      bodyPart: pick(r.bodyPart, BODY_PARTS, ""),
+      nature: pick(r.nature, NATURES, ""),
+      outcome: pick(r.outcome, INJURY_OUTCOMES, ""),
+      affected: str(r.affected, 400),
     }),
   },
 

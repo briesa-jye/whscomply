@@ -10,10 +10,19 @@ import {
   RISK_CATEGORIES,
   TICKET_KINDS,
   rating,
+  type ControlLevel,
   type IncidentType,
+  type InjuryOutcome,
   type ProjectStatus,
   type RiskLevel,
 } from "@/lib/data";
+import {
+  BODY_PARTS,
+  CONTROL_LEVELS,
+  INCIDENT_TYPES,
+  natureList,
+  OUTCOMES,
+} from "@/lib/incidents";
 import { todayISO } from "@/lib/format";
 import type {
   AiFile,
@@ -37,6 +46,13 @@ import {
 } from "./ai";
 import { Icon } from "../Icons";
 import { useScope, type NewAction } from "./DemoStore";
+import {
+  emptyIncident,
+  incidentFromValues,
+  IncidentFields,
+  incidentProblems,
+  type IncidentValues,
+} from "./IncidentFields";
 import { Modal } from "./Modal";
 import { btnDark, btnLight, Field, field, RiskPill } from "./ui";
 
@@ -735,15 +751,6 @@ export function InspectionStartForm({
 
 /* ---------- incidents ---------- */
 
-const INCIDENT_TYPES: IncidentType[] = [
-  "Near miss",
-  "Hazard",
-  "First aid",
-  "Injury",
-  "Property damage",
-  "Dangerous incident",
-];
-
 export function IncidentForm({
   onClose,
   onReported,
@@ -751,28 +758,41 @@ export function IncidentForm({
   onClose: () => void;
   onReported?: (id: string) => void;
 }) {
-  const { reportIncident, addAction, scopeId, all, projects } = useScope();
+  const {
+    reportIncident,
+    addAction,
+    scopeId,
+    all,
+    projects: every,
+    workers,
+    subs,
+    settings,
+  } = useScope();
   const ai = useAi();
+  const projects = every.filter((p) => !p.closedAt);
   const [story, setStory] = useState("");
-  const [v, setV] = useState({
-    title: "",
-    type: "Near miss",
-    severity: "Medium",
-    projectId: all ? "" : scopeId,
-    location: "",
-    date: todayISO(),
-    time: "09:00",
-    reporter: "Sam Kowalski",
-    people: "",
-    description: "",
-  });
+  const [v, setV] = useState<IncidentValues>(() =>
+    emptyIncident(all ? "" : scopeId, "Sam Kowalski", todayISO(), "09:00"),
+  );
   const [hint, setHint] = useState<{
     reason: string;
     notifiable: boolean | null;
   } | null>(null);
   const [acts, setActs] = useState<{ t: string; on: boolean }[]>([]);
-  const set = (k: keyof typeof v) => (e: { target: { value: string } }) =>
-    setV((p) => ({ ...p, [k]: e.target.value }));
+  const [missing, setMissing] = useState<string[]>([]);
+  const patch = (p: Partial<IncidentValues>) => setV((x) => ({ ...x, ...p }));
+
+  const pickable = workers
+    .filter((w) => !v.projectId || w.projects.includes(v.projectId))
+    .map((w) => ({
+      id: w.id,
+      name: w.name,
+      role: w.role,
+      employer:
+        w.company === "own"
+          ? settings.company.name
+          : (subs.find((x) => x.id === w.company)?.name ?? "Contractor"),
+    }));
 
   const fill = async () => {
     const r = await ai.run<IncidentDraft>("incident", {
@@ -780,16 +800,40 @@ export function IncidentForm({
       today: todayISO(),
     });
     if (!r) return;
+    const type = INCIDENT_TYPES.includes(r.type as IncidentType)
+      ? (r.type as IncidentType)
+      : "";
+    const who = r.injuredName.trim().toLowerCase();
+    const worker = who
+      ? workers.find((w) => w.name.toLowerCase() === who)
+      : undefined;
     setV((p) => ({
       ...p,
       title: r.title || p.title,
-      type: r.type,
-      severity: r.severity,
+      type: type || p.type,
+      severity: (r.severity as RiskLevel) || p.severity,
+      potential: (r.potential as RiskLevel) || p.potential,
       location: r.location || p.location,
       people: r.people || p.people,
       description: r.description || p.description,
+      immediate: r.immediate || p.immediate,
       date: r.date || p.date,
       time: r.time || p.time,
+      workerId: worker ? worker.id : who ? "other" : p.workerId,
+      name: r.injuredName || p.name,
+      employer: worker
+        ? worker.company === "own"
+          ? settings.company.name
+          : (subs.find((x) => x.id === worker.company)?.name ?? p.employer)
+        : p.employer,
+      role: worker ? worker.role : p.role,
+      bodyPart: BODY_PARTS.includes(r.bodyPart) ? r.bodyPart : p.bodyPart,
+      nature:
+        type && natureList(type).includes(r.nature) ? r.nature : p.nature,
+      outcome: OUTCOMES.some((o) => o.value === r.outcome)
+        ? (r.outcome as InjuryOutcome)
+        : p.outcome,
+      affected: r.affected || p.affected,
     }));
     setHint({ reason: r.notifiableReason, notifiable: r.notifiable });
     setActs(r.actions.map((t) => ({ t, on: true })));
@@ -805,18 +849,10 @@ export function IncidentForm({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const id = reportIncident({
-            projectId: v.projectId,
-            type: v.type as IncidentType,
-            title: v.title,
-            date: v.date,
-            time: v.time,
-            location: v.location,
-            reporter: v.reporter,
-            people: v.people,
-            description: v.description,
-            severity: v.severity as RiskLevel,
-          });
+          const problems = incidentProblems(v);
+          setMissing(problems);
+          if (problems.length) return;
+          const id = reportIncident(incidentFromValues(v));
           for (const a of acts.filter((x) => x.on))
             addAction({
               projectId: v.projectId,
@@ -829,206 +865,120 @@ export function IncidentForm({
           onReported?.(id);
           onClose();
         }}
-        className="grid gap-4 sm:grid-cols-2"
+        className="space-y-6"
       >
-        <div className="sm:col-span-2">
-          <AiPanel
-            title="Describe it and let the AI fill the report"
-            hint="Speak it, photograph notes, or type it. Include what happened, where and who was nearby."
-          >
-            <textarea
-              value={story}
-              onChange={(e) => setStory(e.target.value)}
-              rows={3}
-              aria-label="What happened"
-              placeholder="A pallet of bricks slipped off the hoist on Level 2 this morning around 10. Landed in the exclusion zone, nobody under it. Ryan saw it."
-              className={field}
+        <AiPanel
+          title="Describe it and let the AI fill the report"
+          hint="Speak it, photograph notes, or type it. Include what happened, where, who was hurt and what was done."
+        >
+          <textarea
+            value={story}
+            onChange={(e) => setStory(e.target.value)}
+            rows={3}
+            aria-label="What happened"
+            placeholder="Tom Becker cut his left hand on a sheet metal edge in the Stage 2 plant room around 2 this afternoon. Dana cleaned and dressed it and he went back to work."
+            className={field}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={ai.busy || story.trim().length < 10}
+              onClick={() => void fill()}
+              className={aiBtn}
+            >
+              <Sparkle /> Fill the report
+            </button>
+            <VoiceButton
+              onText={(t) => setStory((x) => `${x}${x ? " " : ""}${t}`)}
             />
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={ai.busy || story.trim().length < 10}
-                onClick={() => void fill()}
-                className={aiBtn}
-              >
-                <Sparkle /> Fill the report
-              </button>
-              <VoiceButton
-                onText={(t) => setStory((x) => `${x}${x ? " " : ""}${t}`)}
-              />
-              <FileButton
-                label="Scan notes"
-                accept="image/*"
-                disabled={ai.busy}
-                onError={(m) => ai.setProblem({ code: "file", message: m })}
-                onFile={async (f) => {
-                  const r = await ai.run<ScanNotes>("scanNotes", {}, f);
-                  if (r?.text) setStory((x) => `${x}${x ? "\n" : ""}${r.text}`);
-                }}
-              />
-              {ai.busy && <Busy label="Working" />}
+            <FileButton
+              label="Scan notes"
+              accept="image/*"
+              disabled={ai.busy}
+              onError={(m) => ai.setProblem({ code: "file", message: m })}
+              onFile={async (f) => {
+                const r = await ai.run<ScanNotes>("scanNotes", {}, f);
+                if (r?.text) setStory((x) => `${x}${x ? "\n" : ""}${r.text}`);
+              }}
+            />
+            {ai.busy && <Busy label="Working" />}
+          </div>
+          <AiProblem problem={ai.problem} />
+          {hint && (
+            <div className="rounded-xl border border-line bg-surface p-3 text-sm">
+              <p className="font-semibold">
+                {hint.notifiable === true
+                  ? "This may be notifiable to the regulator"
+                  : hint.notifiable === false
+                    ? "Probably not notifiable"
+                    : "Notifiability is unclear"}
+              </p>
+              {hint.reason && (
+                <p className="mt-0.5 text-xs text-ink-soft">{hint.reason}</p>
+              )}
+              <p className="mt-1 text-xs text-ink-soft">
+                {AI_NOTE} You decide this on the incident page, with the
+                regulator&apos;s tests in front of you.
+              </p>
             </div>
-            <AiProblem problem={ai.problem} />
-            {hint && (
-              <div className="rounded-xl border border-line bg-surface p-3 text-sm">
-                <p className="font-semibold">
-                  {hint.notifiable === true
-                    ? "This may be notifiable to the regulator"
-                    : hint.notifiable === false
-                      ? "Probably not notifiable"
-                      : "Notifiability is unclear"}
-                </p>
-                {hint.reason && (
-                  <p className="mt-0.5 text-xs text-ink-soft">{hint.reason}</p>
-                )}
-                <p className="mt-1 text-xs text-ink-soft">
-                  {AI_NOTE} Confirm with your state regulator.
-                </p>
-              </div>
-            )}
-            {acts.length > 0 && (
-              <fieldset>
-                <legend className="mb-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-                  Raise these corrective actions too
-                </legend>
-                <ul className="space-y-1.5">
-                  {acts.map((a, i) => (
-                    <li key={i}>
-                      <label className="flex cursor-pointer items-start gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={a.on}
-                          onChange={(e) =>
-                            setActs(
-                              acts.map((x, k) =>
-                                k === i ? { ...x, on: e.target.checked } : x,
-                              ),
-                            )
-                          }
-                          className="mt-1 accent-[var(--ink)]"
-                        />
-                        {a.t}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
-            )}
-          </AiPanel>
-        </div>
+          )}
+          {acts.length > 0 && (
+            <fieldset>
+              <legend className="mb-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
+                Raise these corrective actions too
+              </legend>
+              <ul className="space-y-1.5">
+                {acts.map((a, i) => (
+                  <li key={i}>
+                    <label className="flex cursor-pointer items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={a.on}
+                        onChange={(e) =>
+                          setActs(
+                            acts.map((x, k) =>
+                              k === i ? { ...x, on: e.target.checked } : x,
+                            ),
+                          )
+                        }
+                        className="mt-1 accent-[var(--ink)]"
+                      />
+                      {a.t}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          )}
+        </AiPanel>
 
-        <Field label="What happened, in a line" className="sm:col-span-2">
-          <input
-            required
-            value={v.title}
-            onChange={set("title")}
-            className={field}
-            placeholder="Tie dropped from Level 3"
-          />
-        </Field>
-        <Field label="Type">
-          <select value={v.type} onChange={set("type")} className={field}>
-            {INCIDENT_TYPES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Severity">
-          <select
-            value={v.severity}
-            onChange={set("severity")}
-            className={field}
-          >
-            {RISKS.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Project">
-          <select
-            required
-            value={v.projectId}
-            onChange={set("projectId")}
-            className={field}
-          >
-            {all && (
-              <option value="" disabled>
-                Choose a project
-              </option>
-            )}
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Location on site">
-          <input
-            required
-            list="incident-locations"
-            value={v.location}
-            onChange={set("location")}
-            className={field}
-            placeholder="Level 3, grid C4"
-          />
-          <datalist id="incident-locations">
-            {(projects.find((p) => p.id === v.projectId)?.locations ?? []).map(
-              (l) => (
-                <option key={l} value={l} />
-              ),
-            )}
-          </datalist>
-        </Field>
-        <Field label="Date">
-          <input
-            type="date"
-            required
-            value={v.date}
-            onChange={set("date")}
-            className={field}
-          />
-        </Field>
-        <Field label="Time">
-          <input
-            type="time"
-            required
-            value={v.time}
-            onChange={set("time")}
-            className={field}
-          />
-        </Field>
-        <Field label="Reported by">
-          <input
-            required
-            value={v.reporter}
-            onChange={set("reporter")}
-            className={field}
-          />
-        </Field>
-        <Field label="People involved" hint="optional">
-          <input value={v.people} onChange={set("people")} className={field} />
-        </Field>
-        <div className="sm:col-span-2">
-          <Field label="Description">
-            <textarea
-              required
-              rows={4}
-              value={v.description}
-              onChange={set("description")}
-              className={field}
-            />
-          </Field>
-          <div className="mt-2">
+        <IncidentFields
+          v={v}
+          set={patch}
+          projects={projects}
+          workers={pickable}
+          descriptionExtra={
             <TextTools
               value={v.description}
-              onChange={(t) => setV((p) => ({ ...p, description: t }))}
+              onChange={(t) => patch({ description: t })}
             />
+          }
+        />
+
+        {missing.length > 0 && (
+          <div
+            role="alert"
+            className="rounded-xl border border-accent/60 bg-accent/10 px-4 py-3 text-sm"
+          >
+            <p className="font-semibold">Not quite finished</p>
+            <ul className="mt-1 list-disc pl-5 text-xs">
+              {missing.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
           </div>
-        </div>
-        <div className="sm:col-span-2">
-          <Actions onClose={onClose} submit="Report incident" />
-        </div>
+        )}
+        <Actions onClose={onClose} submit="Report incident" />
       </form>
     </Shell>
   );
@@ -1068,6 +1018,10 @@ export function ActionForm({
             sourceLabel: fixed?.sourceLabel ?? "Raised manually",
             owner: g("owner"),
             due: g("due"),
+            control:
+              fixed?.source === "Incident"
+                ? (g("control") as ControlLevel)
+                : undefined,
           });
           onClose();
         }}
@@ -1076,6 +1030,24 @@ export function ActionForm({
         <Field label="Action" className="sm:col-span-2">
           <input name="title" required className={field} />
         </Field>
+        {fixed?.source === "Incident" && (
+          <Field label="How strong is this fix?" className="sm:col-span-2">
+            <select name="control" required defaultValue="" className={field}>
+              <option value="" disabled>
+                Choose
+              </option>
+              {CONTROL_LEVELS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.value}: {c.note}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs font-normal text-ink-soft">
+              Prefer removing the hazard or keeping people away from it over
+              rules and protective equipment.
+            </span>
+          </Field>
+        )}
         {!fixed && <ProjectField />}
         <Field label="Owner">
           <input
