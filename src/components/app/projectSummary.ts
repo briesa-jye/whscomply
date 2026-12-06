@@ -188,3 +188,182 @@ export function projectSummary(sc: Scope, p: Project) {
 
 export type ProjectSummary = ReturnType<typeof projectSummary>;
 export { LEVELS as RISK_LEVELS };
+
+/* ---------- pending approvals ---------- */
+
+export type Approval = {
+  id: string;
+  kind: string;
+  title: string;
+  detail: string;
+  /** where to decide it. Missing means it is decided on the project's Site access tab. */
+  href?: string;
+};
+
+/** Everything on this project waiting for the builder to approve or decline. */
+export function projectApprovals(sc: Scope, p: Project): Approval[] {
+  const out: Approval[] = [];
+  const sub = (id: string) =>
+    sc.subs.find((x) => x.id === id)?.name ?? "A subcontractor";
+  const worker = (id: string) =>
+    sc.workers.find((x) => x.id === id)?.name ?? "A worker";
+
+  for (const x of sc.permitsIn)
+    if (x.status === "Requested")
+      out.push({
+        id: `permit-${x.id}`,
+        kind: "Permit",
+        title: x.title,
+        detail: `${x.kind} · requested by ${x.requestedBy}`,
+        href: "/dashboard/permits",
+      });
+  for (const x of sc.plantIn)
+    if (x.onboarding?.status === "Submitted")
+      out.push({
+        id: `plant-${x.id}`,
+        kind: "Plant",
+        title: x.name,
+        detail: `Put forward by ${x.onboarding.submittedBy}`,
+        href: `/dashboard/plant/onboarding/${x.id}`,
+      });
+  for (const x of sc.plant)
+    if (x.move?.status === "Requested" && x.move.toProjectId === p.id)
+      out.push({
+        id: `move-${x.id}`,
+        kind: "Plant move",
+        title: `${x.name} coming to this site`,
+        detail: `Requested by ${x.move.requestedBy}, arriving ${x.move.onSiteFrom}`,
+        href: `/dashboard/plant/${x.id}`,
+      });
+  for (const x of sc.chemicalsPendingIn)
+    if (x.onboarding?.status === "Submitted")
+      out.push({
+        id: `chem-${x.id}`,
+        kind: "Chemical",
+        title: x.name,
+        detail: `Put forward by ${x.onboarding.submittedBy}`,
+        href: `/dashboard/chemicals/onboarding/item/${x.id}`,
+      });
+  for (const o of sc.siteOnboardings)
+    if (o.projectId === p.id && o.status === "Submitted")
+      out.push({
+        id: `onb-${o.id}`,
+        kind: "Site onboarding",
+        title: sub(o.subId),
+        detail: `${o.swms.length} SWMS · ${o.chemicals.length} chemical${o.chemicals.length === 1 ? "" : "s"}`,
+        href: `/dashboard/chemicals/onboarding/${o.id}`,
+      });
+  for (const r of sc.siteRequests)
+    if (r.projectId === p.id && r.status === "Pending")
+      out.push({
+        id: `req-${r.id}`,
+        kind: "Site access",
+        title: worker(r.workerId),
+        detail: `${sub(r.subId)} wants them on site`,
+      });
+  for (const i of sc.invites)
+    if (i.projectId === p.id && i.finishRequested && i.status === "Accepted")
+      out.push({
+        id: `fin-${i.id}`,
+        kind: "Finish",
+        title: sub(i.subId),
+        detail: "Says its work on this project is done",
+        href: "/dashboard/subcontractors",
+      });
+  return out;
+}
+
+/* ---------- chart data ---------- */
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** The last `n` calendar months ending this month, oldest first. */
+function lastMonths(n: number) {
+  const now = new Date();
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (n - 1 - i), 1);
+    return {
+      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+      label: MONTHS[d.getMonth()],
+    };
+  });
+}
+
+/** This month and the next `n - 1`. */
+function nextMonths(n: number) {
+  const now = new Date();
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    return {
+      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+      label: MONTHS[d.getMonth()],
+    };
+  });
+}
+
+/** What the project dashboard's graphs draw. */
+export function projectCharts(sc: Scope) {
+  const back = lastMonths(6);
+  const incidents = back.map((m) => {
+    const here = sc.incidentsIn.filter((x) => x.date.slice(0, 7) === m.key);
+    const lost = here.filter((x) => x.lostTime).length;
+    return { label: m.label, values: { lost, other: here.length - lost } };
+  });
+  const inspections = back.map((m) => ({
+    label: m.label,
+    values: {
+      done: sc.inspectionsIn.filter((x) => x.date.slice(0, 7) === m.key).length,
+    },
+  }));
+
+  const open = sc.actionsIn.filter((a) => a.status === "Open");
+  const dueIn = (a: (typeof open)[number]) => daysUntil(a.due);
+  const actions = [
+    { label: "Overdue", value: open.filter((a) => dueIn(a) < 0).length, hot: true },
+    { label: "Due this week", value: open.filter((a) => dueIn(a) >= 0 && dueIn(a) <= 7).length },
+    { label: "Due in 8 to 30 days", value: open.filter((a) => dueIn(a) > 7 && dueIn(a) <= 30).length },
+    { label: "Due later", value: open.filter((a) => dueIn(a) > 30).length },
+  ];
+
+  const ahead = nextMonths(6);
+  const rows = expiringSoon(sc.workersIn, sc.subsIn, 200);
+  const expiries = [
+    { label: "Past", values: { n: rows.filter((r) => r.d < 0).length } },
+    ...ahead.map((m) => ({
+      label: m.label,
+      values: {
+        n: rows.filter((r) => r.d >= 0 && r.date.slice(0, 7) === m.key).length,
+      },
+    })),
+  ];
+
+  const today = todayISO();
+  const programme = sc.tasksIn
+    .filter((t) => t.progress < 100)
+    .sort((a, b) => a.end.localeCompare(b.end))
+    .slice(0, 6)
+    .map((t) => ({
+      id: t.id,
+      label: t.name,
+      pct: t.progress,
+      note: `${t.progress}%`,
+      hot: t.end < today,
+    }));
+
+  const swms = sc.swmsIn
+    .filter((x) => x.status === "Active" && x.required.length > 0)
+    .map((x) => {
+      const signed = x.required.filter((w) => x.signed.includes(w)).length;
+      return {
+        id: x.id,
+        label: x.title,
+        pct: Math.round((signed / x.required.length) * 100),
+        note: `${signed} of ${x.required.length} signed`,
+        hot: signed < x.required.length,
+      };
+    })
+    .sort((a, b) => a.pct - b.pct)
+    .slice(0, 6);
+
+  return { incidents, inspections, actions, expiries, programme, swms };
+}

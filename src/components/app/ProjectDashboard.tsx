@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useScope } from "./DemoStore";
-import { projectSummary, RISK_LEVELS } from "./projectSummary";
+import { BarList, ChartCard, ColumnChart } from "./charts";
+import {
+  projectApprovals,
+  projectCharts,
+  projectSummary,
+  RISK_LEVELS,
+} from "./projectSummary";
 import { useAttention } from "./useAttention";
 import {
   Avatar,
@@ -55,6 +61,13 @@ function Tile({ label, value, note, href, tone, flag, onGo }: TileProps) {
   );
 }
 
+const dueText = (d: number) =>
+  d < 0
+    ? `Overdue ${-d} day${d === -1 ? "" : "s"}`
+    : d === 0
+      ? "Due today"
+      : `In ${d} day${d === 1 ? "" : "s"}`;
+
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
@@ -73,7 +86,12 @@ export function ProjectDashboard({
   const s = useScope(p.id);
   const attention = useAttention(p.id);
   const sum = useMemo(() => projectSummary(s, p), [s, p]);
+  const charts = useMemo(() => projectCharts(s), [s]);
+  const approvals = useMemo(() => projectApprovals(s, p), [s, p]);
   const go = () => s.setProject(p.id);
+  const openActions = s.actionsIn
+    .filter((a) => a.status === "Open")
+    .sort((a, b) => a.due.localeCompare(b.due));
 
   const crew = s.workers.filter((w) => p.onSite.includes(w.id));
   const company = (id: string) =>
@@ -122,6 +140,140 @@ export function ProjectDashboard({
           note={`${sum.overdueActions} overdue · ${plural(sum.incidentsOpen, "open incident")}`}
           tone={sum.overdueActions ? "owed" : undefined}
         />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHead
+            title="Open corrective actions"
+            sub="Raised from incidents, inspections, risks and audits, soonest due first"
+            right={
+              <div className="flex items-center gap-3">
+                <Pill tone={sum.overdueActions ? "owed" : "neutral"}>
+                  {openActions.length} open
+                  {sum.overdueActions ? ` · ${sum.overdueActions} overdue` : ""}
+                </Pill>
+                <Link
+                  href="/dashboard/actions"
+                  onClick={go}
+                  className="text-xs font-semibold underline"
+                >
+                  All
+                </Link>
+              </div>
+            }
+          />
+          {openActions.length === 0 ? (
+            <EmptyState
+              title="No open corrective actions."
+              body="Everything raised on this project has been closed out."
+            />
+          ) : (
+            <ul>
+              {openActions.slice(0, 6).map((a) => {
+                const d = daysUntil(a.due);
+                return (
+                  <li
+                    key={a.id}
+                    className="flex items-center gap-3 border-b border-line px-5 py-3 last:border-0"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        {a.title}
+                      </span>
+                      <span className="block truncate text-xs text-ink-soft">
+                        {a.source}: {a.sourceLabel} · {a.owner}
+                      </span>
+                    </span>
+                    <Pill tone={d < 0 ? "solid" : d <= 7 ? "owed" : "neutral"}>
+                      {dueText(d)}
+                    </Pill>
+                    {!p.closedAt && (
+                      <button
+                        type="button"
+                        onClick={() => s.toggleAction(a.id)}
+                        aria-label={`Mark done: ${a.title}`}
+                        className={`${btnLight} !px-3 !py-1.5 text-xs`}
+                      >
+                        Done
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {openActions.length > 6 && (
+            <p className="border-t border-line px-5 py-3 text-xs text-ink-soft">
+              Showing the 6 soonest due of {openActions.length}.
+            </p>
+          )}
+        </Card>
+
+        <Card>
+          <CardHead
+            title="Pending approvals"
+            sub="Waiting for you to approve or decline"
+            right={
+              <Pill tone={approvals.length ? "owed" : "ok"}>
+                {approvals.length} waiting
+              </Pill>
+            }
+          />
+          {approvals.length === 0 ? (
+            <EmptyState
+              title="Nothing is waiting for approval."
+              body="Permits, plant, chemicals, subcontractor onboarding and site access are all decided."
+            />
+          ) : (
+            <ul>
+              {approvals.slice(0, 8).map((a) => {
+                const inner = (
+                  <>
+                    <span className="w-28 shrink-0 text-xs font-semibold text-ink-soft">
+                      {a.kind}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        {a.title}
+                      </span>
+                      <span className="block truncate text-xs text-ink-soft">
+                        {a.detail}
+                      </span>
+                    </span>
+                    <span className="text-xs font-semibold underline">
+                      Review
+                    </span>
+                  </>
+                );
+                const cls =
+                  "row-hover flex items-center gap-3 border-b border-line px-5 py-3 last:border-0 w-full text-left";
+                return (
+                  <li key={a.id}>
+                    {a.href ? (
+                      <Link href={a.href} onClick={go} className={cls}>
+                        {inner}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onTab("Site access")}
+                        className={cls}
+                      >
+                        {inner}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {approvals.length > 8 && (
+            <p className="border-t border-line px-5 py-3 text-xs text-ink-soft">
+              Showing 8 of {approvals.length}.
+            </p>
+          )}
+        </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
@@ -224,6 +376,101 @@ export function ProjectDashboard({
             </ul>
           )}
         </Card>
+      </div>
+
+      <div>
+        <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+          Trends and progress
+        </p>
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <ChartCard
+            title="Incidents by month"
+            sub="Last six months, lost time injuries apart"
+          >
+            <ColumnChart
+              cols={charts.incidents}
+              unit="incident"
+              series={[
+                { key: "other", name: "Other incidents", color: "var(--ink)" },
+                { key: "lost", name: "Lost time", color: "var(--accent)" },
+              ]}
+            />
+          </ChartCard>
+          <ChartCard
+            title="Inspections by month"
+            sub="Last six months, all kinds"
+          >
+            <ColumnChart
+              cols={charts.inspections}
+              unit="inspection"
+              series={[{ key: "done", name: "Inspections", color: "var(--ink)" }]}
+            />
+          </ChartCard>
+          <ChartCard
+            title="Tickets and insurances expiring"
+            sub="Already expired (Past), then the next six months"
+          >
+            <ColumnChart
+              cols={charts.expiries}
+              unit="expiry"
+              series={[{ key: "n", name: "Expiring", color: "var(--ink)" }]}
+            />
+          </ChartCard>
+          <ChartCard
+            title="Open actions by due date"
+            sub="Overdue in orange"
+          >
+            <BarList
+              rows={charts.actions.map((r) => ({
+                key: r.label,
+                label: r.label,
+                pct: openActions.length ? (r.value / openActions.length) * 100 : 0,
+                note: String(r.value),
+                hot: r.hot && r.value > 0,
+              }))}
+            />
+          </ChartCard>
+          <ChartCard
+            title="SWMS signatures"
+            sub="Active SWMS, least signed first. Unfinished in orange"
+          >
+            {charts.swms.length === 0 ? (
+              <EmptyState title="No active SWMS." />
+            ) : (
+              <BarList
+                rows={charts.swms.map((r) => ({
+                  key: r.id,
+                  label: r.label,
+                  pct: r.pct,
+                  note: r.note,
+                  hot: r.hot,
+                }))}
+              />
+            )}
+          </ChartCard>
+          <ChartCard
+            title="Programme progress"
+            sub="Tasks not yet complete, by end date. Past their end in orange"
+          >
+            {charts.programme.length === 0 ? (
+              <EmptyState
+                title={
+                  sum.taskCount ? "Every task is complete." : "No tasks yet."
+                }
+              />
+            ) : (
+              <BarList
+                rows={charts.programme.map((r) => ({
+                  key: r.id,
+                  label: r.label,
+                  pct: r.pct,
+                  note: r.note,
+                  hot: r.hot,
+                }))}
+              />
+            )}
+          </ChartCard>
+        </div>
       </div>
 
       <div>
