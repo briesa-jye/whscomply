@@ -35,7 +35,7 @@ export const HELP: HelpArticle[] = [
     body: `## The sidebar
 The menu on the left holds every module, in groups:
 - **Dashboard, Assistance and AI toolkit** at the top.
-- **Project management**: projects, the programme, site diary, drawings, RFIs, defects, photos and site notices. Open a project to find its **Site access** tab: induction approvals, worker sign in and out, and visitors.
+- **Project management**: projects, the programme, site diary, drawings, RFIs, defects, photos and site notices. Open a project for its own dashboard, with **Site access** (induction approvals, worker sign in and out, and visitors) and **Details** beside it.
 - **Personnel**: workers and tickets, the training matrix and subcontractors.
 - **Site safety**: SWMS, permits to work, the risk register, inspections, incidents, actions and emergency management.
 - **Meetings**: pre-starts, toolbox talks and WHS meetings.
@@ -64,6 +64,9 @@ This is a demo workspace with sample data. Changes are saved in your browser onl
     open: { href: "/dashboard/projects", label: "Open projects" },
     body: `## The project picker
 The button at the top left of every page shows **All projects** or the project you have chosen. Open it and pick one: every page, the bell, the reports and the Assistant then show only that project.
+
+## A project's own dashboard
+Open **Projects** and choose a project. Its dashboard shows who is on site, what needs attention on that project, and how each part stands: SWMS, permits, inspections, incidents, risks, plant, chemicals, subcontractors, defects, RFIs and the programme. Choose a tile to open that module on the project. **Work in this project** sets the top bar to it. The **Details** tab holds its address, client, manager, emergency arrangements and locations, and they can be edited there. **Close project** is on the project's own page.
 
 ## Why it matters
 - Lists, counts and the needs-attention list narrow to the project.
@@ -439,7 +442,7 @@ Tickets that expire within your warning window show as expiring, and expired one
     icon: "user",
     summary: "Approve contractor workers, induct them and sign them on and off.",
     open: { href: "/dashboard/projects", label: "Open projects" },
-    body: `Open a project from **Projects** and choose its **Site access** tab.
+    body: `Open a project from **Projects** and choose its **Site access** tab (the project opens on its dashboard).
 
 ## Contractor access requests
 A subcontractor asks for each worker through its portal. The request appears here. **Approve** is available once the subcontractor is approved, the worker has a white card on file and no ticket has expired. **Decline** needs a reason, which the subcontractor sees.

@@ -3,23 +3,31 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { useStore } from "@/components/app/DemoStore";
+import { CloseProjectModal } from "@/components/app/CloseProjectModal";
+import { ALL, useStore } from "@/components/app/DemoStore";
+import { ProjectDashboard } from "@/components/app/ProjectDashboard";
+import { ProjectDetails } from "@/components/app/ProjectDetails";
 import { SiteAccess } from "@/components/app/SiteAccess";
 import {
+  btnDark,
+  btnLight,
   Card,
-  Chips,
   EmptyState,
   PageHeading,
   Pill,
+  TabBar,
 } from "@/components/app/ui";
+import { daysUntil } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 
-const TABS = ["Overview", "Site access"] as const;
+const TABS = ["Dashboard", "Site access", "Details"] as const;
+type Tab = (typeof TABS)[number];
 
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const s = useStore();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Site access");
+  const [tab, setTab] = useState<Tab>("Dashboard");
+  const [closing, setClosing] = useState(false);
   const p = s.projects.find((x) => x.id === id);
 
   if (!s.ready)
@@ -43,16 +51,20 @@ export default function ProjectDetail() {
       </Card>
     );
 
-  const facts: [string, string][] = [
-    ["Client", p.client],
-    ["Stage", p.stage],
-    ["Manager", p.manager],
-    ["Started", fmtDate(p.start)],
-    ["Assembly point", p.assembly],
-    ["Nearest hospital", p.hospital],
-    ["Emergency contact", p.emergencyContact],
-    ["Wardens", p.wardens],
-  ];
+  const selected = s.projectId === p.id;
+  const day = daysUntil(p.start);
+  const sub = [
+    p.address,
+    p.client,
+    p.stage,
+    p.closedAt
+      ? `closed ${fmtDate(p.closedAt)}`
+      : day > 0
+        ? `starts in ${day} day${day === 1 ? "" : "s"}`
+        : `day ${-day}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <>
@@ -64,47 +76,75 @@ export default function ProjectDetail() {
       </Link>
       <PageHeading
         title={p.name}
-        sub={p.closedAt ? `${p.address}. Closed and stored: read-only.` : p.address}
+        sub={sub}
         actions={
-          <Pill tone={p.closedAt ? "neutral" : p.status === "Live" ? "owed" : "neutral"}>
-            {p.closedAt ? "Archived" : p.status}
-          </Pill>
+          <>
+            <Pill
+              tone={
+                p.closedAt ? "neutral" : p.status === "Live" ? "owed" : "neutral"
+              }
+            >
+              {p.closedAt ? "Archived" : p.status}
+            </Pill>
+            {p.closedAt ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Reopen ${p.name}? It returns to your active projects. Subcontractors stay marked as finished and need inviting again.`,
+                    )
+                  )
+                    s.reopenProject(p.id);
+                }}
+                className={btnLight}
+              >
+                Reopen
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => s.setProject(selected ? ALL : p.id)}
+                  className={selected ? btnDark : btnLight}
+                >
+                  {selected ? "Showing only this project" : "Work in this project"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClosing(true)}
+                  className={btnLight}
+                >
+                  Close project
+                </button>
+              </>
+            )}
+          </>
         }
       />
 
-      <div className="mb-6">
-        <Chips value={tab} options={[...TABS]} onChange={setTab} />
-      </div>
+      {p.closedAt && (
+        <p className="mb-4 rounded-xl bg-tint px-4 py-3 text-sm">
+          This project is closed and stored: read-only history.
+          {p.closeNote && ` ${p.closeNote}`}
+        </p>
+      )}
 
-      {tab === "Site access" ? (
+      <TabBar value={tab} options={[...TABS]} onChange={setTab} label="Project" />
+
+      {tab === "Dashboard" ? (
+        <ProjectDashboard
+          project={p}
+          onTab={(t) => setTab(t)}
+        />
+      ) : tab === "Site access" ? (
         <SiteAccess project={p} readOnly={!!p.closedAt} />
       ) : (
-        <Card>
-          <dl className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2">
-            {facts.map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-xs text-ink-soft">{k}</dt>
-                <dd className="text-sm font-semibold">{v || "Not set"}</dd>
-              </div>
-            ))}
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-ink-soft">Locations</dt>
-              <dd className="mt-1 flex flex-wrap gap-1.5">
-                {p.locations.length === 0 && (
-                  <span className="text-sm text-ink-soft">None added</span>
-                )}
-                {p.locations.map((l) => (
-                  <span
-                    key={l}
-                    className="rounded-full bg-tint px-2.5 py-1 text-xs font-medium"
-                  >
-                    {l}
-                  </span>
-                ))}
-              </dd>
-            </div>
-          </dl>
-        </Card>
+        <ProjectDetails project={p} readOnly={!!p.closedAt} />
+      )}
+
+      {closing && (
+        <CloseProjectModal projectId={p.id} onClose={() => setClosing(false)} />
       )}
     </>
   );

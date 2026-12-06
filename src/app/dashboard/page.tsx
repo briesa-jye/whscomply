@@ -108,6 +108,14 @@ export default function DashboardHome() {
         sub={`Here is what needs you today on ${s.all ? "every project" : s.scopeLabel}.`}
         actions={
           <>
+            {s.project && (
+              <Link
+                href={`/dashboard/projects/${s.project.id}`}
+                className={btnLight}
+              >
+                Project dashboard
+              </Link>
+            )}
             <Link href="/dashboard/audit" className={btnLight}>
               <Icon name="download" className="h-4 w-4" /> Audit pack
             </Link>

@@ -3650,16 +3650,17 @@ export function useStore() {
   return v;
 }
 
+type StoreValue = ReturnType<typeof useStore>;
+
 /**
- * Everything in the store, narrowed to the project picked in the top bar.
- * Workers and subcontractors belong to a project when they are assigned to it.
+ * Everything in the store, narrowed to one project (or all of them). Workers and subcontractors
+ * belong to a project when they are assigned to it.
  */
-export function useScope() {
-  const s = useStore();
-  return useMemo(() => {
+export function scopeOf(s: StoreValue, projectId: string) {
+  {
     const all =
-      s.projectId === ALL || !s.projects.some((p) => p.id === s.projectId);
-    const id = all ? ALL : s.projectId;
+      projectId === ALL || !s.projects.some((p) => p.id === projectId);
+    const id = all ? ALL : projectId;
     const inP = <T extends { projectId: string }>(l: T[]) =>
       all ? l : l.filter((x) => x.projectId === id);
     const inA = <T extends { projects: string[] }>(l: T[]) =>
@@ -3716,7 +3717,21 @@ export function useScope() {
               ),
           ),
     };
-  }, [s]);
+  }
+}
+
+export type Scope = ReturnType<typeof scopeOf>;
+
+/**
+ * Everything in the store, narrowed to the project picked in the top bar, or to the project given
+ * (a project's own dashboard shows that project whichever one the top bar has picked).
+ */
+export function useScope(projectId?: string) {
+  const s = useStore();
+  return useMemo(
+    () => scopeOf(s, projectId ?? s.projectId),
+    [s, projectId],
+  );
 }
 
 export { INCIDENT_FLOW, initialsOf };
