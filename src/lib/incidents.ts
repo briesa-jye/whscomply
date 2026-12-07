@@ -21,31 +21,115 @@ import {
 
 /* ---------- kinds of incident ---------- */
 
-export type IncidentGroup =
-  | "No harm done"
-  | "Someone hurt or ill"
-  | "Damage or release"
-  | "Dangerous incident";
+/** What the "what was affected" question asks, by the kind of thing affected. */
+export type AffectedKind = "damage" | "external" | "release" | "plant";
+
+export const AFFECTED: Record<
+  AffectedKind,
+  { ask: string; step: string; problem: string }
+> = {
+  damage: {
+    ask: "What was damaged, and how badly?",
+    step: "What was damaged",
+    problem: "Say what was damaged.",
+  },
+  external: {
+    ask: "Whose property or service was damaged, what was it, and how badly?",
+    step: "Whose property or service was damaged",
+    problem: "Say whose property or service was damaged and what happened.",
+  },
+  release: {
+    ask: "What was released, how much, and where did it go?",
+    step: "What was released and where it went",
+    problem: "Say what was released and where it went.",
+  },
+  plant: {
+    ask: "Which plant or equipment, and what happened to it?",
+    step: "Which plant or equipment, and what happened",
+    problem: "Say which plant or equipment it was and what happened.",
+  },
+};
 
 export type IncidentKind = {
   type: IncidentType;
-  group: IncidentGroup;
   /** one line, in the words a crew would use */
   blurb: string;
   /** a person was hurt or made ill, so who and how are recorded */
   people: boolean;
-  /** how badly they were hurt is asked for (first aid is its own type, so it is not) */
+  /** the injury classification is asked for: first aid, medical treatment or lost time */
   outcome: boolean;
-  /** what was damaged or released is asked for */
-  affected: "damage" | "release" | null;
+  /** what was damaged, released or involved is asked for */
+  affected: AffectedKind | null;
   /** the worker's own line in the portal, where words are kept short */
   short: string;
 };
 
 export const INCIDENT_KINDS: IncidentKind[] = [
   {
+    type: "Injury",
+    blurb:
+      "Someone was hurt. You then classify it: first aid, medical treatment or lost time.",
+    people: true,
+    outcome: true,
+    affected: null,
+    short: "Someone hurt",
+  },
+  {
+    type: "Illness",
+    blurb:
+      "Someone became unwell because of their work or an exposure, such as dermatitis, dust, noise or heat.",
+    people: true,
+    outcome: false,
+    affected: null,
+    short: "Unwell from work",
+  },
+  {
+    type: "Property damage",
+    blurb:
+      "Materials, temporary works or a structure on the project were damaged.",
+    people: false,
+    outcome: false,
+    affected: "damage",
+    short: "Something damaged",
+  },
+  {
+    type: "External damage",
+    blurb:
+      "Something that is not part of the project was damaged, such as a neighbour's fence, a public road or a buried service.",
+    people: false,
+    outcome: false,
+    affected: "external",
+    short: "Someone else's property",
+  },
+  {
+    type: "Environmental incident",
+    blurb:
+      "A spill, leak, dust, runoff or other release that could reach soil, water or neighbours.",
+    people: false,
+    outcome: false,
+    affected: "release",
+    short: "Spill or release",
+  },
+  {
+    type: "Plant or equipment incident",
+    blurb:
+      "Plant or equipment failed, malfunctioned, tipped, rolled or hit something. If someone was hurt, report the injury as well.",
+    people: false,
+    outcome: false,
+    affected: "plant",
+    short: "Plant or equipment",
+  },
+  {
+    type: "Dangerous incident",
+    blurb:
+      "An event that could have killed or seriously hurt someone, such as a collapse, explosion, electric shock or a fall of plant or materials from height.",
+    people: false,
+    outcome: false,
+    affected: null,
+    short: "Could have killed someone",
+  },
+  {
     type: "Near miss",
-    group: "No harm done",
     blurb:
       "Something happened that could have hurt someone or damaged something, but did not.",
     people: false,
@@ -55,81 +139,15 @@ export const INCIDENT_KINDS: IncidentKind[] = [
   },
   {
     type: "Hazard",
-    group: "No harm done",
     blurb: "An unsafe condition or practice noticed before anything happened.",
     people: false,
     outcome: false,
     affected: null,
     short: "Unsafe condition",
   },
-  {
-    type: "First aid",
-    group: "Someone hurt or ill",
-    blurb: "Someone was hurt and first aid on site was enough.",
-    people: true,
-    outcome: false,
-    affected: null,
-    short: "Hurt, first aid only",
-  },
-  {
-    type: "Injury",
-    group: "Someone hurt or ill",
-    blurb:
-      "Someone was hurt and needed more than first aid: a doctor, restricted duties, time off or hospital.",
-    people: true,
-    outcome: true,
-    affected: null,
-    short: "Hurt, needed a doctor",
-  },
-  {
-    type: "Illness",
-    group: "Someone hurt or ill",
-    blurb:
-      "Someone became unwell because of their work or an exposure, such as dermatitis, dust, noise or heat.",
-    people: true,
-    outcome: true,
-    affected: null,
-    short: "Unwell from work",
-  },
-  {
-    type: "Property damage",
-    group: "Damage or release",
-    blurb: "Plant, equipment, materials or a structure was damaged.",
-    people: false,
-    outcome: false,
-    affected: "damage",
-    short: "Something damaged",
-  },
-  {
-    type: "Environmental",
-    group: "Damage or release",
-    blurb:
-      "A spill, leak, dust, runoff or other release that could reach soil, water or neighbours.",
-    people: false,
-    outcome: false,
-    affected: "release",
-    short: "Spill or release",
-  },
-  {
-    type: "Dangerous incident",
-    group: "Dangerous incident",
-    blurb:
-      "An event that could have killed or seriously hurt someone, such as a collapse, explosion, electric shock or a fall of plant or materials from height.",
-    people: false,
-    outcome: false,
-    affected: null,
-    short: "Could have killed someone",
-  },
 ];
 
 export const INCIDENT_TYPES: IncidentType[] = INCIDENT_KINDS.map((k) => k.type);
-
-export const INCIDENT_GROUPS: IncidentGroup[] = [
-  "No harm done",
-  "Someone hurt or ill",
-  "Damage or release",
-  "Dangerous incident",
-];
 
 export const kindOf = (t: IncidentType): IncidentKind =>
   INCIDENT_KINDS.find((k) => k.type === t) ?? INCIDENT_KINDS[0];
@@ -140,32 +158,46 @@ export const isLeading = (i: Pick<Incident, "type">) =>
 
 /* ---------- injury outcomes ---------- */
 
-export const OUTCOMES: { value: InjuryOutcome; note: string }[] = [
+export const OUTCOMES: {
+  value: InjuryOutcome;
+  label: string;
+  note: string;
+}[] = [
   {
-    value: "Medical treatment",
-    note: "Treated by a doctor or other health professional, and back on normal duties.",
+    value: "First aid",
+    label: "First aid injury",
+    note: "First aid was given by personnel on site.",
   },
   {
-    value: "Restricted duties",
-    note: "Back at work, but on lighter or changed duties.",
+    value: "Medical treatment",
+    label: "Medical treatment injury",
+    note: "The injured worker was treated at a medical centre and returned to work that day or the next day.",
   },
   {
     value: "Lost time",
-    note: "Unable to work a full shift afterwards. Counts in the lost time injury rate.",
-  },
-  {
-    value: "Hospital admission",
-    note: "Admitted to hospital as an in-patient. Check the notifiable tests.",
-  },
-  {
-    value: "Fatality",
-    note: "The person died. Notify the regulator immediately and leave the site undisturbed.",
+    label: "Lost time injury",
+    note: "The injured worker was off work. It may lead to a workers compensation claim.",
   },
 ];
 
+/** The words used for an injury classification, such as "Lost time injury". */
+export const outcomeLabel = (o?: InjuryOutcome) =>
+  OUTCOMES.find((x) => x.value === o)?.label ?? "Not classified";
+
 /** Outcomes that count as lost time for the injury frequency rate. */
-export const isLostOutcome = (o?: InjuryOutcome) =>
-  o === "Lost time" || o === "Hospital admission" || o === "Fatality";
+export const isLostOutcome = (o?: InjuryOutcome) => o === "Lost time";
+
+/** A first aid injury: treated on site, so no investigation depth, insurer or recordable count. */
+export const isFirstAidOnly = (i: Pick<Incident, "type" | "outcome">) =>
+  i.type === "Injury" && i.outcome === "First aid";
+
+/** Counts in the recordable injury rate: a hurt worker who needed more than first aid, an illness, or lost time. */
+export const isRecordable = (
+  i: Pick<Incident, "type" | "outcome" | "lostTime">,
+) =>
+  !!i.lostTime ||
+  i.type === "Illness" ||
+  (i.type === "Injury" && i.outcome !== "First aid");
 
 export const BODY_PARTS = [
   "Head",
@@ -213,9 +245,7 @@ export const natureList = (t: IncidentType) =>
 /* ---------- notifiable incidents ---------- */
 
 export type NotifiableGroup =
-  | "A death"
-  | "Serious injury or illness"
-  | "Dangerous incident";
+  "A death" | "Serious injury or illness" | "Dangerous incident";
 
 export type NotifiableTest = {
   id: string;
@@ -364,7 +394,10 @@ export const CONTROL_LEVELS: { value: ControlLevel; note: string }[] = [
   { value: "Substitute", note: "Swap it for something safer." },
   { value: "Isolate", note: "Keep people away from it." },
   { value: "Engineering", note: "Guards, barriers, interlocks, ventilation." },
-  { value: "Administrative", note: "Procedures, signs, training, supervision." },
+  {
+    value: "Administrative",
+    note: "Procedures, signs, training, supervision.",
+  },
   { value: "PPE", note: "Protective equipment. The last line of defence." },
 ];
 
@@ -395,7 +428,7 @@ export const depthOf = (x: Incident): Depth => {
     x.potential === "Extreme"
   )
     return "Full";
-  if (x.type === "Near miss" || x.type === "Hazard" || x.type === "First aid")
+  if (x.type === "Near miss" || x.type === "Hazard" || isFirstAidOnly(x))
     return "Brief";
   return "Standard";
 };
@@ -408,8 +441,8 @@ export const DEPTH_NOTE: Record<Depth, string> = {
 };
 
 /** An insurer notification is expected for an injury or illness that went beyond first aid. */
-export const needsInsurer = (x: Pick<Incident, "type">) =>
-  x.type === "Injury" || x.type === "Illness";
+export const needsInsurer = (x: Pick<Incident, "type" | "outcome">) =>
+  x.type === "Illness" || (x.type === "Injury" && x.outcome !== "First aid");
 
 /* ---------- the steps ---------- */
 
@@ -470,17 +503,14 @@ export function incidentSteps(
   if (k.outcome)
     reported.push({
       id: "outcome",
-      label: "How serious it was for them",
+      label: "Injury classification: first aid, medical treatment or lost time",
       done: !!x.outcome,
       anchor: "report",
     });
   if (k.affected)
     reported.push({
       id: "affected",
-      label:
-        k.affected === "release"
-          ? "What was released and where it went"
-          : "What was damaged",
+      label: AFFECTED[k.affected].step,
       done: has(x.affected),
       anchor: "report",
     });
@@ -727,11 +757,9 @@ export function incidentMeasures(list: Incident[]) {
   const harm = list
     .filter((i) => !isLeading(i))
     .sort((a, b) => b.date.localeCompare(a.date))[0];
-  const closes = list
-    .map(daysToClose)
-    .filter((d): d is number => d !== null);
+  const closes = list.map(daysToClose).filter((d): d is number => d !== null);
   const injuries = list.filter(
-    (i) => i.type === "Injury" || i.type === "First aid" || i.type === "Illness",
+    (i) => i.type === "Injury" || i.type === "Illness",
   ).length;
   const warnings = list.filter(isLeading).length;
   return {

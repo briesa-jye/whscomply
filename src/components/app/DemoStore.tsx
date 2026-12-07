@@ -121,7 +121,7 @@ import type { BuilderPlan } from "@/lib/plans";
 import { ISO_PRICE, money } from "@/lib/iso/standards";
 import type { IsoDocState, IsoProfile, IsoState, IsoStd } from "@/lib/iso/types";
 
-const KEY = "whscomply-demo-v11";
+const KEY = "whscomply-demo-v12";
 
 export const ALL = "all";
 

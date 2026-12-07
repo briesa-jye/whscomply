@@ -24,7 +24,12 @@ import {
   type RiskLevel,
   type Weather,
 } from "@/lib/data";
-import { depthOf, INCIDENT_TYPES, nextToDo } from "@/lib/incidents";
+import {
+  depthOf,
+  INCIDENT_TYPES,
+  isRecordable,
+  nextToDo,
+} from "@/lib/incidents";
 import { fmtDate, todayISO } from "@/lib/format";
 
 export type AppStore = ReturnType<typeof useStore>;
@@ -434,10 +439,18 @@ export async function executeTool(
               hazard: c.hazard,
               dangerousGood: dgState(c),
               adg: c.dg?.dg
-                ? { class: c.dg.dgClass, un: c.dg.unNumber, packingGroup: c.dg.packingGroup }
+                ? {
+                    class: c.dg.dgClass,
+                    un: c.dg.unNumber,
+                    packingGroup: c.dg.packingGroup,
+                  }
                 : undefined,
-              ghs: c.dg ? { signal: c.dg.signal, hazardStatements: c.dg.hStatements } : undefined,
-              containsCrystallineSilica: c.dg?.silica ? c.dg.silica.contains : undefined,
+              ghs: c.dg
+                ? { signal: c.dg.signal, hazardStatements: c.dg.hStatements }
+                : undefined,
+              containsCrystallineSilica: c.dg?.silica
+                ? c.dg.silica.contains
+                : undefined,
               storedAt: c.location,
               status: c.status,
               sdsOnFile: c.hasSds && !!c.files?.length,
@@ -719,9 +732,7 @@ export async function executeTool(
         const inc = store.incidents.filter((i) => !id || i.projectId === id);
         const hours = projects.reduce((n, p) => n + p.hours, 0);
         const lti = inc.filter((i) => i.lostTime).length;
-        const recordable = inc.filter(
-          (i) => i.type === "Injury" || i.type === "Illness" || i.lostTime,
-        ).length;
+        const recordable = inc.filter(isRecordable).length;
         const items = store.inspections
           .filter((i) => !id || i.projectId === id)
           .flatMap((i) => i.items);

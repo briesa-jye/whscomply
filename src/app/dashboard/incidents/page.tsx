@@ -25,20 +25,19 @@ import {
   daysOpen,
   incidentColumns,
   incidentMeasures,
-  INCIDENT_GROUPS,
   INCIDENT_KINDS,
+  INCIDENT_TYPES,
   isLostTime,
-  kindOf,
   nextToDo,
+  outcomeLabel,
   potentialCounts,
   stageCounts,
   typeCounts,
   WARNING_SERIES,
-  type IncidentGroup,
 } from "@/lib/incidents";
 
 const FILTERS = ["Open", "Closed", "All"] as const;
-const KINDS = ["Every kind", ...INCIDENT_GROUPS] as const;
+const KINDS = ["Every type", ...INCIDENT_TYPES] as const;
 type Kind = (typeof KINDS)[number];
 const SPANS = ["6 months", "12 months"] as const;
 
@@ -48,7 +47,7 @@ export default function IncidentsPage() {
   const s = useScope();
   const router = useRouter();
   const [f, setF] = useState<(typeof FILTERS)[number]>("Open");
-  const [kind, setKind] = useState<Kind>("Every kind");
+  const [kind, setKind] = useState<Kind>("Every type");
   const [q, setQ] = useState("");
   const [span, setSpan] = useState<(typeof SPANS)[number]>("6 months");
   const [adding, setAdding] = useState(false);
@@ -84,8 +83,7 @@ export default function IncidentsPage() {
       (i) =>
         (f === "All" ||
           (f === "Closed" ? i.status === "Closed" : i.status !== "Closed")) &&
-        (kind === "Every kind" ||
-          kindOf(i.type).group === (kind as IncidentGroup)) &&
+        (kind === "Every type" || i.type === kind) &&
         `${i.title} ${i.type} ${i.location} ${i.reporter} ${i.injured?.name ?? ""}`
           .toLowerCase()
           .includes(q.toLowerCase()),
@@ -96,7 +94,7 @@ export default function IncidentsPage() {
     <>
       <PageHeading
         title="Incidents"
-        sub="Near misses, hazards, injuries and dangerous incidents. Each one follows the same steps until it is closed out, and how far it goes depends on what happened and what could have happened."
+        sub="Injuries, illnesses, damage, plant incidents, near misses and hazards. Each one follows the same steps until it is closed out, and how far it goes depends on what happened and what could have happened."
         actions={
           <button
             type="button"
@@ -161,7 +159,7 @@ export default function IncidentsPage() {
           </div>
           <ColumnChart cols={cols} series={WARNING_SERIES} unit="report" />
         </ChartCard>
-        <ChartCard title="By kind" sub="Every report in this view">
+        <ChartCard title="By type" sub="Every report in this view">
           <BarList
             rows={types.map((t) => ({
               key: t.type,
@@ -177,7 +175,10 @@ export default function IncidentsPage() {
       </div>
 
       <div className="mb-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <ChartCard title="Where they are" sub="Each incident by the step it has reached">
+        <ChartCard
+          title="Where they are"
+          sub="Each incident by the step it has reached"
+        >
           <BarList
             rows={INCIDENT_FLOW.map((st) => ({
               key: st,
@@ -236,7 +237,7 @@ export default function IncidentsPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search title, kind, location, reporter or person"
+              placeholder="Search title, type, location, reporter or person"
               aria-label="Search incidents"
               className="w-full bg-transparent text-ink outline-none placeholder:text-ink-soft"
             />
@@ -271,6 +272,15 @@ export default function IncidentsPage() {
                       </span>
                       <span className="mt-1.5 flex flex-wrap gap-2">
                         <Pill tone="neutral">{i.type}</Pill>
+                        {i.type === "Injury" && i.outcome && (
+                          <Pill
+                            tone={
+                              i.outcome === "Lost time" ? "solid" : "neutral"
+                            }
+                          >
+                            {outcomeLabel(i.outcome)}
+                          </Pill>
+                        )}
                         <RiskPill level={i.severity} />
                       </span>
                     </span>
@@ -298,14 +308,16 @@ export default function IncidentsPage() {
                       {i.notifiable === true && (
                         <Pill tone="solid">Notifiable</Pill>
                       )}
-                      {kindInfo && i.potential && i.potential !== i.severity && (
-                        <span
-                          className="hidden text-xs text-ink-soft xl:inline"
-                          title="The worst it could credibly have been"
-                        >
-                          could be {i.potential}
-                        </span>
-                      )}
+                      {kindInfo &&
+                        i.potential &&
+                        i.potential !== i.severity && (
+                          <span
+                            className="hidden text-xs text-ink-soft xl:inline"
+                            title="The worst it could credibly have been"
+                          >
+                            could be {i.potential}
+                          </span>
+                        )}
                       <Icon name="arrow" className="h-4 w-4 text-ink-soft" />
                     </span>
                   </Link>

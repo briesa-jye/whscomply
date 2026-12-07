@@ -264,22 +264,18 @@ export type Inspection = {
 };
 
 export type IncidentType =
-  | "Near miss"
-  | "Hazard"
-  | "First aid"
   | "Injury"
   | "Illness"
   | "Property damage"
-  | "Environmental"
-  | "Dangerous incident";
+  | "External damage"
+  | "Environmental incident"
+  | "Plant or equipment incident"
+  | "Dangerous incident"
+  | "Near miss"
+  | "Hazard";
 
-/** How badly someone was hurt or made ill. First aid is its own incident type. */
-export type InjuryOutcome =
-  | "Medical treatment"
-  | "Restricted duties"
-  | "Lost time"
-  | "Hospital admission"
-  | "Fatality";
+/** How an injury is classified: first aid, medical treatment or lost time. */
+export type InjuryOutcome = "First aid" | "Medical treatment" | "Lost time";
 
 /** The hierarchy of control, strongest first. */
 export type ControlLevel =
@@ -2064,7 +2060,8 @@ export const seedIncidents: Incident[] = [
   {
     id: "inc2",
     projectId: "p-quarry",
-    type: "First aid",
+    type: "Injury",
+    outcome: "First aid",
     title: "Minor laceration, hand",
     date: addDays(-9),
     time: "14:05",
@@ -2555,7 +2552,7 @@ seedIncidents.push(
   {
     id: "inc10",
     projectId: "p-marsh",
-    type: "Environmental",
+    type: "Environmental incident",
     title: "Diesel leak from the site generator",
     date: addDays(-88),
     time: "07:15",
@@ -2615,7 +2612,6 @@ seedIncidents.push(
       bodyPart: "Arm or elbow",
       nature: "Skin condition",
     },
-    outcome: "Medical treatment",
     insurer: { date: addDays(-63), claim: "WC-2144", by: "Ryan Dunn" },
     witnesses: [
       {
@@ -2751,6 +2747,67 @@ seedIncidents.push(
       "The board was replaced with a lockable enclosure and a cover-on check follows every test.",
     ),
     stepAt: stages(-118, 0, 2, 7),
+  },
+  {
+    id: "inc18",
+    projectId: "p-quarry",
+    type: "Plant or equipment incident",
+    title: "Telehandler hydraulic hose burst under load",
+    date: addDays(-41),
+    time: "13:20",
+    location: "Rear yard",
+    reporter: "Dana Whitfield",
+    people: "Telehandler operator",
+    description:
+      "The boom hydraulic hose split while a pallet of blocks was lifted. The boom dropped about half a metre before it was held by the check valve. No one was under the load.",
+    severity: "Medium",
+    notifiable: false,
+    status: "Closed",
+    cause:
+      "The hose was past its service life and was not on the plant service schedule.",
+    immediate:
+      "Load lowered, telehandler shut down, tagged out and the area barricaded.",
+    potential: "High",
+    investigator: "Dana Whitfield",
+    affected:
+      "Telehandler boom hose failed and about 3 L of hydraulic oil spilled on hardstand. The machine was off hire for two days.",
+    witnesses: [
+      {
+        id: "wi11",
+        name: "Dana Whitfield",
+        statement:
+          "I heard the hose go, then saw the boom settle. The operator kept the load low and nobody was close.",
+      },
+    ],
+    causes: ["Plant or equipment", "Planning or design"],
+    review: closedReview(
+      "Dana Whitfield",
+      "All hydraulic hoses are on the plant service schedule with a replacement date, and the pre-start check now includes the hoses.",
+    ),
+    stepAt: stages(-41, 0, 2, 9),
+  },
+  {
+    id: "inc19",
+    projectId: "p-marsh",
+    type: "External damage",
+    title: "Crane sling dragged along the neighbour's fence",
+    date: addDays(-5),
+    time: "08:50",
+    location: "West boundary",
+    reporter: "Ryan Dunn",
+    people: "Dogger and crane operator",
+    description:
+      "A sling on a lifted bundle of reo caught the neighbouring property's timber fence while the crane slewed. Two palings were broken.",
+    severity: "Low",
+    notifiable: false,
+    status: "Investigating",
+    cause: "",
+    immediate:
+      "Lift stopped, the sling freed and the neighbour told. Photos taken of the damage.",
+    potential: "Medium",
+    affected:
+      "Two timber palings of the neighbour at 16 Marsh Avenue, west boundary fence. About one day to repair.",
+    stepAt: stages(-5, 1),
   },
 );
 

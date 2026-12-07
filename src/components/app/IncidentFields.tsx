@@ -10,9 +10,9 @@ import {
 } from "@/lib/data";
 import {
   BODY_PARTS,
-  INCIDENT_GROUPS,
   INCIDENT_KINDS,
   isLostOutcome,
+  AFFECTED,
   kindOf,
   natureList,
   NOTIFIABLE_TESTS,
@@ -108,14 +108,12 @@ export function incidentProblems(v: IncidentValues): string[] {
     need(!!v.bodyPart, "Say where on the body.");
     need(!!v.nature, "Say what kind of injury or illness.");
   }
-  if (k.outcome) need(!!v.outcome, "Say how serious it was for them.");
-  if (k.affected)
+  if (k.outcome)
     need(
-      !!v.affected.trim(),
-      k.affected === "release"
-        ? "Say what was released and where it went."
-        : "Say what was damaged.",
+      !!v.outcome,
+      "Classify the injury: first aid, medical treatment or lost time.",
     );
+  if (k.affected) need(!!v.affected.trim(), AFFECTED[k.affected].problem);
   if (v.type === "Dangerous incident")
     need(!!v.basis, "Say what kind of event it was.");
   need(v.files.length > 0, "Add at least one photo or file.");
@@ -150,7 +148,8 @@ export function incidentFromValues(v: IncidentValues): NewIncident {
         }
       : undefined,
     outcome: k.outcome && v.outcome ? v.outcome : undefined,
-    lostTime: k.outcome && isLostOutcome(v.outcome || undefined) ? true : undefined,
+    lostTime:
+      k.outcome && isLostOutcome(v.outcome || undefined) ? true : undefined,
     affected: k.affected ? v.affected.trim() : undefined,
     basis:
       v.type === "Dangerous incident" && v.basis && v.basis !== "other"
@@ -187,53 +186,42 @@ export function IncidentFields({
 }) {
   const k = v.type ? kindOf(v.type) : null;
   const text =
-    (key: keyof IncidentValues) =>
-    (e: { target: { value: string } }) =>
+    (key: keyof IncidentValues) => (e: { target: { value: string } }) =>
       set({ [key]: e.target.value } as Partial<IncidentValues>);
-  const locations =
-    projects.find((p) => p.id === v.projectId)?.locations ?? [];
+  const locations = projects.find((p) => p.id === v.projectId)?.locations ?? [];
   const pickable = workers.filter((w) => w.id);
 
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <fieldset className="sm:col-span-2">
         <legend className="mb-2 text-sm font-medium">
-          What kind of incident was it?
+          What type of incident was it?
         </legend>
-        <div className="space-y-4">
-          {INCIDENT_GROUPS.map((g) => (
-            <div key={g}>
-              <p className={`mb-1.5 ${heading}`}>{g}</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {INCIDENT_KINDS.filter((x) => x.group === g).map((x) => (
-                  <button
-                    key={x.type}
-                    type="button"
-                    aria-pressed={v.type === x.type}
-                    onClick={() => set({ type: x.type })}
-                    className={`rounded-xl border px-4 py-3 text-left transition-colors ${
-                      v.type === x.type
-                        ? "border-ink bg-tint ring-1 ring-ink"
-                        : "border-line bg-surface hover:bg-tint/60"
-                    }`}
-                  >
-                    <span className="block text-sm font-semibold">
-                      {x.type}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-ink-soft">
-                      {x.blurb}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {INCIDENT_KINDS.map((x) => (
+            <button
+              key={x.type}
+              type="button"
+              aria-pressed={v.type === x.type}
+              onClick={() => set({ type: x.type })}
+              className={`rounded-xl border px-4 py-3 text-left transition-colors ${
+                v.type === x.type
+                  ? "border-ink bg-tint ring-1 ring-ink"
+                  : "border-line bg-surface hover:bg-tint/60"
+              }`}
+            >
+              <span className="block text-sm font-semibold">{x.type}</span>
+              <span className="mt-0.5 block text-xs text-ink-soft">
+                {x.blurb}
+              </span>
+            </button>
           ))}
         </div>
       </fieldset>
 
       {!k && (
         <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-ink-soft sm:col-span-2">
-          Choose a kind above and the rest of the report appears. It asks for
+          Choose a type above and the rest of the report appears. It asks for
           different things depending on what happened.
         </p>
       )}
@@ -365,14 +353,7 @@ export function IncidentFields({
           )}
 
           {k.affected && (
-            <Field
-              label={
-                k.affected === "release"
-                  ? "What was released, how much, and where did it go?"
-                  : "What was damaged, and how badly?"
-              }
-              className="sm:col-span-2"
-            >
+            <Field label={AFFECTED[k.affected].ask} className="sm:col-span-2">
               <textarea
                 required
                 rows={2}
@@ -451,7 +432,9 @@ export function IncidentFields({
                   <span className="hidden sm:block" />
                 </>
               )}
-              <Field label={v.type === "Illness" ? "Affects" : "Where on the body"}>
+              <Field
+                label={v.type === "Illness" ? "Affects" : "Where on the body"}
+              >
                 <select
                   required
                   value={v.bodyPart}
@@ -466,7 +449,11 @@ export function IncidentFields({
                   ))}
                 </select>
               </Field>
-              <Field label={v.type === "Illness" ? "Kind of illness" : "Kind of injury"}>
+              <Field
+                label={
+                  v.type === "Illness" ? "Kind of illness" : "Kind of injury"
+                }
+              >
                 <select
                   required
                   value={v.nature}
@@ -487,9 +474,9 @@ export function IncidentFields({
           {k.outcome && (
             <fieldset className="sm:col-span-2">
               <legend className="mb-1.5 text-sm font-medium">
-                How serious was it for them?
+                How is the injury classified?
               </legend>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 {OUTCOMES.map((o) => (
                   <label
                     key={o.value}
@@ -509,7 +496,7 @@ export function IncidentFields({
                     />
                     <span>
                       <span className="block text-sm font-semibold">
-                        {o.value}
+                        {o.label}
                       </span>
                       <span className="block text-xs text-ink-soft">
                         {o.note}
@@ -568,9 +555,7 @@ export function IncidentFields({
 
           <div className="sm:col-span-2">
             <p className="mb-1.5 text-sm font-medium">
-              {v.type === "Illness"
-                ? "Photos or files"
-                : "Photos of the scene"}
+              {v.type === "Illness" ? "Photos or files" : "Photos of the scene"}
               <span className="ml-1 font-normal text-ink-soft">
                 (at least one, taken before it is cleaned up)
               </span>

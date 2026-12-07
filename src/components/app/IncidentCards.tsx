@@ -31,6 +31,7 @@ import {
   kindOf,
   natureList,
   needsInsurer,
+  AFFECTED,
   NOTICE_METHODS,
   NOTIFIABLE_GROUPS,
   NOTIFIABLE_TESTS,
@@ -158,7 +159,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
       <div className="space-y-5 px-5 py-4 text-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>
-            Kind of incident
+            Type of incident
             <select
               value={x.type}
               disabled={closed}
@@ -205,9 +206,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
         {k.affected && (
           <div>
             <span className={label}>
-              {k.affected === "release"
-                ? "What was released, how much, and where it went"
-                : "What was damaged, and how badly"}
+              {AFFECTED[k.affected].ask.replace(/\?$/, "")}
             </span>
             <Saves
               text="What was affected"
@@ -306,9 +305,9 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
             {k.outcome && (
               <fieldset className="mt-4">
                 <legend className="text-sm font-medium">
-                  How serious was it for them?
+                  How is the injury classified?
                 </legend>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
                   {OUTCOMES.map((o) => (
                     <button
                       key={o.value}
@@ -323,7 +322,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
                       }`}
                     >
                       <span className="block text-sm font-semibold">
-                        {o.value}
+                        {o.label}
                       </span>
                       <span className={`block ${small}`}>{o.note}</span>
                     </button>

@@ -225,7 +225,7 @@ export function ProjectDashboard({
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <ChartCard title="By kind" sub="Every report on this project">
+        <ChartCard title="By type" sub="Every report on this project">
           {kinds.length === 0 ? (
             <EmptyState title="Nothing reported yet." />
           ) : (

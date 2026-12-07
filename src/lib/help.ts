@@ -239,21 +239,22 @@ The **Inspection schedule** card on the page sets how often each check is due, s
     summary: "Report quickly, then follow the steps. How far it goes depends on what happened and what could have happened.",
     open: { href: "/dashboard/incidents", label: "Open incidents" },
     body: `## Report it
-Choose **Report incident**. You can speak it, photograph handwritten notes or type it, then choose **Fill the report** and the AI fills in what it can. Pick the kind of incident first, because the report asks for different things depending on what happened. Check everything before you save.
+Choose **Report incident**. You can speak it, photograph handwritten notes or type it, then choose **Fill the report** and the AI fills in what it can. Pick the type of incident first, because the report asks for different things depending on what happened. Check everything before you save.
 
 Every report needs what was done straight away, the worst it could credibly have been, who saw it, and at least one photo or file. Take the photos before the scene is cleaned up.
 
-## Kinds of incident
+## Types of incident
+- **Injury**: someone was hurt. You classify it as a **first aid injury** (first aid given by personnel on site), a **medical treatment injury** (the worker was treated at a medical centre and returned to work that day or the next) or a **lost time injury** (the worker was off work, which may lead to a workers compensation claim).
+- **Illness**: someone became unwell because of their work or an exposure, such as dermatitis, dust, noise or heat.
+- **Property damage**: materials, temporary works or a structure on the project were damaged. You say what and how badly.
+- **External damage**: something that is not part of the project was damaged, such as a neighbour's fence, a public road or a buried service. You say whose it was and what happened.
+- **Environmental incident**: a spill, leak, dust or runoff. You say what was released and where it went.
+- **Plant or equipment incident**: plant or equipment failed, malfunctioned, tipped, rolled or hit something. You say which plant it was and what happened. If someone was hurt, report the injury as well.
+- **Dangerous incident**: an event that could have killed or seriously hurt someone, such as a collapse, explosion, electric shock or something falling from height. You say which kind of event it was.
 - **Near miss**: something happened that could have hurt someone or damaged something, but did not.
 - **Hazard**: an unsafe condition or practice noticed before anything happened.
-- **First aid**: someone was hurt and first aid on site was enough.
-- **Injury**: someone needed more than first aid. You also say how serious it was: medical treatment, restricted duties, lost time, hospital admission or a fatality.
-- **Illness**: someone became unwell because of their work or an exposure, such as dermatitis, dust, noise or heat.
-- **Property damage**: plant, equipment, materials or a structure was damaged. You say what and how badly.
-- **Environmental**: a spill, leak, dust or runoff. You say what was released and where it went.
-- **Dangerous incident**: an event that could have killed or seriously hurt someone, such as a collapse, explosion, electric shock or something falling from height. You say which kind of event it was.
 
-If an incident turns out to be something else, change its kind on the incident page. A first aid case that needs a doctor becomes an injury.
+If an incident turns out to be something else, change its type on the incident page. A first aid injury that needs a medical centre becomes a medical treatment injury.
 
 ## The steps
 Every incident moves through **Reported**, **Investigating**, **Corrective actions** and **Closed**. Each step shows what has to be done before you can move on, with a link to where you do it.
@@ -264,7 +265,7 @@ Every incident moves through **Reported**, **Investigating**, **Corrective actio
 
 ## How far the investigation goes
 It depends on what happened and what could have happened, not only on the injury.
-- **Brief**: near misses, hazards and first aid with a low potential. The cause and a close-out note.
+- **Brief**: near misses, hazards and first aid injuries with a low potential. The cause and a close-out note.
 - **Standard**: adds witness statements, a corrective action and a risk review.
 - **Full**: a dangerous incident, a notifiable incident, a lost time injury or anything that could have been **High** or **Extreme**. Adds a named investigator.
 
@@ -273,7 +274,7 @@ A dropped tie that hurt no one can still be a full investigation.
 ## Notification
 On the incident page, work through the **notifiable tests**: a death, a serious injury or illness, or a dangerous incident. WHSCOMPLY cannot decide this for you, so you choose **Notifiable** or **Not notifiable**.
 - If it is notifiable, notify the regulator straight away, by the quickest means, and record the date, time, how and the **reference number**. Leave the site undisturbed until the regulator releases it, except to help someone or make it safe. Keep the record for at least five years.
-- For an injury or illness, record that the injured person's employer has told its **workers compensation insurer**. Insurers set short time limits, so check yours.
+- For an illness, or an injury that went beyond first aid, record that the injured person's employer has told its **workers compensation insurer**. Insurers set short time limits, so check yours.
 
 The tests follow the model WHS Act. Victoria's list is worded differently, so check WorkSafe Victoria.
 
@@ -281,10 +282,10 @@ The tests follow the model WHS Act. Victoria's list is worded differently, so ch
 Say how strong each fix is: **Eliminate**, **Substitute**, **Isolate**, **Engineering**, **Administrative** or **PPE**, strongest first. If every fix so far is a rule or protective equipment, WHSCOMPLY asks whether the hazard can be removed or kept away from people.
 
 ## What the register shows
-The **Incidents** page opens with how many are open, days since the last lost time injury, near misses reported against injuries, and the average days to close. The graphs show reports by month (warnings against harm and damage), by kind, where each one is in the steps, the most common cause factors, and what each could have been at worst.
+The **Incidents** page opens with how many are open, days since the last lost time injury, near misses reported against injuries, and the average days to close. The graphs show reports by month (warnings against harm and damage), by type, where each one is in the steps, the most common cause factors, and what each could have been at worst.
 
 ## Lost time injuries
-Choosing **Lost time**, **Hospital admission** or **Fatality** as the outcome counts the injury in the injury frequency rates on Reports.`,
+Classifying an injury as a **lost time injury** counts it in the injury frequency rates on Reports. Medical treatment injuries and illnesses count as recordable. First aid injuries do not. A death or serious injury is still assessed against the notifiable tests, whatever the classification.`,
   },
   {
     id: "actions",

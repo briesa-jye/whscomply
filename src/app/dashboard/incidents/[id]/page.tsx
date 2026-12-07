@@ -16,13 +16,7 @@ import {
   ReviewCard,
   TimelineCard,
 } from "@/components/app/IncidentCards";
-import {
-  btnDark,
-  Card,
-  EmptyState,
-  Pill,
-  RiskPill,
-} from "@/components/app/ui";
+import { btnDark, Card, EmptyState, Pill, RiskPill } from "@/components/app/ui";
 import { INCIDENT_FLOW } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import {
@@ -31,6 +25,7 @@ import {
   DEPTH_NOTE,
   depthOf,
   incidentSteps,
+  outcomeLabel,
   STAGE_NOTE,
 } from "@/lib/incidents";
 
@@ -97,6 +92,11 @@ export default function IncidentDetail() {
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Pill tone="neutral">{x.type}</Pill>
+          {x.type === "Injury" && x.outcome && (
+            <Pill tone={x.outcome === "Lost time" ? "solid" : "neutral"}>
+              {outcomeLabel(x.outcome)}
+            </Pill>
+          )}
           <RiskPill level={x.severity} />
           {x.potential && x.potential !== x.severity && (
             <span className="text-xs text-ink-soft">

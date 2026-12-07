@@ -13,7 +13,7 @@ import {
 } from "@/components/app/ui";
 import { daysUntil, expiryOf } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
-import { INCIDENT_TYPES as TYPES } from "@/lib/incidents";
+import { INCIDENT_TYPES as TYPES, isRecordable } from "@/lib/incidents";
 
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : null);
 const show = (v: number | null) => (v === null ? "n/a" : `${v}%`);
@@ -78,9 +78,7 @@ export default function ReportsPage() {
   const m = useMemo(() => {
     const hours = s.projectsIn.reduce((n, p) => n + p.hours, 0);
     const lti = s.incidentsIn.filter((i) => i.lostTime);
-    const recordable = s.incidentsIn.filter(
-      (i) => i.type === "Injury" || i.type === "Illness" || i.lostTime,
-    );
+    const recordable = s.incidentsIn.filter(isRecordable);
     const lastLti = [...lti].sort((a, b) => b.date.localeCompare(a.date))[0];
     const leading = s.incidentsIn.filter(
       (i) => i.type === "Near miss" || i.type === "Hazard",
