@@ -44,9 +44,9 @@ export const AFFECTED: Record<
     problem: "Say what was released and where it went.",
   },
   plant: {
-    ask: "Which plant or equipment, and what happened to it?",
-    step: "Which plant or equipment, and what happened",
-    problem: "Say which plant or equipment it was and what happened.",
+    ask: "What happened to the plant or equipment?",
+    step: "What happened to the plant or equipment",
+    problem: "Say what happened to the plant or equipment.",
   },
 };
 
@@ -68,7 +68,7 @@ export const INCIDENT_KINDS: IncidentKind[] = [
   {
     type: "Injury",
     blurb:
-      "Someone was hurt. You then classify it: first aid, medical treatment or lost time.",
+      "Someone was hurt. You then classify it, from first aid up to an inpatient admission or a fatality.",
     people: true,
     outcome: true,
     affected: null,
@@ -113,7 +113,7 @@ export const INCIDENT_KINDS: IncidentKind[] = [
   {
     type: "Plant or equipment incident",
     blurb:
-      "Plant or equipment failed, malfunctioned, tipped, rolled or hit something. If someone was hurt, report the injury as well.",
+      "Plant or equipment failed, malfunctioned, tipped, rolled or hit something. You pick it from the plant register. If someone was hurt, report the injury as well.",
     people: false,
     outcome: false,
     affected: "plant",
@@ -156,12 +156,27 @@ export const kindOf = (t: IncidentType): IncidentKind =>
 export const isLeading = (i: Pick<Incident, "type">) =>
   i.type === "Near miss" || i.type === "Hazard";
 
+/** The kinds on the incident report. Near misses and hazards have a report of their own. */
+export const REPORT_KINDS: IncidentKind[] = INCIDENT_KINDS.filter(
+  (k) => !isLeading(k),
+);
+
+/** The kinds on the hazard and near miss report. */
+export const OBSERVATION_KINDS: IncidentKind[] = INCIDENT_KINDS.filter((k) =>
+  isLeading(k),
+);
+
+export const isObservationType = (t: string) =>
+  t === "Near miss" || t === "Hazard";
+
 /* ---------- injury outcomes ---------- */
 
 export const OUTCOMES: {
   value: InjuryOutcome;
   label: string;
   note: string;
+  /** the notifiable test this classification meets, so the incident is flagged as notifiable */
+  test?: "death" | "inpatient";
 }[] = [
   {
     value: "First aid",
@@ -178,14 +193,34 @@ export const OUTCOMES: {
     label: "Lost time injury",
     note: "The injured worker was off work. It may lead to a workers compensation claim.",
   },
+  {
+    value: "Inpatient",
+    label: "Admitted as an inpatient",
+    note: "The injured worker was admitted to hospital for immediate treatment as an in-patient.",
+    test: "inpatient",
+  },
+  {
+    value: "Fatality",
+    label: "Fatality",
+    note: "The injured worker died.",
+    test: "death",
+  },
 ];
+
+/** The notifiable test a classification meets: a death, or immediate in-patient treatment in a hospital. */
+export const outcomeTest = (o?: InjuryOutcome | "") =>
+  OUTCOMES.find((x) => x.value === o)?.test;
+
+/** Choosing this classification makes the incident notifiable straight away. */
+export const outcomeIsNotifiable = (o?: InjuryOutcome | "") => !!outcomeTest(o);
 
 /** The words used for an injury classification, such as "Lost time injury". */
 export const outcomeLabel = (o?: InjuryOutcome) =>
   OUTCOMES.find((x) => x.value === o)?.label ?? "Not classified";
 
-/** Outcomes that count as lost time for the injury frequency rate. */
-export const isLostOutcome = (o?: InjuryOutcome) => o === "Lost time";
+/** Outcomes that count as lost time for the injury frequency rate. A death or a hospital admission counts too. */
+export const isLostOutcome = (o?: InjuryOutcome) =>
+  o === "Lost time" || o === "Inpatient" || o === "Fatality";
 
 /** A first aid injury: treated on site, so no investigation depth, insurer or recordable count. */
 export const isFirstAidOnly = (i: Pick<Incident, "type" | "outcome">) =>
@@ -503,8 +538,16 @@ export function incidentSteps(
   if (k.outcome)
     reported.push({
       id: "outcome",
-      label: "Injury classification: first aid, medical treatment or lost time",
+      label: "Injury classification chosen",
       done: !!x.outcome,
+      anchor: "report",
+    });
+  if (k.affected === "plant")
+    reported.push({
+      id: "plant",
+      label: "Plant or equipment identified",
+      done: !!x.plantId || has(x.plantName),
+      hint: "Pick it from the plant register, so its record shows the incident.",
       anchor: "report",
     });
   if (k.affected)

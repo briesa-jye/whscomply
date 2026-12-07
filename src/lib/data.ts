@@ -274,8 +274,16 @@ export type IncidentType =
   | "Near miss"
   | "Hazard";
 
-/** How an injury is classified: first aid, medical treatment or lost time. */
-export type InjuryOutcome = "First aid" | "Medical treatment" | "Lost time";
+/**
+ * How an injury is classified. The last two are notifiable to the regulator the moment they are
+ * chosen: a death, or immediate treatment as an in-patient in a hospital.
+ */
+export type InjuryOutcome =
+  | "First aid"
+  | "Medical treatment"
+  | "Lost time"
+  | "Inpatient"
+  | "Fatality";
 
 /** The hierarchy of control, strongest first. */
 export type ControlLevel =
@@ -327,8 +335,12 @@ export type Incident = {
   outcome?: InjuryOutcome;
   /** working days lost, for a lost time injury */
   daysLost?: number;
-  /** what was damaged, or what was released and where it went */
+  /** what was damaged, or what was released and where it went, or what happened to the plant */
   affected?: string;
+  /** the plant register item a plant or equipment incident involved */
+  plantId?: string;
+  /** the name of the plant or equipment when it is not on the register */
+  plantName?: string;
   /** ids of the notifiable-incident tests that apply (see NOTIFIABLE_TESTS) */
   basis?: string[];
   /** the notification given to the regulator */
@@ -2769,8 +2781,9 @@ seedIncidents.push(
       "Load lowered, telehandler shut down, tagged out and the area barricaded.",
     potential: "High",
     investigator: "Dana Whitfield",
+    plantId: "pl6",
     affected:
-      "Telehandler boom hose failed and about 3 L of hydraulic oil spilled on hardstand. The machine was off hire for two days.",
+      "The boom hose failed and about 3 L of hydraulic oil spilled on hardstand. The machine was off hire for two days.",
     witnesses: [
       {
         id: "wi11",
@@ -2966,6 +2979,20 @@ export const seedPlant: Plant[] = [
     nextService: addDays(90),
     tagDue: addDays(12),
     lastPrestart: null,
+    status: "In service",
+    defect: "",
+  },
+  {
+    id: "pl6",
+    projectId: "p-quarry",
+    name: "Telehandler TH-1",
+    kind: "Telehandler",
+    serial: "MAN-61804",
+    owner: "Owned",
+    lastService: addDays(-35),
+    nextService: addDays(55),
+    tagDue: null,
+    lastPrestart: T,
     status: "In service",
     defect: "",
   },

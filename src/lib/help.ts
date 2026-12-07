@@ -239,20 +239,21 @@ The **Inspection schedule** card on the page sets how often each check is due, s
     summary: "Report quickly, then follow the steps. How far it goes depends on what happened and what could have happened.",
     open: { href: "/dashboard/incidents", label: "Open incidents" },
     body: `## Report it
-Choose **Report incident**. You can speak it, photograph handwritten notes or type it, then choose **Fill the report** and the AI fills in what it can. Pick the type of incident first, because the report asks for different things depending on what happened. Check everything before you save.
+Choose **Report incident** for an injury, illness, damage, plant incident or dangerous incident. Choose **Report hazard or near miss** for a warning, where nothing was hurt or damaged. You can speak it, photograph handwritten notes or type it, then choose **Fill the report** and the AI fills in what it can. Pick the type of incident first, because the report asks for different things depending on what happened. Check everything before you save.
 
 Every report needs what was done straight away, the worst it could credibly have been, who saw it, and at least one photo or file. Take the photos before the scene is cleaned up.
 
 ## Types of incident
-- **Injury**: someone was hurt. You classify it as a **first aid injury** (first aid given by personnel on site), a **medical treatment injury** (the worker was treated at a medical centre and returned to work that day or the next) or a **lost time injury** (the worker was off work, which may lead to a workers compensation claim).
+- **Injury**: someone was hurt. You classify it as a **first aid injury** (first aid given by personnel on site), a **medical treatment injury** (the worker was treated at a medical centre and returned to work that day or the next), a **lost time injury** (the worker was off work, which may lead to a workers compensation claim), **admitted as an inpatient** (admitted to hospital for immediate treatment) or a **fatality**. The last two are notifiable, so choosing either flags the incident as notifiable straight away and the notification steps open at once.
 - **Illness**: someone became unwell because of their work or an exposure, such as dermatitis, dust, noise or heat.
 - **Property damage**: materials, temporary works or a structure on the project were damaged. You say what and how badly.
 - **External damage**: something that is not part of the project was damaged, such as a neighbour's fence, a public road or a buried service. You say whose it was and what happened.
 - **Environmental incident**: a spill, leak, dust or runoff. You say what was released and where it went.
-- **Plant or equipment incident**: plant or equipment failed, malfunctioned, tipped, rolled or hit something. You say which plant it was and what happened. If someone was hurt, report the injury as well.
+- **Plant or equipment incident**: plant or equipment failed, malfunctioned, tipped, rolled or hit something. You pick the plant from the plant register, so the incident shows on that plant's record, and say what happened. From the incident you can take the plant out of service. If someone was hurt, report the injury as well.
 - **Dangerous incident**: an event that could have killed or seriously hurt someone, such as a collapse, explosion, electric shock or something falling from height. You say which kind of event it was.
-- **Near miss**: something happened that could have hurt someone or damaged something, but did not.
-- **Hazard**: an unsafe condition or practice noticed before anything happened.
+
+## Hazards and near misses
+These have their own, shorter report: choose **Report hazard or near miss**. Nobody was hurt and nothing was damaged, so it asks what you saw, where, what was done and how bad it could have been, with at least one photo. A **near miss** is something that happened and could have hurt someone or damaged something, but did not. A **hazard** is an unsafe condition or practice noticed before anything happened. They are filed with the incidents, and are the reports a site wants more of.
 
 If an incident turns out to be something else, change its type on the incident page. A first aid injury that needs a medical centre becomes a medical treatment injury.
 
@@ -285,7 +286,7 @@ Say how strong each fix is: **Eliminate**, **Substitute**, **Isolate**, **Engine
 The **Incidents** page opens with how many are open, days since the last lost time injury, near misses reported against injuries, and the average days to close. The graphs show reports by month (warnings against harm and damage), by type, where each one is in the steps, the most common cause factors, and what each could have been at worst.
 
 ## Lost time injuries
-Classifying an injury as a **lost time injury** counts it in the injury frequency rates on Reports. Medical treatment injuries and illnesses count as recordable. First aid injuries do not. A death or serious injury is still assessed against the notifiable tests, whatever the classification.`,
+Classifying an injury as a **lost time injury**, an **inpatient** admission or a **fatality** counts it in the injury frequency rates on Reports. Medical treatment injuries and illnesses count as recordable. First aid injuries do not. An inpatient admission or a fatality is flagged as notifiable when it is reported. Other serious injuries, such as an amputation, are still assessed against the notifiable tests whatever the classification.`,
   },
   {
     id: "actions",

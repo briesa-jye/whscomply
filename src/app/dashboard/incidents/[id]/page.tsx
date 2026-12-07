@@ -25,6 +25,7 @@ import {
   DEPTH_NOTE,
   depthOf,
   incidentSteps,
+  isLostOutcome,
   outcomeLabel,
   STAGE_NOTE,
 } from "@/lib/incidents";
@@ -93,7 +94,7 @@ export default function IncidentDetail() {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Pill tone="neutral">{x.type}</Pill>
           {x.type === "Injury" && x.outcome && (
-            <Pill tone={x.outcome === "Lost time" ? "solid" : "neutral"}>
+            <Pill tone={isLostOutcome(x.outcome) ? "solid" : "neutral"}>
               {outcomeLabel(x.outcome)}
             </Pill>
           )}

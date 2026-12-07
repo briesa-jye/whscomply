@@ -5,18 +5,20 @@ import type { Attachment } from "@/lib/files";
 import {
   type IncidentType,
   type InjuryOutcome,
+  type Plant,
   type Project,
   type RiskLevel,
 } from "@/lib/data";
 import {
   BODY_PARTS,
-  INCIDENT_KINDS,
   isLostOutcome,
   AFFECTED,
   kindOf,
   natureList,
   NOTIFIABLE_TESTS,
   OUTCOMES,
+  outcomeIsNotifiable,
+  REPORT_KINDS,
 } from "@/lib/incidents";
 import { AttachField } from "./Attachments";
 import type { NewIncident } from "./DemoStore";
@@ -51,6 +53,10 @@ export type IncidentValues = {
   nature: string;
   outcome: InjuryOutcome | "";
   affected: string;
+  /** a plant register id, "other" for something not on the register, "" before a choice */
+  plantId: string;
+  /** the name of plant that is not on the register */
+  plantName: string;
   /** the dangerous event, from NOTIFIABLE_TESTS, or "other" */
   basis: string;
   files: Attachment[];
@@ -82,6 +88,8 @@ export const emptyIncident = (
   nature: "",
   outcome: "",
   affected: "",
+  plantId: "",
+  plantName: "",
   basis: "",
   files: [],
 });
@@ -89,7 +97,7 @@ export const emptyIncident = (
 /** What is still missing, in plain words. Empty when the report can be saved. */
 export function incidentProblems(v: IncidentValues): string[] {
   const out: string[] = [];
-  if (!v.type) return ["Choose what kind of incident it was."];
+  if (!v.type) return ["Choose what type of incident it was."];
   const k = kindOf(v.type);
   const need = (ok: boolean, text: string) => ok || out.push(text);
   need(!!v.title.trim(), "Say what happened in a line.");
@@ -108,11 +116,12 @@ export function incidentProblems(v: IncidentValues): string[] {
     need(!!v.bodyPart, "Say where on the body.");
     need(!!v.nature, "Say what kind of injury or illness.");
   }
-  if (k.outcome)
-    need(
-      !!v.outcome,
-      "Classify the injury: first aid, medical treatment or lost time.",
-    );
+  if (k.outcome) need(!!v.outcome, "Classify the injury.");
+  if (k.affected === "plant") {
+    need(!!v.plantId, "Choose the plant or equipment.");
+    if (v.plantId === "other")
+      need(!!v.plantName.trim(), "Name the plant or equipment.");
+  }
   if (k.affected) need(!!v.affected.trim(), AFFECTED[k.affected].problem);
   if (v.type === "Dangerous incident")
     need(!!v.basis, "Say what kind of event it was.");
@@ -151,6 +160,14 @@ export function incidentFromValues(v: IncidentValues): NewIncident {
     lostTime:
       k.outcome && isLostOutcome(v.outcome || undefined) ? true : undefined,
     affected: k.affected ? v.affected.trim() : undefined,
+    plantId:
+      k.affected === "plant" && v.plantId && v.plantId !== "other"
+        ? v.plantId
+        : undefined,
+    plantName:
+      k.affected === "plant" && v.plantId === "other"
+        ? v.plantName.trim()
+        : undefined,
     basis:
       v.type === "Dangerous incident" && v.basis && v.basis !== "other"
         ? [v.basis]
@@ -169,11 +186,17 @@ export type PickableWorker = {
   employer: string;
 };
 
+export type PickablePlant = Pick<
+  Plant,
+  "id" | "name" | "projectId" | "serial" | "status"
+>;
+
 export function IncidentFields({
   v,
   set,
   projects,
   workers,
+  plant,
   descriptionExtra,
 }: {
   v: IncidentValues;
@@ -181,6 +204,8 @@ export function IncidentFields({
   projects: Project[];
   /** people the hurt person can be picked from */
   workers: PickableWorker[];
+  /** the plant register, for a plant or equipment incident */
+  plant: PickablePlant[];
   /** a slot under the description, for the text tools */
   descriptionExtra?: ReactNode;
 }) {
@@ -190,6 +215,8 @@ export function IncidentFields({
       set({ [key]: e.target.value } as Partial<IncidentValues>);
   const locations = projects.find((p) => p.id === v.projectId)?.locations ?? [];
   const pickable = workers.filter((w) => w.id);
+  const onProject = plant.filter((p) => p.projectId === v.projectId);
+  const chosen = OUTCOMES.find((o) => o.value === v.outcome);
 
   return (
     <div className="grid gap-5 sm:grid-cols-2">
@@ -198,7 +225,7 @@ export function IncidentFields({
           What type of incident was it?
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          {INCIDENT_KINDS.map((x) => (
+          {REPORT_KINDS.map((x) => (
             <button
               key={x.type}
               type="button"
@@ -217,6 +244,10 @@ export function IncidentFields({
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-ink-soft">
+          A near miss or a hazard has its own report. Use Report a hazard or
+          near miss.
+        </p>
       </fieldset>
 
       {!k && (
@@ -242,7 +273,9 @@ export function IncidentFields({
             <select
               required
               value={v.projectId}
-              onChange={text("projectId")}
+              onChange={(e) =>
+                set({ projectId: e.target.value, plantId: "", plantName: "" })
+              }
               className={field}
             >
               <option value="" disabled>
@@ -350,6 +383,54 @@ export function IncidentFields({
                 person decides that on the incident page.
               </span>
             </Field>
+          )}
+
+          {k.affected === "plant" && (
+            <>
+              <Field
+                label="Which plant or equipment?"
+                className={v.plantId === "other" ? "" : "sm:col-span-2"}
+              >
+                <select
+                  required
+                  value={v.plantId}
+                  onChange={(e) =>
+                    set({ plantId: e.target.value, plantName: "" })
+                  }
+                  className={field}
+                >
+                  <option value="" disabled>
+                    {v.projectId
+                      ? "Choose from the plant register"
+                      : "Choose the project first"}
+                  </option>
+                  {onProject.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} · {p.serial}
+                      {p.status === "In service"
+                        ? ""
+                        : ` (${p.status.toLowerCase()})`}
+                    </option>
+                  ))}
+                  <option value="other">Not on the plant register</option>
+                </select>
+                <span className="mt-1 block text-xs font-normal text-ink-soft">
+                  The incident is recorded against the plant, so its record
+                  shows it.
+                </span>
+              </Field>
+              {v.plantId === "other" && (
+                <Field label="Name or describe it">
+                  <input
+                    required
+                    value={v.plantName}
+                    onChange={text("plantName")}
+                    className={field}
+                    placeholder="Hired generator, grey, at the gate"
+                  />
+                </Field>
+              )}
+            </>
           )}
 
           {k.affected && (
@@ -472,40 +553,48 @@ export function IncidentFields({
           )}
 
           {k.outcome && (
-            <fieldset className="sm:col-span-2">
-              <legend className="mb-1.5 text-sm font-medium">
-                How is the injury classified?
-              </legend>
-              <div className="grid gap-2 sm:grid-cols-3">
-                {OUTCOMES.map((o) => (
-                  <label
-                    key={o.value}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 ${
-                      v.outcome === o.value
-                        ? "border-ink bg-tint ring-1 ring-ink"
-                        : "border-line bg-surface hover:bg-tint/60"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="outcome"
-                      required
-                      checked={v.outcome === o.value}
-                      onChange={() => set({ outcome: o.value })}
-                      className="mt-1 accent-[var(--ink)]"
-                    />
-                    <span>
-                      <span className="block text-sm font-semibold">
-                        {o.label}
-                      </span>
-                      <span className="block text-xs text-ink-soft">
-                        {o.note}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <div className="sm:col-span-2">
+              <Field label="How is the injury classified?">
+                <select
+                  required
+                  value={v.outcome}
+                  onChange={(e) =>
+                    set({ outcome: e.target.value as InjuryOutcome })
+                  }
+                  className={field}
+                >
+                  <option value="" disabled>
+                    Choose
+                  </option>
+                  {OUTCOMES.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                {chosen && (
+                  <span className="mt-1 block text-xs font-normal text-ink-soft">
+                    {chosen.note}
+                  </span>
+                )}
+              </Field>
+              {outcomeIsNotifiable(v.outcome) && (
+                <div
+                  role="status"
+                  className="mt-3 rounded-xl border border-accent/60 bg-accent/10 px-4 py-3 text-sm"
+                >
+                  <p className="font-semibold">This is a notifiable incident</p>
+                  <p className="mt-0.5 text-xs">
+                    {v.outcome === "Fatality"
+                      ? "A death must be notified to the regulator straight away."
+                      : "Immediate treatment as an in-patient in a hospital must be notified to the regulator straight away."}{" "}
+                    It will be flagged as notifiable when you submit this
+                    report. Leave the site undisturbed, except to help someone
+                    or make it safe.
+                  </p>
+                </div>
+              )}
+            </div>
           )}
 
           <p className={`sm:col-span-2 ${heading}`}>How serious</p>

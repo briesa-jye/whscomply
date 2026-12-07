@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icons";
 import { AttachField } from "@/components/app/Attachments";
@@ -37,6 +38,7 @@ import {
   NOTIFIABLE_TESTS,
   onlyWeakControls,
   OUTCOMES,
+  outcomeIsNotifiable,
   regulatorFor,
 } from "@/lib/incidents";
 
@@ -139,6 +141,117 @@ function Tick({
   );
 }
 
+/* ---------- plant ---------- */
+
+/**
+ * The plant register item a plant or equipment incident involved. Linking it puts the incident on
+ * the plant's own record, and an open incident can take the plant out of service from here.
+ */
+function PlantLink({
+  x,
+  closed,
+  up,
+}: {
+  x: Incident;
+  closed: boolean;
+  up: (patch: Partial<Incident>) => void;
+}) {
+  const s = useStore();
+  const onProject = s.plant.filter((p) => p.projectId === x.projectId);
+  const linked = s.plant.find((p) => p.id === x.plantId);
+  const value = x.plantId ?? (x.plantName ? "other" : "");
+  return (
+    <div className="rounded-xl border border-line p-4">
+      <p className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-soft">
+        Plant or equipment
+      </p>
+      <div className="grid gap-3">
+        <label className={label}>
+          Which one
+          <select
+            value={value}
+            disabled={closed}
+            onChange={(e) =>
+              e.target.value === "other"
+                ? up({ plantId: undefined, plantName: x.plantName ?? "" })
+                : up({ plantId: e.target.value, plantName: undefined })
+            }
+            className={field}
+          >
+            <option value="" disabled>
+              Choose from the plant register
+            </option>
+            {onProject.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} · {p.serial}
+              </option>
+            ))}
+            <option value="other">Not on the plant register</option>
+          </select>
+        </label>
+        {value === "other" && (
+          <label className={label}>
+            Name or describe it
+            <Saves
+              text="Plant name"
+              value={x.plantName ?? ""}
+              rows={1}
+              disabled={closed}
+              onSave={(v) => up({ plantName: v })}
+            />
+          </label>
+        )}
+      </div>
+      {linked && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <Link
+            href={`/dashboard/plant/${linked.id}`}
+            className="font-semibold underline"
+          >
+            {linked.name}
+          </Link>
+          <Pill
+            tone={
+              linked.status === "Out of service"
+                ? "solid"
+                : linked.status === "Off site"
+                  ? "neutral"
+                  : "ok"
+            }
+          >
+            {linked.status}
+          </Pill>
+          {linked.status === "In service" && !closed && (
+            <button
+              type="button"
+              onClick={() =>
+                s.setPlantStatus(
+                  linked.id,
+                  "Out of service",
+                  `Incident: ${x.title}. Tagged out until it is checked.`,
+                )
+              }
+              className={`${btnLight} !px-3 !py-1.5 text-xs`}
+            >
+              Take it out of service
+            </button>
+          )}
+          {linked.status === "Out of service" && (
+            <span className={small}>
+              {linked.defect || "It stays out of service until it is returned."}
+            </span>
+          )}
+        </div>
+      )}
+      {!linked && value === "other" && (
+        <p className={`mt-2 ${small}`}>
+          Not on the plant register, so no plant record shows this incident.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* ---------- what happened ---------- */
 
 export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
@@ -202,6 +315,8 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
             onSave={(v) => up({ immediate: v })}
           />
         </div>
+
+        {k.affected === "plant" && <PlantLink x={x} closed={closed} up={up} />}
 
         {k.affected && (
           <div>
@@ -286,7 +401,8 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
                   ))}
                 </select>
               </label>
-              {k.outcome && x.outcome === "Lost time" && (
+              {k.outcome &&
+                (x.outcome === "Lost time" || x.outcome === "Inpatient") && (
                 <label className={label}>
                   Working days lost
                   <Saves
@@ -303,32 +419,35 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
               )}
             </div>
             {k.outcome && (
-              <fieldset className="mt-4">
-                <legend className="text-sm font-medium">
+              <div className="mt-4">
+                <label className={label}>
                   How is the injury classified?
-                </legend>
-                <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                  {OUTCOMES.map((o) => (
-                    <button
-                      key={o.value}
-                      type="button"
-                      disabled={closed}
-                      aria-pressed={x.outcome === o.value}
-                      onClick={() => up({ outcome: o.value })}
-                      className={`rounded-xl border px-3 py-2 text-left disabled:cursor-not-allowed ${
-                        x.outcome === o.value
-                          ? "border-ink bg-tint ring-1 ring-ink"
-                          : "border-line hover:bg-tint/60"
-                      }`}
-                    >
-                      <span className="block text-sm font-semibold">
+                  <select
+                    value={x.outcome ?? ""}
+                    disabled={closed}
+                    onChange={(e) =>
+                      up({ outcome: e.target.value as Incident["outcome"] })
+                    }
+                    className={field}
+                  >
+                    <option value="" disabled>
+                      Choose
+                    </option>
+                    {OUTCOMES.map((o) => (
+                      <option key={o.value} value={o.value}>
                         {o.label}
-                      </span>
-                      <span className={`block ${small}`}>{o.note}</span>
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {x.outcome && (
+                  <p className={`mt-1 ${small}`}>
+                    {OUTCOMES.find((o) => o.value === x.outcome)?.note}
+                    {outcomeIsNotifiable(x.outcome) &&
+                      " It is notifiable to the regulator."}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         )}

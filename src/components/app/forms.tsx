@@ -20,6 +20,7 @@ import {
   BODY_PARTS,
   CONTROL_LEVELS,
   INCIDENT_TYPES,
+  isObservationType,
   natureList,
   OUTCOMES,
 } from "@/lib/incidents";
@@ -766,11 +767,13 @@ export function IncidentForm({
     projects: every,
     workers,
     subs,
+    plant,
     settings,
   } = useScope();
   const ai = useAi();
   const projects = every.filter((p) => !p.closedAt);
   const [story, setStory] = useState("");
+  const [observation, setObservation] = useState(false);
   const [v, setV] = useState<IncidentValues>(() =>
     emptyIncident(all ? "" : scopeId, "Sam Kowalski", todayISO(), "09:00"),
   );
@@ -800,9 +803,13 @@ export function IncidentForm({
       today: todayISO(),
     });
     if (!r) return;
-    const type = INCIDENT_TYPES.includes(r.type as IncidentType)
-      ? (r.type as IncidentType)
-      : "";
+    // a near miss or a hazard has its own report
+    setObservation(isObservationType(r.type));
+    const type =
+      INCIDENT_TYPES.includes(r.type as IncidentType) &&
+      !isObservationType(r.type)
+        ? (r.type as IncidentType)
+        : "";
     const who = r.injuredName.trim().toLowerCase();
     const worker = who
       ? workers.find((w) => w.name.toLowerCase() === who)
@@ -904,6 +911,16 @@ export function IncidentForm({
             {ai.busy && <Busy label="Working" />}
           </div>
           <AiProblem problem={ai.problem} />
+          {observation && (
+            <p
+              role="status"
+              className="rounded-xl border border-accent/60 bg-accent/10 px-3 py-2 text-sm"
+            >
+              This reads like a near miss or a hazard. Close this and use Report
+              a hazard or near miss, which is shorter. If someone was hurt or
+              something was damaged, choose the type below.
+            </p>
+          )}
           {hint && (
             <div className="rounded-xl border border-line bg-surface p-3 text-sm">
               <p className="font-semibold">
@@ -957,6 +974,7 @@ export function IncidentForm({
           set={patch}
           projects={projects}
           workers={pickable}
+          plant={plant}
           descriptionExtra={
             <TextTools
               value={v.description}

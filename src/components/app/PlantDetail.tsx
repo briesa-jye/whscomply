@@ -129,6 +129,8 @@ export function PlantDetail({ id }: { id: string }) {
       w.inducted.includes(p.projectId) && !(p.operators ?? []).includes(w.id),
   );
   const todayDone = p.lastPrestart === todayISO();
+  const incidents = s.incidents.filter((i) => i.plantId === p.id);
+  const openIncidents = incidents.filter((i) => i.status !== "Closed");
   const svc = readingLeft(p, "service");
   const mnt = readingLeft(p, "maintenance");
   const later = plantLaterDocs(p);
@@ -260,6 +262,51 @@ export function PlantDetail({ id }: { id: string }) {
                 </li>
               ))}
             </ul>
+          </Card>
+        )}
+
+        {incidents.length > 0 && (
+          <Card>
+            <CardHead
+              title="Incidents"
+              sub="Plant or equipment incidents recorded against this plant."
+              right={
+                <Pill tone={openIncidents.length ? "solid" : "ok"}>
+                  {openIncidents.length
+                    ? `${openIncidents.length} open`
+                    : "None open"}
+                </Pill>
+              }
+            />
+            <ul className="divide-y divide-line">
+              {incidents.map((i) => (
+                <li
+                  key={i.id}
+                  className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm"
+                >
+                  <span className="min-w-0 flex-1">
+                    <Link
+                      href={`/dashboard/incidents/${i.id}`}
+                      className="font-semibold hover:underline"
+                    >
+                      {i.title}
+                    </Link>
+                    <span className="block text-xs text-ink-soft">
+                      {fmtDate(i.date)} · {i.location}
+                    </span>
+                  </span>
+                  <Pill tone={i.status === "Closed" ? "ok" : "owed"}>
+                    {i.status}
+                  </Pill>
+                </li>
+              ))}
+            </ul>
+            {openIncidents.length > 0 && p.status === "In service" && (
+              <p className="border-t border-line bg-bg px-5 py-3 text-xs text-ink-soft">
+                It is still in service with an incident open. Check whether it
+                should be stood down until the cause is found.
+              </p>
+            )}
           </Card>
         )}
 

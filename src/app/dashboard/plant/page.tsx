@@ -174,6 +174,13 @@ export default function PlantPage() {
               <Pill tone="owed">Awaiting commissioning paperwork</Pill>
             )}
             {!p.onboarding && <Pill tone="owed">Details incomplete</Pill>}
+            {s.incidents.some(
+              (i) => i.plantId === p.id && i.status !== "Closed",
+            ) && (
+              <Link href={`/dashboard/plant/${p.id}`}>
+                <Pill tone="solid">Open incident</Pill>
+              </Link>
+            )}
             {p.typeKey && !p.operators?.length ? (
               <Pill tone="owed">No operators assigned</Pill>
             ) : p.operators?.length ? (

@@ -18,6 +18,7 @@ import {
   Pill,
 } from "@/components/app/ui";
 import { fmtDate, nowLocal, todayISO } from "@/lib/format";
+import { isLeading } from "@/lib/incidents";
 
 export default function PortalReport() {
   const p = usePortal();
@@ -60,11 +61,14 @@ export default function PortalReport() {
     <>
       <PageHeading
         title="Report an incident"
-        sub="Tell the builder straight away about an injury, a near miss or a hazard on their site."
+        sub="Tell the builder straight away about an injury, damage or other incident on their site. A near miss or a hazard has its own report."
       />
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
-          <CardHead title="New report" sub="Goes straight to the site manager" />
+          <CardHead
+            title="New report"
+            sub="Goes straight to the site manager"
+          />
           {p.myProjects.length ? (
             <form onSubmit={submit} className="space-y-5 p-5">
               <IncidentFields
@@ -72,6 +76,7 @@ export default function PortalReport() {
                 set={patch}
                 projects={p.myProjects}
                 workers={crew}
+                plant={p.plant.filter((x) => p.projectIds.has(x.projectId))}
               />
               {missing.length > 0 && (
                 <div
@@ -107,22 +112,25 @@ export default function PortalReport() {
 
         <Card>
           <CardHead title="Your reports" />
-          {p.myIncidents.length ? (
+          {p.myIncidents.filter((i) => !isLeading(i)).length ? (
             <ul className="divide-y divide-line">
-              {p.myIncidents.map((i) => (
-                <li key={i.id} className="px-5 py-3.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="font-semibold">{i.title}</p>
-                    <Pill tone={i.status === "Closed" ? "ok" : "owed"}>
-                      {i.status}
-                    </Pill>
-                  </div>
-                  <p className="text-xs text-ink-soft">
-                    {i.type} · {p.projects.find((x) => x.id === i.projectId)?.name} ·{" "}
-                    {fmtDate(i.date)}
-                  </p>
-                </li>
-              ))}
+              {p.myIncidents
+                .filter((i) => !isLeading(i))
+                .map((i) => (
+                  <li key={i.id} className="px-5 py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-semibold">{i.title}</p>
+                      <Pill tone={i.status === "Closed" ? "ok" : "owed"}>
+                        {i.status}
+                      </Pill>
+                    </div>
+                    <p className="text-xs text-ink-soft">
+                      {i.type} ·{" "}
+                      {p.projects.find((x) => x.id === i.projectId)?.name} ·{" "}
+                      {fmtDate(i.date)}
+                    </p>
+                  </li>
+                ))}
             </ul>
           ) : (
             <EmptyState title="No reports yet" />

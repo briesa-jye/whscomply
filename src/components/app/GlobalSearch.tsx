@@ -243,7 +243,13 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       title: "Report an incident",
       href: "/dashboard/incidents",
       icon: "plus",
-      words: "new near miss hazard",
+      words: "new injury illness damage plant dangerous",
+    },
+    {
+      title: "Report a hazard or near miss",
+      href: "/dashboard/incidents",
+      icon: "plus",
+      words: "new near miss hazard unsafe",
     },
     {
       title: "New SWMS",

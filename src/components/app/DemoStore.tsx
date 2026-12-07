@@ -106,7 +106,12 @@ import {
   plantTypeByKey,
 } from "@/lib/plant-types";
 import { clearFiles, type Attachment } from "@/lib/files";
-import { isLostOutcome, kindOf } from "@/lib/incidents";
+import {
+  isLostOutcome,
+  kindOf,
+  outcomeIsNotifiable,
+  outcomeTest,
+} from "@/lib/incidents";
 import { todayISO } from "@/lib/format";
 import {
   MIN_CHARGE,
@@ -121,7 +126,7 @@ import type { BuilderPlan } from "@/lib/plans";
 import { ISO_PRICE, money } from "@/lib/iso/standards";
 import type { IsoDocState, IsoProfile, IsoState, IsoStd } from "@/lib/iso/types";
 
-const KEY = "whscomply-demo-v12";
+const KEY = "whscomply-demo-v13";
 
 export const ALL = "all";
 
@@ -1776,7 +1781,11 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             ...i,
             id,
             status: "Reported",
-            notifiable: null,
+            // a death or an inpatient admission is notifiable the moment it is reported
+            notifiable: outcomeIsNotifiable(i.outcome) ? true : null,
+            basis: outcomeTest(i.outcome)
+              ? [...new Set([...(i.basis ?? []), outcomeTest(i.outcome)!])]
+              : i.basis,
             cause: "",
             lostTime: i.lostTime || isLostOutcome(i.outcome) || undefined,
             stepAt: { Reported: todayISO() },
@@ -1799,6 +1808,12 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     // lost time follows the outcome, and an incident that is no longer an injury has no outcome
     const next: Partial<Incident> = { ...patch };
     if ("outcome" in patch) next.lostTime = isLostOutcome(patch.outcome);
+    // choosing a death or an inpatient admission flags the incident as notifiable
+    const test = outcomeTest(patch.outcome);
+    if (test) {
+      next.notifiable = true;
+      next.basis = [...new Set([...(inc?.basis ?? []), test])];
+    }
     if (patch.type && !kindOf(patch.type).outcome) {
       next.outcome = undefined;
       next.lostTime = false;
@@ -1836,7 +1851,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       };
     else if (inc && patch.outcome && patch.outcome !== inc.outcome)
       note = {
-        text: `recorded the outcome of ${title} as ${patch.outcome.toLowerCase()}`,
+        text: `recorded the outcome of ${title} as ${patch.outcome.toLowerCase()}${test ? " and flagged it as notifiable" : ""}`,
         from: inc.outcome ?? "Not recorded",
         to: patch.outcome,
       };

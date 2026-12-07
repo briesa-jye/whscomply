@@ -6,10 +6,12 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
+import { ObservationForm } from "@/components/app/ObservationForm";
 import { BarList, ChartCard, ColumnChart } from "@/components/app/charts";
 import { flowNavigates } from "@/components/app/Modal";
 import {
   btnDark,
+  btnLight,
   Card,
   Chips,
   EmptyState,
@@ -27,6 +29,7 @@ import {
   incidentMeasures,
   INCIDENT_KINDS,
   INCIDENT_TYPES,
+  isLostOutcome,
   isLostTime,
   nextToDo,
   outcomeLabel,
@@ -51,6 +54,7 @@ export default function IncidentsPage() {
   const [q, setQ] = useState("");
   const [span, setSpan] = useState<(typeof SPANS)[number]>("6 months");
   const [adding, setAdding] = useState(false);
+  const [observing, setObserving] = useState(false);
 
   const all = s.incidentsIn;
   const m = useMemo(() => incidentMeasures(all), [all]);
@@ -96,13 +100,22 @@ export default function IncidentsPage() {
         title="Incidents"
         sub="Injuries, illnesses, damage, plant incidents, near misses and hazards. Each one follows the same steps until it is closed out, and how far it goes depends on what happened and what could have happened."
         actions={
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className={btnDark}
-          >
-            <Icon name="plus" className="h-4 w-4" /> Report incident
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setObserving(true)}
+              className={btnLight}
+            >
+              <Icon name="plus" className="h-4 w-4" /> Report hazard or near miss
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className={btnDark}
+            >
+              <Icon name="plus" className="h-4 w-4" /> Report incident
+            </button>
+          </>
         }
       />
 
@@ -273,11 +286,7 @@ export default function IncidentsPage() {
                       <span className="mt-1.5 flex flex-wrap gap-2">
                         <Pill tone="neutral">{i.type}</Pill>
                         {i.type === "Injury" && i.outcome && (
-                          <Pill
-                            tone={
-                              i.outcome === "Lost time" ? "solid" : "neutral"
-                            }
-                          >
+                          <Pill tone={isLostOutcome(i.outcome) ? "solid" : "neutral"}>
                             {outcomeLabel(i.outcome)}
                           </Pill>
                         )}
@@ -327,6 +336,15 @@ export default function IncidentsPage() {
           </ul>
         )}
       </Card>
+      {observing && (
+        <ObservationForm
+          onClose={() => setObserving(false)}
+          onReported={(id) => {
+            flowNavigates();
+            router.push(`/dashboard/incidents/${id}`);
+          }}
+        />
+      )}
       {adding && (
         <IncidentForm
           onClose={() => setAdding(false)}
