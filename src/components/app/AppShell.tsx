@@ -58,6 +58,11 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
         icon: "clipboard",
       },
       { href: "/dashboard/incidents", label: "Incidents", icon: "shield" },
+      {
+        href: "/dashboard/hazards",
+        label: "Hazards and near misses",
+        icon: "alert",
+      },
       { href: "/dashboard/actions", label: "Actions", icon: "check" },
       { href: "/dashboard/emergency", label: "Emergency", icon: "bell" },
     ],

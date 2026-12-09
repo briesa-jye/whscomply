@@ -25,6 +25,7 @@ import {
   DEPTH_NOTE,
   depthOf,
   incidentSteps,
+  isLeading,
   isLostOutcome,
   outcomeLabel,
   STAGE_NOTE,
@@ -76,10 +77,10 @@ export default function IncidentDetail() {
     <>
       <p className="mb-3 text-sm">
         <Link
-          href="/dashboard/incidents"
+          href={isLeading(x) ? "/dashboard/hazards" : "/dashboard/incidents"}
           className="font-semibold text-ink-soft hover:text-ink"
         >
-          Incidents
+          {isLeading(x) ? "Hazards and near misses" : "Incidents"}
         </Link>{" "}
         <span className="text-ink-soft">/</span> {x.title}
       </p>

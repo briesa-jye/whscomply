@@ -135,7 +135,13 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       title: "Incidents",
       href: "/dashboard/incidents",
       icon: "shield",
-      words: "near miss injury report notifiable investigation",
+      words: "injury illness damage report notifiable investigation",
+    },
+    {
+      title: "Hazards and near misses",
+      href: "/dashboard/hazards",
+      icon: "alert",
+      words: "near miss hazard unsafe warning report",
     },
     {
       title: "Actions",
@@ -247,7 +253,7 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
     },
     {
       title: "Report a hazard or near miss",
-      href: "/dashboard/incidents",
+      href: "/dashboard/hazards",
       icon: "plus",
       words: "new near miss hazard unsafe",
     },

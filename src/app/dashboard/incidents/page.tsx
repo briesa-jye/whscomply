@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
-import { ObservationForm } from "@/components/app/ObservationForm";
 import { BarList, ChartCard, ColumnChart } from "@/components/app/charts";
 import { flowNavigates } from "@/components/app/Modal";
 import {
@@ -29,7 +28,9 @@ import {
   incidentMeasures,
   INCIDENT_KINDS,
   INCIDENT_TYPES,
+  isLeading,
   isLostOutcome,
+  isObservationType,
   isLostTime,
   nextToDo,
   outcomeLabel,
@@ -40,7 +41,8 @@ import {
 } from "@/lib/incidents";
 
 const FILTERS = ["Open", "Closed", "All"] as const;
-const KINDS = ["Every type", ...INCIDENT_TYPES] as const;
+const REPORT_TYPES = INCIDENT_TYPES.filter((t) => !isObservationType(t));
+const KINDS = ["Every type", ...REPORT_TYPES] as const;
 type Kind = (typeof KINDS)[number];
 const SPANS = ["6 months", "12 months"] as const;
 
@@ -54,15 +56,20 @@ export default function IncidentsPage() {
   const [q, setQ] = useState("");
   const [span, setSpan] = useState<(typeof SPANS)[number]>("6 months");
   const [adding, setAdding] = useState(false);
-  const [observing, setObserving] = useState(false);
 
-  const all = s.incidentsIn;
-  const m = useMemo(() => incidentMeasures(all), [all]);
-  const cols = useMemo(
-    () => incidentColumns(all, span === "6 months" ? 6 : 12),
-    [all, span],
+  // hazards and near misses have their own register, but they feed the warnings graph
+  const everything = s.incidentsIn;
+  const all = useMemo(
+    () => everything.filter((i) => !isLeading(i)),
+    [everything],
   );
-  const types = typeCounts(all);
+  const m = useMemo(() => incidentMeasures(all), [all]);
+  const warned = useMemo(() => incidentMeasures(everything), [everything]);
+  const cols = useMemo(
+    () => incidentColumns(everything, span === "6 months" ? 6 : 12),
+    [everything, span],
+  );
+  const types = typeCounts(all).filter((t) => !isObservationType(t.type));
   const maxType = Math.max(1, ...types.map((t) => t.n));
   const stages = stageCounts(all);
   const maxStage = Math.max(1, ...Object.values(stages));
@@ -98,16 +105,12 @@ export default function IncidentsPage() {
     <>
       <PageHeading
         title="Incidents"
-        sub="Injuries, illnesses, damage, plant incidents, near misses and hazards. Each one follows the same steps until it is closed out, and how far it goes depends on what happened and what could have happened."
+        sub="Injuries, illnesses, damage, plant incidents and dangerous incidents. Each one follows the same steps until it is closed out, and how far it goes depends on what happened and what could have happened. Hazards and near misses are in their own register."
         actions={
           <>
-            <button
-              type="button"
-              onClick={() => setObserving(true)}
-              className={btnLight}
-            >
-              <Icon name="plus" className="h-4 w-4" /> Report hazard or near miss
-            </button>
+            <Link href="/dashboard/hazards" className={btnLight}>
+              Hazards and near misses
+            </Link>
             <button
               type="button"
               onClick={() => setAdding(true)}
@@ -143,10 +146,10 @@ export default function IncidentsPage() {
         />
         <Stat
           label="Near misses and hazards"
-          value={String(m.warnings)}
+          value={String(warned.warnings)}
           note={
             m.injuries
-              ? `${(m.warnings / m.injuries).toFixed(1)} for every injury or illness`
+              ? `${(warned.warnings / m.injuries).toFixed(1)} for every injury or illness`
               : "reported, with no injuries"
           }
         />
@@ -260,7 +263,7 @@ export default function IncidentsPage() {
         {list.length === 0 ? (
           <EmptyState
             title="No incidents here."
-            body="Reporting near misses early is the cheapest way to find hazards."
+            body="Near misses and hazards are in their own register."
           />
         ) : (
           <ul>
@@ -286,7 +289,11 @@ export default function IncidentsPage() {
                       <span className="mt-1.5 flex flex-wrap gap-2">
                         <Pill tone="neutral">{i.type}</Pill>
                         {i.type === "Injury" && i.outcome && (
-                          <Pill tone={isLostOutcome(i.outcome) ? "solid" : "neutral"}>
+                          <Pill
+                            tone={
+                              isLostOutcome(i.outcome) ? "solid" : "neutral"
+                            }
+                          >
                             {outcomeLabel(i.outcome)}
                           </Pill>
                         )}
@@ -336,15 +343,6 @@ export default function IncidentsPage() {
           </ul>
         )}
       </Card>
-      {observing && (
-        <ObservationForm
-          onClose={() => setObserving(false)}
-          onReported={(id) => {
-            flowNavigates();
-            router.push(`/dashboard/incidents/${id}`);
-          }}
-        />
-      )}
       {adding && (
         <IncidentForm
           onClose={() => setAdding(false)}

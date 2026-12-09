@@ -253,7 +253,7 @@ Every report needs what was done straight away, the worst it could credibly have
 - **Dangerous incident**: an event that could have killed or seriously hurt someone, such as a collapse, explosion, electric shock or something falling from height. You say which kind of event it was.
 
 ## Hazards and near misses
-These have their own, shorter report: choose **Report hazard or near miss**. Nobody was hurt and nothing was damaged, so it asks what you saw, where, what was done and how bad it could have been, with at least one photo. A **near miss** is something that happened and could have hurt someone or damaged something, but did not. A **hazard** is an unsafe condition or practice noticed before anything happened. They are filed with the incidents, and are the reports a site wants more of.
+These have their own, shorter report: choose **Report hazard or near miss**. Nobody was hurt and nothing was damaged, so it asks what you saw, where, what was done and how bad it could have been, with at least one photo. A **near miss** is something that happened and could have hurt someone or damaged something, but did not. A **hazard** is an unsafe condition or practice noticed before anything happened. They are kept in their own register, **Hazards and near misses**, with their own graphs, and each opens on the same page as an incident and follows the same short steps. They are the reports a site wants more of.
 
 If an incident turns out to be something else, change its type on the incident page. A first aid injury that needs a medical centre becomes a medical treatment injury.
 

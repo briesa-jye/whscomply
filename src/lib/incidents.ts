@@ -733,6 +733,25 @@ export function incidentColumns(list: Incident[], n = 6) {
   });
 }
 
+/** Near misses and hazards reported per month, for the hazard register. */
+export function observationColumns(list: Incident[], n = 6) {
+  return monthWindow(n).map((m) => {
+    const inMonth = list.filter((i) => i.date.slice(0, 7) === m.key);
+    return {
+      label: m.label,
+      values: {
+        near: inMonth.filter((i) => i.type === "Near miss").length,
+        hazard: inMonth.filter((i) => i.type === "Hazard").length,
+      },
+    };
+  });
+}
+
+export const OBSERVATION_SERIES = [
+  { key: "near", name: "Near misses", color: "var(--ink)" },
+  { key: "hazard", name: "Hazards", color: "var(--accent)" },
+];
+
 export const WARNING_SERIES = [
   { key: "warning", name: "Near misses and hazards", color: "var(--ink)" },
   { key: "harm", name: "Harm and damage", color: "var(--accent)" },
