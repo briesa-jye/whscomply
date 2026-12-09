@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { usePortal } from "@/components/portal/usePortal";
+import { Thumb } from "@/components/app/Attachments";
 import {
   btnDark,
   Card,
@@ -43,14 +44,24 @@ export default function PortalPlant() {
           {mine.map((x) => {
             const o = x.onboarding!;
             const site = p.projects.find((pr) => pr.id === x.projectId);
+            const siteName = (id: string) =>
+              p.projects.find((pr) => pr.id === id)?.name ?? "a site";
+            const lastMove = x.moves?.[x.moves.length - 1];
             return (
               <Link
                 key={x.id}
                 href={`/portal/plant/${x.id}`}
                 className="block rounded-2xl border border-line bg-surface p-5 transition-colors hover:bg-tint/60"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                <div className="flex items-start gap-3">
+                  {x.photo?.[0] ? (
+                    <Thumb a={x.photo[0]} className="h-16 w-16" />
+                  ) : (
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-line text-center text-[10px] text-ink-soft">
+                      No photo
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
                     <h2 className="truncate font-display text-base font-extrabold tracking-tight">
                       {x.name}
                     </h2>
@@ -75,6 +86,18 @@ export default function PortalPlant() {
                 <p className="mt-3 text-xs text-ink-soft">
                   {site?.name ?? "Site"} · arrives {fmtDate(o.onSiteFrom)}
                 </p>
+                {x.move?.status === "Requested" && (
+                  <p className="mt-2 text-xs font-semibold">
+                    Move to {siteName(x.move.toProjectId)} waiting for the
+                    builder
+                  </p>
+                )}
+                {lastMove && x.move?.status !== "Requested" && (
+                  <p className="mt-2 text-xs text-ink-soft">
+                    Last moved from {siteName(lastMove.fromProjectId)} on{" "}
+                    {fmtDate(lastMove.at.slice(0, 10))}
+                  </p>
+                )}
                 {o.status === "Declined" && o.note && (
                   <p className="mt-2 text-sm">
                     <span className="font-semibold">Declined: </span>

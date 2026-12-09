@@ -1,8 +1,11 @@
 import { todayISO } from "./format";
+import { siteS11 } from "./schedule11";
 import { plantLaterDocs, readingLeft, readingTone } from "./plant-types";
 import {
   daysUntil,
   expiryOf,
+  sdsExpires,
+  SDS_SOON_DAYS,
   meetingDue,
   meetingHref,
   meetingStatus,
@@ -28,6 +31,7 @@ import {
   type Talk,
   type Worker,
 } from "./data";
+import { nextToDo } from "./incidents";
 
 export type Attention = {
   id: string;
@@ -81,6 +85,8 @@ type Input = {
   permits: Permit[];
   plant: Plant[];
   chemicals: Chemical[];
+  /** the builder's own chemicals waiting for approval */
+  pendingChemicals: Chemical[];
   drills: Drill[];
   docs: Doc[];
   visitors: Visitor[];
@@ -213,15 +219,29 @@ export function attentionFor(i: Input): Attention[] {
   if (i.notify.incidents)
     for (const n of i.incidents) {
       if (n.status === "Closed") continue;
+      const todo = nextToDo(
+        n,
+        i.actions.filter(
+          (a) =>
+            a.source === "Incident" &&
+            a.sourceLabel === n.title &&
+            a.projectId === n.projectId,
+        ),
+      );
       out.push({
         id: `i-${n.id}`,
         kind: "incident",
         title: n.title,
-        where: `${n.type} · ${n.status}`,
+        where: `${n.type} · ${todo || n.status}`,
         due: n.notifiable === null ? "Assess notifiability" : n.status,
         href: `/dashboard/incidents/${n.id}`,
         tone:
-          n.notifiable === null || n.severity === "High" ? "owed" : "neutral",
+          n.notifiable === null ||
+          n.severity === "High" ||
+          n.potential === "High" ||
+          n.potential === "Extreme"
+            ? "owed"
+            : "neutral",
         rank: 0,
         who: ini(n.reporter),
         projectId: n.projectId,
@@ -360,32 +380,67 @@ export function attentionFor(i: Input): Attention[] {
 
   for (const c of i.chemicals) {
     if (c.status !== "In use") continue;
-    if (!c.hasSds)
+    if (!c.hasSds || !c.files?.length)
       out.push({
         id: `ch-${c.id}`,
         kind: "chemical",
         title: `No safety data sheet: ${c.name}`,
         where: i.projectName(c.projectId),
-        due: "Obtain from supplier",
-        href: "/dashboard/chemicals",
+        due: "Attach the SDS",
+        href: `/dashboard/chemicals/${c.id}`,
         tone: "owed",
         rank: -1,
         who: ini(c.supplier),
         projectId: c.projectId,
       });
-    else if (c.sdsDate && daysUntil(c.sdsDate) < -1825)
+    else {
+      const exp = sdsExpires(c.sdsDate, c.sdsExpiry);
+      const left = exp ? daysUntil(exp) : null;
+      if (left !== null && left <= SDS_SOON_DAYS)
+        out.push({
+          id: `ch-${c.id}`,
+          kind: "chemical",
+          title:
+            left < 0
+              ? `Safety data sheet expired: ${c.name}`
+              : `Safety data sheet expiring: ${c.name}`,
+          where: i.projectName(c.projectId),
+          due:
+            left < 0
+              ? `Expired ${-left} day${left === -1 ? "" : "s"} ago`
+              : left === 0
+                ? "Expires today"
+                : `Expires in ${left} day${left === 1 ? "" : "s"}`,
+          href: `/dashboard/chemicals/${c.id}`,
+          tone: left < 0 ? "owed" : "neutral",
+          rank: left < 0 ? -1 : left,
+          who: ini(c.supplier),
+          projectId: c.projectId,
+        });
+    }
+  }
+
+  // placard and manifest quantities, per site
+  for (const pid of new Set(i.chemicals.map((c) => c.projectId))) {
+    const site = siteS11(i.chemicals.filter((c) => c.projectId === pid));
+    for (const r of site.rows) {
+      if (r.status !== "placard" && r.status !== "manifest") continue;
       out.push({
-        id: `ch-${c.id}`,
+        id: `s11-${pid}-${r.key}`,
         kind: "chemical",
-        title: `Safety data sheet over 5 years old: ${c.name}`,
-        where: i.projectName(c.projectId),
-        due: "Request a current SDS",
+        title:
+          r.status === "manifest"
+            ? `Manifest quantity exceeded: ${r.label}`
+            : `Placard quantity exceeded: ${r.label}`,
+        where: i.projectName(pid),
+        due: r.status === "manifest" ? "Manifest and notice needed" : "Placards needed",
         href: "/dashboard/chemicals",
         tone: "owed",
         rank: -1,
-        who: ini(c.supplier),
-        projectId: c.projectId,
+        who: "CH",
+        projectId: pid,
       });
+    }
   }
 
   for (const d of i.drills) {
@@ -473,6 +528,22 @@ export function attentionFor(i: Input): Attention[] {
         projectId: p.projectId,
       });
     }
+  }
+
+  for (const c of i.pendingChemicals) {
+    if (c.onboarding?.status !== "Submitted") continue;
+    out.push({
+      id: `chob-${c.id}`,
+      kind: "chemical",
+      title: `Chemical waiting for approval: ${c.name}`,
+      where: i.projectName(c.projectId),
+      due: "Waiting for review",
+      href: `/dashboard/chemicals/onboarding/item/${c.id}`,
+      tone: "owed",
+      rank: -800,
+      who: ini(c.supplier),
+      projectId: c.projectId,
+    });
   }
 
   for (const o of i.onboardings) {

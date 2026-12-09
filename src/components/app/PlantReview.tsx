@@ -83,7 +83,7 @@ export function PlantReview({ id, base }: { id: string; base: string }) {
       </Link>
       <PageHeading
         title={p.name}
-        sub={`${p.kind} · ${p.serial} · ${company}`}
+        sub={`${p.kind} · ${p.serial}${p.regoPlate ? ` · Rego ${p.regoPlate}` : ""} · ${company}`}
         actions={
           <Pill
             tone={

@@ -87,6 +87,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       badge: p.openActions.length,
     },
     { href: "/portal/report", label: "Report an incident", icon: "alert" },
+    { href: "/portal/hazard", label: "Report a hazard or near miss", icon: "alert" },
   ];
   const isActive = (href: string) =>
     href === "/portal" ? pathname === href : pathname.startsWith(href);
@@ -245,7 +246,9 @@ export function PortalShell({ children }: { children: ReactNode }) {
 
         <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
           <InstallBanner />
-          {children}
+          {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
+          <div id="page-body">{children}</div>
+          <div id="flow-host" />
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
+import { ObservationForm } from "@/components/app/ObservationForm";
 import { QuickActionsRow } from "@/components/app/MobileNav";
 import {
   Avatar,
@@ -29,6 +30,7 @@ export default function DashboardHome() {
   const s = useScope();
   const attention = useAttention();
   const [reporting, setReporting] = useState(false);
+  const [observing, setObserving] = useState(false);
 
   const onSite = useMemo(
     () => s.projectsIn.reduce((n, p) => n + p.onSite.length, 0),
@@ -110,9 +112,24 @@ export default function DashboardHome() {
         sub={`Here is what needs you today on ${s.all ? "every project" : s.scopeLabel}.`}
         actions={
           <>
+            {s.project && (
+              <Link
+                href={`/dashboard/projects/${s.project.id}`}
+                className={btnLight}
+              >
+                Project dashboard
+              </Link>
+            )}
             <Link href="/dashboard/audit" className={btnLight}>
               <Icon name="download" className="h-4 w-4" /> Audit pack
             </Link>
+            <button
+              type="button"
+              onClick={() => setObserving(true)}
+              className={btnLight}
+            >
+              <Icon name="plus" className="h-4 w-4" /> Hazard or near miss
+            </button>
             <button
               type="button"
               onClick={() => setReporting(true)}
@@ -427,6 +444,7 @@ export default function DashboardHome() {
       })()}
 
       {reporting && <IncidentForm onClose={() => setReporting(false)} />}
+      {observing && <ObservationForm onClose={() => setObserving(false)} />}
     </>
   );
 }

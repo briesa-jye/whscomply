@@ -63,6 +63,11 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
         icon: "clipboard",
       },
       { href: "/dashboard/incidents", label: "Incidents", icon: "shield" },
+      {
+        href: "/dashboard/hazards",
+        label: "Hazards and near misses",
+        icon: "alert",
+      },
       { href: "/dashboard/actions", label: "Actions", icon: "check" },
       { href: "/dashboard/emergency", label: "Emergency", icon: "bell" },
     ],
@@ -389,7 +394,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className={`app-content mx-auto max-w-6xl p-4 sm:p-8 ${inAssistant ? "" : "max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
           <InstallBanner />
-          {children}
+          {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
+          <div id="page-body">{children}</div>
+          <div id="flow-host" />
         </div>
       </div>
       <MobileTabBar />

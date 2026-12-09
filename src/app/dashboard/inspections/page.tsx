@@ -8,6 +8,7 @@ import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { InspectionStartForm } from "@/components/app/forms";
+import { flowNavigates } from "@/components/app/Modal";
 import { TemplateModal } from "@/components/app/ai-tools";
 import { aiBtnLight, Sparkle } from "@/components/app/ai";
 import {
@@ -123,7 +124,10 @@ export default function InspectionsPage() {
       {adding && (
         <InspectionStartForm
           onClose={() => setAdding(false)}
-          onStarted={(id) => router.push(`/dashboard/inspections/${id}`)}
+          onStarted={(id) => {
+            flowNavigates();
+            router.push(`/dashboard/inspections/${id}`);
+          }}
         />
       )}
       <Card className="mt-6">

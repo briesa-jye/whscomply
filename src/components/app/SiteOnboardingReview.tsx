@@ -13,7 +13,17 @@ import {
   PageHeading,
   Pill,
 } from "@/components/app/ui";
-import { sdsOld, siteOnboardingBlockers } from "@/lib/data";
+import {
+  dgCheck,
+  dgState,
+  dgSummary,
+  SILICA_GUIDE,
+  hCodes,
+  sdsExpires,
+  sdsExpiryTone,
+  sdsOld,
+  siteOnboardingBlockers,
+} from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 
 /**
@@ -195,16 +205,24 @@ export function SiteOnboardingReview({
                         </span>
                       </span>
                       <Pill tone="neutral">{c.hazard}</Pill>
-                      <Pill tone={sdsOld(c.sdsDate) ? "owed" : "ok"}>
+                      <Pill tone={dgState(c) === "dg" ? "solid" : "neutral"}>
+                        {dgState(c) === "dg"
+                          ? `Dangerous good${c.dg ? ` · ${dgSummary(c.dg)}` : ""}`
+                          : dgState(c) === "not"
+                            ? "Not a dangerous good"
+                            : "Not classified"}
+                      </Pill>
+                      {c.dg?.silica?.contains && <Pill tone="solid">Silica</Pill>}
+                      <Pill tone={sdsExpiryTone(c.sdsDate) ?? "neutral"}>
                         {sdsOld(c.sdsDate)
-                          ? "SDS over 5 years old"
-                          : `SDS ${fmtDate(c.sdsDate ?? "")}`}
+                          ? "SDS expired"
+                          : `SDS expires ${fmtDate(sdsExpires(c.sdsDate) ?? "")}`}
                       </Pill>
                       <label className="flex items-center gap-1.5 text-xs font-semibold">
                         <input
                           type="checkbox"
                           checked={c.verified}
-                          disabled={!open}
+                          disabled={!open || c.files.length === 0}
                           onChange={(e) =>
                             s.verifySiteItem(
                               o.id,
@@ -218,6 +236,31 @@ export function SiteOnboardingReview({
                         Verified
                       </label>
                     </div>
+                    {c.dg && (
+                      <p className="text-xs text-ink-soft">
+                        GHS signal word:{" "}
+                        {c.dg.signal === "None" ? "none shown" : c.dg.signal}.
+                        Hazard statements:{" "}
+                        {hCodes(c.dg.hStatements).join(", ") || "none recorded"}.
+                        {c.dg.shippingName && ` Shipping name: ${c.dg.shippingName}.`}
+                      </p>
+                    )}
+                    {c.dg?.silica?.contains && (
+                      <p className="text-xs text-ink-soft">
+                        Crystalline silica: {c.dg.silica.percent}. Dust from:{" "}
+                        {c.dg.silica.work}.
+                      </p>
+                    )}
+                    {c.dg?.silica?.engineeredStone && (
+                      <p className="rounded-xl bg-accent/15 px-3 py-2 text-xs font-medium">
+                        Engineered stone. {SILICA_GUIDE.engineered}
+                      </p>
+                    )}
+                    {dgCheck(c.dg) && (
+                      <p className="rounded-xl bg-accent/15 px-3 py-2 text-xs font-medium">
+                        {dgCheck(c.dg)}
+                      </p>
+                    )}
                     {c.files.length ? (
                       <AttachmentStrip files={c.files} />
                     ) : (

@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { callAi } from "@/lib/ai-client";
@@ -154,6 +155,8 @@ export function Busy({ label }: { label: string }) {
 export const AI_NOTE = "AI can make mistakes. Check it before you save.";
 
 /** Dictation through the browser's speech recognition. Hidden where the browser has none. */
+const noSubscribe = () => () => {};
+
 export function VoiceButton({
   onText,
   label = "Speak",
@@ -164,13 +167,15 @@ export function VoiceButton({
   /** A round icon-only button, for tight places such as the Assistance message bar. */
   compact?: boolean;
 }) {
-  const [supported] = useState(
+  // false on the server and during hydration, then the browser's answer, so they always agree
+  const supported = useSyncExternalStore(
+    noSubscribe,
     () =>
-      typeof window !== "undefined" &&
       !!(
         (window as unknown as Record<string, unknown>).SpeechRecognition ||
         (window as unknown as Record<string, unknown>).webkitSpeechRecognition
       ),
+    () => false,
   );
   const [on, setOn] = useState(false);
   const rec = useRef<{ stop: () => void } | null>(null);

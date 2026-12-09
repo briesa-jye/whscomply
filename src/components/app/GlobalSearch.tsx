@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { meetingHref, rating } from "@/lib/data";
+import { meetingHref, onRegister, rating } from "@/lib/data";
 import { HELP } from "@/lib/help";
 import { fmtDate } from "@/lib/format";
 import { Icon, type IconName } from "../Icons";
@@ -147,7 +147,13 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       title: "Incidents",
       href: "/dashboard/incidents",
       icon: "shield",
-      words: "near miss injury report notifiable investigation",
+      words: "injury illness damage report notifiable investigation",
+    },
+    {
+      title: "Hazards and near misses",
+      href: "/dashboard/hazards",
+      icon: "alert",
+      words: "near miss hazard unsafe warning report",
     },
     {
       title: "Actions",
@@ -255,7 +261,13 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       title: "Report an incident",
       href: "/dashboard/incidents",
       icon: "plus",
-      words: "new near miss hazard",
+      words: "new injury illness damage plant dangerous",
+    },
+    {
+      title: "Report a hazard or near miss",
+      href: "/dashboard/hazards",
+      icon: "plus",
+      words: "new near miss hazard unsafe",
     },
     {
       title: "New SWMS",
@@ -439,14 +451,14 @@ export function GlobalSearch({
         text: `${p.name} ${p.kind} ${p.serial} ${p.owner} ${pn(p.projectId)} ${p.status}`,
       });
 
-    for (const c of store.chemicals)
+    for (const c of store.chemicals.filter(onRegister))
       hits.push({
         id: `ch-${c.id}`,
         group: "Chemicals",
         icon: "flag",
         title: c.name,
-        sub: `${c.hazard} · ${pn(c.projectId)} · ${c.hasSds ? "SDS on file" : "SDS missing"}`,
-        href: "/dashboard/chemicals",
+        sub: `${c.hazard} · ${pn(c.projectId)} · ${c.hasSds && c.files?.length ? "SDS on file" : "SDS missing"}`,
+        href: `/dashboard/chemicals/${c.id}`,
         text: `${c.name} ${c.supplier} ${c.hazard} ${c.location} ${pn(c.projectId)}`,
       });
 

@@ -90,7 +90,7 @@ Editing a load saves a new revision and keeps the old one. A verified load goes 
     body: `## The sidebar
 The menu on the left holds every module, in groups:
 - **Dashboard, Assistance and AI toolkit** at the top.
-- **Project management**: projects, the programme, site diary, drawings, RFIs, defects, photos and site notices. Open a project to find its **Site access** tab: induction approvals, worker sign in and out, and visitors.
+- **Project management**: projects, the programme, site diary, drawings, RFIs, defects, photos and site notices. Open a project for its own dashboard, with **Site access** (induction approvals, worker sign in and out, and visitors) and **Details** beside it.
 - **Personnel**: workers and tickets, the training matrix and subcontractors.
 - **Site safety**: SWMS, permits to work, the risk register, inspections, incidents, actions and emergency management.
 - **Meetings**: pre-starts, toolbox talks and WHS meetings.
@@ -171,6 +171,9 @@ The banner and **Settings, Company, Install the app** show these steps too.
     open: { href: "/dashboard/projects", label: "Open projects" },
     body: `## The project picker
 The button at the top left of every page shows **All projects** or the project you have chosen. Open it and pick one: every page, the bell, the reports and the Assistant then show only that project.
+
+## A project's own dashboard
+Open **Projects** and choose a project. Its dashboard shows who is on site, what needs attention on that project, and how each part stands: SWMS, permits, inspections, incidents, risks, plant, chemicals, subcontractors, defects, RFIs and the programme. Choose a tile to open that module on the project. **Work in this project** sets the top bar to it. The **Details** tab holds its address, client, manager, emergency arrangements and locations, and they can be edited there. **Close project** is on the project's own page.
 
 ## Why it matters
 - Lists, counts and the needs-attention list narrow to the project.
@@ -351,19 +354,57 @@ The **Inspection schedule** card on the page sets how often each check is due, s
     title: "Reporting and closing out an incident",
     category: "Site safety",
     icon: "shield",
-    summary: "Report quickly, then follow the same steps every time.",
+    summary: "Report quickly, then follow the steps. How far it goes depends on what happened and what could have happened.",
     open: { href: "/dashboard/incidents", label: "Open incidents" },
     body: `## Report it
-Choose **Report incident**. You can speak it, photograph handwritten notes or type it, then choose **Fill the report** and the AI fills in the type, severity, location and times. It also says whether the incident may be notifiable, and suggests first corrective actions. Check everything before you save.
+Choose **Report incident** for an injury, illness, damage, plant incident or dangerous incident. Choose **Report hazard or near miss** for a warning, where nothing was hurt or damaged. You can speak it, photograph handwritten notes or type it, then choose **Fill the report** and the AI fills in what it can. Pick the type of incident first, because the report asks for different things depending on what happened. Check everything before you save.
+
+Every report needs what was done straight away, the worst it could credibly have been, who saw it, and at least one photo or file. Take the photos before the scene is cleaned up.
+
+## Types of incident
+- **Injury**: someone was hurt. You classify it as a **first aid injury** (first aid given by personnel on site), a **medical treatment injury** (the worker was treated at a medical centre and returned to work that day or the next), a **lost time injury** (the worker was off work, which may lead to a workers compensation claim), **admitted as an inpatient** (admitted to hospital for immediate treatment) or a **fatality**. The last two are notifiable, so choosing either flags the incident as notifiable straight away and the notification steps open at once.
+- **Illness**: someone became unwell because of their work or an exposure, such as dermatitis, dust, noise or heat.
+- **Property damage**: materials, temporary works or a structure on the project were damaged. You say what and how badly.
+- **External damage**: something that is not part of the project was damaged, such as a neighbour's fence, a public road or a buried service. You say whose it was and what happened.
+- **Environmental incident**: a spill, leak, dust or runoff. You say what was released and where it went.
+- **Plant or equipment incident**: plant or equipment failed, malfunctioned, tipped, rolled or hit something. You pick the plant from the plant register, so the incident shows on that plant's record, and say what happened. From the incident you can take the plant out of service. If someone was hurt, report the injury as well.
+- **Dangerous incident**: an event that could have killed or seriously hurt someone, such as a collapse, explosion, electric shock or something falling from height. You say which kind of event it was.
+
+## Hazards and near misses
+These have their own, shorter report: choose **Report hazard or near miss**. Nobody was hurt and nothing was damaged, so it asks what you saw, where, what was done and how bad it could have been, with at least one photo. A **near miss** is something that happened and could have hurt someone or damaged something, but did not. A **hazard** is an unsafe condition or practice noticed before anything happened. They are kept in their own register, **Hazards and near misses**, with their own graphs, and each opens on the same page as an incident and follows the same short steps. They are the reports a site wants more of.
+
+If an incident turns out to be something else, change its type on the incident page. A first aid injury that needs a medical centre becomes a medical treatment injury.
 
 ## The steps
-Every incident moves through **Reported**, **Investigating**, **Corrective actions** and **Closed**.
-- Before investigating, decide whether it is **notifiable** to the regulator. WHSCOMPLY cannot decide this for you.
-- Record the **cause**. **Help me investigate** suggests root causes and actions.
-- All corrective actions must be done before you can close it.
+Every incident moves through **Reported**, **Investigating**, **Corrective actions** and **Closed**. Each step shows what has to be done before you can move on, with a link to where you do it.
+- **Reported**: photos, what was done straight away, who was hurt, and the **notification** below.
+- **Investigating**: the worst credible outcome, who is investigating, witness statements, the cause and the cause factors. **Help me investigate** suggests causes and actions.
+- **Corrective actions**: raise at least one action, say how strong each fix is, and do them all.
+- **Closed**: write a close-out note, tell the workers what happened and what changed, and check the risk register and SWMS against it. A closed incident is read-only and kept for audit.
+
+## How far the investigation goes
+It depends on what happened and what could have happened, not only on the injury.
+- **Brief**: near misses, hazards and first aid injuries with a low potential. The cause and a close-out note.
+- **Standard**: adds witness statements, a corrective action and a risk review.
+- **Full**: a dangerous incident, a notifiable incident, a lost time injury or anything that could have been **High** or **Extreme**. Adds a named investigator.
+
+A dropped tie that hurt no one can still be a full investigation.
+
+## Notification
+On the incident page, work through the **notifiable tests**: a death, a serious injury or illness, or a dangerous incident. WHSCOMPLY cannot decide this for you, so you choose **Notifiable** or **Not notifiable**.
+- If it is notifiable, notify the regulator straight away, by the quickest means, and record the date, time, how and the **reference number**. Leave the site undisturbed until the regulator releases it, except to help someone or make it safe. Keep the record for at least five years.
+- For an illness, or an injury that went beyond first aid, record that the injured person's employer has told its **workers compensation insurer**. Insurers set short time limits, so check yours.
+
+The tests follow the model WHS Act. Victoria's list is worded differently, so check WorkSafe Victoria.
+
+## Corrective actions
+Say how strong each fix is: **Eliminate**, **Substitute**, **Isolate**, **Engineering**, **Administrative** or **PPE**, strongest first. If every fix so far is a rule or protective equipment, WHSCOMPLY asks whether the hazard can be removed or kept away from people.
+
+## What the register shows
+The **Incidents** page opens with how many are open, days since the last lost time injury, near misses reported against injuries, and the average days to close. The graphs show reports by month (warnings against harm and damage), by type, where each one is in the steps, the most common cause factors, and what each could have been at worst.
 
 ## Lost time injuries
-Tick **Lost time injury** on an injury so it counts in the injury frequency rates on Reports.`,
+Classifying an injury as a **lost time injury**, an **inpatient** admission or a **fatality** counts it in the injury frequency rates on Reports. Medical treatment injuries and illnesses count as recordable. First aid injuries do not. An inpatient admission or a fatality is flagged as notifiable when it is reported. Other serious injuries, such as an amputation, are still assessed against the notifiable tests whatever the classification.`,
   },
   {
     id: "actions",
@@ -458,7 +499,7 @@ Subcontractors put their own plant forward from their portal under **My plant**.
 ## What each type of plant has to supply
 Pick the type of plant first and the form asks for what that type needs. Every field, document and file is required, and so is a photo of the whole machine.
 - **Every type:** the manufacturer's instructions, evidence of the logbook (recent entries), the plant risk assessment, service and maintenance dates, and the meter reading for plant with an hours or kilometre meter.
-- **Registration:** design registration and item registration are separate documents. Tower cranes, concrete booms and mobile cranes over 10 tonnes need both. Boom-type EWPs and hoists that lift people need design registration only. Road registration is asked for when the plant is road registered, and is always needed for mobile cranes and portable concrete booms.
+- **Registration:** design registration and item registration are separate documents. Tower cranes, concrete booms and mobile cranes over 10 tonnes need both. Boom-type EWPs and hoists that lift people need design registration only. Road registration is asked for when the plant is road registered, and is always needed for mobile cranes and portable concrete booms. When it applies you also enter the registration plate and its expiry date, and the plate shows beside the plant everywhere. On the plant's profile, choose **Edit** next to the plate to correct it or add one to older plant; renew the registration document itself with **Renew**.
 - **Cranes:** a CraneSafe inspection report, the 10 yearly major inspection report, the lifting equipment register and the load chart. Tower plant also needs the engineer's specifications and design for its base. A tower crane's commissioning paperwork is not needed at onboarding because it is installed later: upload it afterwards from the plant's page (or the contractor's portal), verify it, and until then the crane cannot be pre-started.
 - **Concrete booms:** a line thickness test report.
 - **Insurance:** public liability insurance is not uploaded with the plant. It is checked against the contractor's own compliance documents, and plant cannot be approved if that is missing or expired.
@@ -488,19 +529,34 @@ Choose **Record service** or **Record maintenance** to open its page. Enter the 
     category: "Plant and materials",
     icon: "flag",
     summary:
-      "Keep a register with a current safety data sheet for each product, and onboard subcontractors' SWMS and SDS.",
+      "Keep a register with a current safety data sheet, GHS and dangerous goods classification for each product, and onboard chemicals before they join it.",
     open: { href: "/dashboard/chemicals", label: "Open chemicals" },
     body: `## Subcontractor onboarding
 When a subcontractor accepts an invitation to a project, an onboarding starts for that project. It supplies its SWMS and a safety data sheet for every hazardous chemical it will bring, or says it will bring none. Plant can be skipped at first and put forward later.
 
 Open **Chemical onboarding** to review it. Verify each SWMS and SDS, then choose **Approve for site**. You can decline with a reason, and the subcontractor corrects it and sends it again. This is a hold point: until you approve it, that subcontractor's workers cannot be approved for the site or signed on. Approved chemicals go onto the register, labelled with the subcontractor.
 
+## Your own chemicals
+Choose **Add chemical**, on the register or on Chemical onboarding. The safety data sheet file is a hold point: it cannot be put forward without it. Choose **Read an SDS** to have the AI fill in the product, supplier, hazard class, dates and classification from the sheet, then check them. Give the quantity with a unit, like 4 x 20 L or 200 kg.
+
+Your chemical then waits on Chemical onboarding, the same as plant: open it, tick the SDS verified, then **Approve onto the register**. If you decline it, you can correct it and put it forward again. Only approved chemicals appear on the register.
+
 ## The register
-Add each hazardous chemical with its supplier, hazard class, quantity and where it is stored. Attach the safety data sheet file. Choose **Add chemical** for your own chemicals; it opens its own page.
+Each row opens the chemical's own page. Filter by hazard class, who brought it, status or **Dangerous goods**.
+
+## GHS and dangerous goods
+Each chemical records the GHS signal word and hazard statements (SDS section 2) and whether the SDS lists it as a dangerous good under the ADG (section 14): the class, UN number, packing group and shipping name. The system compares the two and warns if they do not agree, for example H225 with "not a dangerous good". It never overrides the SDS.
+
+## Crystalline silica
+Each chemical also says whether it contains crystalline silica (SDS section 3). Concrete, mortar, brick, tiles and stone do, and cutting, grinding or drilling them makes respirable dust. If it does, record the silica content and the work that makes the dust. The chemical's page then shows the controls to expect (wet cutting or on-tool extraction first, a respirator last), the health monitoring duty under Schedule 14, and a warning if it is engineered stone, which cannot be newly used or installed in Australia. Use the **Silica** filter on the register to list them.
+
+## Placards and manifests
+The register adds up everything in use on each site against the placard and manifest quantities in Schedule 11 of the WHS Regulations. A duty starts when a total is exceeded: placards above the placard quantity, a manifest and notice to the regulator above the manifest quantity. Chemicals not yet classified, or without a readable quantity, are not counted, and the panel says so. Gases are counted by water capacity in litres.
 
 ## Keeping SDSs current
 - Products with **no SDS** are flagged.
-- An SDS more than five years old is flagged for renewal. Choose **Record new SDS** when you receive one.
+- Each SDS expires five years after its issue date, or on the earlier expiry date printed on the sheet if you enter one. The expiry has its own column on the register: green while it has time, amber within 30 days, red once expired.
+- An SDS expiring within 30 days, or already expired, is flagged for renewal. Choose **Record a new SDS** when you receive one.
 - Choose **Removed from site** when a product leaves.`,
   },
   {
@@ -542,7 +598,7 @@ Tickets that expire within your warning window show as expiring, and expired one
     icon: "user",
     summary: "Approve contractor workers, induct them and sign them on and off.",
     open: { href: "/dashboard/projects", label: "Open projects" },
-    body: `Open a project from **Projects** and choose its **Site access** tab.
+    body: `Open a project from **Projects** and choose its **Site access** tab (the project opens on its dashboard).
 
 ## Contractor access requests
 A subcontractor asks for each worker through its portal. The request appears here. **Approve** is available once the subcontractor is approved, the worker has a white card on file and no ticket has expired. **Decline** needs a reason, which the subcontractor sees.

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/Icons";
+import { Modal } from "@/components/app/Modal";
 import { btnDark, btnLight } from "@/components/app/ui";
 import {
   MIN_CHARGE,
@@ -48,21 +49,9 @@ export function PlanChangeDialog({
   onDowngrade: (on: Date) => void;
   onTrialSwitch: () => void;
 }) {
-  const uid = useId();
   // Priced once, when the dialog opens, like a Stripe preview invoice.
   const [p] = useState(() => prorate(from, to, new Date()));
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
 
   const next = PLANS[to];
   const cardText = card
@@ -101,41 +90,7 @@ export function PlanChangeDialog({
   );
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6">
-      <button
-        type="button"
-        aria-label="Close"
-        className="absolute inset-0 bg-overlay"
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${uid}-t`}
-        data-lenis-prevent
-        className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-5 shadow-2xl sm:max-w-lg sm:rounded-3xl sm:p-7"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-accent">
-              {from} → {to}
-            </p>
-            <h2
-              id={`${uid}-t`}
-              className="mt-1 font-display text-2xl font-extrabold tracking-tight"
-            >
-              {title}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="-mr-2 -mt-1 rounded-full p-2 text-ink-soft hover:bg-tint hover:text-ink"
-          >
-            <Icon name="close" className="h-5 w-5" />
-          </button>
-        </div>
+    <Modal title={title} sub={`${from} → ${to}`} onClose={onClose}>
 
         {kind === "upgrade" && (
           <>
@@ -262,7 +217,6 @@ export function PlanChangeDialog({
           Worked out to the minute, the same way the payment provider will. Demo
           only: no card is charged.
         </p>
-      </div>
-    </div>
+    </Modal>
   );
 }

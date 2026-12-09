@@ -1,7 +1,10 @@
 import {
   daysUntil,
+  dgState,
+  dgSummary,
   expiryOf,
   rating,
+  sdsExpires,
   type Action,
   type AuditEvent,
   type Chemical,
@@ -137,7 +140,7 @@ export function buildContext(c: ContextInput): string {
   out.push("\nHAZARDOUS CHEMICALS:");
   for (const h of c.chemicals)
     out.push(
-      `- ${h.name} (${h.hazard}, ${name(h.projectId)}), ${h.status}, ${h.hasSds ? `SDS dated ${h.sdsDate}` : "NO SDS ON FILE"}`,
+      `- ${h.name} (${h.hazard}, ${name(h.projectId)}), ${h.status}, ${dgState(h) === "dg" ? `DANGEROUS GOOD ${h.dg ? dgSummary(h.dg) : ""}` : dgState(h) === "not" ? "not a dangerous good" : "dangerous goods status not recorded"}${h.dg?.silica?.contains ? ", CONTAINS CRYSTALLINE SILICA" : ""}, ${h.hasSds ? `SDS dated ${h.sdsDate}, expires ${sdsExpires(h.sdsDate, h.sdsExpiry) ?? "unknown"}` : "NO SDS ON FILE"}`,
     );
 
   out.push("\nINSPECTIONS:");
@@ -151,7 +154,7 @@ export function buildContext(c: ContextInput): string {
   out.push("\nINCIDENTS:");
   for (const i of c.incidents)
     out.push(
-      `- ${i.title} (${i.type}, ${i.severity}, ${name(i.projectId)}), ${i.date} ${i.time}, ${i.location}, status ${i.status}, notifiable ${i.notifiable === null ? "NOT ASSESSED" : i.notifiable ? "yes" : "no"}${i.lostTime ? ", lost time injury" : ""}. ${i.description}${i.cause ? ` Cause: ${i.cause}` : ""}`,
+      `- ${i.title} (${i.type}, ${i.severity}, ${name(i.projectId)}), ${i.date} ${i.time}, ${i.location}, status ${i.status}, notifiable ${i.notifiable === null ? "NOT ASSESSED" : i.notifiable ? "yes" : "no"}${i.lostTime ? ", lost time injury" : ""}${i.potential ? `, could have been ${i.potential}` : ""}${i.injured?.name ? `, ${i.injured.name} (${i.injured.employer})` : ""}${i.notice ? ", regulator notified" : ""}. ${i.description}${i.cause ? ` Cause: ${i.cause}` : ""}`,
     );
 
   out.push("\nCORRECTIVE ACTIONS:");
