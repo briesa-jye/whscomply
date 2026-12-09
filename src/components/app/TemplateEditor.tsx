@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -147,7 +148,7 @@ export function TemplateEditor({
                 {kinds.length > 1 && (
                   <label className="block text-sm font-medium">
                     Type
-                    <select
+                    <Select
                       value={current.kind}
                       onChange={(e) =>
                         change((t) => void (t.kind = e.target.value as MeetingKind))
@@ -157,7 +158,7 @@ export function TemplateEditor({
                       {kinds.map((k) => (
                         <option key={k}>{k}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
               </div>
@@ -222,7 +223,7 @@ export function TemplateEditor({
                         aria-label="Item"
                         className={`${field} !mt-0 min-w-48 flex-1`}
                       />
-                      <select
+                      <Select
                         value={it.type}
                         onChange={(e) =>
                           change(
@@ -239,7 +240,7 @@ export function TemplateEditor({
                             {l}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <label className="flex items-center gap-1.5 text-xs">
                         <input
                           type="checkbox"

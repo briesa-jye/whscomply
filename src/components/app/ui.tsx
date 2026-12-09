@@ -1,3 +1,4 @@
+import { Select } from "./Select";
 import type { ReactNode } from "react";
 import { Icon } from "../Icons";
 
@@ -195,14 +196,14 @@ export function PageHeading({
 }
 
 export const btn =
-  "inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200";
+  "inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 max-lg:min-h-11";
 export const btnDark = `${btn} bg-ink text-bg hover:bg-ink/85`;
 export const btnLight = `${btn} border border-line bg-surface hover:bg-tint`;
 
 /* ---------- forms, dialogs and small helpers ---------- */
 
 export const field =
-  "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-ink";
+  "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-ink max-lg:py-3";
 
 export function Field({
   label,
@@ -282,15 +283,36 @@ export function Segmented<T extends string>({
   );
 }
 
+/** Longer filter lists would crowd the page as chips, so they become one dropdown. */
+const CHIPS_MAX = 5;
+
 export function Chips<T extends string>({
   value,
   options,
   onChange,
+  label = "Filter",
 }: {
   value: T;
   options: T[];
   onChange: (v: T) => void;
+  /** names the dropdown when the options are too many for chips */
+  label?: string;
 }) {
+  if (options.length > CHIPS_MAX)
+    return (
+      <Select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="min-w-[11rem] rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold hover:bg-tint"
+      >
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </Select>
+    );
   return (
     <div className="flex flex-wrap gap-1.5">
       {options.map((o) => (
@@ -299,7 +321,7 @@ export function Chips<T extends string>({
           type="button"
           onClick={() => onChange(o)}
           aria-pressed={value === o}
-          className={`rounded-full px-3.5 py-2 text-xs font-semibold sm:px-3 sm:py-1 ${
+          className={`rounded-full px-3.5 py-2.5 text-xs font-semibold sm:px-3 sm:py-1 ${
             value === o
               ? "bg-ink text-bg"
               : "bg-tint text-ink-soft hover:text-ink"

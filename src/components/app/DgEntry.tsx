@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { Field, field } from "./ui";
 import {
   ADG_CLASSES,
@@ -63,7 +64,7 @@ export function DgEntry({
           label="GHS signal word"
           hint="SDS section 2"
         >
-          <select
+          <Select
             value={value.signal}
             disabled={disabled}
             onChange={(e) => set({ signal: e.target.value as DgInfo["signal"] })}
@@ -75,7 +76,7 @@ export function DgEntry({
             <option>Danger</option>
             <option>Warning</option>
             <option value="None">None shown</option>
-          </select>
+          </Select>
         </Field>
         <Field
           label="GHS hazard statements"
@@ -95,7 +96,7 @@ export function DgEntry({
         label="Dangerous good under the ADG?"
         hint="SDS section 14"
       >
-        <select
+        <Select
           value={value.dg === null ? "" : value.dg ? "yes" : "no"}
           disabled={disabled}
           onChange={(e) =>
@@ -113,7 +114,7 @@ export function DgEntry({
           </option>
           <option value="yes">Yes, it is a dangerous good</option>
           <option value="no">No, the SDS says it is not</option>
-        </select>
+        </Select>
       </Field>
 
       {value.dg === null && hint.length > 0 && (
@@ -127,7 +128,7 @@ export function DgEntry({
       {value.dg && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="ADG class">
-            <select
+            <Select
               value={value.dgClass}
               disabled={disabled}
               onChange={(e) => set({ dgClass: e.target.value })}
@@ -141,7 +142,7 @@ export function DgEntry({
                   {c.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="UN number" hint="four digits">
             <input
@@ -155,7 +156,7 @@ export function DgEntry({
             />
           </Field>
           <Field label="Packing group" hint="if shown">
-            <select
+            <Select
               value={value.packingGroup}
               disabled={disabled}
               onChange={(e) =>
@@ -167,7 +168,7 @@ export function DgEntry({
               <option>I</option>
               <option>II</option>
               <option>III</option>
-            </select>
+            </Select>
           </Field>
           <Field label="Proper shipping name">
             <input
@@ -192,7 +193,7 @@ export function DgEntry({
           label="Contains crystalline silica?"
           hint="SDS section 3. Concrete, mortar, brick, tiles and stone do"
         >
-          <select
+          <Select
             value={sil.contains === null ? "" : sil.contains ? "yes" : "no"}
             disabled={disabled}
             onChange={(e) =>
@@ -209,7 +210,7 @@ export function DgEntry({
             </option>
             <option value="yes">Yes, it contains crystalline silica</option>
             <option value="no">No, the SDS does not list it</option>
-          </select>
+          </Select>
         </Field>
         {sil.contains && (
           <>

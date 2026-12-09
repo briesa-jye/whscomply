@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -263,7 +264,7 @@ export default function SwmsDetail() {
             <div className="border-t border-line bg-bg px-5 py-3">
               <label className="text-xs font-semibold text-ink-soft">
                 Add a worker to this SWMS
-                <select
+                <Select
                   className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
                   value=""
                   onChange={(e) =>
@@ -279,7 +280,7 @@ export default function SwmsDetail() {
                       {w.name}, {w.role}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
           )}

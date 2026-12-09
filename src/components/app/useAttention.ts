@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { attentionFor, type Attention } from "@/lib/attention";
+import { envAttention } from "@/lib/env/attention";
 import { useScope, type Scope } from "./DemoStore";
 
 /** What needs action in one scope (a project, or all of them). Empty until the browser has loaded. */
@@ -11,7 +12,7 @@ export function attentionOfScope(s: Scope): Attention[] {
     const names = new Map(s.projects.map((p) => [p.id, p.name]));
     const people = new Map(s.workers.map((w) => [w.id, w.name]));
     const companies = new Map(s.subs.map((x) => [x.id, x.name]));
-    return attentionFor({
+    const base = attentionFor({
       workers: s.workersIn,
       subs: s.subsIn,
       swms: s.swmsIn,
@@ -45,6 +46,14 @@ export function attentionOfScope(s: Scope): Attention[] {
       workerName: (id) => people.get(id) ?? "A worker",
       subName: (id) => companies.get(id) ?? "A subcontractor",
     });
+    if (!s.settings.modules?.environment) return base;
+    const env = envAttention(s.env, {
+      projects: s.projects,
+      subs: s.subs,
+      warnDays: s.settings.warnDays || 30,
+      inScope: (pid) => s.all || pid === s.scopeId,
+    });
+    return [...base, ...env].sort((x, y) => x.rank - y.rank);
   }
 }
 

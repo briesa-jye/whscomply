@@ -11,6 +11,7 @@ import {
   ActionsCard,
   Box,
   DetailsCard,
+  EnvironmentCard,
   InvestigateCard,
   NotifyCard,
   ReviewCard,
@@ -235,6 +236,9 @@ export default function IncidentDetail() {
         <div className="space-y-6">
           <DetailsCard x={x} closed={closed} />
           <NotifyCard x={x} closed={closed} />
+          {x.type === "Environmental incident" && (
+            <EnvironmentCard x={x} closed={closed} />
+          )}
           <InvestigateCard x={x} closed={closed} />
         </div>
         <div className="space-y-6">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import {
   useCallback,
   useEffect,
@@ -339,7 +340,7 @@ export function TextTools({
             {l}
           </button>
         ))}
-        <select
+        <Select
           aria-label="Translate to"
           value={lang}
           onChange={(e) => setLang(e.target.value)}
@@ -359,7 +360,7 @@ export function TextTools({
           ].map((l) => (
             <option key={l}>{l}</option>
           ))}
-        </select>
+        </Select>
         <button
           type="button"
           disabled={ai.busy || !value.trim()}

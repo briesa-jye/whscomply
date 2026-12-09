@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -204,7 +205,7 @@ export default function ChemicalsPage() {
                 className="w-full bg-transparent text-ink outline-none placeholder:text-ink-soft"
               />
             </label>
-            <select
+            <Select
               value={hazard}
               onChange={(e) => {
                 setHazard(e.target.value);
@@ -217,8 +218,8 @@ export default function ChemicalsPage() {
               {hazards.map((h) => (
                 <option key={h}>{h}</option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               value={owner}
               onChange={(e) => {
                 setOwner(e.target.value);
@@ -231,7 +232,7 @@ export default function ChemicalsPage() {
               {owners.map((o) => (
                 <option key={o}>{o}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((o) => (

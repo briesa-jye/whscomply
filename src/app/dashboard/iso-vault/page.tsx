@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
@@ -106,18 +107,18 @@ export default function IsoVaultHome() {
             <input name="address" defaultValue={p.address} className={field} />
           </Field>
           <Field label="Main state">
-            <select name="state" defaultValue={p.state} className={field}>
+            <Select name="state" defaultValue={p.state} className={field}>
               {STATES.map((x) => (
                 <option key={x}>{x}</option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Use of subcontractors">
-            <select name="subcontractUse" defaultValue={p.subcontractUse} className={field}>
+            <Select name="subcontractUse" defaultValue={p.subcontractUse} className={field}>
               <option value="Minimal">Minimal</option>
               <option value="Moderate">Moderate, some trades</option>
               <option value="Heavy">Heavy, most trades</option>
-            </select>
+            </Select>
           </Field>
           <Field label="What the business does (the scope)" className="sm:col-span-2" hint="in your words">
             <textarea name="scope" required rows={2} defaultValue={p.scope} className={field} />

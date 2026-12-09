@@ -1,8 +1,11 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import type { ReactNode } from "react";
 import type { Attachment } from "@/lib/files";
 import {
+  ENV_INCIDENT_KINDS,
+  type EnvIncidentKind,
   type IncidentType,
   type InjuryOutcome,
   type Plant,
@@ -59,6 +62,8 @@ export type IncidentValues = {
   plantName: string;
   /** the dangerous event, from NOTIFIABLE_TESTS, or "other" */
   basis: string;
+  /** what kind of environmental incident, "" before a choice */
+  envKind: EnvIncidentKind | "";
   files: Attachment[];
 };
 
@@ -91,6 +96,7 @@ export const emptyIncident = (
   plantId: "",
   plantName: "",
   basis: "",
+  envKind: "",
   files: [],
 });
 
@@ -125,6 +131,8 @@ export function incidentProblems(v: IncidentValues): string[] {
   if (k.affected) need(!!v.affected.trim(), AFFECTED[k.affected].problem);
   if (v.type === "Dangerous incident")
     need(!!v.basis, "Say what kind of event it was.");
+  if (v.type === "Environmental incident")
+    need(!!v.envKind, "Say what kind of environmental incident it was.");
   need(v.files.length > 0, "Add at least one photo or file.");
   return out;
 }
@@ -172,6 +180,8 @@ export function incidentFromValues(v: IncidentValues): NewIncident {
       v.type === "Dangerous incident" && v.basis && v.basis !== "other"
         ? [v.basis]
         : undefined,
+    envKind:
+      v.type === "Environmental incident" && v.envKind ? v.envKind : undefined,
   };
 }
 
@@ -270,7 +280,7 @@ export function IncidentFields({
             />
           </Field>
           <Field label="Project">
-            <select
+            <Select
               required
               value={v.projectId}
               onChange={(e) =>
@@ -286,7 +296,7 @@ export function IncidentFields({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Location on site">
             <input
@@ -358,7 +368,7 @@ export function IncidentFields({
 
           {v.type === "Dangerous incident" && (
             <Field label="What kind of event was it?" className="sm:col-span-2">
-              <select
+              <Select
                 required
                 value={v.basis}
                 onChange={text("basis")}
@@ -377,7 +387,7 @@ export function IncidentFields({
                 <option value="other">
                   Another event that put someone at serious risk
                 </option>
-              </select>
+              </Select>
               <span className="mt-1 block text-xs font-normal text-ink-soft">
                 A dangerous incident is usually notifiable to the regulator. A
                 person decides that on the incident page.
@@ -391,7 +401,7 @@ export function IncidentFields({
                 label="Which plant or equipment?"
                 className={v.plantId === "other" ? "" : "sm:col-span-2"}
               >
-                <select
+                <Select
                   required
                   value={v.plantId}
                   onChange={(e) =>
@@ -413,7 +423,7 @@ export function IncidentFields({
                     </option>
                   ))}
                   <option value="other">Not on the plant register</option>
-                </select>
+                </Select>
                 <span className="mt-1 block text-xs font-normal text-ink-soft">
                   The incident is recorded against the plant, so its record
                   shows it.
@@ -431,6 +441,24 @@ export function IncidentFields({
                 </Field>
               )}
             </>
+          )}
+
+          {v.type === "Environmental incident" && (
+            <Field label="What kind of environmental incident" className="sm:col-span-2">
+              <Select
+                required
+                value={v.envKind}
+                onChange={text("envKind")}
+                className={field}
+              >
+                <option value="" disabled>
+                  Choose
+                </option>
+                {ENV_INCIDENT_KINDS.map((e) => (
+                  <option key={e}>{e}</option>
+                ))}
+              </Select>
+            </Field>
           )}
 
           {k.affected && (
@@ -451,7 +479,7 @@ export function IncidentFields({
                 {v.type === "Illness" ? "Who is unwell" : "Who was hurt"}
               </p>
               <Field label="Person" className="sm:col-span-2">
-                <select
+                <Select
                   required
                   value={v.workerId}
                   onChange={(e) => {
@@ -479,7 +507,7 @@ export function IncidentFields({
                     </option>
                   ))}
                   <option value="other">Someone else</option>
-                </select>
+                </Select>
               </Field>
               {v.workerId && (
                 <>
@@ -516,7 +544,7 @@ export function IncidentFields({
               <Field
                 label={v.type === "Illness" ? "Affects" : "Where on the body"}
               >
-                <select
+                <Select
                   required
                   value={v.bodyPart}
                   onChange={text("bodyPart")}
@@ -528,14 +556,14 @@ export function IncidentFields({
                   {BODY_PARTS.map((b) => (
                     <option key={b}>{b}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field
                 label={
                   v.type === "Illness" ? "Kind of illness" : "Kind of injury"
                 }
               >
-                <select
+                <Select
                   required
                   value={v.nature}
                   onChange={text("nature")}
@@ -547,7 +575,7 @@ export function IncidentFields({
                   {natureList(v.type as IncidentType).map((n) => (
                     <option key={n}>{n}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
             </>
           )}
@@ -555,7 +583,7 @@ export function IncidentFields({
           {k.outcome && (
             <div className="sm:col-span-2">
               <Field label="How is the injury classified?">
-                <select
+                <Select
                   required
                   value={v.outcome}
                   onChange={(e) =>
@@ -571,7 +599,7 @@ export function IncidentFields({
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {chosen && (
                   <span className="mt-1 block text-xs font-normal text-ink-soft">
                     {chosen.note}
@@ -599,7 +627,7 @@ export function IncidentFields({
 
           <p className={`sm:col-span-2 ${heading}`}>How serious</p>
           <Field label="What actually happened">
-            <select
+            <Select
               value={v.severity}
               onChange={text("severity")}
               className={field}
@@ -607,10 +635,10 @@ export function IncidentFields({
               {RISKS.map((r) => (
                 <option key={r}>{r}</option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="What it could have been at worst">
-            <select
+            <Select
               required
               value={v.potential}
               onChange={text("potential")}
@@ -622,7 +650,7 @@ export function IncidentFields({
               {RISKS.map((r) => (
                 <option key={r}>{r}</option>
               ))}
-            </select>
+            </Select>
             <span className="mt-1 block text-xs font-normal text-ink-soft">
               A dropped tie that hurt no one can still be a High. How far the
               investigation goes depends on this.

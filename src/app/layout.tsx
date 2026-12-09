@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, IBM_Plex_Mono } from "next/font/google";
 import { Motion } from "@/components/Motion";
+import { PwaRegister } from "@/components/Pwa";
 import { Suspense } from "react";
 import { SiteChrome } from "@/components/SiteChrome";
 import { Navbar } from "@/components/Navbar";
@@ -65,9 +66,20 @@ export const metadata: Metadata = {
     },
   },
   formatDetection: { telephone: false },
+  // lets it be added to an iPhone home screen and open full screen
+  appleWebApp: { capable: true, title: "WHSCOMPLY", statusBarStyle: "default" },
+  icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
+  // older iPhones only look for this tag
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
-export const viewport: Viewport = { themeColor: "#ff804a" };
+// the browser's top bar and an installed app's title bar follow light and dark
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1f1e1d" },
+  ],
+};
 
 const links = [
   ["Solutions", "/solutions"],
@@ -93,8 +105,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')",
           }}
         />
+        {/* applies a saved dark theme before the first paint on the signed-in pages, so there is no flash of white */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('whscomply-theme');if(/^\\/(dashboard|portal|me)(\\/|$)/.test(location.pathname)&&(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)))document.documentElement.dataset.theme='dark'}catch(e){}",
+          }}
+        />
       </head>
       <body className="flex min-h-full flex-col">
+        <PwaRegister />
         <JsonLd
           data={{
             "@context": "https://schema.org",

@@ -60,6 +60,18 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       words: "iso 9001 45001 14001 quality safety environmental certification documents policy procedure manual audit",
     },
     {
+      title: "Environment and waste",
+      href: "/dashboard/environment",
+      icon: "leaf",
+      words: "waste skip bin tip docket levy diversion recycling landfill asbestos tracking epa emissions carbon iso 14001 environmental",
+    },
+    {
+      title: "Capture a waste load",
+      href: "/dashboard/environment/capture",
+      icon: "plus",
+      words: "skip bin docket tip weighbridge ticket new load",
+    },
+    {
       title: "Site diary",
       href: "/dashboard/diary",
       icon: "book",

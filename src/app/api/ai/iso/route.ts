@@ -43,6 +43,22 @@ function cleanProfile(v: unknown): IsoProfile {
   };
 }
 
+function cleanWaste(v: unknown): IsoFacts["waste"] {
+  if (!v || typeof v !== "object") return undefined;
+  const o = v as Record<string, unknown>;
+  const n = (x: unknown, hi: number) => Math.max(0, Math.min(hi, Number(x) || 0));
+  return {
+    loads: Math.round(n(o.loads, 1e6)),
+    tonnes: Math.round(n(o.tonnes, 1e9) * 100) / 100,
+    divertedPct: Math.round(n(o.divertedPct, 100) * 10) / 10,
+    verifiedLoads: Math.round(n(o.verifiedLoads, 1e6)),
+    failingLoads: Math.round(n(o.failingLoads, 1e6)),
+    targetPct: o.targetPct === null || o.targetPct === undefined ? null : n(o.targetPct, 100),
+    byMaterial: list(o.byMaterial, 20, (x) => ({ name: s(x.name, 80), tonnes: Math.round(n(x.tonnes, 1e9) * 100) / 100 })),
+    factorsVerified: o.factorsVerified === true,
+  };
+}
+
 function cleanFacts(v: unknown): IsoFacts {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   return {
@@ -55,6 +71,7 @@ function cleanFacts(v: unknown): IsoFacts {
     plant: list(o.plant, 30, (x) => ({ name: s(x.name, 100), kind: s(x.kind, 60) })),
     incidents: list(o.incidents, 20, (x) => ({ title: s(x.title, 160), type: s(x.type, 40), severity: s(x.severity, 20), status: s(x.status, 30) })),
     ticketKinds: Array.isArray(o.ticketKinds) ? o.ticketKinds.map((x) => s(x, 120)).filter(Boolean).slice(0, 30) : [],
+    waste: cleanWaste(o.waste),
   };
 }
 

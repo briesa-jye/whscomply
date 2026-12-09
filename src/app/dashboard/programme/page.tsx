@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -231,11 +232,11 @@ export default function ProgrammePage() {
             </Field>
             <ProjectField />
             <Field label="Trade">
-              <select name="trade" className={field}>
+              <Select name="trade" className={field}>
                 {TRADES.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Start">
               <input
@@ -259,12 +260,12 @@ export default function ProgrammePage() {
               label="High risk work needing a SWMS?"
               className="sm:col-span-2"
             >
-              <select name="needsSwms" defaultValue="no" className={field}>
+              <Select name="needsSwms" defaultValue="no" className={field}>
                 <option value="no">No</option>
                 <option value="yes">
                   Yes, a signed SWMS is needed before it starts
                 </option>
-              </select>
+              </Select>
             </Field>
             <div className="sm:col-span-2">
               <Actions onClose={() => setAdding(false)} submit="Add task" />

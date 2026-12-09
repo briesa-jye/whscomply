@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icons";
 import { useAiContext, VoiceButton } from "@/components/app/ai";
-import { useScope } from "@/components/app/DemoStore";
+import { asAssistant, useScope } from "@/components/app/DemoStore";
 import { Markdown } from "@/components/app/Markdown";
 import { SUGGESTIONS } from "@/lib/ai-context";
 import { btnLight } from "@/components/app/ui";
@@ -13,12 +13,19 @@ import { describeTool, executeTool, type AppStore, type Input } from "./agent";
 import {
   isRunning,
   abortRun,
+  cancelStaleSteps,
+  ensureChat,
+  newChat,
+  patchToolPart,
   readAskFirst,
-  serverAsk,
-  setCtrl,
   readChat,
+  readState,
+  runningChat,
+  serverAsk,
   serverChat,
   serverRunning,
+  serverRunningChat,
+  setCtrl,
   setRunning,
   subscribeChat,
   writeAskFirst,
@@ -30,7 +37,10 @@ import {
 import { demoEvents } from "./demo";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const MAX_STEPS = 12;
+/** How many rounds of looking things up and doing them one request can take before it stops and reports. */
+const MAX_STEPS = 30;
+/** A ceiling on changes in one run, so a misunderstood request cannot run away. */
+const MAX_CHANGES = 60;
 
 /* ---------- state that outlives this page, so a run keeps going if you click around ---------- */
 
@@ -45,22 +55,11 @@ export type StreamEvent =
   | { t: "final"; stop: string | null; content: Block[] }
   | { t: "error"; message: string };
 
-function patchPart(id: string, patch: Partial<ToolPart>) {
-  writeChat(
-    readChat().map((m) => ({
-      ...m,
-      parts: m.parts.map((p) =>
-        p.type === "tool" && p.id === id ? { ...p, ...patch } : p,
-      ),
-    })),
-  );
-}
-
 function decide(id: string, ok: boolean) {
   const fn = approvals.get(id);
   if (!fn) return;
   approvals.delete(id);
-  patchPart(id, { status: ok ? "running" : "declined" });
+  patchToolPart(id, { status: ok ? "running" : "declined" });
   fn(ok);
 }
 
@@ -119,6 +118,8 @@ export function AssistantView() {
   const busy = useSyncExternalStore(subscribeChat, isRunning, serverRunning);
   const [input, setInput] = useState("");
   const askFirst = useSyncExternalStore(subscribeChat, readAskFirst, serverAsk);
+  const activeId = useSyncExternalStore(subscribeChat, () => readState().activeId, () => null);
+  const workingIn = useSyncExternalStore(subscribeChat, runningChat, serverRunningChat);
   const [demo, setDemo] = useState(false);
   const [problem, setProblem] = useState<{ code: string; text: string } | null>(
     null,
@@ -132,28 +133,8 @@ export function AssistantView() {
   }, [store, context]);
 
   useEffect(() => {
-    // anything still waiting or running when nothing is actually running was cut off
-    if (!isRunning()) {
-      const stale = readChat().some((m) =>
-        m.parts.some(
-          (p) =>
-            p.type === "tool" &&
-            (p.status === "pending" || p.status === "running"),
-        ),
-      );
-      if (stale)
-        writeChat(
-          readChat().map((m) => ({
-            ...m,
-            parts: m.parts.map((p) =>
-              p.type === "tool" &&
-              (p.status === "pending" || p.status === "running")
-                ? { ...p, status: "cancelled" as const }
-                : p,
-            ),
-          })),
-        );
-    }
+    // anything still waiting or running when nothing is actually running was cut off, in any chat
+    if (!isRunning()) cancelStaleSteps();
   }, []);
 
   useEffect(() => {
@@ -168,20 +149,24 @@ export function AssistantView() {
     if (box.current) box.current.style.height = "auto";
 
     const ask = askFirst;
-    const prior = flatten(readChat());
+    // everything this run writes goes to the chat it started in, even if the person opens another meanwhile
+    const cid = ensureChat();
+    const read = () => readChat(cid);
+    const write = (next: ChatMessage[]) => writeChat(next, cid);
+    const prior = flatten(read());
     const botId = uid();
-    writeChat([
-      ...readChat(),
+    write([
+      ...read(),
       { id: uid(), role: "user", parts: [{ type: "text", text: q }] },
       { id: botId, role: "assistant", parts: [] },
     ]);
     const ctrl = new AbortController();
     setCtrl(ctrl);
-    setRunning(true);
+    setRunning(true, cid);
 
     const patchBot = (fn: (parts: Part[]) => Part[]) =>
-      writeChat(
-        readChat().map((m) =>
+      write(
+        read().map((m) =>
           m.id === botId ? { ...m, parts: fn(m.parts) } : m,
         ),
       );
@@ -193,13 +178,14 @@ export function AssistantView() {
           : [...parts, { type: "text", text: d }];
       });
     const dropIfEmpty = () => {
-      const bot = readChat().find((m) => m.id === botId);
+      const bot = read().find((m) => m.id === botId);
       if (bot && bot.parts.length === 0)
-        writeChat(readChat().filter((m) => m.id !== botId));
+        write(read().filter((m) => m.id !== botId));
     };
 
     const api: Api[] = [...prior, { role: "user", content: q }];
     let useDemo = false;
+    let changes = 0;
 
     try {
       for (let step = 0; step < MAX_STEPS; step++) {
@@ -213,6 +199,7 @@ export function AssistantView() {
             signal: ctrl.signal,
             body: JSON.stringify({
               messages: api,
+              mode: ask ? "ask" : "auto",
               context: latestContext(),
             }),
           });
@@ -295,7 +282,7 @@ export function AssistantView() {
         const results: Block[] = [];
         for (const part of toolParts) {
           if (ctrl.signal.aborted) {
-            patchPart(part.id, { status: "cancelled" });
+            patchToolPart(part.id, { status: "cancelled" });
             results.push({
               type: "tool_result",
               tool_use_id: part.id,
@@ -308,7 +295,7 @@ export function AssistantView() {
             const ok = await decisions.get(part.id)!;
             if (!ok) {
               if (ctrl.signal.aborted)
-                patchPart(part.id, { status: "cancelled" });
+                patchToolPart(part.id, { status: "cancelled" });
               results.push({
                 type: "tool_result",
                 tool_use_id: part.id,
@@ -320,8 +307,15 @@ export function AssistantView() {
               continue;
             }
           }
-          const out = await executeTool(part.name, part.input, latestStore!);
-          patchPart(part.id, {
+          if (part.write && ++changes > MAX_CHANGES) {
+            const msg = `Stopped: this run reached its limit of ${MAX_CHANGES} changes. Tell the user what is done and what is left, and let them ask again.`;
+            patchToolPart(part.id, { status: "error", outcome: "Change limit for one request reached" });
+            results.push({ type: "tool_result", tool_use_id: part.id, content: msg, is_error: true });
+            continue;
+          }
+          // changes the Assistant makes are recorded in the audit log as the Assistant's, not as the person's
+          const out = await asAssistant(() => executeTool(part.name, part.input, latestStore!));
+          patchToolPart(part.id, {
             status: out.ok ? "done" : "error",
             outcome: out.outcome ?? (out.ok ? undefined : out.text),
             link: out.link,
@@ -349,8 +343,8 @@ export function AssistantView() {
       }
     } finally {
       // never leave a step spinning
-      writeChat(
-        readChat().map((m) =>
+      write(
+        read().map((m) =>
           m.id !== botId
             ? m
             : {
@@ -372,8 +366,8 @@ export function AssistantView() {
 
   const stop = () => abortRun();
   const reset = () => {
-    abortRun();
-    writeChat([]);
+    // a run in another chat keeps going; it can be stopped from there
+    newChat();
     setProblem(null);
     setDemo(false);
     box.current?.focus();
@@ -430,9 +424,11 @@ export function AssistantView() {
               Assistance
             </h1>
             <p className="mt-3 max-w-xl text-ink-soft">
-              Ask a question, or tell me what to get done. I can look across
-              your projects and make changes for you. You approve each change
-              before it happens.
+              Tell me what you want done, or ask a question. I look across
+              your projects, plan the job and carry it out.{" "}
+              {askFirst
+                ? "You approve each change before it happens."
+                : "I do not stop to ask for approval: every change is shown here and recorded in the audit log as made by the Assistant. People still make the safety sign-offs."}
             </p>
             <div className="mt-6 grid gap-2 sm:grid-cols-2">
               {SUGGESTIONS.map((sg, n) => (
@@ -564,24 +560,30 @@ export function AssistantView() {
           )}
         </form>
 
+        {busy && workingIn && workingIn !== activeId && (
+          <p role="status" className="mt-2 px-1 text-xs font-semibold">
+            The assistant is still working in another chat. Stop it there, or wait for it to finish.
+          </p>
+        )}
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1">
           <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-soft">
             <button
               type="button"
               role="switch"
-              aria-checked={askFirst}
+              aria-checked={!askFirst}
+              aria-label="Autonomous mode"
               onClick={toggleAsk}
               className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-                askFirst ? "bg-accent" : "bg-line"
+                !askFirst ? "bg-accent" : "bg-line"
               }`}
             >
               <span
                 className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
-                  askFirst ? "left-[1.1rem]" : "left-0.5"
+                  !askFirst ? "left-[1.1rem]" : "left-0.5"
                 }`}
               />
             </button>
-            Ask before making changes
+            {askFirst ? "Autonomous mode is off: I ask before changes" : "Autonomous: I act without asking"}
           </label>
           <p className="text-[11px] text-ink-soft">
             Can make mistakes. General information, not legal advice.
@@ -717,7 +719,7 @@ function Step({ part }: { part: ToolPart }) {
         pending
           ? "border-accent/60 bg-accent/[0.07]"
           : part.status === "error"
-            ? "border-red-300/60 bg-red-50/60"
+            ? "border-red-400/40 bg-red-500/10"
             : "border-line bg-surface"
       }`}
     >
@@ -737,9 +739,9 @@ function Step({ part }: { part: ToolPart }) {
               <span
                 className={
                   part.status === "done"
-                    ? "font-semibold text-emerald-700"
+                    ? "font-semibold text-emerald-700 dark:text-emerald-400"
                     : part.status === "error"
-                      ? "font-semibold text-red-700"
+                      ? "font-semibold text-red-700 dark:text-red-400"
                       : "font-semibold"
                 }
               >

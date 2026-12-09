@@ -1,5 +1,9 @@
 import type { useStore } from "@/components/app/DemoStore";
 import { toolByName } from "@/lib/agent-tools";
+import { matchByName, matchMaterial } from "@/lib/env/docket";
+import { adapterFor } from "@/lib/env/jurisdictions";
+import { captureMovement } from "@/lib/env/ops";
+import { checks, completeness, fullAddress, STATUSES } from "@/lib/projects";
 import {
   addDays,
   daysUntil,
@@ -8,6 +12,8 @@ import {
   sdsExpires,
   sdsOld,
   expiryOf,
+  HAZARD_CLASSES,
+  INCIDENT_FLOW,
   INSPECTION_TEMPLATES,
   me,
   meetingHref,
@@ -238,6 +244,41 @@ export function describeTool(
         detail: [s(input.kind), `Inspector ${s(input.inspector)}`, proj]
           .filter(Boolean)
           .join(" · "),
+      };
+    case "get_project":
+      return { title: "Reading a project's file", detail: proj };
+    case "list_waste_loads":
+      return { title: "Checking waste loads" };
+    case "create_project":
+      return {
+        title: "Create a project",
+        detail: [s(input.name), s(input.address), s(input.client), s(input.manager)].filter(Boolean).join(" · "),
+      };
+    case "update_project":
+      return {
+        title: "Update a project",
+        detail: [proj, Object.keys(input).filter((k) => k !== "project_id" && s(input[k])).map((k) => k.replace(/_/g, " ")).join(", ")]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    case "add_subcontractor":
+      return { title: "Add a subcontractor", detail: [s(input.name), s(input.trade), s(input.contact)].filter(Boolean).join(" · ") };
+    case "invite_subcontractor_to_project": {
+      const sub = store.subs.find((x) => x.id === s(input.subcontractor_id));
+      return { title: "Invite a subcontractor to a project", detail: [sub?.name ?? s(input.subcontractor_id), proj].join(" · ") };
+    }
+    case "add_worker":
+      return { title: "Add a worker", detail: [s(input.name), s(input.role)].filter(Boolean).join(" · ") };
+    case "add_chemical":
+      return { title: "Add a hazardous chemical", detail: [s(input.name), s(input.hazard), proj].filter(Boolean).join(" · ") };
+    case "advance_incident": {
+      const i = store.incidents.find((x) => x.id === s(input.incident_id));
+      return { title: "Move an incident along", detail: `${i?.title ?? s(input.incident_id)} → ${s(input.status)}` };
+    }
+    case "capture_waste_load":
+      return {
+        title: "Record a waste load",
+        detail: [s(input.material), `${s(input.quantity)} ${s(input.unit)}`, s(input.destination), proj].filter(Boolean).join(" · "),
       };
     default:
       return { title: name };
@@ -1353,6 +1394,286 @@ export async function executeTool(
             path: `/dashboard/inspections/${id}`,
             label: "Open the inspection",
           },
+        };
+      }
+
+      /* ---------- the wider platform ---------- */
+      case "get_project": {
+        const projectId = pidIn(store, input);
+        if (!projectId) return fail(BAD_PROJECT);
+        const p = store.projects.find((x) => x.id === projectId)!;
+        const list = checks(p, today);
+        const score = completeness(list);
+        return {
+          ok: true,
+          text: json({
+            id: p.id,
+            name: p.name,
+            address: fullAddress(p),
+            client: p.client,
+            manager: p.manager,
+            status: p.closedAt ? "Archived" : p.status,
+            stage: p.stage,
+            start: p.start,
+            assemblyPoint: p.assembly,
+            hospital: p.hospital,
+            emergencyContact: p.emergencyContact,
+            wardens: p.wardens,
+            levelsAndAreas: p.locations,
+            details: p.details ?? {},
+            fileComplete: `${score.pct}% (${score.done} of ${score.total})`,
+            stillMissing: list.filter((c) => !c.done).map((c) => c.label),
+          }),
+        };
+      }
+      case "list_waste_loads": {
+        if (!store.settings.modules?.environment)
+          return { ok: true, text: "Environment and waste is switched off for this workspace, so there are no waste loads. Only a person can switch it on, in Settings." };
+        const id = s(input.project_id);
+        const a = adapterFor(store.env.config.jurisdiction);
+        const rows = store.env.movements
+          .filter((m) => !m.deletedAt && (!id || m.projectId === id))
+          .slice(0, 60)
+          .map((m) => ({
+            id: m.id,
+            project: pname(m.projectId),
+            date: m.date,
+            material: a.materials.find((x) => x.id === m.materialId)?.name ?? m.materialId,
+            tonnes: m.tonnes,
+            weightBasis: m.tonnesBasis,
+            destination: m.destination,
+            facility: store.env.facilities.find((f) => f.id === m.facilityId)?.name ?? "none recorded",
+            status: m.status,
+            checks: m.checks?.level ?? "not run",
+            problems: (m.checks?.items ?? []).filter((i) => i.level === "fail").map((i) => i.reason),
+          }));
+        return {
+          ok: true,
+          text: json({
+            loads: rows,
+            facilities: store.env.facilities.filter((f) => !f.deletedAt).map((f) => ({ name: f.name, type: f.type, verified: !!f.verifiedAt })),
+          }),
+        };
+      }
+      case "create_project": {
+        const name = s(input.name);
+        const address = s(input.address);
+        const client = s(input.client);
+        const manager = s(input.manager);
+        if (!name || !address || !client || !manager) return fail("A project needs a name, address, client and site manager.");
+        if (store.projects.some((x) => norm(x.name) === norm(name))) return fail(`A project called ${name} already exists. Use update_project to change it.`);
+        const status = oneOf(input.status, STATUSES) ?? "Starting";
+        const start = s(input.start);
+        if (start && !isDate(start)) return fail("Start must be yyyy-mm-dd.");
+        const postcode = s(input.postcode);
+        if (postcode && !/^\d{4}$/.test(postcode)) return fail("The postcode must be four digits.");
+        const state = s(input.state).toUpperCase();
+        const details = {
+          ...(s(input.suburb) ? { suburb: s(input.suburb) } : {}),
+          ...(state ? { state } : {}),
+          ...(postcode ? { postcode } : {}),
+          ...(s(input.project_type) ? { type: s(input.project_type) } : {}),
+          ...(s(input.scope) ? { scope: s(input.scope) } : {}),
+        };
+        const id = store.addProject({ name, address, client, manager, stage: s(input.stage), status, ...(start ? { start } : {}), ...(Object.keys(details).length ? { details } : {}) });
+        return {
+          ok: true,
+          text: `Project created: ${name} (${id}). Its project file is mostly empty: call get_project to see what is missing.`,
+          outcome: `Created ${name}`,
+          link: { path: `/dashboard/projects/${id}`, label: "Open the project" },
+        };
+      }
+      case "update_project": {
+        const projectId = pidIn(store, input);
+        if (!projectId) return fail(BAD_PROJECT);
+        const p = store.projects.find((x) => x.id === projectId)!;
+        if (p.closedAt) return fail("That project is closed and stored, so it is read-only. A person can reopen it.");
+        const patch: Partial<typeof p> = {};
+        const details = { ...(p.details ?? {}) };
+        const setTop = (k: "stage" | "client" | "manager" | "assembly" | "hospital" | "emergencyContact", v: string) => {
+          if (v) patch[k] = v;
+        };
+        setTop("stage", s(input.stage));
+        setTop("client", s(input.client));
+        setTop("manager", s(input.manager));
+        setTop("assembly", s(input.assembly_point));
+        setTop("hospital", s(input.hospital));
+        setTop("emergencyContact", s(input.emergency_contact));
+        const status = s(input.status);
+        if (status) {
+          const ok = oneOf(status, STATUSES);
+          if (!ok) return fail(`Status must be one of: ${STATUSES.join(", ")}.`);
+          patch.status = ok;
+        }
+        const end = s(input.planned_end);
+        if (end && !isDate(end)) return fail("Planned completion must be yyyy-mm-dd.");
+        const setD = (k: "supervisor" | "safetyOfficer" | "plannedEnd" | "workingHours" | "hazards" | "siteRules" | "scope" | "notes", v: string) => {
+          if (v) details[k] = v;
+        };
+        setD("supervisor", s(input.supervisor));
+        setD("safetyOfficer", s(input.safety_officer));
+        setD("plannedEnd", end);
+        setD("workingHours", s(input.working_hours));
+        setD("hazards", s(input.hazards));
+        setD("siteRules", s(input.site_rules));
+        setD("scope", s(input.scope));
+        setD("notes", s(input.notes));
+        if (s(input.hazards)) details.noKnownHazards = false;
+        if (!Object.keys(patch).length && JSON.stringify(details) === JSON.stringify(p.details ?? {})) return fail("Nothing to change: give at least one field to update.");
+        store.updateProject(projectId, { ...patch, details }, `the details of ${p.name}`);
+        return {
+          ok: true,
+          text: `Updated ${p.name}.`,
+          outcome: `Updated ${p.name}`,
+          link: { path: `/dashboard/projects/${projectId}`, label: "Open the project" },
+        };
+      }
+      case "add_subcontractor": {
+        const name = s(input.name);
+        if (!name || !s(input.trade) || !s(input.contact) || !s(input.phone)) return fail("A subcontractor needs a name, trade, contact and phone.");
+        if (store.subs.some((x) => norm(x.name) === norm(name))) return fail(`${name} is already a subcontractor. Call list_subcontractors for its id.`);
+        const email = s(input.email);
+        if (email && !/^\S+@\S+\.\S+$/.test(email)) return fail("The email does not look right.");
+        const id = store.addSub({ name, trade: s(input.trade), contact: s(input.contact), phone: s(input.phone), projects: [], ...(email ? { email } : {}) });
+        return {
+          ok: true,
+          text: `${name} added as a subcontractor (${id}). They are not approved: a person does that after prequalification.`,
+          outcome: `${name} added`,
+          link: { path: "/dashboard/subcontractors", label: "Open subcontractors" },
+        };
+      }
+      case "invite_subcontractor_to_project": {
+        const projectId = pidIn(store, input);
+        if (!projectId) return fail(BAD_PROJECT);
+        const sub = store.subs.find((x) => x.id === s(input.subcontractor_id));
+        if (!sub) return fail("No subcontractor with that id. Call list_subcontractors.");
+        if (store.projects.find((x) => x.id === projectId)?.closedAt) return fail("That project is closed and stored.");
+        if (sub.projects.includes(projectId)) return fail(`${sub.name} is already on ${pname(projectId)}.`);
+        if (store.invites.some((i) => i.subId === sub.id && i.projectId === projectId && i.status === "Pending")) return fail(`${sub.name} already has a pending invitation to ${pname(projectId)}.`);
+        store.inviteSub(sub.id, projectId);
+        return {
+          ok: true,
+          text: `${sub.name} invited to ${pname(projectId)}. They need to accept it from their portal.`,
+          outcome: `${sub.name} invited`,
+          link: { path: "/dashboard/subcontractors", label: "Open subcontractors" },
+        };
+      }
+      case "add_worker": {
+        const name = s(input.name);
+        if (!name || !s(input.role) || !s(input.phone)) return fail("A worker needs a name, role and phone.");
+        const company = s(input.company);
+        if (company !== "own" && !store.subs.some((x) => x.id === company)) return fail('Company must be "own" or a subcontractor id from list_subcontractors.');
+        const ids = Array.isArray(input.project_ids) ? input.project_ids.map(s).filter(Boolean) : [];
+        const bad = ids.find((id) => !store.projects.some((p) => p.id === id));
+        if (bad) return fail(`No project with the id ${bad}. Call list_projects.`);
+        const id = store.addWorker({ name, role: s(input.role), company, phone: s(input.phone), projects: ids });
+        return {
+          ok: true,
+          text: `${name} added (${id})${ids.length ? ` and assigned to ${ids.map(pname).join(", ")}` : ""}. Their tickets are not recorded and they are not inducted: a person does those. They cannot sign on until then.`,
+          outcome: `${name} added`,
+          link: { path: "/dashboard/people", label: "Open workers" },
+        };
+      }
+      case "add_chemical": {
+        const projectId = pidIn(store, input);
+        if (!projectId) return fail(BAD_PROJECT);
+        const hazard = oneOf(input.hazard, HAZARD_CLASSES);
+        if (!hazard) return fail(`Hazard must be one of: ${HAZARD_CLASSES.join(", ")}.`);
+        if (!s(input.name) || !s(input.supplier) || !s(input.quantity) || !s(input.location)) return fail("A chemical needs a name, supplier, quantity and location.");
+        const hasSds = input.has_sds === true;
+        store.addChemical({
+          projectId,
+          name: s(input.name),
+          supplier: s(input.supplier),
+          hazard,
+          quantity: s(input.quantity),
+          location: s(input.location),
+          hasSds,
+          sdsDate: null,
+          controls: s(input.controls),
+        });
+        return {
+          ok: true,
+          text: `${s(input.name)} added to the chemicals register at ${pname(projectId)}.${hasSds ? "" : " No safety data sheet is on file: one must be obtained and attached."}`,
+          outcome: `${s(input.name)} added`,
+          link: { path: "/dashboard/chemicals", label: "Open chemicals" },
+        };
+      }
+      case "advance_incident": {
+        const inc = store.incidents.find((x) => x.id === s(input.incident_id));
+        if (!inc) return fail("No incident with that id. Call list_incidents.");
+        const to = oneOf(input.status, ["Investigating", "Corrective actions"] as const);
+        if (!to) return fail("Status must be Investigating or Corrective actions. Closing an incident is for a person.");
+        if (INCIDENT_FLOW.indexOf(to) <= INCIDENT_FLOW.indexOf(inc.status)) return fail(`That incident is already at ${inc.status}.`);
+        store.advanceIncident(inc.id, to);
+        return {
+          ok: true,
+          text: `"${inc.title}" moved to ${to}.`,
+          outcome: `Incident moved to ${to}`,
+          link: { path: `/dashboard/incidents/${inc.id}`, label: "Open the incident" },
+        };
+      }
+      case "capture_waste_load": {
+        if (!store.settings.modules?.environment) return fail("Environment and waste is switched off. Only a person can switch it on, in Settings, then Modules.");
+        const projectId = pidIn(store, input);
+        if (!projectId) return fail(BAD_PROJECT);
+        const a = adapterFor(store.env.config.jurisdiction);
+        const materialId = matchMaterial(s(input.material), a);
+        if (!materialId) return fail(`Could not match "${s(input.material)}" to a material. Use one of: ${a.materials.map((m) => m.name).join(", ")}.`);
+        const quantity = Number(input.quantity);
+        if (!(quantity > 0)) return fail("Quantity must be more than zero.");
+        const unit = oneOf(input.unit, ["t", "m3", "bin"] as const);
+        if (!unit) return fail("Unit must be t, m3 or bin.");
+        const binM3 = Number(input.bin_m3);
+        if (unit === "bin" && !(binM3 > 0)) return fail("Give the bin size in cubic metres (bin_m3).");
+        const destination = oneOf(input.destination, ["Landfill", "Recycler", "Reuse on site", "Reuse off site", "Transfer station"] as const);
+        if (!destination) return fail("Destination must be Landfill, Recycler, Reuse on site, Reuse off site or Transfer station.");
+        const date = s(input.date) || today;
+        if (!isDate(date)) return fail("Date must be yyyy-mm-dd.");
+        const facilityName = s(input.facility);
+        const facilityId = facilityName ? matchByName(facilityName, store.env.facilities.filter((f) => !f.deletedAt)) : "";
+        if (facilityName && !facilityId) return fail(`No facility called "${facilityName}" is on record. Facilities: ${store.env.facilities.filter((f) => !f.deletedAt).map((f) => f.name).join(", ") || "none"}. A person adds new ones, with their licence details, on the Facilities page.`);
+        const carrierName = s(input.carrier);
+        const carrierId = carrierName ? matchByName(carrierName, store.subs) : "";
+        if (carrierName && !carrierId) return fail(`No subcontractor called "${carrierName}". Call list_subcontractors.`);
+        const cost = input.cost === undefined || input.cost === null ? null : Number(input.cost);
+        let loadId = "";
+        const err = store.envDo(`recorded a ${s(input.material).toLowerCase()} waste load`, projectId, (env, ctx) => {
+          const r = captureMovement(
+            env,
+            {
+              projectId,
+              date,
+              time: new Date().toTimeString().slice(0, 5),
+              materialId,
+              quantity,
+              unit,
+              ...(unit === "bin" ? { binM3 } : {}),
+              weighbridge: unit === "t" && input.weighbridge === true,
+              ticketNo: s(input.ticket_no),
+              carrierId,
+              vehicle: "Skip truck",
+              vehicleRego: "",
+              facilityId,
+              destination,
+              cost: cost !== null && Number.isFinite(cost) ? cost : null,
+              distanceKm: null,
+              sheetingM2: null,
+              notes: "Recorded by the Assistant",
+              files: [],
+            },
+            ctx,
+          );
+          loadId = r.movement.id;
+          return r.env;
+        });
+        if (err) return fail(err);
+        const m = store.env.movements.find((x) => x.id === loadId);
+        return {
+          ok: true,
+          text: `Waste load recorded (${loadId}). It is saved as a record to check, not verified. A person must confirm its waste class, record any EPA tracking and verify it.`,
+          outcome: "Waste load recorded",
+          link: { path: m ? `/dashboard/environment/loads/${loadId}` : "/dashboard/environment/loads", label: "Open the load" },
         };
       }
     }

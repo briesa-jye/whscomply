@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -151,7 +152,7 @@ export function ChemicalForm({ existing }: { existing?: Chemical }) {
               />
             </Field>
             <Field label="Project">
-              <select
+              <Select
                 required
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
@@ -165,7 +166,7 @@ export function ChemicalForm({ existing }: { existing?: Chemical }) {
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Supplier">
               <input
@@ -176,7 +177,7 @@ export function ChemicalForm({ existing }: { existing?: Chemical }) {
               />
             </Field>
             <Field label="Hazard class">
-              <select
+              <Select
                 value={hazard}
                 onChange={(e) => setHazard(e.target.value)}
                 className={field}
@@ -184,7 +185,7 @@ export function ChemicalForm({ existing }: { existing?: Chemical }) {
                 {HAZARD_CLASSES.map((k) => (
                   <option key={k}>{k}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Quantity on site">
               <input

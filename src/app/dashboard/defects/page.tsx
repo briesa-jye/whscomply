@@ -1,6 +1,8 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
+import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import {
   AI_NOTE,
@@ -154,7 +156,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
           />
         </Field>
         <Field label="Project">
-          <select
+          <Select
             required
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
@@ -170,7 +172,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Location">
           <input
@@ -187,7 +189,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
           </datalist>
         </Field>
         <Field label="Priority">
-          <select
+          <Select
             value={v.priority}
             onChange={set("priority")}
             className={field}
@@ -195,7 +197,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
             {PRIORITIES.map((p) => (
               <option key={p}>{p}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Assigned to">
           <input
@@ -244,7 +246,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
 export default function DefectsPage() {
   const s = useScope();
   const [f, setF] = useState<(typeof FILTERS)[number]>("Open");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useAddOpen();
 
   const list = s.defectsIn
     .filter(

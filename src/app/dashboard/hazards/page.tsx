@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { BarList, ChartCard, ColumnChart } from "@/components/app/charts";
@@ -50,7 +51,7 @@ export default function HazardsPage() {
   const [kind, setKind] = useState<Kind>("Every type");
   const [q, setQ] = useState("");
   const [span, setSpan] = useState<(typeof SPANS)[number]>("6 months");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useAddOpen();
 
   const everything = s.incidentsIn;
   const all = useMemo(() => everything.filter(isLeading), [everything]);

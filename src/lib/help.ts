@@ -26,6 +26,61 @@ export type HelpCategory = (typeof HELP_CATEGORIES)[number];
 export const HELP: HelpArticle[] = [
   /* ---------- getting started ---------- */
   {
+    id: "dark-mode",
+    title: "Dark mode",
+    category: "Business and settings",
+    icon: "settings",
+    summary: "Switch the dashboard, the subcontractor portal and worker pages between light and dark.",
+    open: { href: "/dashboard/settings", label: "Open Settings" },
+    body: `## Switching
+Go to **Settings, Company, Appearance** and choose **Light**, **Dark** or **System**. System follows your device's own light or dark setting. Subcontractors find the same choice in their portal **Settings**, and on a worker profile there is a sun or moon button at the top right.
+
+## What it covers
+The dashboard, the subcontractor portal and the worker pages. The public website, the sign-in and sign-up pages stay light.
+
+## Good to know
+- The choice is saved on the device you are using, not on your account, so set it on each device.
+- Printing and saving as PDF are always light, so reports and documents print as black on white.
+- The ISO Vault writing screen keeps its own dark look in both themes.`,
+  },
+  {
+    id: "environment-waste",
+    title: "Environment and waste",
+    category: "Plant and materials",
+    icon: "leaf",
+    summary: "Record every load of construction waste, check it went somewhere lawful, and report levy, diversion and emissions.",
+    open: { href: "/dashboard/environment", label: "Open Environment and waste" },
+    body: `## Switch it on
+Go to **Settings, Company, Modules** and turn on Environment and waste. An Owner or Admin can do this. It stays hidden until then. On the module's own page you can also load two demo projects to look around.
+
+## Capture a load
+1. Open **Capture a load**, photograph the skip or tip docket and choose the project.
+2. If the AI is connected, press **Read the docket with AI**. It fills the fields as suggestions. Check every one before you save: it never verifies anything for you.
+3. Pick the material, the amount and unit, the carrier, the facility and the ticket number. A volume or bin count is turned into tonnes with an indicative density and shows as **estimated** until you enter a weighbridge weight.
+4. Save. The load is checked straight away.
+
+## The lawful-disposal check
+Every load is checked for the paperwork, the waste class, the carrier (ABN, insurance and EPA licence where the class needs one), the receiving facility (licence on file, accepts this class, licence verified) and EPA tracking. Each result shows why and what to do next. A person verifies the load: the check never does it for you, and a load cannot be verified while a check fails.
+
+## Class and tracking are confirmed by a person
+The rules suggest a waste class and say whether tracking applies. You confirm the class and, where tracking applies, type in the reference from the EPA system. WHSCOMPLY does not submit anything to the EPA. Material that needs a chemical assessment, such as contaminated soil, needs the lab report attached.
+
+## Levy, diversion and emissions
+- **Levy** is tonnes times the rate in force on the load's date for the site's levy area. It is an estimate: the facility invoices the actual levy. If no rate is loaded for a date, the load says so and you can add the rate under **Rules and rates**.
+- **Diversion** is the share of waste by weight sent for recycling or reuse, against the project's target.
+- **Emissions** are an estimate for Scope 3, category 5. The factor set shipped is a placeholder until it is replaced from the published tables.
+
+## Edits and deletes
+Editing a load saves a new revision and keeps the old one. A verified load goes back to unverified. Deleted loads stay on record, marked deleted, and are left out of totals.
+
+## Reports and ISO 14001
+**Reports** has the project waste report, levy and cost summary, due-diligence report, diversion and emissions summary and an audit bundle. Print to PDF or download a CSV. ISO 14001 documents in the ISO Vault pick up a waste summary from these records.
+
+## Things to know
+- Rates, thresholds, levy areas and emission factors are data with a source, and each shows whether it has been verified. Check them against the sources before relying on them.
+- This records and supports your decisions. It is not legal advice, and you remain responsible for compliance.`,
+  },
+  {
     id: "getting-around",
     title: "Getting around WHSCOMPLY",
     category: "Getting started",
@@ -56,6 +111,58 @@ The list scrolls if your screen is short. On a phone, tap the menu button at the
 This is a demo workspace with sample data. Changes are saved in your browser only. Choose **Reset demo** in the banner to go back to the starting data.`,
   },
   {
+    id: "phone-app",
+    title: "Using WHSCOMPLY on your phone",
+    category: "Getting started",
+    icon: "camera",
+    summary: "The phone layout: tabs along the bottom, a camera button, and one-tap site photos.",
+    open: { href: "/dashboard/photos", label: "Open Photos" },
+    body: `## The layout
+On a phone WHSCOMPLY works like an app. Along the bottom are **Home**, **Projects**, the orange **camera button**, **Photos** and **More**. **More** holds everything else: search, every module, Settings, Help and the light or dark choice. Pages inside a project or a record have a **Back** arrow at the top left.
+
+## Taking a photo
+1. Tap the orange camera button, then **Take a photo**. Your phone's camera opens.
+2. Take the photo. It is shrunk automatically so it saves quickly.
+3. Choose what it is (Progress, Hazard, Defect, Incident, Delivery, Waste docket or Other), the project and the level, and add a note if you like.
+4. Tap **Save photo**, or **Save and take another** to keep shooting.
+
+Choose **Choose from your photos** to add pictures you already took. Everything you save appears under **Photos**, with photos attached to diary entries, defects, incidents and inspections. Tap a photo to see it full size with when and where it was taken.
+
+## Quick actions
+The camera button also opens **Report an incident**, **Log a defect**, **Site diary entry** and **Start an inspection**, so the common jobs on site are two taps away. The same shortcuts are at the top of Home.
+
+## Tips
+- Add WHSCOMPLY to your home screen so it opens full screen: see **Install WHSCOMPLY on your phone**.
+- Photos are kept in the browser on this device. Photos taken on one phone are not on another.`,
+  },
+  {
+    id: "install-app",
+    title: "Install WHSCOMPLY on your phone",
+    category: "Getting started",
+    icon: "building",
+    summary: "Put it on your home screen so it opens full screen, like an app.",
+    open: { href: "/dashboard/settings", label: "Open Settings" },
+    body: `## What you get
+WHSCOMPLY can be installed from your browser: no app store. It gets its own icon on your home screen, opens full screen without the browser bars, and keeps the pages you opened recently so it still opens on patchy site signal. Anything that needs the server, such as the Assistant, needs a connection.
+
+## On an Android phone
+Open WHSCOMPLY in Chrome. A banner offers **Install**. Tap it and confirm. If you do not see the banner, open **Settings, Company, Install the app**, or use the browser menu and choose **Install app** or **Add to Home screen**.
+
+## On an iPhone or iPad
+Installing is done from Safari:
+1. Open WHSCOMPLY in Safari.
+2. Tap the **Share** button.
+3. Choose **Add to Home Screen**, then **Add**.
+
+The banner and **Settings, Company, Install the app** show these steps too.
+
+## Good to know
+- Long-press the app icon for shortcuts: **Report an incident**, **Capture a waste load** and **Assistant**.
+- Subcontractors and workers can install it the same way from their own pages.
+- Light and dark mode follow your choice in Settings, including the top bar of the installed app.
+- Updates arrive automatically: close and reopen the app to get the newest version.`,
+  },
+  {
     id: "projects-switcher",
     title: "Switching between projects",
     category: "Getting started",
@@ -75,7 +182,18 @@ Open **Projects** and choose a project. Its dashboard shows who is on site, what
 - Choose **All projects** to see the whole business.
 
 ## Adding a project
-Go to **Projects** and choose **New project**. Give it a name, address, client, stage and site manager. You can then invite subcontractors to it.
+Go to **Projects** and choose **New project**. It opens its own page and takes you through six steps and a review:
+1. **Project**: name, job number, full address, council, project type, contract type and scope of work.
+2. **Client and team**: the client and their contact, site manager, supervisor, safety officer, and the certifier and design team.
+3. **Programme**: status, stage, start and planned completion dates, and approved working hours.
+4. **Approvals and insurance**: development consent and construction certificate numbers, builder licence, the WHS management plan, and public liability, contract works and workers compensation cover with expiry dates.
+5. **Site and emergency**: assembly point, nearest hospital, wardens and first aiders, Dial Before You Dig, known hazards, neighbours, and the levels and areas of the site.
+6. **Safety and environment**: high-risk work, PPE, site rules, induction topics and environmental controls.
+
+Only the basics are required to move on. On the review you see how complete the project file is and what is still missing, and you can create the project and finish the rest later.
+
+## The project page
+Open any project to see its overview: who is on site, signatures owed, open actions, the days to planned completion, a **Project file** checklist showing what is still missing, and every section of its details. Choose **Edit** on a section to change it. Each change is recorded in the audit log. Insurance that has expired or is about to is flagged.
 
 ## Closing a project
 When a project is finished, choose **Close project** on its card. You see anything still open (incidents, actions, defects, permits) before you confirm. Closing signs everyone off, marks the subcontractors as finished on it, cancels invitations nobody answered and moves the project to **Archived**. Nothing is deleted: SWMS, inspections, incidents, signatures and the audit log stay. Choose **Reopen** if you need it back.`,
@@ -533,14 +651,19 @@ Choose **Sign out** when they leave. A visitor who is still signed in from an ea
     icon: "sparkle",
     summary: "Ask questions, or tell it what to get done.",
     open: { href: "/dashboard/assistant", label: "Open Assistance" },
-    body: `## What it does
-Assistance answers questions about Australian WHS, and about your own sites. It looks across your projects, SWMS, tickets, permits, plant, incidents and more. It can also **make changes**: raise actions, report incidents, add risks, schedule talks, log defects, raise RFIs, write diary entries, post notices, sign workers on and off, add programme tasks, sign visitors in, request permits and start inspections.
+    body: `## Assistant mode
+Choose **Assistance** in the sidebar and the sidebar turns into your chat history, like Claude. **New chat** starts a conversation, **Search chats** finds an old one, and each chat has a menu to **Rename** or **Delete** it. Choose **Exit assistant mode** at the top to go back to the dashboard and its normal navigation. Chats are saved in this browser.
 
-## You approve every change
-Each change appears as a card with **Approve** and **Skip**. When there are several you can **Approve all** or **Skip all**. Switch off **Ask before making changes** if you would rather it just did them.
+## What it does
+Assistance answers questions about Australian WHS, and about your own sites. It looks across your projects, SWMS, tickets, permits, plant, incidents and more. And it works on its own: tell it the goal and it plans the job, looks up what it needs and carries it out across the platform. It can create and update projects, add subcontractors and invite them to projects, add workers, raise actions, report incidents and move them along, add risks and chemicals, schedule talks, log defects, raise RFIs, write diary entries, post notices, sign workers on and off, add programme tasks, sign visitors in, request permits, start inspections and record waste loads.
 
-## What it will not do
-Safety decisions stay with people. It cannot sign a SWMS or induction for anyone, approve a permit or tick its checks, approve a subcontractor, record inspection results, decide if an incident is notifiable, or close or delete records. It will link you to the right page instead.
+## Autonomous mode
+It is autonomous by default: changes happen straight away. Each one shows as a step in the chat with a link to what it made, and is recorded in the audit log as made by **the Assistant, for you**. A single request is limited to 60 changes.
+
+Switch off **Autonomous mode** under the message box if you would rather approve changes. Each then appears as a card with **Approve** and **Skip**, and you can **Approve all** or **Skip all**.
+
+## What it will not do, even in autonomous mode
+Safety decisions stay with people. It cannot sign a SWMS or induction for anyone, approve a permit or tick its checks, approve a subcontractor, record inspection results, decide if an incident is notifiable or close it, confirm a waste class or verify a waste load, record tickets or licences, switch modules on, buy anything, or change the team, settings or billing. It cannot close or delete records. It will say so and link you to the right page instead.
 
 ## Demo mode
 If the AI is not connected, a scripted run shows how it works using your real data.`,

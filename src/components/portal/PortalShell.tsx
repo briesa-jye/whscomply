@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "../Icons";
 import { signInAs } from "../app/DemoStore";
+import { InstallBanner } from "../Pwa";
 import { Avatar } from "../app/ui";
 import { usePortal } from "./usePortal";
 
@@ -179,7 +180,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             aria-label="Close menu"
-            className="absolute inset-0 bg-ink/40"
+            className="absolute inset-0 bg-overlay"
             onClick={() => setOpen(false)}
           />
           <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-bg shadow-2xl">
@@ -244,6 +245,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
+          <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
           <div id="page-body">{children}</div>
           <div id="flow-host" />

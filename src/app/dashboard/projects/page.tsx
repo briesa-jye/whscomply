@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { scopeOf, useStore } from "@/components/app/DemoStore";
-import { ProjectForm } from "@/components/app/forms";
 import { projectSummary } from "@/components/app/projectSummary";
 import { attentionOfScope } from "@/components/app/useAttention";
 import {
@@ -37,7 +36,6 @@ const plural = (n: number, one: string, many = `${one}s`) =>
 
 export default function ProjectsPage() {
   const s = useStore();
-  const [adding, setAdding] = useState(false);
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filter>("Active");
 
@@ -99,13 +97,9 @@ export default function ProjectsPage() {
         title="Projects"
         sub="Every project at a glance. Open one for its own dashboard, site access and details."
         actions={
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className={btnDark}
-          >
+          <Link href="/dashboard/projects/new" className={btnDark}>
             <Icon name="plus" className="h-4 w-4" /> New project
-          </button>
+          </Link>
         }
       />
 
@@ -283,7 +277,6 @@ export default function ProjectsPage() {
         )}
       </Card>
 
-      {adding && <ProjectForm onClose={() => setAdding(false)} />}
     </>
   );
 }

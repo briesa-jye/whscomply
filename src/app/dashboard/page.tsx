@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
 import { ObservationForm } from "@/components/app/ObservationForm";
+import { QuickActionsRow } from "@/components/app/MobileNav";
 import {
   Avatar,
   btnDark,
@@ -21,6 +22,7 @@ import {
 import { useAttention } from "@/components/app/useAttention";
 import { daysUntil, expiryOf, me, rating, type RiskLevel } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
+import { diversion } from "@/lib/env/services";
 
 const LEVELS: RiskLevel[] = ["Extreme", "High", "Medium", "Low"];
 
@@ -138,6 +140,8 @@ export default function DashboardHome() {
           </>
         }
       />
+
+      <QuickActionsRow />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
@@ -417,6 +421,27 @@ export default function DashboardHome() {
           </ul>
         </Card>
       )}
+
+      {s.settings.modules?.environment && (() => {
+        const loads = s.env.movements.filter((m) => !m.deletedAt && (s.all || m.projectId === s.scopeId));
+        const target = s.all ? null : (s.env.targets.find((t) => t.projectId === s.scopeId)?.diversionPct ?? null);
+        const d = diversion(loads, target);
+        const failing = loads.filter((m) => m.status !== "verified" && m.checks?.level === "fail").length;
+        return (
+          <Card className="mt-6">
+            <CardHead
+              title="Environment and waste"
+              sub={loads.length ? `${loads.length} loads recorded` : "No loads recorded yet"}
+              right={<Link href="/dashboard/environment" className="text-xs font-semibold underline">Open</Link>}
+            />
+            <ul className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <li className="px-5 py-4"><p className="text-xs text-ink-soft">Waste recorded</p><p className="font-display text-xl font-extrabold tabular-nums">{d.totalT.toLocaleString("en-AU")} t</p></li>
+              <li className="px-5 py-4"><p className="text-xs text-ink-soft">Diverted from landfill</p><p className="font-display text-xl font-extrabold tabular-nums">{d.divertedPct}%</p><p className="text-xs text-ink-soft">{d.variance === null ? "No target set" : `${d.variance >= 0 ? "+" : ""}${d.variance} points against target`}</p></li>
+              <li className="px-5 py-4"><p className="text-xs text-ink-soft">Loads failing a check</p><p className="font-display text-xl font-extrabold tabular-nums">{failing}</p></li>
+            </ul>
+          </Card>
+        );
+      })()}
 
       {reporting && <IncidentForm onClose={() => setReporting(false)} />}
       {observing && <ObservationForm onClose={() => setObserving(false)} />}

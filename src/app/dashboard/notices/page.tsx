@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope, ALL } from "@/components/app/DemoStore";
@@ -221,7 +222,7 @@ export default function NoticesPage() {
               <input name="title" required className={field} />
             </Field>
             <Field label="Applies to">
-              <select
+              <Select
                 name="projectId"
                 defaultValue={s.all ? ALL : s.scopeId}
                 className={field}
@@ -232,14 +233,14 @@ export default function NoticesPage() {
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Priority">
-              <select name="priority" defaultValue="Info" className={field}>
+              <Select name="priority" defaultValue="Info" className={field}>
                 {PRIORITIES.map((p) => (
                   <option key={p}>{p}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Posted by" className="sm:col-span-2">
               <input

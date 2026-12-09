@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -365,7 +366,7 @@ export function PlantDetail({ id }: { id: string }) {
             </ul>
           )}
           <div className="flex flex-wrap items-center gap-2 border-t border-line bg-bg px-5 py-4">
-            <select
+            <Select
               value={pick}
               onChange={(e) => setPick(e.target.value)}
               aria-label="Add an operator"
@@ -381,7 +382,7 @@ export function PlantDetail({ id }: { id: string }) {
                   </option>
                 );
               })}
-            </select>
+            </Select>
             <button
               type="button"
               disabled={!pick}

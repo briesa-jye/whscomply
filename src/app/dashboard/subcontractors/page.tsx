@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope, useStore } from "@/components/app/DemoStore";
@@ -170,7 +171,7 @@ export default function SubsPage() {
                 <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-xs">
                   <label className="flex items-center gap-2 font-semibold">
                     Invite to project
-                    <select
+                    <Select
                       value=""
                       onChange={(e) => {
                         if (e.target.value) all.inviteSub(x.id, e.target.value);
@@ -185,7 +186,7 @@ export default function SubsPage() {
                             {pr.name}
                           </option>
                         ))}
-                    </select>
+                    </Select>
                   </label>
                   {!x.claimed && <Pill>Not signed up yet</Pill>}
                   {all.invites

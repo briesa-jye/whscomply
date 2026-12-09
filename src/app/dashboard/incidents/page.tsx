@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
@@ -55,7 +56,7 @@ export default function IncidentsPage() {
   const [kind, setKind] = useState<Kind>("Every type");
   const [q, setQ] = useState("");
   const [span, setSpan] = useState<(typeof SPANS)[number]>("6 months");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useAddOpen();
 
   // hazards and near misses have their own register, but they feed the warnings graph
   const everything = s.incidentsIn;

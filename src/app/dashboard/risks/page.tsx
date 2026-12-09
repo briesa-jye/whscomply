@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -189,7 +190,7 @@ export default function RisksPage() {
                     </div>
                     <p className="mt-2 text-sm text-ink-soft">{r.controls}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <select
+                      <Select
                         aria-label={`Status of ${r.hazard}`}
                         value={r.status}
                         onChange={(e) =>
@@ -202,7 +203,7 @@ export default function RisksPage() {
                         {["Open", "Controlled", "Closed"].map((x) => (
                           <option key={x}>{x}</option>
                         ))}
-                      </select>
+                      </Select>
                       {r.status !== "Closed" && (
                         <Pill tone={d < 0 ? "owed" : "neutral"}>
                           {d < 0

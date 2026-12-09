@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
   addDays,
@@ -13,7 +14,6 @@ import {
   type ControlLevel,
   type IncidentType,
   type InjuryOutcome,
-  type ProjectStatus,
   type RiskLevel,
 } from "@/lib/data";
 import {
@@ -88,7 +88,7 @@ export function ProjectField({ name = "projectId" }: { name?: string }) {
   const projects = every.filter((p) => !p.closedAt);
   return (
     <Field label="Project">
-      <select
+      <Select
         name={name}
         required
         defaultValue={all ? "" : scopeId}
@@ -104,7 +104,7 @@ export function ProjectField({ name = "projectId" }: { name?: string }) {
             {p.name}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }
@@ -130,74 +130,6 @@ export function Shell({
 }
 
 /* ---------- projects ---------- */
-
-export function ProjectForm({ onClose }: { onClose: () => void }) {
-  const { addProject, setProject, settings } = useScope();
-  return (
-    <Shell
-      title="New project"
-      sub="Every record in the dashboard belongs to a project"
-      onClose={onClose}
-    >
-      <form
-        onSubmit={(e) => {
-          const g = fd(e);
-          const id = addProject({
-            name: g("name"),
-            address: g("address"),
-            client: g("client"),
-            stage: g("stage"),
-            manager: g("manager"),
-            status: g("status") as ProjectStatus,
-          });
-          setProject(id);
-          onClose();
-        }}
-        className="grid gap-4 sm:grid-cols-2"
-      >
-        <Field label="Project name" className="sm:col-span-2">
-          <input
-            name="name"
-            required
-            className={field}
-            placeholder="22 Pine Court"
-          />
-        </Field>
-        <Field label="Site address" className="sm:col-span-2">
-          <input name="address" required className={field} />
-        </Field>
-        <Field label="Client">
-          <input name="client" className={field} />
-        </Field>
-        <Field label="Current stage">
-          <input name="stage" className={field} placeholder="Excavation" />
-        </Field>
-        <Field label="Site manager">
-          <input
-            name="manager"
-            required
-            defaultValue="Sam Kowalski"
-            className={field}
-          />
-        </Field>
-        <Field label="Status">
-          <select name="status" defaultValue="Starting" className={field}>
-            {["Starting", "Live", "Handover", "Complete"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </Field>
-        <p className="text-xs text-ink-soft sm:col-span-2">
-          Added to {settings.company.name}. You can assign workers and
-          subcontractors to it afterwards.
-        </p>
-        <div className="sm:col-span-2">
-          <Actions onClose={onClose} submit="Create project" />
-        </div>
-      </form>
-    </Shell>
-  );
-}
 
 /* ---------- SWMS ---------- */
 
@@ -349,7 +281,7 @@ export function SwmsForm({
           />
         </Field>
         <Field label="Project">
-          <select
+          <Select
             name="projectId"
             required
             value={projectId}
@@ -366,7 +298,7 @@ export function SwmsForm({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Owner">
           <input
@@ -380,7 +312,7 @@ export function SwmsForm({
           label="Is this high risk construction work?"
           className="sm:col-span-2"
         >
-          <select
+          <Select
             name="highRisk"
             value={highRisk}
             onChange={(e) => setHighRisk(e.target.value)}
@@ -388,7 +320,7 @@ export function SwmsForm({
           >
             <option value="yes">Yes, a SWMS is required</option>
             <option value="no">No, a voluntary SWMS</option>
-          </select>
+          </Select>
         </Field>
 
         {drafted.length === 0 && (
@@ -400,11 +332,11 @@ export function SwmsForm({
               <input name="hazard" required className={field} />
             </Field>
             <Field label="Risk before controls">
-              <select name="risk" defaultValue="High" className={field}>
+              <Select name="risk" defaultValue="High" className={field}>
                 {RISKS.map((r) => (
                   <option key={r}>{r}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Controls" className="sm:col-span-2">
               <textarea name="controls" required rows={3} className={field} />
@@ -457,11 +389,11 @@ export function StepForm({
           <input name="hazard" required className={field} />
         </Field>
         <Field label="Risk before controls">
-          <select name="risk" defaultValue="Medium" className={field}>
+          <Select name="risk" defaultValue="Medium" className={field}>
             {RISKS.map((r) => (
               <option key={r}>{r}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Controls">
           <textarea name="controls" required rows={3} className={field} />
@@ -537,7 +469,7 @@ export function RiskForm({
     set: (n: number) => void,
     labels: string[],
   ) => (
-    <select
+    <Select
       name={name}
       value={value}
       onChange={(e) => set(Number(e.target.value))}
@@ -548,7 +480,7 @@ export function RiskForm({
           {i + 1}. {t}
         </option>
       ))}
-    </select>
+    </Select>
   );
 
   return (
@@ -615,7 +547,7 @@ export function RiskForm({
           <ProjectField />
         )}
         <Field label="Category">
-          <select
+          <Select
             name="category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -624,7 +556,7 @@ export function RiskForm({
             {RISK_CATEGORIES.map((r) => (
               <option key={r}>{r}</option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <div className="rounded-2xl border border-line bg-bg p-4 sm:col-span-2">
@@ -727,14 +659,14 @@ export function InspectionStartForm({
       >
         <ProjectField />
         <Field label="Checklist">
-          <select name="kind" className={field} defaultValue="Daily site walk">
+          <Select name="kind" className={field} defaultValue="Daily site walk">
             {[
               ...Object.keys(INSPECTION_TEMPLATES),
               ...customTemplates.map((t) => t.name),
             ].map((k) => (
               <option key={k}>{k}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Inspector">
           <input
@@ -1050,7 +982,7 @@ export function ActionForm({
         </Field>
         {fixed?.source === "Incident" && (
           <Field label="How strong is this fix?" className="sm:col-span-2">
-            <select name="control" required defaultValue="" className={field}>
+            <Select name="control" required defaultValue="" className={field}>
               <option value="" disabled>
                 Choose
               </option>
@@ -1059,7 +991,7 @@ export function ActionForm({
                   {c.value}: {c.note}
                 </option>
               ))}
-            </select>
+            </Select>
             <span className="mt-1 block text-xs font-normal text-ink-soft">
               Prefer removing the hazard or keeping people away from it over
               rules and protective equipment.
@@ -1133,14 +1065,14 @@ export function WorkerForm({ onClose }: { onClose: () => void }) {
           <input name="role" required className={field} />
         </Field>
         <Field label="Employer">
-          <select name="company" defaultValue="own" className={field}>
+          <Select name="company" defaultValue="own" className={field}>
             <option value="own">Direct employee</option>
             {subs.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Mobile" hint="optional">
           <input name="phone" className={field} />
@@ -1257,7 +1189,7 @@ export function TicketForm({
           </AiPanel>
         </div>
         <Field label="Ticket or licence" className="sm:col-span-2">
-          <select
+          <Select
             value={kind}
             onChange={(e) => setKind(e.target.value)}
             className={field}
@@ -1268,7 +1200,7 @@ export function TicketForm({
             ].map((k) => (
               <option key={k}>{k}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Number">
           <input
@@ -1420,7 +1352,7 @@ export function DocForm({
           )}
         </AiPanel>
         <Field label="Document">
-          <select
+          <Select
             value={kind}
             onChange={(e) => setKind(e.target.value)}
             className={field}
@@ -1428,7 +1360,7 @@ export function DocForm({
             {DOC_KINDS.map((k) => (
               <option key={k}>{k}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Expiry" hint="optional">
           <input

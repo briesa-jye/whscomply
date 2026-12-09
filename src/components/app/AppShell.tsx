@@ -6,7 +6,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { me } from "@/lib/data";
 import { Icon, type IconName } from "../Icons";
 import { signInAs, useStore } from "./DemoStore";
+import { AssistantSidebar } from "./AssistantSidebar";
+import { InstallBanner } from "../Pwa";
+import { MobileTabBar } from "./MobileNav";
+import { PhotoCaptureHost } from "./PhotoCapture";
 import { GlobalSearch } from "./GlobalSearch";
+import { setSidebarHidden, useSidebarHidden } from "./useSidebarHidden";
 import { NotificationsBell } from "./NotificationsBell";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { Avatar } from "./ui";
@@ -116,11 +121,19 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
   },
 ];
 
-const ALL_ITEMS = GROUPS.flatMap((g) => g.items);
+const ENV_ITEM: NavItem = { href: "/dashboard/environment", label: "Environment and waste", icon: "leaf" };
+
+/** Every navigation group, in sidebar order. Also used by the More page on phones. */
+export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = GROUPS.flatMap((g) =>
+  g.label === "Hazardous chemicals" ? [g, { label: "Environment", items: [ENV_ITEM] }] : [g],
+);
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // Desktop only: the sidebar can be hidden with the line on its edge, leaving a small orange tab to bring it back.
+  const collapsed = useSidebarHidden();
+  const setHidden = setSidebarHidden;
   const router = useRouter();
   const { resetDemo, settings, ready } = useStore();
 
@@ -131,17 +144,31 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (ready && settings.account === "worker") router.replace("/me");
   }, [ready, settings.account, router]);
 
+  const inAssistant = pathname.startsWith("/dashboard/assistant");
+  // on a phone there is no browser back button in the installed app, so pages below a tab get one
+  const segments = pathname.split("/").filter(Boolean);
+  const deep = segments.length >= 3 && !inAssistant;
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push(`/${segments.slice(0, -1).join("/")}`);
+  };
+
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+  // The Environment and waste link is always shown. Until the module is switched on, its page explains it and offers the switch.
+  const groups = GROUPS.flatMap((g) =>
+    g.label === "Hazardous chemicals" ? [g, { label: "Environment", items: [ENV_ITEM] }] : [g],
+  );
   // the most specific match, so Plant onboarding is not also read as Plant register
-  const current = ALL_ITEMS.filter((n) => isActive(n.href)).sort(
-    (a, b) => b.href.length - a.href.length,
-  )[0];
+  const current = groups
+    .flatMap((g) => g.items)
+    .filter((n) => isActive(n.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
   const inSettings = pathname.startsWith("/dashboard/settings");
   const inHelp = pathname.startsWith("/dashboard/help");
 
-  const sidebar = (
-    <div className="flex h-full min-h-0 flex-col">
+  const navSidebar = (
+    <div className="sidebar-swap flex h-full min-h-0 flex-col">
       <Link
         href="/dashboard"
         className="flex h-16 shrink-0 items-center px-5"
@@ -175,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         data-lenis-prevent
         className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 pb-3"
       >
-        {GROUPS.map((g, gi) => (
+        {groups.map((g, gi) => (
           <div key={gi}>
             {g.label && (
               <p className="px-3 pb-1.5 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
@@ -225,18 +252,50 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 
+  // In assistant mode the navigation gives way to the history of chats, with a button to leave.
+  const sidebar = inAssistant ? <AssistantSidebar onNavigate={() => setOpen(false)} /> : navSidebar;
+
   return (
-    <div className="min-h-screen bg-bg text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-bg lg:block">
+    <div
+      className={`min-h-screen bg-bg text-ink lg:grid ${
+        collapsed ? "lg:grid-cols-[minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"
+      }`}
+    >
+      <aside
+        className={`sticky top-0 z-40 hidden h-dvh border-r border-line bg-bg ${collapsed ? "" : "lg:block"}`}
+      >
         {sidebar}
+        <button
+          type="button"
+          onClick={() => setHidden(true)}
+          aria-label="Hide the menu"
+          title="Hide the menu"
+          aria-expanded={true}
+          className="group absolute inset-y-0 -right-1.5 z-40 flex w-3 cursor-w-resize items-center justify-center focus-visible:outline-none"
+        >
+          <span className="h-full w-px bg-line transition-all group-hover:w-[3px] group-hover:bg-accent group-focus-visible:w-[3px] group-focus-visible:bg-accent" />
+        </button>
       </aside>
+
+      {collapsed && (
+        <button
+          type="button"
+          onClick={() => setHidden(false)}
+          aria-label="Show the menu"
+          title="Show the menu"
+          aria-expanded={false}
+          className="fixed left-0 top-24 z-40 hidden h-14 w-5 items-center justify-center rounded-r-lg bg-accent text-ink shadow-md transition-all hover:w-7 focus-visible:w-7 lg:flex"
+        >
+          <Icon name="arrow" className="h-3.5 w-3.5" />
+        </button>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label="Close menu"
-            className="absolute inset-0 bg-ink/40"
+            className="absolute inset-0 bg-overlay"
             onClick={() => setOpen(false)}
           />
           <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-bg shadow-2xl">
@@ -246,15 +305,28 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-8">
-          <button
-            type="button"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg lg:hidden"
-            aria-label="Open menu"
-            onClick={() => setOpen(true)}
-          >
-            <Icon name="menu" className="h-6 w-6" />
-          </button>
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:h-16 sm:gap-3 sm:px-8">
+          {deep && (
+            <button
+              type="button"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-tint lg:hidden"
+              aria-label="Back"
+              onClick={goBack}
+            >
+              <Icon name="arrow" className="h-6 w-6 rotate-180" />
+            </button>
+          )}
+          {/* the menu lives in the More tab; here it is only for the Assistant's chat history */}
+          {inAssistant && (
+            <button
+              type="button"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg lg:hidden"
+              aria-label="Open chat history"
+              onClick={() => setOpen(true)}
+            >
+              <Icon name="menu" className="h-6 w-6" />
+            </button>
+          )}
           <ProjectSwitcher />
           <GlobalSearch className="hidden max-w-md flex-1 md:block" />
           <span className="ml-auto flex items-center gap-2 sm:gap-3">
@@ -267,7 +339,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label="Help"
               title="Help"
               aria-current={inHelp ? "page" : undefined}
-              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint ${
+              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint max-lg:hidden ${
                 inHelp ? "bg-accent/20" : ""
               }`}
             >
@@ -277,7 +349,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               href="/dashboard/settings"
               aria-label="Settings"
               aria-current={inSettings ? "page" : undefined}
-              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint ${
+              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint max-lg:hidden ${
                 inSettings ? "bg-accent/20" : ""
               }`}
             >
@@ -289,9 +361,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </header>
 
-        <div className="border-b border-line bg-tint/60 px-4 py-2 text-center text-xs text-ink-soft sm:px-8">
+        <div className="border-b border-line bg-tint/60 px-4 py-1.5 text-center text-xs text-ink-soft sm:px-8 sm:py-2">
+          <span className="lg:hidden">Demo workspace with sample data</span>
+          <span className="max-lg:hidden">
           You are viewing a demo workspace with sample data. Changes are saved
           in this browser only.{" "}
+          </span>
           <button
             type="button"
             onClick={() => {
@@ -300,29 +375,32 @@ export function AppShell({ children }: { children: ReactNode }) {
               )
                 resetDemo();
             }}
-            className="font-semibold underline"
+            className="font-semibold underline max-lg:hidden"
           >
             Reset demo
           </button>
-          {" · "}
+          <span className="max-lg:hidden">{" · "}</span>
           <button
             type="button"
             onClick={() => {
               signInAs("subcontractor");
               router.push("/portal");
             }}
-            className="font-semibold underline"
+            className="font-semibold underline max-lg:hidden"
           >
             View the subcontractor portal
           </button>
         </div>
 
-        <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
+        <div className={`app-content mx-auto max-w-6xl p-4 sm:p-8 ${inAssistant ? "" : "max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
+          <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
           <div id="page-body">{children}</div>
           <div id="flow-host" />
         </div>
       </div>
+      <MobileTabBar />
+      <PhotoCaptureHost />
     </div>
   );
 }

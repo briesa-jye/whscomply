@@ -93,7 +93,7 @@ export function WritingStage({
   ].filter(Boolean);
 
   return (
-    <div className="forge-glow overflow-hidden rounded-2xl border border-ink bg-ink text-bg">
+    <div className="keep-light forge-glow overflow-hidden rounded-2xl border border-ink bg-ink text-bg">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-widest text-bg/50">{no} · writing</p>
@@ -193,7 +193,7 @@ export function ForgePanel({
   return (
     <section
       aria-label={`Writing the ${m.name} set`}
-      className={`relative mb-6 overflow-hidden rounded-3xl bg-ink p-6 text-bg sm:p-8 ${finished ? "forge-finish" : "forge-glow"}`}
+      className={`keep-light relative mb-6 overflow-hidden rounded-3xl bg-ink p-6 text-bg sm:p-8 ${finished ? "forge-finish" : "forge-glow"}`}
     >
       <div className="forge-grid pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative">

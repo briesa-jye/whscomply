@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icons";
@@ -168,7 +169,7 @@ function PlantLink({
       <div className="grid gap-3">
         <label className={label}>
           Which one
-          <select
+          <Select
             value={value}
             disabled={closed}
             onChange={(e) =>
@@ -187,7 +188,7 @@ function PlantLink({
               </option>
             ))}
             <option value="other">Not on the plant register</option>
-          </select>
+          </Select>
         </label>
         {value === "other" && (
           <label className={label}>
@@ -273,7 +274,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>
             Type of incident
-            <select
+            <Select
               value={x.type}
               disabled={closed}
               onChange={(e) => up({ type: e.target.value as Incident["type"] })}
@@ -282,14 +283,14 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
               {INCIDENT_KINDS.map((o) => (
                 <option key={o.type}>{o.type}</option>
               ))}
-            </select>
+            </Select>
             <span className={`mt-1 block font-normal ${small}`}>
               {k.blurb} Change it if it turns out to be something else.
             </span>
           </label>
           <label className={label}>
             What actually happened
-            <select
+            <Select
               value={x.severity}
               disabled={closed}
               onChange={(e) => up({ severity: e.target.value as RiskLevel })}
@@ -298,7 +299,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
               {LEVELS.map((l) => (
                 <option key={l}>{l}</option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 
@@ -371,7 +372,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
               </label>
               <label className={label}>
                 {x.type === "Illness" ? "Affects" : "Where on the body"}
-                <select
+                <Select
                   value={inj.bodyPart}
                   disabled={closed}
                   onChange={(e) => setInj({ bodyPart: e.target.value })}
@@ -383,11 +384,11 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
                   {BODY_PARTS.map((b) => (
                     <option key={b}>{b}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className={label}>
                 {x.type === "Illness" ? "Kind of illness" : "Kind of injury"}
-                <select
+                <Select
                   value={inj.nature}
                   disabled={closed}
                   onChange={(e) => setInj({ nature: e.target.value })}
@@ -399,7 +400,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
                   {natureList(x.type).map((n) => (
                     <option key={n}>{n}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               {k.outcome &&
                 (x.outcome === "Lost time" || x.outcome === "Inpatient") && (
@@ -422,7 +423,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
               <div className="mt-4">
                 <label className={label}>
                   How is the injury classified?
-                  <select
+                  <Select
                     value={x.outcome ?? ""}
                     disabled={closed}
                     onChange={(e) =>
@@ -438,7 +439,7 @@ export function DetailsCard({ x, closed }: { x: Incident; closed: boolean }) {
                         {o.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 {x.outcome && (
                   <p className={`mt-1 ${small}`}>
@@ -638,7 +639,7 @@ export function NotifyCard({ x, closed }: { x: Incident; closed: boolean }) {
               </label>
               <label className={label}>
                 How
-                <select
+                <Select
                   value={n.method}
                   onChange={(e) => setN({ ...n, method: e.target.value })}
                   className={field}
@@ -646,7 +647,7 @@ export function NotifyCard({ x, closed }: { x: Incident; closed: boolean }) {
                   {NOTICE_METHODS.map((m) => (
                     <option key={m}>{m}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className={`${label} sm:col-span-2`}>
                 Reference number
@@ -770,6 +771,77 @@ export function NotifyCard({ x, closed }: { x: Incident; closed: boolean }) {
   );
 }
 
+/* ---------- environmental incidents ---------- */
+
+const ENV_STATUSES = [
+  "Not assessed",
+  "Considered, not required",
+  "Notified",
+] as const;
+
+/** Whether the pollution-incident notification duty was considered. A record of a person's decision, not advice. */
+export function EnvironmentCard({
+  x,
+  closed,
+}: {
+  x: Incident;
+  closed: boolean;
+}) {
+  const s = useStore();
+  const rec = x.envNotification;
+  const status = rec?.status ?? "Not assessed";
+  return (
+    <Box
+      id="environment"
+      title={`Environmental incident${x.envKind ? `: ${x.envKind}` : ""}`}
+      sub="Pollution notification"
+      right={
+        status === "Not assessed" ? (
+          <Pill tone="owed">Not assessed</Pill>
+        ) : (
+          <Pill tone="ok">{status}</Pill>
+        )
+      }
+    >
+      <div className="space-y-3 px-5 py-4 text-sm">
+        <p className="text-ink-soft">
+          The Protection of the Environment Operations Act has notification
+          duties for pollution incidents that cause or threaten material harm.
+          This is a prompt, not advice: check the EPA guidance or ask an
+          adviser whether it applies, then record what was decided.
+        </p>
+        <label className="block max-w-sm text-sm font-medium">
+          Notification
+          <Select
+            disabled={closed}
+            value={status}
+            onChange={(e) =>
+              s.updateIncident(x.id, {
+                envNotification: {
+                  status: e.target.value as (typeof ENV_STATUSES)[number],
+                  by: me.name,
+                  at: todayISO(),
+                  note: rec?.note ?? "",
+                },
+              })
+            }
+            className={field}
+          >
+            {ENV_STATUSES.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </Select>
+        </label>
+        {rec && rec.status !== "Not assessed" && (
+          <p className="text-xs text-ink-soft">
+            Recorded by {rec.by} on {fmtDate(rec.at)}.
+          </p>
+        )}
+      </div>
+    </Box>
+  );
+}
+
 /* ---------- investigation ---------- */
 
 export function InvestigateCard({
@@ -812,7 +884,7 @@ export function InvestigateCard({
           </label>
           <label className={label}>
             What it could have been at worst
-            <select
+            <Select
               value={x.potential ?? ""}
               disabled={closed}
               onChange={(e) => up({ potential: e.target.value as RiskLevel })}
@@ -824,7 +896,7 @@ export function InvestigateCard({
               {LEVELS.map((l) => (
                 <option key={l}>{l}</option>
               ))}
-            </select>
+            </Select>
             <span className={`mt-1 block font-normal ${small}`}>
               A High or Extreme potential means a full investigation, however
               small the outcome was.
@@ -1027,7 +1099,7 @@ export function ActionsCard({
                     {a.control && ` · ${a.control}`}
                   </span>
                   {!a.control && (
-                    <select
+                    <Select
                       aria-label={`How strong is the fix: ${a.title}`}
                       value=""
                       onChange={(e) =>
@@ -1043,7 +1115,7 @@ export function ActionsCard({
                       {CONTROL_LEVELS.map((c) => (
                         <option key={c.value}>{c.value}</option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 </span>
                 {a.status === "Open" && (

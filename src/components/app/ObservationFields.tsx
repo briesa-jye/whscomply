@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import type { ReactNode } from "react";
 import type { Attachment } from "@/lib/files";
 import type { IncidentType, Project, RiskLevel } from "@/lib/data";
@@ -166,7 +167,7 @@ export function ObservationFields({
             />
           </Field>
           <Field label="Project">
-            <select
+            <Select
               required
               value={v.projectId}
               onChange={text("projectId")}
@@ -180,7 +181,7 @@ export function ObservationFields({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Location on site">
             <input
@@ -254,7 +255,7 @@ export function ObservationFields({
             />
           </Field>
           <Field label="How bad could it have been?">
-            <select
+            <Select
               required
               value={v.potential}
               onChange={text("potential")}
@@ -266,7 +267,7 @@ export function ObservationFields({
               {RISKS.map((r) => (
                 <option key={r}>{r}</option>
               ))}
-            </select>
+            </Select>
             <span className="mt-1 block text-xs font-normal text-ink-soft">
               The worst credible outcome. A brick that fell where no one was
               standing can still be a High.

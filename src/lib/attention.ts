@@ -53,7 +53,8 @@ export type Attention = {
     | "rfi"
     | "inspection"
     | "invite"
-    | "request";
+    | "request"
+    | "environment";
   title: string;
   where: string;
   due: string;

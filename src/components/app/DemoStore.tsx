@@ -87,6 +87,7 @@ import {
   type Settings,
   type Invite,
   type SubDoc,
+  type SitePhoto,
   type Subcontractor,
   type Swms,
   type SwmsStep,
@@ -125,8 +126,11 @@ import { PLANS } from "@/lib/billing";
 import type { BuilderPlan } from "@/lib/plans";
 import { ISO_PRICE, money } from "@/lib/iso/standards";
 import type { IsoDocState, IsoProfile, IsoState, IsoStd } from "@/lib/iso/types";
+import { buildEnvDemo } from "@/lib/env/demo";
+import { envActions, type OpCtx } from "@/lib/env/ops";
+import { emptyEnv, type EnvState } from "@/lib/env/types";
 
-const KEY = "whscomply-demo-v13";
+const KEY = "whscomply-demo-v14";
 
 export const ALL = "all";
 
@@ -171,7 +175,15 @@ type Saved = {
   /** each subcontractor's SWMS and SDS onboarding for each project it works on */
   siteOnboardings: SiteOnboarding[];
   iso: IsoState;
+  /** Environment and Waste module data. Missing until the module is first used. */
+  env?: EnvState;
+  /** photos taken from the camera button. Missing until the first one is taken. */
+  sitePhotos?: SitePhoto[];
 };
+
+/** The empty state used until the module has been used, kept as one object so it is stable between renders. */
+const EMPTY_ENV: EnvState = emptyEnv();
+const NO_PHOTOS: SitePhoto[] = [];
 
 const SEED: Saved = {
   projectId: ALL,
@@ -333,6 +345,13 @@ const update = (fn: (s: Saved) => Saved) => writeSaved(fn(current()));
 const uid = () =>
   Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
+/** Local date and time as YYYY-MM-DDTHH:MM, so records show the time the person saw. */
+const localNow = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
 /** "yyyy-mm-dd hh:mm" for now, the format used for gate and visitor times. */
 const stamp = () => {
   const d = new Date();
@@ -349,6 +368,19 @@ const nowTime = () =>
     minute: "2-digit",
     hour12: false,
   });
+
+/** True while the Assistant is carrying out a change, so the audit log can say who really made it. */
+let assistantActing = false;
+
+/** Runs a function whose store changes are the Assistant's. The function must do its work before its first await. */
+export function asAssistant<T>(fn: () => T): T {
+  assistantActing = true;
+  try {
+    return fn();
+  } finally {
+    assistantActing = false;
+  }
+}
 
 function ev(
   area: AuditArea,
@@ -369,6 +401,19 @@ function ev(
     st.settings.account === "worker"
       ? st.workers.find((x) => x.id === st.settings.workerId)
       : undefined;
+  if (assistantActing)
+    return {
+      id: uid(),
+      day: "Today",
+      t: nowTime(),
+      who: "AI",
+      name: `Assistant, for ${me.name}`,
+      act,
+      from,
+      to,
+      area,
+      projectId,
+    };
   return {
     id: uid(),
     day: "Today",
@@ -412,7 +457,13 @@ const projectName = (s: Saved, id: string) =>
 export type NewProject = Pick<
   Project,
   "name" | "address" | "client" | "stage" | "manager" | "status"
->;
+> &
+  Partial<
+    Omit<
+      Project,
+      "id" | "name" | "address" | "client" | "stage" | "manager" | "status" | "onSite" | "hours" | "closedAt" | "closeNote"
+    >
+  >;
 export type NewWorker = Pick<Worker, "name" | "role" | "company" | "phone"> & {
   projects: string[];
 };
@@ -515,10 +566,31 @@ export type NewAction = Omit<Action, "id" | "status">;
 
 type Store = Saved & {
   ready: boolean;
+  /** Environment and Waste data, never undefined */
+  env: EnvState;
+  /** photos taken from the camera button, newest first */
+  sitePhotos: SitePhoto[];
+  addSitePhoto: (p: Omit<SitePhoto, "id" | "at" | "by">) => string;
+  removeSitePhoto: (id: string) => void;
+  /** Switch the Environment and Waste module on or off for this workspace. */
+  setEnvironmentModule: (on: boolean) => void;
+  /**
+   * Apply a change to the module's data with the audit entry, and raise corrective actions for anything that now fails.
+   * Returns an error message, or null when it worked.
+   */
+  envDo: (
+    label: string,
+    projectId: string,
+    fn: (env: EnvState, ctx: OpCtx) => EnvState,
+    area?: { from?: string; to?: string },
+  ) => string | null;
+  /** Add the two demo projects, carriers, facilities and loads. Returns false if they are already there. */
+  loadEnvDemo: () => boolean;
   setProject: (id: string) => void;
 
   addProject: (i: NewProject) => string;
-  updateProject: (id: string, patch: Partial<Project>) => void;
+  /** `what` names the change in the audit log, for example "the approvals and insurance". */
+  updateProject: (id: string, patch: Partial<Project>, what?: string) => void;
   signOn: (projectId: string, workerId: string) => void;
   signOff: (projectId: string, workerId: string) => void;
   /** a subcontractor asks for one of its workers to be allowed onto a project */
@@ -866,17 +938,17 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         projects: [
           ...s.projects,
           {
-            ...i,
-            id,
             start: todayISO(),
-            onSite: [],
-            hours: 0,
             assembly: "",
             hospital: "",
             emergencyContact: "",
             wardens: "",
             locations: [],
             inductionTopics: INDUCTION_TOPICS,
+            ...i,
+            id,
+            onSite: [],
+            hours: 0,
           },
         ],
       }),
@@ -890,13 +962,13 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
     return id;
   },
-  updateProject: (id, patch) =>
+  updateProject: (id, patch, what) =>
     act(
       (s) => ({
         ...s,
         projects: patchIn(s.projects, id, (p) => ({ ...p, ...patch })),
       }),
-      ev("Projects", id, "updated the project details", "Previous", "Updated"),
+      ev("Projects", id, `updated ${what ?? "the project details"}`, "Previous", "Updated"),
     ),
   signOn: (projectId, workerId) => {
     const s0 = current();
@@ -3570,6 +3642,75 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   updateSub: (id, patch) =>
     update((s) => ({ ...s, subs: patchIn(s.subs, id, (x) => ({ ...x, ...patch })) })),
 
+  addSitePhoto: (p) => {
+    const id = `ph-${uid()}`;
+    act(
+      (st) => ({
+        ...st,
+        sitePhotos: [{ ...p, id, at: localNow(), by: me.name }, ...(st.sitePhotos ?? [])],
+      }),
+      ev("Photos", p.projectId, `added a ${p.tag.toLowerCase()} photo${p.caption ? `: ${p.caption}` : ""}`, "No photo", p.file.name),
+    );
+    return id;
+  },
+  removeSitePhoto: (id) => {
+    const x = (current().sitePhotos ?? []).find((q) => q.id === id);
+    act(
+      (st) => ({ ...st, sitePhotos: (st.sitePhotos ?? []).filter((q) => q.id !== id) }),
+      ev("Photos", x?.projectId ?? ALL, `removed a ${(x?.tag ?? "site").toLowerCase()} photo`, x?.file.name ?? "Photo", "Removed"),
+    );
+  },
+
+  setEnvironmentModule: (on) =>
+    act(
+      (s) => ({ ...s, settings: { ...s.settings, modules: { ...s.settings.modules, environment: on } } }),
+      ev("Settings", ALL, `${on ? "turned on" : "turned off"} the Environment and Waste module`, on ? "Off" : "On", on ? "On" : "Off"),
+    ),
+
+  envDo: (label, projectId, fn, area) => {
+    const s = current();
+    const ctx: OpCtx = {
+      projects: s.projects,
+      subs: s.subs,
+      user: me.name,
+      today: todayISO(),
+      now: localNow(),
+    };
+    try {
+      const env = fn(s.env ?? EMPTY_ENV, ctx);
+      const raised = envActions(env, ctx, s.actions, s.settings.warnDays || 30);
+      act(
+        (st) => ({ ...st, env, actions: [...raised, ...st.actions] }),
+        ev("Environment", projectId, label, area?.from ?? "", area?.to ?? ""),
+      );
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "That could not be saved.";
+    }
+  },
+
+  loadEnvDemo: () => {
+    const s = current();
+    const r = buildEnvDemo(
+      { projects: s.projects, subs: s.subs, actions: s.actions },
+      s.env ?? EMPTY_ENV,
+      { user: me.name, today: todayISO(), now: localNow() },
+    );
+    if (!r) return false;
+    act(
+      (st) => ({
+        ...st,
+        projects: [...r.projects, ...st.projects],
+        subs: [...st.subs, ...r.subs],
+        env: r.env,
+        actions: [...r.actions, ...st.actions],
+        settings: { ...st.settings, modules: { ...st.settings.modules, environment: true } },
+      }),
+      ev("Environment", ALL, "loaded the Environment and Waste demo projects", "No waste records", "2 projects, 11 loads"),
+    );
+    return true;
+  },
+
   resetDemo: () => {
     clearFiles().catch(() => {});
     writeSaved(SEED);
@@ -3716,7 +3857,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, [ready]);
 
   const value = useMemo<Store>(
-    () => ({ ...state, ready, ...actions }),
+    () => ({ ...state, env: state.env ?? EMPTY_ENV, sitePhotos: state.sitePhotos ?? NO_PHOTOS, ready, ...actions }),
     [ready, state],
   );
 
@@ -3771,6 +3912,7 @@ export function scopeOf(s: StoreValue, projectId: string) {
       chemicalsIn: inP(s.chemicals.filter(onRegister)),
       /** the builder's own chemicals waiting for approval, or declined */
       chemicalsPendingIn: inP(s.chemicals.filter((c) => !onRegister(c))),
+      sitePhotosIn: inP(s.sitePhotos),
       drillsIn: inP(s.drills),
       visitorsIn: inP(s.visitors),
       docsIn: all

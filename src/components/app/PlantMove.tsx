@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState } from "react";
 import { useStore } from "@/components/app/DemoStore";
@@ -363,7 +364,7 @@ export function PlantMove({
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="New site">
-                  <select
+                  <Select
                     required
                     value={to}
                     onChange={(e) => setTo(e.target.value)}
@@ -377,7 +378,7 @@ export function PlantMove({
                         {x.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </Field>
                 <Field label="Arrives on">
                   <input

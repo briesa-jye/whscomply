@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { signInAs, useStore } from "@/components/app/DemoStore";
 import { Avatar } from "@/components/app/ui";
+import { InstallBanner } from "@/components/Pwa";
+import { ThemeToggle } from "@/components/Theme";
 
 /**
  * A worker's own profile. In the demo there are no real logins, so the builder's
@@ -35,6 +37,7 @@ export function MeShell({ children }: { children: ReactNode }) {
           />
         </Link>
         <span className="flex items-center gap-3">
+          <ThemeToggle />
           <span className="hidden text-sm font-semibold sm:block">{name}</span>
           <Avatar
             initials={name
@@ -60,6 +63,7 @@ export function MeShell({ children }: { children: ReactNode }) {
         </button>
       </div>
       <main className="mx-auto max-w-3xl p-4 sm:p-8">
+        <InstallBanner />
         {s.ready ? (
           children
         ) : (

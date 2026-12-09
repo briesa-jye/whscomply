@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/app/Select";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
@@ -15,6 +16,8 @@ import {
   Pill,
   TabBar,
 } from "@/components/app/ui";
+import { AppearanceCard } from "@/components/app/AppearanceCard";
+import { InstallCard } from "@/components/Pwa";
 import { ROLES, type Role, type Settings } from "@/lib/data";
 import { BillingSection } from "./BillingSection";
 import { STANDARDS, money } from "@/lib/iso/standards";
@@ -159,6 +162,33 @@ export default function SettingsPage() {
         </Card>
       )}
 
+      {tab === "Company" && <AppearanceCard className="mt-4 max-w-2xl" />}
+
+      {tab === "Company" && <InstallCard className="mt-4 max-w-2xl" />}
+
+      {tab === "Company" && (
+        <Card className="mt-4 max-w-2xl">
+          <CardHead title="Modules" sub="Optional parts of WHSCOMPLY. They stay hidden until you switch them on." />
+          <div className="flex items-start justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm font-semibold">Environment and waste</p>
+              <p className="text-sm text-ink-soft">
+                A project ledger of construction and demolition waste: lawful-disposal checks, levy estimates, diversion and emissions, with ISO 14001 evidence.
+              </p>
+            </div>
+            <label className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={!!s.settings.modules?.environment}
+                onChange={(e) => s.setEnvironmentModule(e.target.checked)}
+                className="h-4 w-4 accent-[var(--accent)]"
+              />
+              {s.settings.modules?.environment ? "On" : "Off"}
+            </label>
+          </div>
+        </Card>
+      )}
+
       {tab === "Team" && (
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Card>
@@ -194,7 +224,7 @@ export default function SettingsPage() {
                     <Pill tone="solid">Owner</Pill>
                   ) : (
                     <>
-                      <select
+                      <Select
                         aria-label={`Role for ${m.name}`}
                         value={m.role}
                         onChange={(e) =>
@@ -205,7 +235,7 @@ export default function SettingsPage() {
                         {ROLES.filter((r) => r !== "Owner").map((r) => (
                           <option key={r}>{r}</option>
                         ))}
-                      </select>
+                      </Select>
                       <button
                         type="button"
                         aria-label={`Remove ${m.name}`}
@@ -236,7 +266,7 @@ export default function SettingsPage() {
                 <input name="email" type="email" required className={field} />
               </Field>
               <Field label="Role">
-                <select
+                <Select
                   name="role"
                   defaultValue="Site manager"
                   className={field}
@@ -244,7 +274,7 @@ export default function SettingsPage() {
                   {ROLES.filter((r) => r !== "Owner").map((r) => (
                     <option key={r}>{r}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <button type="submit" className={btnDark}>
                 Send invite
@@ -329,7 +359,7 @@ export default function SettingsPage() {
           </ul>
           <div className="px-5 py-4">
             <Field label="Warn me before something expires">
-              <select
+              <Select
                 value={s.settings.warnDays}
                 onChange={(e) => s.setWarnDays(Number(e.target.value))}
                 className={field}
@@ -339,7 +369,7 @@ export default function SettingsPage() {
                     {d} days
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
         </Card>
