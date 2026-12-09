@@ -61,6 +61,11 @@ export default function MorePage() {
                 >
                   <Icon name={i.icon} className="h-5 w-5 shrink-0 text-ink-soft" />
                   <span className="min-w-0 leading-snug">{i.label}</span>
+                  {i.soon && (
+                    <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-tint px-2 py-0.5 text-[10px] font-bold uppercase text-ink-soft">
+                      <Icon name="lock" className="h-3 w-3" /> Soon
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}

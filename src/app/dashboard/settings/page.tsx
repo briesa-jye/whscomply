@@ -23,6 +23,7 @@ import { BillingSection } from "./BillingSection";
 import { STANDARDS, money } from "@/lib/iso/standards";
 import type { IsoStd } from "@/lib/iso/types";
 import { fmtDate } from "@/lib/format";
+import { ISO_VAULT_LIVE } from "@/lib/modules";
 
 const TABS = ["Company", "Team", "Billing", "Notifications"] as const;
 
@@ -296,7 +297,7 @@ export default function SettingsPage() {
         ) : (
           <BillingSection />
         ))}
-      {tab === "Billing" && (
+      {tab === "Billing" && ISO_VAULT_LIVE && (
         <Card className="mt-6">
           <CardHead title="ISO Vault purchases" sub="One-off, per standard" />
           {Object.keys(s.iso.purchases).length ? (

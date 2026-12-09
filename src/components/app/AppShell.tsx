@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { me } from "@/lib/data";
+import { ISO_VAULT_LIVE } from "@/lib/modules";
 import { Icon, type IconName } from "../Icons";
 import { signInAs, useStore } from "./DemoStore";
 import { AssistantSidebar } from "./AssistantSidebar";
@@ -16,7 +17,7 @@ import { NotificationsBell } from "./NotificationsBell";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { Avatar } from "./ui";
 
-type NavItem = { href: string; label: string; icon: IconName };
+type NavItem = { href: string; label: string; icon: IconName; /** built but not open yet: shown locked */ soon?: boolean };
 
 const GROUPS: { label?: string; items: NavItem[] }[] = [
   {
@@ -114,7 +115,7 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
     label: "Compliance and records",
     items: [
       { href: "/dashboard/reports", label: "Reports", icon: "scale" },
-      { href: "/dashboard/iso-vault", label: "ISO Vault", icon: "shield" },
+      { href: "/dashboard/iso-vault", label: "ISO Vault", icon: "shield", soon: !ISO_VAULT_LIVE },
       { href: "/dashboard/documents", label: "Documents", icon: "book" },
       { href: "/dashboard/audit", label: "Audit log", icon: "clock" },
     ],
@@ -226,6 +227,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   >
                     <Icon name={n.icon} className="h-[18px] w-[18px]" />
                     {n.label}
+                    {n.soon && (
+                      <span className="ml-auto flex items-center gap-1 rounded-full bg-tint px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-soft">
+                        <Icon name="lock" className="h-3 w-3" /> Soon
+                      </span>
+                    )}
                   </Link>
                 );
               })}

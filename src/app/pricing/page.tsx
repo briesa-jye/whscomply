@@ -26,8 +26,8 @@ const faqs = [
     "Every builder plan starts with a 14-day free trial. You add a card to start, nothing is charged for 14 days, and you can cancel before then.",
   ],
   [
-    "What does ISO Vault cost?",
-    "ISO Vault is a one-off $1,500 for each standard you want to certify: ISO 9001 (quality), ISO 45001 (health and safety) and ISO 14001 (environmental). It is separate from your monthly plan, with no subscription. The documents prepare you for an audit; a certification body issues the certificate.",
+    "What will ISO Vault cost?",
+    "ISO Vault is coming soon. It will be a one-off $1,500 for each standard you want to certify: ISO 9001 (quality), ISO 45001 (health and safety) and ISO 14001 (environmental). It is separate from your monthly plan, with no subscription. The documents prepare you for an audit; a certification body issues the certificate.",
   ],
   [
     "Can we change plan later?",
@@ -97,7 +97,7 @@ export default function Pricing() {
         className="mx-auto mt-16 max-w-6xl px-5 sm:px-8"
       >
         <div className="rounded-[2rem] bg-ink p-8 text-bg sm:p-12">
-          <Eyebrow>ISO Vault</Eyebrow>
+          <Eyebrow>ISO Vault, coming soon</Eyebrow>
           <h2 className="mt-5 max-w-2xl font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
             Your ISO documents, written from your business. $1,500 once per standard.
           </h2>

@@ -708,9 +708,11 @@ Choose **Export (CSV)** to download the numbers.`,
     title: "ISO Vault: ISO 9001, 45001 and 14001 documents",
     category: "Business and settings",
     icon: "shield",
-    summary: "Generate, review and approve the documents for quality, safety and environmental certification.",
-    open: { href: "/dashboard/iso-vault", label: "Open ISO Vault" },
-    body: `## What it is
+    summary: "Coming soon. Documents for quality, safety and environmental certification.",
+    body: `## Coming soon
+ISO Vault is not open yet. It shows in the menu with a lock until it is. Everything below describes how it will work.
+
+## What it is
 ISO Vault writes the documentation for three standards: **ISO 9001** (quality), **ISO 45001** (health and safety) and **ISO 14001** (environmental). Each set has the policy, scope, procedures, registers, forms, an internal audit checklist and a management review template that an auditor expects.
 
 ## Cost
