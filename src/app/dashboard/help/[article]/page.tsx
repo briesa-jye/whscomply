@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icons";
 import { Markdown } from "@/components/app/Markdown";
-import { HELP, helpById } from "@/lib/help";
+import { HELP, helpById, neighbours, outline, readMinutes } from "@/lib/help";
 
 export function generateStaticParams() {
   return HELP.map((a) => ({ article: a.id }));
@@ -29,6 +29,8 @@ export default async function Page({
   const related = HELP.filter(
     (x) => x.category === a.category && x.id !== a.id,
   );
+  const toc = outline(a.body);
+  const { prev, next } = neighbours(a.id);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
@@ -46,22 +48,72 @@ export default async function Page({
           {a.title}
         </h1>
         <p className="mt-2 text-ink-soft">{a.summary}</p>
-
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
-          <Markdown text={a.body} />
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {a.open && (
+            <Link
+              href={a.open.href}
+              className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-bg hover:bg-ink/85"
+            >
+              {a.open.label} <Icon name="arrow" className="h-4 w-4" />
+            </Link>
+          )}
+          <span className="text-xs font-semibold text-ink-soft">{readMinutes(a.body)} min read</span>
         </div>
 
-        {a.open && (
-          <Link
-            href={a.open.href}
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-bg hover:bg-ink/85"
-          >
-            {a.open.label} <Icon name="arrow" className="h-4 w-4" />
-          </Link>
+        {toc.length > 2 && (
+          <nav aria-label="On this page" className="mt-6 rounded-2xl border border-line bg-surface p-4 lg:hidden">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">On this page</p>
+            <ul className="mt-2 space-y-1">
+              {toc.map((t) => (
+                <li key={t.id}>
+                  <a href={`#${t.id}`} className="block rounded-lg px-2 py-1.5 text-sm font-semibold hover:bg-tint">
+                    {t.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        <div className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
+          <Markdown text={a.body} anchors />
+        </div>
+
+        {(prev || next) && (
+          <nav aria-label="More guides" className="mt-6 grid gap-3 sm:grid-cols-2">
+            {prev ? (
+              <Link href={`/dashboard/help/${prev.id}`} className="rounded-2xl border border-line bg-surface p-4 hover:border-ink">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Previous</span>
+                <span className="mt-1 block text-sm font-bold">{prev.title}</span>
+              </Link>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <Link href={`/dashboard/help/${next.id}`} className="rounded-2xl border border-line bg-surface p-4 text-right hover:border-ink">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Next</span>
+                <span className="mt-1 block text-sm font-bold">{next.title}</span>
+              </Link>
+            )}
+          </nav>
         )}
       </article>
 
-      <aside className="space-y-4 lg:pt-10">
+      <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start lg:pt-10">
+        {toc.length > 2 && (
+          <nav aria-label="On this page" className="hidden rounded-2xl border border-line bg-surface p-4 lg:block">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">On this page</p>
+            <ul className="mt-2 space-y-1">
+              {toc.map((t) => (
+                <li key={t.id}>
+                  <a href={`#${t.id}`} className="block rounded-lg px-2 py-1.5 text-sm font-semibold hover:bg-tint">
+                    {t.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         {related.length > 0 && (
           <div className="rounded-2xl border border-line bg-surface p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">

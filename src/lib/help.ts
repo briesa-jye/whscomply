@@ -98,13 +98,13 @@ The menu on the left holds every module, in groups:
 - **Hazardous chemicals**: the chemical register.
 - **Compliance and records**: reports, the ISO Vault, documents and the audit log.
 
-The list scrolls if your screen is short. On a phone, tap the menu button at the top left to open it.
+The list scrolls if your screen is short. On a phone the sidebar is replaced by the bar along the bottom: **Home**, **Projects**, the orange camera button, **Photos** and **More**. **More** holds every other module, settings and help. See "Using WHSCOMPLY on your phone".
 
 ## The top bar
 - **The project picker** switches everything to one project. See "Switching between projects".
 - **Search** finds records and pages. See "Searching WHSCOMPLY".
 - **The bell** lists what needs action.
-- **The question mark** opens this help centre.
+- **The question mark** opens this help centre (on a phone, find Help under **More**).
 - **The gear** opens Settings.
 
 ## The demo banner
@@ -734,3 +734,132 @@ Switch reminders on or off and set how many days of warning you want before tick
 ];
 
 export const helpById = (id: string) => HELP.find((a) => a.id === id);
+
+/* ---------- finding and reading guides ---------- */
+
+/** The guides to read first, in order. */
+export const START_HERE = ["getting-around", "phone-app", "projects-switcher", "assistance"];
+
+/** The jobs people look up most. */
+export const COMMON_JOBS = ["swms", "incidents", "permits", "inductions", "toolbox-talks", "workers-tickets", "reports", "notices-photos"];
+
+/** Words people use that a guide does not, so searching for them still finds it. */
+const ALIASES: Record<string, string> = {
+  incidents: "injury hurt accident near miss notifiable safework report",
+  "workers-tickets": "licence license ticket white card cpd expiry expire certificate qualification",
+  "notices-photos": "photo picture camera image notice board",
+  "phone-app": "mobile camera photo offline app iphone android",
+  "install-app": "pwa home screen download app store",
+  reports: "export pdf download audit pack print",
+  "documents-audit": "audit log history who changed record file upload",
+  "billing-plans": "price pricing invoice payment subscription trial cost",
+  swms: "safe work method statement sign high risk",
+  permits: "permit hot work confined space excavation",
+  inductions: "induct induction site access sign in qr",
+  assistance: "ai assistant chat autonomous agent",
+  settings: "team role invite user company logo",
+  "dark-mode": "theme night appearance black",
+  emergency: "evacuation fire first aid warden plan",
+  chemicals: "sds hazardous dangerous goods",
+  plant: "equipment machine crane excavator prestart",
+};
+
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9\s]+/g, " ");
+/** Light stemming so "permits" finds "permit" and "inductions" finds "induction". */
+const stem = (w: string) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
+export const searchTokens = (q: string) => norm(q).split(/\s+/).filter(Boolean).map(stem);
+
+export type HelpHit = { article: HelpArticle; score: number; snippet: string };
+
+/** The part of the guide that mentions the search, around the first match. */
+function snippetFor(body: string, tokens: string[]): string {
+  const plain = body
+    .replace(/^#{1,4}\s+/gm, "")
+    .replace(/\*\*/g, "")
+    .replace(/`/g, "")
+    .replace(/^\s*(?:[-*]|\d+[.)])\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const low = plain.toLowerCase();
+  let at = -1;
+  for (const t of tokens) {
+    const i = low.indexOf(t);
+    if (i !== -1 && (at === -1 || i < at)) at = i;
+  }
+  if (at === -1) return plain.slice(0, 140).trimEnd() + (plain.length > 140 ? "…" : "");
+  const from = Math.max(0, at - 50);
+  const to = Math.min(plain.length, at + 120);
+  return (from > 0 ? "…" : "") + plain.slice(from, to).trim() + (to < plain.length ? "…" : "");
+}
+
+/** Every word must appear somewhere. Titles count most, then the summary, the topic, and last the full text. */
+export function searchHelp(query: string, list: HelpArticle[] = HELP): HelpHit[] {
+  const tokens = searchTokens(query);
+  if (!tokens.length) return [];
+  const hits: HelpHit[] = [];
+  for (const a of list) {
+    const title = norm(a.title);
+    const summary = norm(a.summary);
+    const cat = norm(a.category);
+    const body = norm(a.body);
+    const alias = norm(ALIASES[a.id] ?? "");
+    let score = 0;
+    let all = true;
+    for (const t of tokens) {
+      let s = 0;
+      if (title.includes(t)) s += title.startsWith(t) || title.includes(` ${t}`) ? 12 : 8;
+      if (alias.includes(t)) s += 6;
+      if (summary.includes(t)) s += 4;
+      if (cat.includes(t)) s += 2;
+      if (body.includes(t)) s += 1;
+      if (!s) {
+        all = false;
+        break;
+      }
+      score += s;
+    }
+    if (!all) continue;
+    if (title.includes(tokens.join(" "))) score += 10;
+    hits.push({ article: a, score, snippet: snippetFor(a.body, tokens) });
+  }
+  return hits.sort((x, y) => y.score - x.score || x.article.title.localeCompare(y.article.title));
+}
+
+/** Splits text so the searched words can be marked. */
+export function highlight(text: string, tokens: string[]): { text: string; hit: boolean }[] {
+  if (!tokens.length) return [{ text, hit: false }];
+  const esc = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  // splitting on a capture group puts every match at an odd position
+  return text
+    .split(new RegExp(`(${esc.join("|")})`, "gi"))
+    .map((part, i) => ({ text: part, hit: i % 2 === 1 }))
+    .filter((p) => p.text);
+}
+
+export const slugify = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** The "## headings" of a guide, for its contents list. */
+export function outline(body: string): { id: string; title: string }[] {
+  return body
+    .split("\n")
+    .filter((l) => /^##\s+/.test(l))
+    .map((l) => l.replace(/^##\s+/, "").trim())
+    .map((title) => ({ id: slugify(title), title }));
+}
+
+/** About 200 words a minute, never less than one. */
+export const readMinutes = (body: string) => Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 200));
+
+/** The guides either side of this one in the same topic. */
+export function neighbours(id: string): { prev?: HelpArticle; next?: HelpArticle } {
+  const a = helpById(id);
+  if (!a) return {};
+  const list = HELP.filter((x) => x.category === a.category);
+  const i = list.findIndex((x) => x.id === id);
+  return { prev: list[i - 1], next: list[i + 1] };
+}
+

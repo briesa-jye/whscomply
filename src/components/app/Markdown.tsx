@@ -48,10 +48,23 @@ function parse(src: string): Block[] {
   return blocks;
 }
 
-export function Markdown({ text }: { text: string }) {
+const slug = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** With `anchors`, headings become real headings with ids, so a contents list can link to them. */
+export function Markdown({ text, anchors = false }: { text: string; anchors?: boolean }) {
   return (
     <div className="space-y-3 text-[15px] leading-relaxed">
       {parse(text).map((b, i) => {
+        if (b.kind === "h" && anchors)
+          return (
+            <h2 key={i} id={slug(b.lines[0])} className="scroll-mt-24 pt-3 font-display text-lg font-extrabold first:pt-0">
+              {inline(b.lines[0])}
+            </h2>
+          );
         if (b.kind === "h")
           return (
             <p key={i} className="font-display text-base font-extrabold">
