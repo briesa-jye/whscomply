@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { SwmsForm } from "@/components/app/forms";
+import { flowNavigates } from "@/components/app/Modal";
 import {
   btnDark,
   Card,
@@ -153,7 +154,10 @@ export default function SwmsPage() {
       {adding && (
         <SwmsForm
           onClose={() => setAdding(false)}
-          onCreated={(id) => router.push(`/dashboard/swms/${id}`)}
+          onCreated={(id) => {
+            flowNavigates();
+            router.push(`/dashboard/swms/${id}`);
+          }}
         />
       )}
     </>

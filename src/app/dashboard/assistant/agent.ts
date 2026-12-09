@@ -7,6 +7,10 @@ import { checks, completeness, fullAddress, STATUSES } from "@/lib/projects";
 import {
   addDays,
   daysUntil,
+  dgState,
+  onRegister,
+  sdsExpires,
+  sdsOld,
   expiryOf,
   HAZARD_CLASSES,
   INCIDENT_FLOW,
@@ -26,6 +30,12 @@ import {
   type RiskLevel,
   type Weather,
 } from "@/lib/data";
+import {
+  depthOf,
+  INCIDENT_TYPES,
+  isRecordable,
+  nextToDo,
+} from "@/lib/incidents";
 import { fmtDate, todayISO } from "@/lib/format";
 
 export type AppStore = ReturnType<typeof useStore>;
@@ -463,16 +473,31 @@ export async function executeTool(
         return {
           ok: true,
           text: json(
-            inProject(store.chemicals).map((c) => ({
+            inProject(store.chemicals.filter(onRegister)).map((c) => ({
               id: c.id,
               name: c.name,
               project: pname(c.projectId),
               hazard: c.hazard,
+              dangerousGood: dgState(c),
+              adg: c.dg?.dg
+                ? {
+                    class: c.dg.dgClass,
+                    un: c.dg.unNumber,
+                    packingGroup: c.dg.packingGroup,
+                  }
+                : undefined,
+              ghs: c.dg
+                ? { signal: c.dg.signal, hazardStatements: c.dg.hStatements }
+                : undefined,
+              containsCrystallineSilica: c.dg?.silica
+                ? c.dg.silica.contains
+                : undefined,
               storedAt: c.location,
               status: c.status,
-              sdsOnFile: c.hasSds,
+              sdsOnFile: c.hasSds && !!c.files?.length,
               sdsDate: c.sdsDate,
-              sdsOver5Years: c.sdsDate ? daysUntil(c.sdsDate) < -1825 : false,
+              sdsExpires: sdsExpires(c.sdsDate, c.sdsExpiry),
+              sdsExpired: sdsOld(c.sdsDate, c.sdsExpiry),
             })),
           ),
         };
@@ -514,6 +539,19 @@ export async function executeTool(
                     : i.notifiable
                       ? "yes"
                       : "no",
+                couldHaveBeen: i.potential ?? null,
+                outcome: i.outcome ?? null,
+                investigation: depthOf(i),
+                nextToDo:
+                  nextToDo(
+                    i,
+                    store.actions.filter(
+                      (a) =>
+                        a.source === "Incident" &&
+                        a.sourceLabel === i.title &&
+                        a.projectId === i.projectId,
+                    ),
+                  ) || null,
                 cause: i.cause || null,
                 openActions: store.actions.filter(
                   (a) =>
@@ -735,9 +773,7 @@ export async function executeTool(
         const inc = store.incidents.filter((i) => !id || i.projectId === id);
         const hours = projects.reduce((n, p) => n + p.hours, 0);
         const lti = inc.filter((i) => i.lostTime).length;
-        const recordable = inc.filter(
-          (i) => i.type === "Injury" || i.lostTime,
-        ).length;
+        const recordable = inc.filter(isRecordable).length;
         const items = store.inspections
           .filter((i) => !id || i.projectId === id)
           .flatMap((i) => i.items);
@@ -862,14 +898,7 @@ export async function executeTool(
       case "report_incident": {
         const projectId = pidIn(store, input);
         if (!projectId) return fail(BAD_PROJECT);
-        const type = oneOf(input.type, [
-          "Near miss",
-          "Hazard",
-          "First aid",
-          "Injury",
-          "Property damage",
-          "Dangerous incident",
-        ] as const);
+        const type = oneOf(input.type, INCIDENT_TYPES);
         const severity = oneOf(input.severity, [
           "Low",
           "Medium",
@@ -900,10 +929,18 @@ export async function executeTool(
           people: s(input.people),
           description,
           severity: severity as RiskLevel,
+          immediate: s(input.immediate) || undefined,
+          potential:
+            (oneOf(input.potential, [
+              "Low",
+              "Medium",
+              "High",
+              "Extreme",
+            ] as const) as RiskLevel | null) ?? (severity as RiskLevel),
         });
         return {
           ok: true,
-          text: `Incident reported (${id}) as ${type}. Notifiability is not assessed: a person must do that and progress it.`,
+          text: `Incident reported (${id}) as ${type}. Notifiability is not assessed, and photos, who was hurt and the cause are still to be recorded: a person must do that and progress it.`,
           outcome: `Reported: ${title}`,
           link: {
             path: `/dashboard/incidents/${id}`,

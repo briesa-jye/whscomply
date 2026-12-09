@@ -1,6 +1,5 @@
 "use client";
 
-import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -8,19 +7,30 @@ import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
 import { ActionForm } from "@/components/app/forms";
 import { InvestigatePanel } from "@/components/app/ai-tools";
-import { AttachField } from "@/components/app/Attachments";
 import {
-  btnDark,
-  btnLight,
-  Card,
-  CardHead,
-  EmptyState,
-  field,
-  Pill,
-  RiskPill,
-} from "@/components/app/ui";
-import { daysUntil, INCIDENT_FLOW, me } from "@/lib/data";
-import { fmtDate, todayISO } from "@/lib/format";
+  ActionsCard,
+  Box,
+  DetailsCard,
+  EnvironmentCard,
+  InvestigateCard,
+  NotifyCard,
+  ReviewCard,
+  TimelineCard,
+} from "@/components/app/IncidentCards";
+import { btnDark, Card, EmptyState, Pill, RiskPill } from "@/components/app/ui";
+import { INCIDENT_FLOW } from "@/lib/data";
+import { fmtDate } from "@/lib/format";
+import {
+  daysOpen,
+  daysToClose,
+  DEPTH_NOTE,
+  depthOf,
+  incidentSteps,
+  isLeading,
+  isLostOutcome,
+  outcomeLabel,
+  STAGE_NOTE,
+} from "@/lib/incidents";
 
 export default function IncidentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -52,28 +62,26 @@ export default function IncidentDetail() {
   const step = INCIDENT_FLOW.indexOf(x.status);
   const next = INCIDENT_FLOW[step + 1];
   const related = s.actions.filter(
-    (a) => a.source === "Incident" && a.sourceLabel === x.title,
+    (a) =>
+      a.source === "Incident" &&
+      a.sourceLabel === x.title &&
+      a.projectId === x.projectId,
   );
-  const openRelated = related.filter((a) => a.status === "Open").length;
   const closed = x.status === "Closed";
-
-  const blocker =
-    next === "Investigating" && x.notifiable === null
-      ? "Assess whether this is notifiable first."
-      : next === "Closed" && openRelated > 0
-        ? `${openRelated} corrective action${openRelated === 1 ? " is" : "s are"} still open.`
-        : next === "Closed" && !x.cause.trim()
-          ? "Record the cause before closing."
-          : "";
+  const depth = depthOf(x);
+  const todo = incidentSteps(x, related)[x.status];
+  const done = todo.filter((t) => t.done).length;
+  const blocked = todo.some((t) => !t.done);
+  const took = daysToClose(x);
 
   return (
     <>
       <p className="mb-3 text-sm">
         <Link
-          href="/dashboard/incidents"
+          href={isLeading(x) ? "/dashboard/hazards" : "/dashboard/incidents"}
           className="font-semibold text-ink-soft hover:text-ink"
         >
-          Incidents
+          {isLeading(x) ? "Hazards and near misses" : "Incidents"}
         </Link>{" "}
         <span className="text-ink-soft">/</span> {x.title}
       </p>
@@ -85,12 +93,32 @@ export default function IncidentDetail() {
           {project?.name} · {fmtDate(x.date)} {x.time} · {x.location} · reported
           by {x.reporter}
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Pill tone="neutral">{x.type}</Pill>
+          {x.type === "Injury" && x.outcome && (
+            <Pill tone={isLostOutcome(x.outcome) ? "solid" : "neutral"}>
+              {outcomeLabel(x.outcome)}
+            </Pill>
+          )}
           <RiskPill level={x.severity} />
+          {x.potential && x.potential !== x.severity && (
+            <span className="text-xs text-ink-soft">
+              could have been <RiskPill level={x.potential} />
+            </span>
+          )}
           {x.notifiable === true && (
             <Pill tone="solid">Notifiable to the regulator</Pill>
           )}
+          <Pill tone={depth === "Full" ? "solid" : "neutral"}>
+            {depth} investigation
+          </Pill>
+          <span className="text-xs text-ink-soft">
+            {closed
+              ? took !== null
+                ? `Closed in ${took} day${took === 1 ? "" : "s"}`
+                : "Closed"
+              : `Open ${daysOpen(x)} day${daysOpen(x) === 1 ? "" : "s"}`}
+          </span>
         </div>
       </div>
 
@@ -112,11 +140,91 @@ export default function IncidentDetail() {
           >
             <span className="block font-mono text-[10px] uppercase tracking-widest opacity-70">
               Step {i + 1}
+              {x.stepAt?.[st] && ` · ${fmtDate(x.stepAt[st]!)}`}
             </span>
             {st}
+            <span className="block text-[11px] font-normal opacity-75">
+              {STAGE_NOTE[st]}
+            </span>
           </li>
         ))}
       </ol>
+
+      <div className="mb-6">
+        {closed ? (
+          <p className="flex items-center gap-2 rounded-xl border border-line bg-tint/60 px-4 py-3 text-sm">
+            <Icon name="lock" className="h-4 w-4" /> Closed out
+            {x.stepAt?.Closed && ` on ${fmtDate(x.stepAt.Closed)}`}. The record
+            is kept for audit.
+          </p>
+        ) : (
+          <Box
+            title={`To finish this step: ${x.status}`}
+            sub={`${depth} investigation: ${DEPTH_NOTE[depth].replace(/^A /, "a ").replace(/^The /, "the ")}`}
+            right={
+              <Pill tone={blocked ? "owed" : "ok"}>
+                {done} of {todo.length} done
+              </Pill>
+            }
+          >
+            <ul>
+              {todo.map((t) => (
+                <li
+                  key={t.id}
+                  className="flex items-start gap-3 border-b border-line px-5 py-3 last:border-0"
+                >
+                  <span
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                      t.done
+                        ? "bg-ink text-bg"
+                        : "border-[1.5px] border-dashed border-ink-soft/60"
+                    }`}
+                  >
+                    {t.done && <Icon name="check" className="h-3 w-3" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={`block text-sm ${t.done ? "text-ink-soft" : "font-semibold"}`}
+                    >
+                      {t.label}
+                    </span>
+                    {!t.done && t.hint && (
+                      <span className="block text-xs text-ink-soft">
+                        {t.hint}
+                      </span>
+                    )}
+                  </span>
+                  {!t.done && (
+                    <a
+                      href={`#${t.anchor}`}
+                      className="shrink-0 text-xs font-semibold underline"
+                    >
+                      Go to it
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {next && (
+              <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4">
+                <button
+                  type="button"
+                  disabled={blocked}
+                  onClick={() => s.advanceIncident(x.id, next)}
+                  className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  Move to {next} <Icon name="arrow" className="h-4 w-4" />
+                </button>
+                {blocked && (
+                  <span className="text-xs text-ink-soft">
+                    Finish the items above to move on.
+                  </span>
+                )}
+              </div>
+            )}
+          </Box>
+        )}
+      </div>
 
       {!closed && (
         <div className="mb-6">
@@ -126,258 +234,35 @@ export default function IncidentDetail() {
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
-          <Card>
-            <CardHead title="What happened" />
-            <div className="space-y-4 px-5 py-4 text-sm">
-              <p>{x.description}</p>
-              <AttachField
-                files={x.files ?? []}
-                onChange={(files) => s.updateIncident(x.id, { files })}
-                disabled={closed}
-                label="Add photos"
-              />
-              {x.people && (
-                <p>
-                  <span className="font-semibold">People involved: </span>
-                  <span className="text-ink-soft">{x.people}</span>
-                </p>
-              )}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHead title="Investigation" sub="Cause and notifiability" />
-            <div className="space-y-4 px-5 py-4">
-              <label className="block text-sm font-medium">
-                Cause and contributing factors
-                <textarea
-                  key={x.id + x.cause}
-                  defaultValue={x.cause}
-                  disabled={closed}
-                  rows={3}
-                  onBlur={(e) =>
-                    e.target.value !== x.cause &&
-                    s.updateIncident(x.id, { cause: e.target.value })
-                  }
-                  className={field}
-                  placeholder="What allowed this to happen?"
-                />
-              </label>
-              <fieldset>
-                <legend className="text-sm font-medium">
-                  Is this notifiable to the regulator?
-                </legend>
-                <p className="text-xs text-ink-soft">
-                  Deaths, serious injuries or illnesses and dangerous incidents
-                  must be notified immediately. Check your state
-                  regulator&apos;s rules.
-                </p>
-                <div className="mt-2 inline-flex rounded-full bg-tint p-0.5">
-                  {[
-                    { v: false, l: "Not notifiable" },
-                    { v: true, l: "Notifiable" },
-                  ].map((o) => (
-                    <button
-                      key={o.l}
-                      type="button"
-                      disabled={closed}
-                      aria-pressed={x.notifiable === o.v}
-                      onClick={() =>
-                        s.updateIncident(x.id, { notifiable: o.v })
-                      }
-                      className={`rounded-full px-4 py-1.5 text-xs font-semibold disabled:cursor-not-allowed ${
-                        x.notifiable === o.v
-                          ? o.v
-                            ? "bg-accent text-ink"
-                            : "bg-ink text-bg"
-                          : "text-ink-soft hover:text-ink"
-                      }`}
-                    >
-                      {o.l}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              {x.type === "Environmental" && (
-                <div className="rounded-xl border border-line bg-bg p-4 text-sm">
-                  <p className="font-semibold">Environmental incident{x.envKind ? `: ${x.envKind}` : ""}</p>
-                  <p className="mt-1 text-ink-soft">
-                    The Protection of the Environment Operations Act has notification duties for pollution incidents that cause or threaten material harm.
-                    This is a prompt, not advice: check the EPA guidance or ask an adviser whether it applies, then record what was decided.
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-end gap-2">
-                    <label className="block min-w-[12rem] flex-1 text-sm font-medium">
-                      Notification
-                      <Select
-                        disabled={closed}
-                        value={x.envNotification?.status ?? "Not assessed"}
-                        onChange={(e) =>
-                          s.updateIncident(x.id, {
-                            envNotification: {
-                              status: e.target.value as "Not assessed" | "Considered, not required" | "Notified",
-                              by: me.name,
-                              at: todayISO(),
-                              note: x.envNotification?.note ?? "",
-                            },
-                          })
-                        }
-                        className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
-                      >
-                        <option>Not assessed</option>
-                        <option>Considered, not required</option>
-                        <option>Notified</option>
-                      </Select>
-                    </label>
-                  </div>
-                  {x.envNotification && x.envNotification.status !== "Not assessed" && (
-                    <p className="mt-2 text-xs text-ink-soft">
-                      Recorded by {x.envNotification.by} on {x.envNotification.at}.
-                    </p>
-                  )}
-                </div>
-              )}
-              {(x.type === "Injury" || x.type === "Dangerous incident") && (
-                <label className="flex items-start gap-3 text-sm">
-                  <input
-                    type="checkbox"
-                    disabled={closed}
-                    checked={!!x.lostTime}
-                    onChange={(e) =>
-                      s.updateIncident(x.id, { lostTime: e.target.checked })
-                    }
-                    className="mt-1 accent-[var(--ink)]"
-                  />
-                  <span>
-                    <span className="font-medium">Lost time injury</span>
-                    <span className="block text-xs text-ink-soft">
-                      The worker was unable to work a full shift afterwards.
-                      Counted in the injury frequency rate on Reports.
-                    </span>
-                  </span>
-                </label>
-              )}
-            </div>
-          </Card>
+          <DetailsCard x={x} closed={closed} />
+          <NotifyCard x={x} closed={closed} />
+          {x.type === "Environmental incident" && (
+            <EnvironmentCard x={x} closed={closed} />
+          )}
+          <InvestigateCard x={x} closed={closed} />
         </div>
-
         <div className="space-y-6">
-          <Card>
-            <CardHead
-              title="Corrective actions"
-              sub={`${related.length - openRelated} of ${related.length} done`}
-              right={
-                !closed && (
-                  <button
-                    type="button"
-                    onClick={() => setAdding(true)}
-                    className={`${btnLight} !px-3 !py-1.5 text-xs`}
-                  >
-                    <Icon name="plus" className="h-3.5 w-3.5" /> Add
-                  </button>
-                )
-              }
-            />
-            {related.length === 0 ? (
-              <EmptyState
-                title="No actions yet."
-                body="Add what will stop it happening again."
-              />
-            ) : (
-              <ul>
-                {related.map((a) => {
-                  const d = daysUntil(a.due);
-                  return (
-                    <li
-                      key={a.id}
-                      className="flex items-center gap-3 border-t border-line px-5 py-3 first:border-t-0"
-                    >
-                      <button
-                        type="button"
-                        aria-label={
-                          a.status === "Done"
-                            ? "Reopen action"
-                            : "Mark action done"
-                        }
-                        onClick={() => s.toggleAction(a.id)}
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-[1.5px] ${a.status === "Done" ? "border-ink bg-ink text-bg" : "border-ink-soft/50"}`}
-                      >
-                        {a.status === "Done" && (
-                          <Icon name="check" className="h-3 w-3" />
-                        )}
-                      </button>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={`block truncate text-sm ${a.status === "Done" ? "text-ink-soft line-through" : "font-semibold"}`}
-                        >
-                          {a.title}
-                        </span>
-                        <span className="block text-xs text-ink-soft">
-                          {a.owner}
-                        </span>
-                      </span>
-                      {a.status === "Open" && (
-                        <Pill tone={d < 0 ? "owed" : "neutral"}>
-                          {d < 0 ? `Overdue ${-d}d` : fmtDate(a.due)}
-                        </Pill>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-
-          {!closed && next && (
-            <Card className="p-5">
-              <p className="text-sm font-semibold">Next step: {next}</p>
-              {blocker && (
-                <p className="mt-1 text-xs text-ink-soft">{blocker}</p>
-              )}
-              <button
-                type="button"
-                disabled={!!blocker}
-                onClick={() => s.advanceIncident(x.id, next)}
-                className={`${btnDark} mt-4 disabled:cursor-not-allowed disabled:opacity-40`}
-              >
-                Move to {next} <Icon name="arrow" className="h-4 w-4" />
-              </button>
-            </Card>
-          )}
-          {closed && (
-            <p className="flex items-center gap-2 rounded-xl border border-line bg-tint/60 px-4 py-3 text-sm">
-              <Icon name="lock" className="h-4 w-4" /> Closed out. The record is
-              kept for audit.
-            </p>
-          )}
+          <ActionsCard
+            related={related}
+            closed={closed}
+            onAdd={() => setAdding(true)}
+          />
+          <ReviewCard x={x} closed={closed} ready={step >= 2} />
+          <TimelineCard x={x} />
         </div>
       </div>
 
       {adding && (
-        <ActionFormFor
-          incidentTitle={x.title}
-          projectId={x.projectId}
+        <ActionForm
           onClose={() => setAdding(false)}
+          fixed={{
+            projectId: x.projectId,
+            source: "Incident",
+            sourceLabel: x.title,
+          }}
+          onSave={s.addAction}
         />
       )}
     </>
-  );
-}
-
-function ActionFormFor({
-  incidentTitle,
-  projectId,
-  onClose,
-}: {
-  incidentTitle: string;
-  projectId: string;
-  onClose: () => void;
-}) {
-  const { addAction } = useStore();
-  return (
-    <ActionForm
-      onClose={onClose}
-      fixed={{ projectId, source: "Incident", sourceLabel: incidentTitle }}
-      onSave={addAction}
-    />
   );
 }

@@ -37,7 +37,9 @@ import {
   newSiteOnboarding,
   siteOnboardingBlockers,
   siteOnboardingProblems,
+  siteOnboardingOk,
   plantApproval,
+  onRegister,
   seedSiteRequests,
   seedAudit,
   seedIncidents,
@@ -100,9 +102,17 @@ import {
   newPlantChecks,
   OPERATOR_LABEL,
   plantBlockers,
+  plantMoveApprovalBlockers,
+  plantMoveBlockers,
   plantTypeByKey,
 } from "@/lib/plant-types";
 import { clearFiles, type Attachment } from "@/lib/files";
+import {
+  isLostOutcome,
+  kindOf,
+  outcomeIsNotifiable,
+  outcomeTest,
+} from "@/lib/incidents";
 import { todayISO } from "@/lib/format";
 import {
   MIN_CHARGE,
@@ -120,7 +130,7 @@ import { buildEnvDemo } from "@/lib/env/demo";
 import { envActions, type OpCtx } from "@/lib/env/ops";
 import { emptyEnv, type EnvState } from "@/lib/env/types";
 
-const KEY = "whscomply-demo-v10";
+const KEY = "whscomply-demo-v14";
 
 export const ALL = "all";
 
@@ -513,6 +523,8 @@ export type NewPlantSubmission = {
   ownerId: string;
   capacityT: number | null;
   flags: { roadRegistered: boolean; electrical: boolean; peopleLifting: boolean };
+  /** the registration plate, when the plant is road registered */
+  regoPlate?: string;
   operatorMode: "own" | "labour-hire" | "mixed";
   onSiteFrom: string;
   meter: { kind: "hours" | "km"; reading: number } | null;
@@ -622,6 +634,8 @@ type Store = Saved & {
   addPlant: (i: NewPlant) => void;
   submitPlant: (i: NewPlantSubmission) => string;
   resubmitPlant: (id: string, i: NewPlantSubmission) => void;
+  /** fill in the missing details of plant added before onboarding existed, keeping it on site */
+  completePlant: (id: string, i: NewPlantSubmission) => void;
   withdrawPlant: (id: string) => void;
   verifyPlantDoc: (id: string, docId: string, verified: boolean) => void;
   setPlantCheck: (
@@ -637,6 +651,33 @@ type Store = Saved & {
   ) => void;
   logPrestart: (id: string) => void;
   logService: (id: string, nextService: string) => void;
+  /** upload a renewed document for plant, with its new expiry date. It is checked again. */
+  renewPlantDoc: (
+    id: string,
+    docId: string,
+    expires: string,
+    files: Attachment[],
+  ) => void;
+  /** correct the registration plate on road registered plant */
+  setPlantRego: (id: string, plate: string) => void;
+  /** ask to move approved plant to another site, keeping its documents */
+  requestPlantMove: (
+    id: string,
+    i: { toProjectId: string; onSiteFrom: string },
+  ) => void;
+  cancelPlantMove: (id: string) => void;
+  /** the arrival inspection at the destination site */
+  setMoveCheck: (
+    id: string,
+    checkId: string,
+    result: PlantCheck["result"],
+    note?: string,
+  ) => void;
+  decidePlantMove: (
+    id: string,
+    decision: "Approved" | "Declined",
+    note?: string,
+  ) => void;
   /** add or remove someone from the people who may operate a piece of plant */
   setPlantOperator: (id: string, workerId: string, on: boolean) => void;
   /** attach files to a plant document, such as commissioning paperwork supplied after onboarding */
@@ -664,7 +705,17 @@ type Store = Saved & {
   ) => void;
   tagPlant: (id: string, nextDue: string) => void;
 
-  addChemical: (i: NewChemical) => void;
+  /** put a chemical forward for approval. It joins the register once approved. Returns its id. */
+  addChemical: (i: NewChemical) => string;
+  /** correct a declined chemical and put it forward again */
+  resubmitChemical: (id: string, i: NewChemical) => void;
+  /** tick the SDS as checked, needs the file */
+  verifyChemical: (id: string, verified: boolean) => void;
+  decideChemical: (
+    id: string,
+    decision: "Approved" | "Declined",
+    note?: string,
+  ) => void;
   /** open, or find, a subcontractor's onboarding for a project */
   startSiteOnboarding: (subId: string, projectId: string) => string;
   saveSiteOnboarding: (
@@ -757,6 +808,7 @@ type Store = Saved & {
 
   addAction: (i: NewAction) => void;
   toggleAction: (id: string) => void;
+  updateAction: (id: string, patch: Partial<Action>) => void;
   removeAction: (id: string) => void;
 
   inviteMember: (m: Pick<Member, "name" | "email" | "role">) => void;
@@ -1797,7 +1849,19 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       (s) => ({
         ...s,
         incidents: [
-          { ...i, id, status: "Reported", notifiable: null, cause: "" },
+          {
+            ...i,
+            id,
+            status: "Reported",
+            // a death or an inpatient admission is notifiable the moment it is reported
+            notifiable: outcomeIsNotifiable(i.outcome) ? true : null,
+            basis: outcomeTest(i.outcome)
+              ? [...new Set([...(i.basis ?? []), outcomeTest(i.outcome)!])]
+              : i.basis,
+            cause: "",
+            lostTime: i.lostTime || isLostOutcome(i.outcome) || undefined,
+            stepAt: { Reported: todayISO() },
+          },
           ...s.incidents,
         ],
       }),
@@ -1811,17 +1875,72 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
     return id;
   },
-  updateIncident: (id, patch) =>
-    update((s) => ({
+  updateIncident: (id, patch) => {
+    const inc = current().incidents.find((x) => x.id === id);
+    // lost time follows the outcome, and an incident that is no longer an injury has no outcome
+    const next: Partial<Incident> = { ...patch };
+    if ("outcome" in patch) next.lostTime = isLostOutcome(patch.outcome);
+    // choosing a death or an inpatient admission flags the incident as notifiable
+    const test = outcomeTest(patch.outcome);
+    if (test) {
+      next.notifiable = true;
+      next.basis = [...new Set([...(inc?.basis ?? []), test])];
+    }
+    if (patch.type && !kindOf(patch.type).outcome) {
+      next.outcome = undefined;
+      next.lostTime = false;
+    }
+    const fn = (s: Saved): Saved => ({
       ...s,
-      incidents: patchIn(s.incidents, id, (x) => ({ ...x, ...patch })),
-    })),
+      incidents: patchIn(s.incidents, id, (x) => ({ ...x, ...next })),
+    });
+    // the steps that matter to an auditor are logged; typing in a note is not
+    const title = inc?.title ?? "an incident";
+    let note: { text: string; from: string; to: string } | null = null;
+    if (inc && patch.notifiable !== undefined && patch.notifiable !== inc.notifiable)
+      note = {
+        text: `assessed ${title} as ${patch.notifiable ? "notifiable" : "not notifiable"}`,
+        from: inc.notifiable === null ? "Not assessed" : inc.notifiable ? "Notifiable" : "Not notifiable",
+        to: patch.notifiable ? "Notifiable" : "Not notifiable",
+      };
+    else if (inc && patch.notice && !inc.notice)
+      note = {
+        text: `recorded the notification to the regulator for ${title}`,
+        from: "Not notified",
+        to: "Notified",
+      };
+    else if (inc && patch.insurer && !inc.insurer)
+      note = {
+        text: `recorded the insurer notification for ${title}`,
+        from: "Not notified",
+        to: "Notified",
+      };
+    else if (inc && patch.type && patch.type !== inc.type)
+      note = {
+        text: `reclassified ${title} as ${patch.type.toLowerCase()}`,
+        from: inc.type,
+        to: patch.type,
+      };
+    else if (inc && patch.outcome && patch.outcome !== inc.outcome)
+      note = {
+        text: `recorded the outcome of ${title} as ${patch.outcome.toLowerCase()}${test ? " and flagged it as notifiable" : ""}`,
+        from: inc.outcome ?? "Not recorded",
+        to: patch.outcome,
+      };
+    if (note && inc)
+      act(fn, ev("Incidents", inc.projectId, note.text, note.from, note.to));
+    else update(fn);
+  },
   advanceIncident: (id, to) => {
     const inc = current().incidents.find((x) => x.id === id);
     act(
       (s) => ({
         ...s,
-        incidents: patchIn(s.incidents, id, (x) => ({ ...x, status: to })),
+        incidents: patchIn(s.incidents, id, (x) => ({
+          ...x,
+          status: to,
+          stepAt: { ...x.stepAt, [to]: todayISO() },
+        })),
       }),
       ev(
         "Incidents",
@@ -1867,6 +1986,11 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
   },
+  updateAction: (id, patch) =>
+    update((s) => ({
+      ...s,
+      actions: patchIn(s.actions, id, (x) => ({ ...x, ...patch })),
+    })),
   removeAction: (id) =>
     update((s) => ({ ...s, actions: s.actions.filter((x) => x.id !== id) })),
 
@@ -2036,6 +2160,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             ownerId: i.ownerId,
             capacityT: i.capacityT,
             flags: i.flags,
+          regoPlate: i.regoPlate,
             operatorMode: i.operatorMode,
             meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
             serviceReading: i.serviceReading ?? undefined,
@@ -2098,6 +2223,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           serial: i.serial,
           capacityT: i.capacityT,
           flags: i.flags,
+          regoPlate: i.regoPlate,
           operatorMode: i.operatorMode,
           meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
           serviceReading: i.serviceReading ?? undefined,
@@ -2140,6 +2266,75 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         `resubmitted ${i.name} for ${projectName(s0, i.projectId)}`,
         "Declined",
         "Submitted",
+      ),
+    );
+  },
+  completePlant: (id, i) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    // only for older records that were added before onboarding existed
+    if (!x || x.onboarding) return;
+    const sub = s0.subs.find((c) => c.id === i.ownerId);
+    const keepOwner =
+      !!x.owner &&
+      x.owner !== "Owned" &&
+      !s0.subs.some((c) => x.owner.toLowerCase().includes(c.name.toLowerCase()));
+    const t = plantTypeByKey(i.typeKey);
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          name: i.name,
+          kind: t?.label ?? i.typeKey,
+          typeKey: i.typeKey,
+          serial: i.serial,
+          // keep a label such as "Hired, Skyline Cranes" when the owner is not a subcontractor here
+          owner: sub ? sub.name : keepOwner ? p.owner : "Owned",
+          ownerId: i.ownerId,
+          capacityT: i.capacityT,
+          flags: i.flags,
+          regoPlate: i.regoPlate,
+          operatorMode: i.operatorMode,
+          meter: i.meter ? { ...i.meter, readAt: todayISO() } : undefined,
+          serviceReading: i.serviceReading ?? undefined,
+          maintenance: i.maintenance,
+          photo: i.photo,
+          lastService: i.lastService,
+          nextService: i.nextService,
+          tagDue: i.tagDue,
+          // it is already on site, so its status, defect and pre-starts stay as they are
+          onboarding: {
+            status: "Approved" as const,
+            ownerId: i.ownerId,
+            submittedAt: stamp(),
+            submittedBy: me.name,
+            operator: OPERATOR_LABEL[i.operatorMode],
+            onSiteFrom: i.onSiteFrom,
+            docs: i.docs.map(
+              (d, n): PlantDoc => ({
+                id: `d${n + 1}`,
+                key: d.key,
+                later: d.later,
+                kind: d.kind,
+                expires: d.expires,
+                files: d.files,
+                // the site staff check each one from the plant profile
+                verified: false,
+              }),
+            ),
+            inspection: [],
+            decidedAt: stamp(),
+            decidedBy: me.name,
+          },
+        })),
+      }),
+      ev(
+        "Plant",
+        x.projectId,
+        `completed the details for ${i.name}`,
+        "Details missing",
+        "Details complete",
       ),
     );
   },
@@ -2255,6 +2450,207 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           : p,
       ),
     })),
+  renewPlantDoc: (id, docId, expires, files) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        p.onboarding && files.length
+          ? {
+              ...p,
+              onboarding: {
+                ...p.onboarding,
+                // a renewed document is checked again by the site staff
+                docs: p.onboarding.docs.map((d) =>
+                  d.id === docId ? { ...d, expires, files, verified: false } : d,
+                ),
+              },
+            }
+          : p,
+      ),
+    })),
+  setPlantRego: (id, plate) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        plate.trim() ? { ...p, regoPlate: plate.trim().toUpperCase() } : p,
+      ),
+    })),
+  requestPlantMove: (id, i) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    const to = s0.projects.find((p) => p.id === i.toProjectId);
+    if (!x || !to || to.closedAt || x.projectId === to.id || !i.onSiteFrom) return;
+    const sub = s0.subs.find((c) => c.id === x.ownerId);
+    if (plantMoveBlockers(x, { pl: contractorPl(sub) }).length) return;
+    // contractor plant can only go where the contractor is allocated and approved
+    if (
+      sub &&
+      (!sub.projects.includes(to.id) ||
+        !siteOnboardingOk(s0.siteOnboardings, sub.id, to.id))
+    )
+      return;
+    const acct = s0.settings.account;
+    const by =
+      acct === "subcontractor" && sub ? sub.contact || sub.name : me.name;
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          move: {
+            id: `mv-${uid()}`,
+            fromProjectId: p.projectId,
+            toProjectId: to.id,
+            status: "Requested" as const,
+            requestedAt: stamp(),
+            requestedBy: by,
+            onSiteFrom: i.onSiteFrom,
+            inspection: newPlantChecks(p.typeKey),
+          },
+        })),
+      }),
+      ev(
+        "Plant",
+        to.id,
+        `asked to move ${x.name} from ${projectName(s0, x.projectId)} to ${to.name}`,
+        "On site",
+        "Move requested",
+      ),
+    );
+  },
+  cancelPlantMove: (id) => {
+    const x = current().plant.find((p) => p.id === id);
+    if (x?.move?.status !== "Requested") return;
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) => ({
+          ...p,
+          move: { ...p.move!, status: "Cancelled" as const },
+        })),
+      }),
+      ev(
+        "Plant",
+        x.move.toProjectId,
+        `cancelled the move of ${x.name}`,
+        "Move requested",
+        "Cancelled",
+      ),
+    );
+  },
+  setMoveCheck: (id, checkId, result, note) =>
+    update((s) => ({
+      ...s,
+      plant: patchIn(s.plant, id, (p) =>
+        p.move?.status === "Requested"
+          ? {
+              ...p,
+              move: {
+                ...p.move,
+                inspection: p.move.inspection.map((c) =>
+                  c.id === checkId
+                    ? { ...c, result, note: note ?? c.note }
+                    : c,
+                ),
+                inspectedBy: me.name,
+                inspectedAt: stamp(),
+              },
+            }
+          : p,
+      ),
+    })),
+  decidePlantMove: (id, decision, note) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    const m = x?.move;
+    if (!x || !m || m.status !== "Requested") return;
+    if (
+      decision === "Approved" &&
+      plantMoveApprovalBlockers(x, {
+        pl: contractorPl(s0.subs.find((c) => c.id === x.ownerId)),
+      }).length
+    )
+      return;
+    const text = note?.trim() || undefined;
+    const e1 = ev(
+      "Plant",
+      m.toProjectId,
+      decision === "Approved"
+        ? `approved ${x.name} for ${projectName(s0, m.toProjectId)}, moved from ${projectName(s0, m.fromProjectId)}`
+        : `declined the move of ${x.name} to ${projectName(s0, m.toProjectId)}`,
+      "Move requested",
+      decision,
+    );
+    const e2 =
+      decision === "Approved"
+        ? ev(
+            "Plant",
+            m.fromProjectId,
+            `${x.name} moved to ${projectName(s0, m.toProjectId)}`,
+            "On site",
+            "Moved",
+          )
+        : null;
+    update((s0b) => {
+      const s = {
+        ...s0b,
+        plant: patchIn(s0b.plant, id, (p) => {
+          const mv = p.move!;
+          const done = {
+            ...mv,
+            status: decision,
+            decidedAt: stamp(),
+            decidedBy: me.name,
+            conditions: decision === "Approved" ? text : undefined,
+            note: decision === "Declined" ? text : undefined,
+          };
+          if (decision === "Declined") return { ...p, move: done };
+          return {
+            ...p,
+            projectId: mv.toProjectId,
+            status:
+              p.status === "Out of service"
+                ? p.status
+                : ("In service" as const),
+            // operators are chosen again from the people inducted to the new site
+            operators: (p.operators ?? []).filter((w) =>
+              s0b.workers
+                .find((k) => k.id === w)
+                ?.inducted.includes(mv.toProjectId),
+            ),
+            onboarding: {
+              ...p.onboarding!,
+              onSiteFrom: mv.onSiteFrom,
+              inspection: mv.inspection,
+              inspectedBy: mv.inspectedBy,
+              inspectedAt: mv.inspectedAt,
+              conditions: text,
+              decidedAt: done.decidedAt,
+              decidedBy: done.decidedBy,
+              // commissioning is done again for each install
+              docs: p.onboarding!.docs.map((d) =>
+                d.later ? { ...d, files: [], verified: false } : d,
+              ),
+            },
+            move: done,
+            moves: [
+              ...(p.moves ?? []),
+              {
+                at: done.decidedAt,
+                fromProjectId: mv.fromProjectId,
+                toProjectId: mv.toProjectId,
+                approvedBy: me.name,
+              },
+            ],
+          };
+        }),
+      };
+      return {
+        ...s,
+        audit: e2 ? [e1, e2, ...s.audit] : [e1, ...s.audit],
+      };
+    });
+  },
   setPlantOperator: (id, workerId, on) =>
     update((s) => ({
       ...s,
@@ -2526,6 +2922,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
                   location: c.location,
                   hasSds: true,
                   sdsDate: c.sdsDate,
+                  dg: c.dg,
                   controls: `Brought by ${sub?.name ?? "a subcontractor"}. Follow the safety data sheet and the subcontractor's SWMS.`,
                   status: "In use" as const,
                   files: c.files,
@@ -2544,23 +2941,100 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
   },
-  addChemical: (i) =>
+  addChemical: (i) => {
+    const id = `ch-${uid()}`;
     act(
       (s) => ({
         ...s,
         chemicals: [
-          { ...i, id: `ch-${uid()}`, status: "In use" },
+          {
+            ...i,
+            id,
+            status: "In use" as const,
+            onboarding: {
+              status: "Submitted" as const,
+              submittedAt: stamp(),
+              submittedBy: me.name,
+              verified: false,
+            },
+          },
           ...s.chemicals,
         ],
       }),
       ev(
         "Chemicals",
         i.projectId,
-        `added ${i.name} to the chemicals register`,
+        `put ${i.name} forward for the chemicals register`,
         "Not registered",
-        i.hasSds ? "SDS on file" : "SDS missing",
+        "Submitted",
       ),
-    ),
+    );
+    return id;
+  },
+  resubmitChemical: (id, i) => {
+    const x = current().chemicals.find((c) => c.id === id);
+    if (x?.onboarding?.status !== "Declined") return;
+    act(
+      (s) => ({
+        ...s,
+        chemicals: patchIn(s.chemicals, id, (c) => ({
+          ...c,
+          ...i,
+          status: "In use" as const,
+          onboarding: {
+            status: "Submitted" as const,
+            submittedAt: stamp(),
+            submittedBy: me.name,
+            verified: false,
+          },
+        })),
+      }),
+      ev(
+        "Chemicals",
+        i.projectId,
+        `put ${i.name} forward again for the chemicals register`,
+        "Declined",
+        "Submitted",
+      ),
+    );
+  },
+  verifyChemical: (id, verified) =>
+    update((s) => ({
+      ...s,
+      chemicals: patchIn(s.chemicals, id, (c) =>
+        c.onboarding?.status === "Submitted" && c.files?.length
+          ? { ...c, onboarding: { ...c.onboarding, verified } }
+          : c,
+      ),
+    })),
+  decideChemical: (id, decision, note) => {
+    const x = current().chemicals.find((c) => c.id === id);
+    if (!x?.onboarding || x.onboarding.status !== "Submitted") return;
+    if (decision === "Approved" && (!x.onboarding.verified || !x.files?.length))
+      return;
+    act(
+      (s) => ({
+        ...s,
+        chemicals: patchIn(s.chemicals, id, (c) => ({
+          ...c,
+          onboarding: {
+            ...c.onboarding!,
+            status: decision,
+            decidedAt: stamp(),
+            decidedBy: me.name,
+            note: decision === "Declined" ? note?.trim() || undefined : undefined,
+          },
+        })),
+      }),
+      ev(
+        "Chemicals",
+        x.projectId,
+        `${decision === "Approved" ? "approved" : "declined"} ${x.name} for the chemicals register`,
+        "Submitted",
+        decision,
+      ),
+    );
+  },
   updateChemical: (id, patch) => {
     const x = current().chemicals.find((c) => c.id === id);
     act(
@@ -3396,16 +3870,17 @@ export function useStore() {
   return v;
 }
 
+type StoreValue = ReturnType<typeof useStore>;
+
 /**
- * Everything in the store, narrowed to the project picked in the top bar.
- * Workers and subcontractors belong to a project when they are assigned to it.
+ * Everything in the store, narrowed to one project (or all of them). Workers and subcontractors
+ * belong to a project when they are assigned to it.
  */
-export function useScope() {
-  const s = useStore();
-  return useMemo(() => {
+export function scopeOf(s: StoreValue, projectId: string) {
+  {
     const all =
-      s.projectId === ALL || !s.projects.some((p) => p.id === s.projectId);
-    const id = all ? ALL : s.projectId;
+      projectId === ALL || !s.projects.some((p) => p.id === projectId);
+    const id = all ? ALL : projectId;
     const inP = <T extends { projectId: string }>(l: T[]) =>
       all ? l : l.filter((x) => x.projectId === id);
     const inA = <T extends { projects: string[] }>(l: T[]) =>
@@ -3434,7 +3909,9 @@ export function useScope() {
         ? s.notices
         : s.notices.filter((x) => x.projectId === id || x.projectId === ALL),
       plantIn: inP(s.plant),
-      chemicalsIn: inP(s.chemicals),
+      chemicalsIn: inP(s.chemicals.filter(onRegister)),
+      /** the builder's own chemicals waiting for approval, or declined */
+      chemicalsPendingIn: inP(s.chemicals.filter((c) => !onRegister(c))),
       sitePhotosIn: inP(s.sitePhotos),
       drillsIn: inP(s.drills),
       visitorsIn: inP(s.visitors),
@@ -3461,7 +3938,21 @@ export function useScope() {
               ),
           ),
     };
-  }, [s]);
+  }
+}
+
+export type Scope = ReturnType<typeof scopeOf>;
+
+/**
+ * Everything in the store, narrowed to the project picked in the top bar, or to the project given
+ * (a project's own dashboard shows that project whichever one the top bar has picked).
+ */
+export function useScope(projectId?: string) {
+  const s = useStore();
+  return useMemo(
+    () => scopeOf(s, projectId ?? s.projectId),
+    [s, projectId],
+  );
 }
 
 export { INCIDENT_FLOW, initialsOf };

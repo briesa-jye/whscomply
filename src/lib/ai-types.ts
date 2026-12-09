@@ -16,7 +16,8 @@ export type AiTask =
   | "beautify"
   | "scanNotes"
   | "defect"
-  | "drawing";
+  | "drawing"
+  | "sds";
 
 export type IncidentDraft = {
   title: string;
@@ -30,6 +31,15 @@ export type IncidentDraft = {
   notifiable: boolean | null;
   notifiableReason: string;
   actions: string[];
+  /** what was done straight away */
+  immediate: string;
+  /** the worst credible outcome */
+  potential: string;
+  injuredName: string;
+  bodyPart: string;
+  nature: string;
+  outcome: string;
+  affected: string;
 };
 
 export type SwmsDraft = {
@@ -125,6 +135,27 @@ export type DefectDraft = {
   priority: string;
   assignee: string;
   days: number;
+};
+
+/** What the AI reads from a safety data sheet. Dates are "yyyy-mm-dd" or null. */
+export type SdsRead = {
+  name: string;
+  supplier: string;
+  hazard: string;
+  issueDate: string | null;
+  expiry: string | null;
+  hazardNote: string;
+  /** section 14: "yes" a dangerous good, "no" it says not, "" not stated */
+  dg: "yes" | "no" | "";
+  dgClass: string;
+  unNumber: string;
+  packingGroup: "" | "I" | "II" | "III";
+  shippingName: string;
+  signal: "" | "Danger" | "Warning" | "None";
+  hStatements: string;
+  /** section 3: "yes" it lists crystalline silica, "no" it clearly does not, "" unclear */
+  silica: "yes" | "no" | "";
+  silicaPercent: string;
 };
 
 export type DrawingRead = {

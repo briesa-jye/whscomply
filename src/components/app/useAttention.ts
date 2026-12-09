@@ -3,12 +3,11 @@
 import { useMemo } from "react";
 import { attentionFor, type Attention } from "@/lib/attention";
 import { envAttention } from "@/lib/env/attention";
-import { useScope } from "./DemoStore";
+import { useScope, type Scope } from "./DemoStore";
 
-/** What needs action across the current project selection. Empty until the browser has loaded. */
-export function useAttention(): Attention[] {
-  const s = useScope();
-  return useMemo(() => {
+/** What needs action in one scope (a project, or all of them). Empty until the browser has loaded. */
+export function attentionOfScope(s: Scope): Attention[] {
+  {
     if (!s.ready) return [];
     const names = new Map(s.projects.map((p) => [p.id, p.name]));
     const people = new Map(s.workers.map((w) => [w.id, w.name]));
@@ -27,6 +26,7 @@ export function useAttention(): Attention[] {
       permits: s.permitsIn,
       plant: s.plantIn,
       chemicals: s.chemicalsIn,
+      pendingChemicals: s.chemicalsPendingIn,
       drills: s.drillsIn,
       docs: s.docsIn,
       visitors: s.visitorsIn,
@@ -54,5 +54,14 @@ export function useAttention(): Attention[] {
       inScope: (pid) => s.all || pid === s.scopeId,
     });
     return [...base, ...env].sort((x, y) => x.rank - y.rank);
-  }, [s]);
+  }
+}
+
+/**
+ * What needs action across the current project selection, or across the project given.
+ * Empty until the browser has loaded.
+ */
+export function useAttention(projectId?: string): Attention[] {
+  const s = useScope(projectId);
+  return useMemo(() => attentionOfScope(s), [s]);
 }
