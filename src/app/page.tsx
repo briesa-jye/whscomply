@@ -6,6 +6,7 @@ import { homeFaqs } from "@/lib/content";
 import { faqPage, JsonLd } from "@/lib/jsonld";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { Magnetic } from "@/components/Magnetic";
+import { Reviews } from "@/components/Reviews";
 
 const cta =
   "inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition-colors duration-200";
@@ -303,6 +304,8 @@ export default function WhsHome() {
           </div>
         </div>
       </section>
+
+      <Reviews />
 
       {/* faq */}
       <section className="mx-auto mt-28 max-w-3xl px-5 sm:px-8">
