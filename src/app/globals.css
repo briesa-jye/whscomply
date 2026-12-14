@@ -165,18 +165,17 @@ html[data-theme="dark"] body::after {
   color: var(--ink-soft);
 }
 
-/* signature: the key word sits on survey tape */
+/* signature: a clean orange rule under the key word */
 .tape {
   display: inline-block;
-  background-color: var(--accent);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0 14px,
-    oklch(0.23 0.02 255 / 0.07) 14px 28px
-  );
-  color: var(--ink);
-  padding: 0 0.18em;
-  transform: rotate(-1.2deg);
+  background: linear-gradient(var(--accent), var(--accent)) left bottom / 100%
+    0.08em no-repeat;
+}
+
+/* on a dark band the word itself turns orange, with no rule */
+.on-night .tape {
+  color: var(--accent);
+  background: none;
 }
 
 .row-hover {
@@ -200,16 +199,13 @@ html[data-theme="dark"] body::after {
   }
 }
 
-/* tape wipes in across the key word */
+/* the rule draws in under the key word */
 .motion .tape {
-  animation: wipe 0.8s 0.5s both cubic-bezier(0.7, 0, 0.2, 1);
+  animation: underline 0.8s 0.5s both cubic-bezier(0.7, 0, 0.2, 1);
 }
-@keyframes wipe {
+@keyframes underline {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
+    background-size: 0 0.08em;
   }
 }
 
