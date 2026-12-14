@@ -1,5 +1,14 @@
-import { SiteBoardMock, SiteTrailMock } from "@/components/WhsMocks";
+import {
+  IncidentMock,
+  SiteBoardMock,
+  SiteTrailMock,
+  SwmsMock,
+  TicketsMock,
+} from "@/components/WhsMocks";
 import { CtaBand, Eyebrow } from "@/components/Sections";
+import { HeroDemo } from "@/components/home/HeroDemo";
+import { RoleBand } from "@/components/home/RoleBand";
+import { JobPicker, type Job } from "@/components/home/JobPicker";
 import { Icon } from "@/components/Icons";
 import { FaqList } from "@/components/Faq";
 import { homeFaqs } from "@/lib/content";
@@ -9,16 +18,7 @@ import { Magnetic } from "@/components/Magnetic";
 import { Reviews } from "@/components/Reviews";
 
 const cta =
-  "inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition-colors duration-200";
-
-/** Descriptors of the builders WHSCOMPLY was built with. Add named customers here once they have agreed to be listed. */
-const clients = [
-  "Residential builders",
-  "Commercial fit-out",
-  "Civil contractors",
-  "Specialist subbies",
-  "Site managers",
-];
+  "inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0";
 
 const pains: [string, string][] = [
   [
@@ -47,6 +47,73 @@ const pains: [string, string][] = [
   ],
 ];
 
+const jobs: Job[] = [
+  {
+    label: "Clear a site to start",
+    icon: "home",
+    line: "See what is signed, checked and still owed on each site.",
+    panel: <SiteBoardMock />,
+  },
+  {
+    label: "Get a SWMS signed",
+    icon: "file",
+    line: "Every name against the version they actually read.",
+    panel: <SwmsMock />,
+  },
+  {
+    label: "Track tickets and licences",
+    icon: "id",
+    line: "Warnings before anything lapses.",
+    panel: <TicketsMock />,
+  },
+  {
+    label: "Close out an incident",
+    icon: "shield",
+    line: "The same steps every time, with photos and owners.",
+    panel: <IncidentMock />,
+  },
+  {
+    label: "Show an inspector",
+    icon: "clock",
+    line: "A time-stamped trail you can export.",
+    panel: <SiteTrailMock />,
+  },
+];
+
+/** The paperwork as it usually is, fanned out on the first dark card. */
+const scattered: [string, string, string][] = [
+  ["Sign-in sheet, clipboard", "water damage, page 2 missing", "-rotate-3"],
+  ["SWMS_final_v7_USE THIS.docx", "which one did the crew sign?", "rotate-2"],
+  ["Ute glovebox", "three white cards, no idea whose", "-rotate-1"],
+];
+
+const steps: [string, string, string, string, string][] = [
+  [
+    "Set up",
+    "Add it once.",
+    "Add your sites, crew and subcontractors, and bring your existing SWMS and tickets across.",
+    "Your records, one register",
+    "bg-[linear-gradient(165deg,oklch(0.93_0.07_85),oklch(0.82_0.13_60)_55%,#ff804a)]",
+  ],
+  [
+    "Sign on",
+    "At the gate.",
+    "Workers sign on and sign SWMS from their phone or a gate tablet. Anything owed is flagged to the foreman.",
+    "Owed items flagged",
+    "bg-[linear-gradient(165deg,oklch(0.95_0.05_95),oklch(0.88_0.11_80)_50%,oklch(0.78_0.15_55))]",
+  ],
+  [
+    "Prove",
+    "Export the pack.",
+    "Export the pack for any site and date range, or give an inspector read-only access.",
+    "Audit pack ready",
+    "bg-[linear-gradient(165deg,oklch(0.92_0.03_250),oklch(0.88_0.06_60)_55%,oklch(0.76_0.15_40))]",
+  ],
+];
+
+const h2 =
+  "text-balance font-display text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold leading-[1.02] tracking-tight";
+
 export default function WhsHome() {
   return (
     <>
@@ -63,21 +130,27 @@ export default function WhsHome() {
           areaServed: { "@type": "Country", name: "Australia" },
         }}
       />
-      {/* hero */}
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[0.9fr_1.1fr]">
+      {/* hero: pulled up under the clear navigation bar */}
+      <section className="on-night relative -mt-20 flex min-h-[min(100svh,54rem)] items-center overflow-hidden bg-night sm:-mt-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden lg:left-[40%]"
+        >
+          <div className="hero-light" />
+        </div>
+        <div className="relative mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 pb-28 pt-32 sm:px-8 sm:pt-36 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
             <div data-load>
               <Eyebrow>WHS compliance software for builders</Eyebrow>
             </div>
             <h1
               data-load
-              className="mt-6 font-display text-[clamp(2.7rem,6.4vw,5.5rem)] font-extrabold leading-[0.98] tracking-tight"
+              className="mt-6 font-display text-[clamp(2.7rem,6.2vw,5.25rem)] font-extrabold leading-[1] tracking-tight"
             >
               Know who&apos;s <span className="tape">cleared</span> before the
               gate opens.
             </h1>
-            <p data-load className="mt-7 max-w-lg text-lg text-ink-soft">
+            <p data-load className="mt-7 max-w-lg text-lg text-white/80">
               WHSCOMPLY keeps your sites compliant with the WHS Act: SWMS,
               inductions, tickets, inspections and incidents in one place, with
               a flag on whatever is still owed.
@@ -86,163 +159,180 @@ export default function WhsHome() {
               <Magnetic>
                 <a
                   href="/demo"
-                  className={`${cta} bg-ink text-bg hover:bg-ink/85`}
+                  className={`${cta} bg-accent text-ink hover:bg-accent/90`}
                 >
                   Book a demo <Icon name="arrow" className="h-4 w-4" />
                 </a>
               </Magnetic>
               <a
                 href="#how"
-                className={`${cta} border border-ink/30 hover:border-ink hover:bg-tint`}
+                className={`${cta} border border-white/50 hover:bg-white hover:text-ink`}
               >
                 See how a site gets cleared
               </a>
             </div>
           </div>
           <div data-load>
-            <div data-parallax="6">
-              <div className="float">
-                <SiteBoardMock />
-              </div>
-            </div>
+            <HeroDemo />
           </div>
         </div>
       </section>
 
-      {/* scope strip */}
-      <div className="relative overflow-hidden bg-[linear-gradient(110deg,oklch(0.19_0.02_255),oklch(0.32_0.04_255)_55%,oklch(0.2_0.02_255))] py-5 font-mono text-xs uppercase tracking-[0.18em] text-bg shadow-[inset_0_1px_0_oklch(1_0_0/0.18),inset_0_-1px_0_oklch(0_0_0/0.4)]">
-        <div
-          aria-hidden="true"
-          className="glow-x pointer-events-none absolute h-24 w-72 rounded-full bg-accent/70 blur-3xl"
-        />
-        <ul
-          className="marquee flex w-max gap-10 whitespace-nowrap"
-          aria-label="What WHSCOMPLY covers"
-        >
-          {[0, 1, 2, 3].flatMap((k) =>
-            [
-              "SWMS",
-              "Site inductions",
-              "Tickets and licences",
-              "Subcontractors",
-              "Inspections",
-              "Incidents",
-              "Audit pack",
-            ].map((t) => (
-              <li
-                key={`${k}-${t}`}
-                className="flex items-center gap-10"
-                aria-hidden={k > 0}
-              >
-                {t}
-                <span className="text-accent">/</span>
-              </li>
-            )),
-          )}
-        </ul>
-      </div>
+      <RoleBand />
 
-      {/* problem */}
-      <section className="mx-auto mt-28 grid max-w-6xl gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1fr]">
-        <div data-reveal>
-          <Eyebrow>The problem</Eyebrow>
-          <h2 className="mt-5 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold leading-[1.02] tracking-tight">
-            Site safety lives in the ute, the shed and someone&rsquo;s phone.
-          </h2>
-          <p className="mt-6 max-w-md text-ink-soft">
-            Paperwork is only found missing after something goes wrong or an
-            inspector turns up. By then you are reconstructing it from memory.
-          </p>
-          <p className="mt-6 max-w-md font-mono text-xs uppercase leading-relaxed tracking-wider text-ink-soft">
-            As a PCBU you must be able to show what you did, not just say it.
-          </p>
-        </div>
-        <div data-reveal className="relative min-h-72 sm:min-h-80">
-          {[
-            [
-              "Sign-in sheet, clipboard",
-              "water damage, page 2 missing",
-              "left-0 top-2 -rotate-3",
-            ],
-            [
-              "SWMS_final_v7_USE THIS.docx",
-              "which one did the crew sign?",
-              "right-0 top-24 rotate-2",
-            ],
-            [
-              "Ute glovebox",
-              "three white cards, no idea whose",
-              "left-6 bottom-0 -rotate-1",
-            ],
-          ].map(([t, s, pos]) => (
-            <div
-              key={t}
-              className={`absolute w-64 max-w-[80%] border border-line bg-surface p-4 shadow-md ${pos}`}
-            >
-              <p className="font-mono text-xs uppercase tracking-wider">{t}</p>
-              <p className="mt-1 text-sm text-ink-soft">{s}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* who we build with + pain points */}
-      <section className="mx-auto mt-28 max-w-6xl px-5 sm:px-8">
-        <div
-          data-reveal
-          className="flex flex-col gap-4 border-y border-line py-6 lg:flex-row lg:items-center lg:gap-10"
-        >
-          <p className="shrink-0 font-mono text-xs uppercase tracking-widest text-ink-soft">
-            Built with builders at
-          </p>
-          <ul className="flex flex-wrap gap-2">
-            {clients.map((c) => (
-              <li
-                key={c}
-                className="rounded-full bg-tint px-4 py-2 text-sm font-semibold"
-              >
-                {c}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div
-          id="features"
-          className="mt-20 grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[0.8fr_1.2fr]"
-        >
-          <div data-reveal className="lg:sticky lg:top-28 lg:self-start">
-            <Eyebrow>Where it goes wrong</Eyebrow>
-            <h2 className="mt-5 font-display text-[clamp(2rem,4vw,3.2rem)] font-extrabold leading-[1.02] tracking-tight">
-              Six places sites lose the paperwork.
+      {/* the problem */}
+      <section className="on-night relative z-20 -mt-7 overflow-hidden rounded-t-[1.75rem] bg-night py-24">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div data-reveal>
+            <h2 className={`${h2} max-w-2xl`}>
+              Site safety is already everywhere.
             </h2>
-            <p className="mt-5 max-w-sm text-ink-soft">
-              These are the gaps builders tell us about. Each one has a fix that
-              does not depend on someone remembering.
+            <p className="mt-5 max-w-xl text-white/70">
+              Clipboards, glovebox, inbox and someone&rsquo;s phone. WHSCOMPLY
+              puts it on one page, so a gap shows up before something goes wrong
+              and not after.
             </p>
           </div>
-          <ol data-stagger className="border-t border-ink">
-            {pains.map(([pain, fix], i) => (
-              <li
-                key={pain}
-                className="row-hover grid gap-3 border-b border-line py-6 md:grid-cols-[2.5rem_1fr_1fr] md:gap-6"
-              >
-                <span className="font-mono text-sm text-ink-soft">
-                  0{i + 1}
-                </span>
-                <p className="font-display text-xl font-extrabold leading-snug">
-                  {pain}
-                </p>
-                <p className="text-ink-soft">
-                  <span className="mb-1 block font-mono text-[0.7rem] uppercase tracking-widest text-ink">
-                    With WHSCOMPLY
-                  </span>
-                  {fix}
-                </p>
-              </li>
-            ))}
-          </ol>
+          <div data-stagger className="mt-14 grid gap-5 md:grid-cols-3">
+            <article>
+              <div className="flex aspect-[1/1.02] flex-col justify-center gap-3 rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+                {scattered.map(([title, note, tilt]) => (
+                  <div
+                    key={title}
+                    className={`rounded-xl bg-white p-3.5 text-ink shadow-xl ${tilt}`}
+                  >
+                    <p className="truncate font-mono text-[11px] uppercase tracking-wider">
+                      {title}
+                    </p>
+                    <p className="mt-1 text-[13px] text-ink-soft">{note}</p>
+                  </div>
+                ))}
+              </div>
+              <h3 className="mt-6 font-display text-xl font-bold">
+                Stop chasing paper
+              </h3>
+              <p className="mt-2 text-sm text-white/65">
+                Today it is found missing when an inspector turns up, and you
+                rebuild it from memory.
+              </p>
+            </article>
+            <article>
+              <div className="flex aspect-[1/1.02] flex-col justify-center rounded-3xl border border-white/10 bg-[radial-gradient(120%_80%_at_50%_110%,rgb(255_128_74/0.35),transparent_60%)] p-6">
+                <div className="rounded-2xl bg-white p-5 text-ink shadow-xl">
+                  <p className="flex items-center justify-between gap-3 text-sm font-bold">
+                    Scaffold alteration
+                    <span className="rounded-full bg-tint px-2 py-0.5 text-[11px] text-ink-soft">
+                      Example
+                    </span>
+                  </p>
+                  <p className="mt-4 font-display text-4xl font-extrabold tracking-tight">
+                    3 of 4
+                  </p>
+                  <p className="text-xs text-ink-soft">workers have signed</p>
+                  <div className="mt-4 flex gap-1.5" aria-hidden="true">
+                    {[0, 1, 2, 3].map((i) => (
+                      <span
+                        key={i}
+                        className={`h-2 flex-1 rounded-full ${i < 3 ? "bg-accent" : "bg-line"}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <h3 className="mt-6 font-display text-xl font-bold">
+                See what is still owed
+              </h3>
+              <p className="mt-2 text-sm text-white/65">
+                Unsigned SWMS and lapsed tickets are flagged before work starts.
+              </p>
+            </article>
+            <article>
+              <div className="flex aspect-[1/1.02] flex-col justify-center rounded-3xl border border-white/10 bg-[radial-gradient(120%_80%_at_50%_110%,rgb(255_186_90/0.3),transparent_60%)] p-6">
+                <div className="rounded-2xl bg-white p-5 text-ink shadow-xl">
+                  <p className="flex items-center justify-between gap-3 text-sm font-bold">
+                    Audit pack
+                    <span className="rounded-full bg-tint px-2 py-0.5 text-[11px] text-ink-soft">
+                      Example
+                    </span>
+                  </p>
+                  <ul className="mt-3 text-sm">
+                    {[
+                      "SWMS and signatures",
+                      "Inductions",
+                      "Incidents and actions",
+                    ].map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-center gap-2.5 border-t border-line py-2.5"
+                      >
+                        <Icon name="check" className="h-3.5 w-3.5" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 flex items-center justify-center gap-2 rounded-full bg-ink py-2 text-xs font-semibold text-bg">
+                    <Icon name="download" className="h-3.5 w-3.5" /> Export
+                  </p>
+                </div>
+              </div>
+              <h3 className="mt-6 font-display text-xl font-bold">
+                Hand over the proof
+              </h3>
+              <p className="mt-2 text-sm text-white/65">
+                As a PCBU you must be able to show what you did, not just say
+                it.
+              </p>
+            </article>
+          </div>
         </div>
+      </section>
+
+      {/* pick a job */}
+      <section
+        id="features"
+        className="relative z-30 -mt-7 scroll-mt-20 rounded-t-[1.75rem] bg-bg pt-24"
+      >
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div data-reveal className="grid gap-6 lg:grid-cols-2 lg:items-end">
+            <h2 className={`${h2} max-w-md`}>Pick the job you need done.</h2>
+            <p className="max-w-md text-ink-soft lg:ml-auto">
+              A foreman at 6am and a director before an audit need different
+              views of the same records. Each job has its own screen.
+            </p>
+          </div>
+          <JobPicker jobs={jobs} />
+        </div>
+      </section>
+
+      {/* pain points */}
+      <section className="mx-auto mt-28 grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
+        <div data-reveal className="lg:sticky lg:top-28 lg:self-start">
+          <Eyebrow>Where it goes wrong</Eyebrow>
+          <h2 className={`${h2} mt-5`}>Six places sites lose the paperwork.</h2>
+          <p className="mt-5 max-w-sm text-ink-soft">
+            These are the gaps builders tell us about. Each one has a fix that
+            does not depend on someone remembering.
+          </p>
+        </div>
+        <ol data-stagger className="border-t border-ink">
+          {pains.map(([pain, fix], i) => (
+            <li
+              key={pain}
+              className="row-hover grid gap-3 border-b border-line py-6 md:grid-cols-[2.5rem_1fr_1fr] md:gap-6"
+            >
+              <span className="font-mono text-sm text-ink-soft">0{i + 1}</span>
+              <p className="font-display text-xl font-extrabold leading-snug">
+                {pain}
+              </p>
+              <p className="text-ink-soft">
+                <span className="mb-1 block font-mono text-[0.7rem] uppercase tracking-widest text-ink">
+                  With WHSCOMPLY
+                </span>
+                {fix}
+              </p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* how it works */}
@@ -252,71 +342,104 @@ export default function WhsHome() {
       >
         <div data-reveal>
           <Eyebrow>How it works</Eyebrow>
-          <h2 className="mt-5 max-w-2xl font-display text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold leading-[1.02] tracking-tight">
+          <h2 className={`${h2} mt-5 max-w-2xl`}>
             From first site to audit pack in three steps.
           </h2>
         </div>
-        <ol
-          data-stagger
-          className="mt-12 grid gap-10 border-t border-ink pt-8 md:grid-cols-3"
-        >
-          {[
-            [
-              "Set up",
-              "Add your sites, crew and subcontractors, and bring your existing SWMS and tickets across.",
-            ],
-            [
-              "Sign on",
-              "Workers sign on and sign SWMS from their phone or a gate tablet. Anything owed is flagged to the foreman.",
-            ],
-            [
-              "Prove",
-              "Export the pack for any site and date range, or give an inspector read-only access.",
-            ],
-          ].map(([t, d], i) => (
-            <li key={t}>
-              <span className="font-mono text-sm text-ink-soft">
+        <ol data-stagger className="mt-12 grid gap-5 md:grid-cols-3">
+          {steps.map(([title, lead, body, chip, tone], i) => (
+            <li
+              key={title}
+              className={`lift relative flex min-h-[27rem] flex-col overflow-hidden rounded-3xl p-7 text-ink ${tone}`}
+            >
+              <span className="font-mono text-xs uppercase tracking-widest">
                 Step {i + 1}
               </span>
-              <h3 className="mt-2 font-display text-3xl font-extrabold">{t}</h3>
-              <p className="mt-3 max-w-xs text-ink-soft">{d}</p>
+              <h3 className="mt-3 font-display text-4xl font-extrabold tracking-tight">
+                {title}
+              </h3>
+              <p className="mt-4 max-w-xs text-[15px] leading-snug">
+                <span className="mb-1 block font-bold">{lead}</span>
+                {body}
+              </p>
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-24 left-1/2 aspect-square w-[95%] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_35%_28%,rgb(255_255_255/0.95),rgb(255_255_255/0.35)_35%,transparent_70%)]"
+              />
+              <p className="relative mt-auto flex items-center gap-3 rounded-xl bg-white p-4 text-sm font-bold shadow-xl">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent">
+                  <Icon name="check" className="h-3.5 w-3.5" />
+                </span>
+                {chip}
+              </p>
             </li>
           ))}
         </ol>
       </section>
 
       {/* audit */}
-      <section id="audit" className="mt-28 scroll-mt-16 bg-ink py-24 text-bg">
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-2">
-          <div data-reveal>
-            <Eyebrow>Audit ready</Eyebrow>
-            <h2 className="mt-5 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold leading-[1.02] tracking-tight">
+      <section
+        id="audit"
+        className="on-night relative mt-28 scroll-mt-16 overflow-hidden bg-night py-24"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-40 left-1/4 h-80 w-1/2 rounded-full bg-accent/30 blur-3xl"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
+          <div data-reveal className="grid gap-8 lg:grid-cols-2 lg:items-start">
+            <h2 className={`${h2} max-w-lg`}>
               The inspector asks. The pack is already built.
             </h2>
-            <p className="mt-6 max-w-md text-bg/75">
+            <p className="max-w-md text-white/70 lg:ml-auto lg:pt-2">
               Every sign-on, signature and report is time-stamped and kept with
               who did it. Records are never hard-deleted, so the proof is an
               export, not a week of digging through folders.
             </p>
           </div>
-          <div data-reveal>
-            <SiteTrailMock />
-          </div>
+          <dl
+            data-stagger
+            className="mt-16 grid grid-cols-2 border-t border-white/15 lg:grid-cols-4"
+          >
+            {[
+              ["1", "Export for any site and date range"],
+              ["3", "Steps from first site to audit pack"],
+              ["8", "States and territories covered"],
+              ["$0", "For your subcontractors to use it"],
+            ].map(([n, label], i) => (
+              <div
+                key={label}
+                className="flex flex-col-reverse justify-end border-white/15 py-7 pr-5 even:border-l even:pl-6 lg:border-l lg:pl-6 lg:first:border-l-0 lg:first:pl-0"
+              >
+                <dt className="mt-3 max-w-[14ch] text-sm text-white/70">
+                  {label}
+                </dt>
+                <dd
+                  className={`font-display text-[clamp(3rem,6vw,5rem)] font-extrabold leading-none tracking-tighter tabular-nums ${i === 0 ? "text-accent" : ""}`}
+                >
+                  {n}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
       <Reviews />
 
       {/* faq */}
-      <section className="mx-auto mt-28 max-w-3xl px-5 sm:px-8">
-        <div data-reveal>
-          <Eyebrow>Questions</Eyebrow>
-          <h2 className="mt-5 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold leading-[1.02] tracking-tight">
-            Common questions about WHS compliance software.
-          </h2>
-          <div className="mt-10">
-            <FaqList faqs={homeFaqs} />
+      <section className="mx-auto mt-28 max-w-6xl px-5 sm:px-8">
+        <div
+          data-reveal
+          className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[0.8fr_1.2fr]"
+        >
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <Eyebrow>Questions</Eyebrow>
+            <h2 className={`${h2} mt-5`}>
+              Common questions about WHS compliance software.
+            </h2>
           </div>
+          <FaqList faqs={homeFaqs} />
         </div>
       </section>
 

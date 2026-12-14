@@ -143,7 +143,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <Suspense fallback={null}>
           <SiteChrome
-            nav={<Navbar />}
+            nav={
+              <Navbar
+                solutions={topics.map((t) => ({
+                  slug: t.slug,
+                  label: t.nav,
+                  line: t.points[0][0],
+                }))}
+              />
+            }
             footer={
               <footer className="mt-28 overflow-hidden bg-ink text-bg">
                 <div className="mx-auto max-w-6xl px-5 pt-16 sm:px-8">

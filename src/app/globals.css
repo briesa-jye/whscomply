@@ -57,6 +57,8 @@ html[data-theme="dark"] .bg-accent.text-ink {
   --color-ink-soft: var(--ink-soft);
   --color-accent: var(--accent);
   --color-overlay: var(--overlay);
+  /* the near-black navy behind the dark bands of the home page */
+  --color-night: oklch(0.17 0.018 255);
   --font-display: var(--font-manrope), system-ui, sans-serif;
   --font-sans: var(--font-manrope), system-ui, sans-serif;
   --font-mono: var(--font-plex), ui-monospace, monospace;
@@ -525,4 +527,81 @@ main .grid > * {
 @media (prefers-reduced-motion: reduce) {
   .forge-glow, .forge-bar::after, .forge-caret, .forge-scan, .forge-tile-now, .forge-tile-done, .forge-finish { animation: none; }
   .forge-fill { transition: none; }
+}
+
+/* ---------- home page ---------- */
+
+/* a dark band: white text and labels, while the light cards inside keep their own ink */
+.on-night {
+  color: #fff;
+}
+.on-night .eyebrow {
+  color: rgb(255 255 255 / 0.65);
+}
+.on-night :focus-visible {
+  outline-color: #fff;
+}
+
+/* soft orange light moving slowly behind the hero */
+.hero-light {
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(38% 48% at 72% 30%, rgb(255 128 74 / 0.75), transparent 70%),
+    radial-gradient(42% 52% at 88% 72%, rgb(255 186 90 / 0.5), transparent 70%),
+    radial-gradient(34% 44% at 60% 82%, rgb(226 84 60 / 0.45), transparent 70%),
+    radial-gradient(36% 40% at 62% 18%, rgb(90 120 200 / 0.35), transparent 70%);
+  filter: blur(24px);
+}
+.motion .hero-light {
+  animation: drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 3%, 0) scale(1.08);
+  }
+}
+@media (max-width: 1023px) {
+  .hero-light {
+    opacity: 0.55;
+  }
+}
+
+/* rows and messages arriving in the animated cards */
+.motion .pop {
+  animation: pop 0.45s both cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.typing-dots {
+  display: inline-flex;
+  gap: 2px;
+}
+.typing-dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+.motion .typing-dots i {
+  animation: blink 1s infinite;
+}
+.motion .typing-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.motion .typing-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
 }

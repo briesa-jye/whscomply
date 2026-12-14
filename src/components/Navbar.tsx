@@ -12,10 +12,13 @@ const links = [
   { href: "/resources", label: "Resources" },
 ];
 
-export function Navbar() {
+type Solution = { slug: string; label: string; line: string };
+
+export function Navbar({ solutions }: { solutions: Solution[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
@@ -25,16 +28,25 @@ export function Navbar() {
   }, []);
 
   const pill = scrolled && !open;
+  // at the top of the home page the bar sits clear over the dark hero
+  const night = pathname === "/" && !scrolled && !open;
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[padding] duration-500 ease-out ${scrolled ? "px-3" : "px-0"}`}
+      className={`fixed inset-x-0 top-0 z-50 transition-[padding] duration-500 ease-out ${scrolled ? "px-3" : "px-0"} ${night ? "text-white" : ""}`}
+      onMouseLeave={() => setMenu(false)}
+      onKeyDown={(e) => e.key === "Escape" && setMenu(false)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false);
+      }}
     >
       <div
         className={`mx-auto transition-all duration-500 ease-out ${
           pill
             ? "mt-3 max-w-4xl rounded-full border border-line bg-surface/80 shadow-[0_12px_40px_-12px_oklch(0.24_0.05_258/0.28)] backdrop-blur-md"
-            : "mt-0 max-w-[100vw] rounded-none border border-transparent border-b-line bg-surface shadow-none"
+            : night
+              ? "mt-0 max-w-[100vw] rounded-none border border-transparent bg-transparent shadow-none"
+              : "mt-0 max-w-[100vw] rounded-none border border-transparent border-b-line bg-surface shadow-none"
         }`}
       >
         <nav
@@ -63,9 +75,15 @@ export function Navbar() {
             {links.map((l) => {
               const active = pathname.startsWith(l.href);
               return (
-                <li key={l.href}>
+                <li
+                  key={l.href}
+                  onMouseEnter={() => setMenu(l.href === "/solutions")}
+                >
                   <Link
                     href={l.href}
+                    onClick={() => setMenu(false)}
+                    onFocus={() => setMenu(l.href === "/solutions")}
+                    aria-expanded={l.href === "/solutions" ? menu : undefined}
                     aria-current={active ? "page" : undefined}
                     className={`relative py-1 font-medium transition-all duration-500 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-accent after:transition-transform after:duration-200 ${
                       active
@@ -83,13 +101,13 @@ export function Navbar() {
           <div className="flex items-center gap-2">
             <Link
               href="/login"
-              className={`whitespace-nowrap rounded-full border border-line font-semibold transition-all duration-500 hover:bg-tint ${pill ? "px-5 py-2 text-sm" : "px-6 py-2.5 text-base"}`}
+              className={`whitespace-nowrap rounded-full border font-semibold transition-all duration-500 ${night ? "border-white/40 hover:bg-white/10" : "border-line hover:bg-tint"} ${pill ? "px-5 py-2 text-sm" : "px-6 py-2.5 text-base"}`}
             >
               Login
             </Link>
             <Link
               href="/signup"
-              className={`hidden whitespace-nowrap rounded-full bg-ink font-semibold text-bg transition-all duration-500 hover:bg-ink/85 sm:inline-block ${pill ? "px-5 py-2 text-sm" : "px-6 py-2.5 text-base"}`}
+              className={`hidden whitespace-nowrap rounded-full font-semibold transition-all duration-500 sm:inline-block ${night ? "bg-accent text-ink hover:bg-accent/85" : "bg-ink text-bg hover:bg-ink/85"} ${pill ? "px-5 py-2 text-sm" : "px-6 py-2.5 text-base"}`}
             >
               Sign up
             </Link>
@@ -105,6 +123,31 @@ export function Navbar() {
             </button>
           </div>
         </nav>
+      </div>
+
+      <div
+        inert={!menu}
+        className={`absolute inset-x-0 top-full mx-auto hidden w-[min(46rem,calc(100vw-2.5rem))] pt-2 text-ink transition-all duration-200 md:block ${menu ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`}
+      >
+        <div className="rounded-3xl border border-line bg-surface p-6 shadow-[0_40px_80px_-24px_rgb(0_0_0/0.35)]">
+          <p className="eyebrow">Solutions</p>
+          <ul className="mt-3 grid grid-cols-2 gap-x-6">
+            {solutions.map((s) => (
+              <li key={s.slug}>
+                <Link
+                  href={`/solutions/${s.slug}`}
+                  onClick={() => setMenu(false)}
+                  className="-mx-3 block rounded-xl px-3 py-2.5 transition-colors hover:bg-tint"
+                >
+                  <span className="block text-sm font-bold">{s.label}</span>
+                  <span className="block text-[13px] leading-snug text-ink-soft">
+                    {s.line}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       {open && (
