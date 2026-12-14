@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Icon } from "./Icons";
 import type { Review } from "@/lib/reviews";
 
 const EVERY = 4500;
@@ -25,34 +24,28 @@ function Stars({ n }: { n: number }) {
   );
 }
 
-/** Cards that move along one at a time. They hold still while someone is reading, touching or has pressed pause. */
+/** Cards that move along one at a time. They hold still while someone is hovering, touching or has focused them, and can be swiped by hand. */
 export function ReviewCarousel({ reviews }: { reviews: Review[] }) {
   const track = useRef<HTMLUListElement>(null);
   const reduced = useSyncExternalStore(subscribeMotion, readReduced, () => false);
-  const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  /** Moves by one card, going back to the start after the last one. */
-  function move(dir: 1 | -1) {
+  /** Moves on by one card, going back to the start after the last one. */
+  function move() {
     const el = track.current;
     const card = el?.firstElementChild as HTMLElement | null;
     if (!el || !card) return;
     const step = card.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
-    const end = el.scrollWidth - el.clientWidth;
-    let to = el.scrollLeft + dir * step;
-    if (dir === 1 && el.scrollLeft >= end - 4) to = 0;
-    if (dir === -1 && el.scrollLeft <= 4) to = end;
-    el.scrollTo({ left: to, behavior: reduced ? "auto" : "smooth" });
+    const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 4;
+    el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: "smooth" });
   }
 
-  const running = !paused && !busy && !reduced;
+  const running = !busy && !reduced;
   useEffect(() => {
     if (!running) return;
-    const t = window.setInterval(() => !document.hidden && move(1), EVERY);
+    const t = window.setInterval(() => !document.hidden && move(), EVERY);
     return () => window.clearInterval(t);
   });
-
-  const round = "flex h-11 w-11 items-center justify-center rounded-full border border-ink/30 hover:border-ink hover:bg-tint";
 
   return (
     <div
@@ -83,19 +76,6 @@ export function ReviewCarousel({ reviews }: { reviews: Review[] }) {
           </li>
         ))}
       </ul>
-      <div className="mt-5 flex items-center justify-end gap-2">
-        {!reduced && (
-          <button type="button" onClick={() => setPaused(!paused)} className="mr-2 text-sm font-semibold text-ink-soft underline underline-offset-2 hover:text-ink">
-            {paused ? "Play" : "Pause"}
-          </button>
-        )}
-        <button type="button" onClick={() => move(-1)} aria-label="Previous review" className={round}>
-          <Icon name="arrow" className="h-4 w-4 rotate-180" />
-        </button>
-        <button type="button" onClick={() => move(1)} aria-label="Next review" className={round}>
-          <Icon name="arrow" className="h-4 w-4" />
-        </button>
-      </div>
     </div>
   );
 }
