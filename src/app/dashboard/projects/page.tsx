@@ -103,7 +103,7 @@ export default function ProjectsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 max-lg:hidden sm:gap-4 lg:grid-cols-4">
         <Stat
           label="Active projects"
           value={String(active.length)}
@@ -139,12 +139,12 @@ export default function ProjectsPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search project, address, client or manager"
+              placeholder="Search projects"
               aria-label="Search projects"
               className="w-full bg-transparent text-ink outline-none placeholder:text-ink-soft"
             />
           </label>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:[&>button]:shrink-0">
             {FILTERS.map((o) => (
               <button
                 key={o}
@@ -202,7 +202,7 @@ export default function ProjectsPage() {
                   <li key={p.id}>
                     <Link
                       href={`/dashboard/projects/${p.id}`}
-                      className={`grid items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 text-sm last:border-0 hover:bg-tint/60 ${COLS} ${attention.length > 0 && !p.closedAt ? "shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
+                      className={`grid items-center gap-x-4 gap-y-1 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:px-4 border-b border-line px-5 py-3 text-sm last:border-0 hover:bg-tint/60 ${COLS} ${attention.length > 0 && !p.closedAt ? "shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">
@@ -212,13 +212,13 @@ export default function ProjectsPage() {
                           {p.address}
                         </span>
                       </span>
-                      <span className="min-w-0 text-xs text-ink-soft md:text-sm md:text-ink">
+                      <span className="min-w-0 text-xs text-ink-soft max-md:hidden md:text-sm md:text-ink">
                         <span className="block truncate">{p.client}</span>
                         <span className="block truncate text-xs text-ink-soft">
                           {p.stage}
                         </span>
                       </span>
-                      <span className="min-w-0 truncate text-xs text-ink-soft md:text-sm md:text-ink">
+                      <span className="min-w-0 truncate text-xs text-ink-soft max-md:hidden md:text-sm md:text-ink">
                         {p.manager}
                       </span>
                       <span className="justify-self-start">
@@ -234,7 +234,7 @@ export default function ProjectsPage() {
                           {p.closedAt ? "Archived" : p.status}
                         </Pill>
                       </span>
-                      <span className="text-xs md:text-sm">
+                      <span className="text-xs max-md:hidden md:text-sm">
                         {p.closedAt ? (
                           <span className="text-ink-soft">
                             to {fmtDate(p.closedAt)}

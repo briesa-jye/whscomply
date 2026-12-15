@@ -106,7 +106,7 @@ export default function ProjectDetail() {
     <>
       <Link
         href="/dashboard/projects"
-        className="mb-3 inline-block text-xs font-semibold underline"
+        className="mb-3 inline-block text-xs font-semibold underline max-lg:hidden"
       >
         All projects
       </Link>

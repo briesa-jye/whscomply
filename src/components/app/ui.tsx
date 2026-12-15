@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { Select } from "./Select";
 import type { ReactNode } from "react";
-import { Icon } from "../Icons";
+import { Icon, type IconName } from "../Icons";
 
 export type Tone =
   | "ok"
@@ -119,7 +120,7 @@ export function CardHead({
   right?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+    <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 max-lg:px-4 max-lg:py-3">
       <div className="min-w-0">
         <h2 className="font-display text-base font-extrabold tracking-tight">
           {title}
@@ -143,9 +144,9 @@ export function Stat({
   tone?: "owed";
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
+    <div className="rounded-2xl border border-line bg-surface p-5 max-lg:p-3.5">
       <p className="text-xs font-medium text-ink-soft">{label}</p>
-      <p className="mt-2 font-display text-2xl font-extrabold tabular-nums tracking-tight xl:text-3xl">
+      <p className="mt-2 max-lg:mt-0.5 font-display text-2xl font-extrabold tabular-nums tracking-tight xl:text-3xl">
         {value}
       </p>
       {note && (
@@ -173,25 +174,53 @@ export function PageHeading({
   compact?: boolean;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 max-lg:mb-4 max-lg:gap-3">
       <div className="min-w-0">
         {compact ? (
           <p className="sr-only">{title}</p>
         ) : (
-          <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight max-lg:text-[1.9rem] max-lg:leading-tight sm:text-3xl">
             {title}
           </h1>
         )}
         {sub && (
           <p
-            className={`text-sm text-ink-soft ${compact ? "max-w-xl" : "mt-1"}`}
+            className={`text-sm text-ink-soft ${compact ? "max-w-xl" : "mt-1 max-lg:hidden"}`}
           >
             {sub}
           </p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="app-actions flex flex-wrap gap-2">{actions}</div>}
     </div>
+  );
+}
+
+/** An inset list, the way a phone groups things. */
+export function ListGroup({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={className} aria-label={title}>
+      {title && <h2 className="mb-1.5 px-4 text-[13px] font-semibold uppercase tracking-wide text-ink-soft">{title}</h2>}
+      <ul className="overflow-hidden rounded-2xl border border-line bg-surface">{children}</ul>
+    </section>
+  );
+}
+
+export function ListRow({ href, icon, label, note, value, alert }: { href: string; icon: IconName; label: string; note?: string; value?: ReactNode; alert?: boolean }) {
+  return (
+    <li className="border-b border-line last:border-0">
+      <Link href={href} className="flex min-h-[3.5rem] items-center gap-3 px-4 py-2.5 active:bg-tint">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${alert ? "bg-accent text-ink" : "bg-tint text-ink"}`}>
+          <Icon name={icon} className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold leading-snug">{label}</span>
+          {note && <span className="block text-xs text-ink-soft">{note}</span>}
+        </span>
+        {value !== undefined && <span className="shrink-0 font-display text-lg font-extrabold tabular-nums">{value}</span>}
+        <Icon name="arrow" className="h-4 w-4 shrink-0 text-ink-soft/60" />
+      </Link>
+    </li>
   );
 }
 

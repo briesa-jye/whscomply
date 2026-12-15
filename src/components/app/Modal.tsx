@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../Icons";
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Card, PageHeading } from "./ui";
@@ -156,13 +157,14 @@ export function Modal({
       <button
         type="button"
         onClick={onClose}
-        className="mb-3 inline-block text-xs font-semibold underline"
+        className="mb-3 inline-block text-xs font-semibold underline max-lg:mb-1 max-lg:flex max-lg:min-h-11 max-lg:items-center max-lg:gap-1 max-lg:text-base max-lg:no-underline"
       >
+        <Icon name="arrow" className="h-5 w-5 rotate-180 lg:hidden" />
         Back
       </button>
       <PageHeading title={title} sub={sub} />
       <Card className={wide ? "max-w-3xl" : "max-w-2xl"}>
-        <div className="p-6">{children}</div>
+        <div className="p-6 max-lg:p-4">{children}</div>
       </Card>
     </section>
   );

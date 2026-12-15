@@ -25,7 +25,7 @@ export function MeShell({ children }: { children: ReactNode }) {
   const name = me?.name ?? "Your profile";
 
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <div className="app-shell min-h-screen bg-bg text-ink">
       <header className="flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-8">
         <Link href="/me" className="flex items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}

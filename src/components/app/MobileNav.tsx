@@ -85,6 +85,7 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
   const wide = `${base} col-span-2 flex-row items-center justify-start gap-3`;
   const links: { href: string; label: string; icon: IconName }[] = [
     { href: "/dashboard/incidents?new=1", label: "Report an incident", icon: "alert" },
+    { href: "/dashboard/hazards?new=1", label: "Hazard or near miss", icon: "alert" },
     { href: "/dashboard/defects?new=1", label: "Log a defect", icon: "pencil" },
     { href: "/dashboard/diary?new=1", label: "Site diary entry", icon: "book" },
     { href: "/dashboard/inspections?new=1", label: "Start an inspection", icon: "clipboard" },
@@ -131,19 +132,23 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
 /** Four things people do most on site, as large tiles at the top of Home on a phone. */
 export function QuickActionsRow() {
   const [writing, setWriting] = useState(false);
-  const tile = "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs font-bold leading-tight";
-  const plain = `${tile} border-line bg-surface active:bg-tint`;
+  const item = "flex w-full flex-col items-center gap-1.5 text-center text-xs font-semibold leading-tight";
+  const tile = "flex h-[3.75rem] w-[3.75rem] items-center justify-center rounded-[20px] bg-surface shadow-[0_1px_3px_rgba(20,24,35,0.1)]";
   return (
     <ul className="mb-5 grid grid-cols-4 gap-2 lg:hidden" aria-label="Quick actions">
       <li>
-        <button type="button" onClick={takePhoto} className={`${tile} w-full border-accent bg-accent/15 active:bg-accent/25`}>
-          <Icon name="camera" className="h-6 w-6" />
-          Take photo
+        <button type="button" onClick={takePhoto} className={item}>
+          <span className="flex h-[3.75rem] w-[3.75rem] items-center justify-center rounded-[20px] bg-accent text-ink shadow-md">
+            <Icon name="camera" className="h-7 w-7" />
+          </span>
+          Photo
         </button>
       </li>
       <li>
-        <button type="button" onClick={() => setWriting(true)} className={`${plain} h-full w-full`}>
-          <Icon name="book" className="h-6 w-6" />
+        <button type="button" onClick={() => setWriting(true)} className={item}>
+          <span className={tile}>
+            <Icon name="book" className="h-7 w-7" />
+          </span>
           Note
         </button>
         {writing && <NoteModal onClose={() => setWriting(false)} />}
@@ -153,8 +158,10 @@ export function QuickActionsRow() {
         { href: "/dashboard/defects?new=1", label: "Defect", icon: "pencil" as IconName },
       ].map((l) => (
         <li key={l.href}>
-          <Link href={l.href} className={plain}>
-            <Icon name={l.icon} className="h-6 w-6" />
+          <Link href={l.href} className={item}>
+            <span className={tile}>
+              <Icon name={l.icon} className="h-7 w-7" />
+            </span>
             {l.label}
           </Link>
         </li>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { me } from "@/lib/data";
 import { ISO_VAULT_LIVE } from "@/lib/modules";
 import { Icon, type IconName } from "../Icons";
@@ -146,6 +146,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [ready, settings.account, router]);
 
   const inAssistant = pathname.startsWith("/dashboard/assistant");
+  // on a phone each new screen slides up into place. Animating the element keeps the page's state.
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 1023px) and (prefers-reduced-motion: no-preference)").matches)
+      page.current?.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
+  }, [pathname]);
   // on a phone there is no browser back button in the installed app, so pages below a tab get one
   const segments = pathname.split("/").filter(Boolean);
   const deep = segments.length >= 3 && !inAssistant;
@@ -263,7 +269,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className={`min-h-screen bg-bg text-ink lg:grid ${
+      className={`app-shell min-h-screen bg-bg text-ink lg:grid ${
         collapsed ? "lg:grid-cols-[minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"
       }`}
     >
@@ -311,7 +317,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:h-16 sm:gap-3 sm:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur-xl max-lg:border-transparent max-lg:bg-bg/80 sm:h-16 sm:gap-3 sm:px-8">
           {deep && (
             <button
               type="button"
@@ -339,6 +345,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft xl:inline">
               Sample data
             </span>
+            {/* on a phone this replaces the banner, which took a line of every screen */}
+            <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[11px] font-bold lg:hidden">Demo</span>
             <NotificationsBell />
             <Link
               href="/dashboard/help"
@@ -367,9 +375,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </header>
 
-        <div className="border-b border-line bg-tint/60 px-4 py-1.5 text-center text-xs text-ink-soft sm:px-8 sm:py-2">
-          <span className="lg:hidden">Demo workspace with sample data</span>
-          <span className="max-lg:hidden">
+        <div className="border-b border-line bg-tint/60 px-4 py-1.5 text-center text-xs text-ink-soft max-lg:hidden sm:px-8 sm:py-2">
+          <span>
           You are viewing a demo workspace with sample data. Changes are saved
           in this browser only.{" "}
           </span>
@@ -401,7 +408,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className={`app-content mx-auto max-w-6xl p-4 sm:p-8 ${inAssistant ? "" : "max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
           <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
-          <div id="page-body">{children}</div>
+          <div id="page-body" ref={page}>
+            {children}
+          </div>
           <div id="flow-host" />
         </div>
       </div>

@@ -307,8 +307,8 @@ export function SectionFields({ id, d, set }: { id: SectionId } & Draft) {
     case "site":
       return (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Group title="Site boundary" hint="Draw around the site. People inside it can check in and out from their phone.">
-            <PerimeterMap value={d.perimeter} onChange={(v) => set("perimeter", v)} address={[d.address, d.suburb, d.state, d.postcode].filter(Boolean).join(" ")} />
+          <Group title="Site boundary" hint="Outline the site so people can check in and out from their phone. The map follows the address above.">
+            <PerimeterMap value={d.perimeter} onChange={(v) => set("perimeter", v)} address={d.address.trim() ? [d.address, d.address.toLowerCase().includes(d.suburb.trim().toLowerCase() || "~") ? "" : d.suburb, d.state, d.postcode].filter(Boolean).join(" ") : ""} />
           </Group>
           <Txt {...b} k="assembly" label="Emergency assembly point" placeholder="Front boundary by the letterbox" />
           <Txt {...b} k="emergencyContact" label="Emergency contact on site" placeholder="Name and mobile" />

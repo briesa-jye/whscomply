@@ -8,7 +8,7 @@ import { AppearanceCard } from "@/components/app/AppearanceCard";
 import { NAV_GROUPS } from "@/components/app/AppShell";
 import { signInAs, useStore } from "@/components/app/DemoStore";
 import { GlobalSearch } from "@/components/app/GlobalSearch";
-import { Avatar, btnLight, Card } from "@/components/app/ui";
+import { Avatar, btnLight, Card, ListGroup, ListRow } from "@/components/app/ui";
 import { me } from "@/lib/data";
 
 /** The whole menu for a phone: every part of WHSCOMPLY as large tiles, plus search, settings and account. */
@@ -50,45 +50,17 @@ export default function MorePage() {
       </Link>
 
       {groups.map((g) => (
-        <section key={g.label ?? "main"} className="mt-6" aria-label={g.label}>
-          <h2 className="mb-2 px-1 font-mono text-[11px] uppercase tracking-widest text-ink-soft">{g.label ?? "Tools"}</h2>
-          <ul className="grid grid-cols-2 gap-2.5">
-            {g.items.map((i) => (
-              <li key={i.href}>
-                <Link
-                  href={i.href}
-                  className="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold active:bg-tint"
-                >
-                  <Icon name={i.icon} className="h-5 w-5 shrink-0 text-ink-soft" />
-                  <span className="min-w-0 leading-snug">{i.label}</span>
-                  {i.soon && (
-                    <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-tint px-2 py-0.5 text-[10px] font-bold uppercase text-ink-soft">
-                      <Icon name="lock" className="h-3 w-3" /> Soon
-                    </span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ListGroup key={g.label ?? "main"} title={g.label ?? "Tools"} className="mt-6">
+          {g.items.map((i) => (
+            <ListRow key={i.href} href={i.href} icon={i.icon} label={i.label} note={i.soon ? "Coming soon" : undefined} />
+          ))}
+        </ListGroup>
       ))}
 
-      <section className="mt-6" aria-label="Account">
-        <h2 className="mb-2 px-1 font-mono text-[11px] uppercase tracking-widest text-ink-soft">Account</h2>
-        <ul className="grid grid-cols-2 gap-2.5">
-          {[
-            { href: "/dashboard/settings", label: "Settings", icon: "settings" as const },
-            { href: "/dashboard/help", label: "Help", icon: "help" as const },
-          ].map((i) => (
-            <li key={i.href}>
-              <Link href={i.href} className="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold active:bg-tint">
-                <Icon name={i.icon} className="h-5 w-5 shrink-0 text-ink-soft" />
-                {i.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ListGroup title="Account" className="mt-6">
+        <ListRow href="/dashboard/settings" icon="settings" label="Settings" />
+        <ListRow href="/dashboard/help" icon="help" label="Help" />
+      </ListGroup>
 
       <AppearanceCard className="mt-6" />
       <InstallCard className="mt-4" />

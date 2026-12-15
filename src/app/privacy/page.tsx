@@ -80,8 +80,9 @@ export default function Privacy() {
           </p>
           <p>
             Maps come from <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap</a>, which receives
-            your IP address and the area being viewed. If you search for a site address, the address is sent to
-            OpenStreetMap too.
+            your IP address and the area being viewed. A project&rsquo;s site address is sent to OpenStreetMap to put it on the
+            map. For sites in New South Wales, the address and location also go to NSW Spatial Services, which supplies the
+            aerial photos and property boundaries.
           </p>
         </ProseSection>
 

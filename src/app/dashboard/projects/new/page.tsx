@@ -70,11 +70,11 @@ export default function NewProjectPage() {
 
   return (
     <>
-      <Link href="/dashboard/projects" className="mb-3 inline-block text-xs font-semibold underline">
+      <Link href="/dashboard/projects" className="mb-3 inline-block text-xs font-semibold underline max-lg:hidden">
         All projects
       </Link>
       <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">New project</h1>
-      <p className="mt-1 max-w-2xl text-sm text-ink-soft">
+      <p className="mt-1 max-w-2xl text-sm text-ink-soft max-lg:hidden">
         Set the job up properly now and the rest of WHSCOMPLY, from SWMS to inductions, has what it needs. Only the fields marked required must be filled in. You can come back to anything later from the project page.
       </p>
 

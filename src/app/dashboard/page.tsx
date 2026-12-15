@@ -16,6 +16,8 @@ import {
   Card,
   CardHead,
   EmptyState,
+  ListGroup,
+  ListRow,
   PageHeading,
   Pill,
   RiskPill,
@@ -109,11 +111,21 @@ export default function DashboardHome() {
 
   return (
     <>
+      {/* on a phone: greet, check in, capture, then what needs doing */}
       <div className="lg:hidden">
+        <div className="mb-4 px-1">
+          <p className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">
+            {new Date().toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+          <h1 className="font-display text-[1.9rem] font-extrabold leading-tight tracking-tight">
+            {greeting}, {me.name.split(" ")[0]}
+          </h1>
+        </div>
         <CheckInCard />
       </div>
       <QuickActionsRow />
 
+      <div className="max-lg:hidden">
       <PageHeading
         title={`${greeting}, ${me.name.split(" ")[0]}`}
         sub={`Here is what needs you today on ${s.all ? "every project" : s.scopeLabel}.`}
@@ -147,10 +159,18 @@ export default function DashboardHome() {
           </>
         }
       />
+      </div>
 
       <SiteUpdates notes={s.siteNotesIn} />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <ListGroup title="Today" className="mb-5 lg:hidden">
+        <ListRow href="/dashboard/projects" icon="building" label="On site now" value={onSite} />
+        <ListRow href="/dashboard/swms" icon="clipboard" label="SWMS signatures owed" value={unsigned} alert={unsigned > 0} />
+        <ListRow href="/dashboard/people" icon="alert" label="Tickets and insurances expiring" value={expiring.length} alert={expiring.length > 0} />
+        <ListRow href="/dashboard/actions" icon="check" label="Open actions" note={overdue ? `${overdue} overdue` : undefined} value={openActions.length} alert={overdue > 0} />
+      </ListGroup>
+
+      <div className="grid grid-cols-2 gap-3 max-lg:hidden sm:gap-4 lg:grid-cols-4">
         <Stat
           label="On site now"
           value={String(onSite)}
