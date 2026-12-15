@@ -1,5 +1,6 @@
 import type { useStore } from "@/components/app/DemoStore";
 import { toolByName } from "@/lib/agent-tools";
+import { ADMIN_ONLY_PROJECTS, canCreateProjects } from "@/lib/roles";
 import { matchByName, matchMaterial } from "@/lib/env/docket";
 import { adapterFor } from "@/lib/env/jurisdictions";
 import { captureMovement } from "@/lib/env/ops";
@@ -1456,6 +1457,7 @@ export async function executeTool(
         };
       }
       case "create_project": {
+        if (!canCreateProjects(store)) return fail(ADMIN_ONLY_PROJECTS);
         const name = s(input.name);
         const address = s(input.address);
         const client = s(input.client);

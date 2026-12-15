@@ -1299,7 +1299,7 @@ export type Doc = {
 export const me = {
   name: "Sam Kowalski",
   initials: "SK",
-  role: "Site manager",
+  role: "Admin",
 };
 
 /* ---------- risk maths ---------- */
@@ -2479,7 +2479,7 @@ export const seedMembers: Member[] = [
     id: "m2",
     name: "Sam Kowalski",
     email: "sam@example.com",
-    role: "Site manager",
+    role: "Admin",
     status: "Active",
     lastActive: "Today",
   },

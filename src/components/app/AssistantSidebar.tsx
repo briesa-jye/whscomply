@@ -15,6 +15,8 @@ import {
   type Conversation,
 } from "@/app/dashboard/assistant/chatStore";
 import { me } from "@/lib/data";
+import { myRole } from "@/lib/roles";
+import { useStore } from "./DemoStore";
 import { Icon } from "../Icons";
 import { Avatar } from "./ui";
 
@@ -53,6 +55,7 @@ function group(list: Conversation[], today: number) {
  * and "Exit assistant mode" at the top puts the navigation back.
  */
 export function AssistantSidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const { members } = useStore();
   const st = useSyncExternalStore(subscribeChat, readState, serverState);
   const working = useSyncExternalStore(subscribeChat, runningChat, serverRunningChat);
   const [q, setQ] = useState("");
@@ -233,7 +236,7 @@ export function AssistantSidebar({ onNavigate }: { onNavigate?: () => void }) {
           <Avatar initials={me.initials} tone={0} />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">{me.name}</p>
-            <p className="truncate text-xs text-ink-soft">{me.role}</p>
+            <p className="truncate text-xs text-ink-soft">{myRole(members)}</p>
           </div>
         </div>
       </div>

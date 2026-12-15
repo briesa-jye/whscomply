@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { me } from "@/lib/data";
+import { myRole } from "@/lib/roles";
 import { ISO_VAULT_LIVE } from "@/lib/modules";
 import { Icon, type IconName } from "../Icons";
 import { signInAs, useStore } from "./DemoStore";
@@ -136,7 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const collapsed = useSidebarHidden();
   const setHidden = setSidebarHidden;
   const router = useRouter();
-  const { resetDemo, settings, ready } = useStore();
+  const { resetDemo, settings, ready, members } = useStore();
 
   // Subcontractors have their own portal.
   useEffect(() => {
@@ -257,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Avatar initials={me.initials} tone={0} />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">{me.name}</p>
-            <p className="truncate text-xs text-ink-soft">{me.role}</p>
+            <p className="truncate text-xs text-ink-soft">{myRole(members)}</p>
           </div>
         </div>
         <Link
@@ -275,7 +276,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className={`app-shell min-h-screen bg-bg text-ink lg:grid ${
+      // the Assistant is a fixed screen: only its messages scroll, so the typing bar never moves
+      className={`app-shell ${inAssistant ? "h-dvh overflow-hidden" : "min-h-screen"} bg-bg text-ink lg:grid lg:grid-rows-[minmax(0,1fr)] ${
         collapsed ? "lg:grid-cols-[minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"
       }`}
     >
@@ -322,7 +324,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="min-w-0">
+      <div className={`min-w-0 ${inAssistant ? "flex h-dvh flex-col overflow-hidden" : ""}`}>
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur-xl max-lg:border-transparent max-lg:bg-bg/80 sm:h-16 sm:gap-3 sm:px-8">
           {deep && (
             <button
@@ -411,10 +413,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <div className={`app-content mx-auto max-w-6xl p-4 sm:p-8 ${inAssistant ? "" : "max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
+        <div className={`app-content mx-auto max-w-6xl ${inAssistant ? "flex min-h-0 w-full flex-1 flex-col px-4 pt-4 sm:px-8 sm:pt-6" : "p-4 sm:p-8 max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
           <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
-          <div id="page-body" ref={page}>
+          <div id="page-body" ref={page} className={inAssistant ? "flex min-h-0 flex-1 flex-col" : undefined}>
             {children}
           </div>
           <div id="flow-host" />

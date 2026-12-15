@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { seedIncidents, seedProjects, seedSubcontractors, seedWorkers, type Project } from "@/lib/data";
+import { seedIncidents, seedMembers, seedProjects, seedSubcontractors, seedWorkers, type Project } from "@/lib/data";
 import { buildEnvDemo } from "@/lib/env/demo";
 import { emptyEnv, type EnvState } from "@/lib/env/types";
 import { AGENT_TOOLS } from "@/lib/agent-tools";
@@ -22,6 +22,7 @@ function fake(over: Record<string, unknown> = {}) {
     subs: seedSubcontractors,
     incidents: structuredClone(seedIncidents),
     invites: [],
+    members: seedMembers,
     settings: { warnDays: 30, modules: { environment: false } },
     get env() {
       return env;
@@ -82,6 +83,14 @@ describe("projects", () => {
     expect(arg.status).toBe("Starting");
     expect((await run("create_project", { name: "14 Marsh Ave", address: "x", client: "c", manager: "m" })).ok).toBe(false);
     expect((await run("create_project", { name: "New", address: "x", client: "c", manager: "m", postcode: "20" })).text).toMatch(/four digits/);
+  });
+
+  it("will not create a project for someone who is not an Owner or Admin", async () => {
+    const f = fake({ members: seedMembers.map((m) => ({ ...m, role: "Site manager" })) });
+    const r = await run("create_project", { name: "22 Pine Court", address: "22 Pine Court", client: "Lakeview", manager: "Sam" }, f);
+    expect(r.ok).toBe(false);
+    expect(r.text).toMatch(/Owner or Admin/);
+    expect(f.calls.addProject).toBeUndefined();
   });
 
   it("updates only the fields given and merges into the existing details", async () => {

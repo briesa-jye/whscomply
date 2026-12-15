@@ -20,6 +20,7 @@ import {
 } from "@/components/app/ui";
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
 import { meetingStatus } from "@/lib/data";
+import { myRole } from "@/lib/roles";
 import { fmtDate } from "@/lib/format";
 
 export default function MyProfile() {
@@ -58,7 +59,7 @@ export default function MyProfile() {
 
   return (
     <div className="space-y-6">
-      <PageHeading title={me.name} sub={`${me.role} · ${company}`} />
+      <PageHeading title={me.name} sub={`${myRole(s.members)} · ${company}`} />
 
       <div>
         <CheckInCard />

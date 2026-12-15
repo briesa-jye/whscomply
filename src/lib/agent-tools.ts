@@ -661,7 +661,7 @@ export const AGENT_TOOLS: AgentTool[] = [
     name: "create_project",
     write: true,
     description:
-      "Create a new project. Give as much as you know: the more that is on file at the start, the better. You cannot close or delete a project.",
+      "Create a new project. Give as much as you know: the more that is on file at the start, the better. You cannot close or delete a project. Only an Owner or Admin can create one.",
     input_schema: {
       type: "object",
       properties: {

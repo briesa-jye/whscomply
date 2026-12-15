@@ -97,6 +97,7 @@ import {
   type Ticket,
   type Worker,
 } from "@/lib/data";
+import { canCreateProjects } from "@/lib/roles";
 import {
   operatorCheck,
   plantCommissioned,
@@ -159,6 +160,7 @@ type Saved = {
   docs: Doc[];
   /** checklists built by the user or the AI, offered alongside the standard inspection checklists */
   customTemplates: { id: string; name: string; items: string[] }[];
+  adminSeeded?: boolean;
   diaries: DiaryEntry[];
   inductions: InductionRecord[];
   defects: Defect[];
@@ -203,6 +205,7 @@ const SEED: Saved = {
   actions: seedActions,
   audit: seedAudit,
   members: seedMembers,
+  adminSeeded: true,
   settings: seedSettings,
   permits: seedPermits,
   plant: seedPlant,
@@ -296,6 +299,11 @@ function valid(p: Saved | null): p is Saved {
 function migrate(p: Saved): Saved {
   return {
     ...p,
+    // the demo user became an Admin when creating projects was limited to admins; applied once to older saves
+    members: p.adminSeeded
+      ? p.members
+      : p.members.map((m) => (m.name === me.name && m.role === "Site manager" ? { ...m, role: "Admin" as const } : m)),
+    adminSeeded: true,
     gateLog: p.gateLog ?? [],
     siteRequests: p.siteRequests ?? [],
     meetingTemplates: p.meetingTemplates ?? seedMeetingTemplates,
@@ -948,6 +956,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   setProject: (id) => update((s) => ({ ...s, projectId: id })),
 
   addProject: (i) => {
+    if (!canCreateProjects(current())) return "";
     const id = `p-${uid()}`;
     act(
       (s) => ({

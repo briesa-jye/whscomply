@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_ONLY_PROJECTS, canCreateProjects } from "@/lib/roles";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -97,9 +98,11 @@ export default function ProjectsPage() {
         title="Projects"
         sub="Every project at a glance. Open one for its own dashboard, site access and details."
         actions={
-          <Link href="/dashboard/projects/new" className={btnDark}>
-            <Icon name="plus" className="h-4 w-4" /> New project
-          </Link>
+          canCreateProjects(s) ? (
+            <Link href="/dashboard/projects/new" className={btnDark}>
+              <Icon name="plus" className="h-4 w-4" /> New project
+            </Link>
+          ) : undefined
         }
       />
 
@@ -170,7 +173,9 @@ export default function ProjectsPage() {
             }
             body={
               s.projects.length === 0
-                ? "Create one to start recording SWMS, inductions and inspections."
+                ? canCreateProjects(s)
+                  ? "Create one to start recording SWMS, inductions and inspections."
+                  : ADMIN_ONLY_PROJECTS
                 : undefined
             }
           />

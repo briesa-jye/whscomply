@@ -10,6 +10,7 @@ import { signInAs, useStore } from "@/components/app/DemoStore";
 import { GlobalSearch } from "@/components/app/GlobalSearch";
 import { Avatar, btnLight, Card, ListGroup, ListRow } from "@/components/app/ui";
 import { me } from "@/lib/data";
+import { myRole } from "@/lib/roles";
 
 /** The whole menu for a phone: every part of WHSCOMPLY as large tiles, plus search, settings and account. */
 export default function MorePage() {
@@ -26,7 +27,7 @@ export default function MorePage() {
         <div className="min-w-0">
           <p className="truncate font-display text-xl font-extrabold tracking-tight">{me.name}</p>
           <p className="truncate text-sm text-ink-soft">
-            {me.role} · {s.settings.company.name}
+            {myRole(s.members)} · {s.settings.company.name}
           </p>
         </div>
       </div>

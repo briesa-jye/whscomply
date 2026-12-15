@@ -182,7 +182,7 @@ Open **Projects** and choose a project. Its dashboard shows who is on site, what
 - Choose **All projects** to see the whole business.
 
 ## Adding a project
-Go to **Projects** and choose **New project**. It opens its own page and takes you through six steps and a review:
+Only an **Owner** or **Admin** can create projects. Go to **Projects** and choose **New project**. It opens its own page and takes you through six steps and a review:
 1. **Project**: name, job number, full address, council, project type, contract type and scope of work.
 2. **Client and team**: the client and their contact, site manager, supervisor, safety officer, and the certifier and design team.
 3. **Programme**: status, stage, start and planned completion dates, and approved working hours.
@@ -784,7 +784,7 @@ On **Audit log**, choose **Log (CSV)** for the log, or **Audit pack** to downloa
 Your business name, ABN, phone and safety contact email, which appear on audit packs. **Reset demo** here returns the workspace to its starting data.
 
 ## Team
-Invite people and choose their role: Owner, Admin, Site manager, Worker or Inspector. Inspectors get free, read-only access. Change a role from the list, or remove someone.
+Invite people and choose their role: Owner, Admin, Site manager, Worker or Inspector. Inspectors get free, read-only access. Change a role from the list, or remove someone. Only Owners and Admins can create new projects.
 
 ## Notifications
 Switch reminders on or off and set how many days of warning you want before tickets and documents expire.`,

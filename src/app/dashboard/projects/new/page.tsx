@@ -7,9 +7,10 @@ import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
 import { SectionFields } from "@/components/app/ProjectFields";
 import { SectionView } from "@/components/app/ProjectView";
-import { btnDark, btnLight, Card, CardHead, Progress } from "@/components/app/ui";
+import { btnDark, btnLight, Card, CardHead, EmptyState, Progress } from "@/components/app/ui";
 import type { Project } from "@/lib/data";
 import { todayISO } from "@/lib/format";
+import { ADMIN_ONLY_PROJECTS, canCreateProjects } from "@/lib/roles";
 import {
   checks,
   completeness,
@@ -67,6 +68,21 @@ export default function NewProjectPage() {
   }
 
   if (!s.ready) return <p className="py-10 text-center text-sm text-ink-soft">Loading</p>;
+
+  if (!canCreateProjects(s))
+    return (
+      <Card>
+        <EmptyState
+          title={ADMIN_ONLY_PROJECTS}
+          body="Ask an Owner or Admin to add the project, or to change your role in Settings, Team."
+          action={
+            <Link href="/dashboard/projects" className={btnDark}>
+              Back to projects
+            </Link>
+          }
+        />
+      </Card>
+    );
 
   return (
     <>
