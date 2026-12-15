@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachField } from "@/components/app/Attachments";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -70,7 +71,7 @@ export default function ActionsPage() {
               return (
                 <li
                   key={a.id}
-                  className="flex items-center gap-3 border-b border-line px-5 py-3.5 last:border-0"
+                  className="flex items-center gap-3 border-b border-line px-5 py-3.5 last:border-0 max-lg:flex-wrap"
                 >
                   <button
                     type="button"
@@ -80,7 +81,7 @@ export default function ActionsPage() {
                   >
                     {done && <Icon name="check" className="h-3 w-3" />}
                   </button>
-                  <span className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 max-lg:basis-[calc(100%-3rem)]">
                     <span
                       className={`block truncate text-sm ${done ? "text-ink-soft line-through" : "font-semibold"}`}
                     >
@@ -91,7 +92,10 @@ export default function ActionsPage() {
                         `${s.projects.find((p) => p.id === a.projectId)?.name} · `}
                       {a.source}: {a.sourceLabel}
                     </span>
-                  </span>
+                    <div className="mt-2">
+                      <AttachField compact label="Photo" files={a.files ?? []} onChange={(f) => s.setEvidence("actions", a.id, f)} />
+                    </div>
+                  </div>
                   {!done && (
                     <Pill tone={d < 0 ? "owed" : "neutral"}>
                       {d < 0

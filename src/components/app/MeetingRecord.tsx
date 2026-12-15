@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -404,6 +405,16 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
             </Card>
           )}
         </div>
+      )}
+
+      {status !== "Scheduled" && (
+        <Card className="mb-6">
+          <CardHead title="Photos" sub="Evidence of what was covered and who was there." />
+          <div className="p-5">
+            <AttachField files={t.files ?? []} onChange={(files) => s.updateTalk(t.id, { files })} disabled={readOnly} />
+            {readOnly && !t.files?.length && <p className="text-sm text-ink-soft">No photos.</p>}
+          </div>
+        </Card>
       )}
 
       {status === "In progress" && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachField } from "@/components/app/Attachments";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -152,6 +153,9 @@ export default function PermitsPage() {
                           </li>
                         ))}
                       </ul>
+                      <div className="mt-4">
+                        <AttachField compact label="Add photo evidence" files={p.files ?? []} onChange={(f) => s.setEvidence("permits", p.id, f)} />
+                      </div>
                       <div className="mt-4 flex flex-wrap justify-end gap-2">
                         {p.status === "Requested" && (
                           <>

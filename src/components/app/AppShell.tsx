@@ -146,6 +146,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [ready, settings.account, router]);
 
   const inAssistant = pathname.startsWith("/dashboard/assistant");
+  // in the installed app a pinch would leave the screen dragging around. A browser keeps its zoom.
+  useEffect(() => {
+    if (!navigator.userAgent.includes("WHSCOMPLYiOS")) return;
+    const meta = document.querySelector('meta[name="viewport"]');
+    meta?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover");
+  }, [pathname]);
   // on a phone each new screen slides up into place. Animating the element keeps the page's state.
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {

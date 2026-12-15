@@ -1,5 +1,7 @@
 "use client";
 
+import type { Attachment } from "@/lib/files";
+import { AttachField } from "@/components/app/Attachments";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -33,6 +35,7 @@ export function PlantCare({ id }: { id: string }) {
   const [readingNow, setReadingNow] = useState("");
   const [nextDate, setNextDate] = useState("");
   const [nextReading, setNextReading] = useState("");
+  const [photos, setPhotos] = useState<Attachment[]>([]);
 
   if (!s.ready)
     return <p className="py-10 text-center text-sm text-ink-soft">Loading plant</p>;
@@ -83,6 +86,7 @@ export function PlantCare({ id }: { id: string }) {
               readingNow: p.meter ? n(readingNow) : null,
               nextDate,
               nextReading: p.meter ? n(nextReading) : null,
+              files: photos,
             },
           );
           router.push(back);
@@ -101,6 +105,7 @@ export function PlantCare({ id }: { id: string }) {
           <div className="space-y-4 p-5">
             <Chips value={kind} options={[...KINDS]} onChange={setKind} />
             <p className="text-xs text-ink-soft">Last {kind.toLowerCase()}: {last}.</p>
+            <AttachField files={photos} onChange={setPhotos} />
             <div className="grid gap-4 sm:grid-cols-2">
               {p.meter && (
                 <Field

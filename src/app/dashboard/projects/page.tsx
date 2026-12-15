@@ -144,7 +144,7 @@ export default function ProjectsPage() {
               className="w-full bg-transparent text-ink outline-none placeholder:text-ink-soft"
             />
           </label>
-          <div className="flex flex-wrap gap-1.5 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:[&>button]:shrink-0">
+          <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((o) => (
               <button
                 key={o}

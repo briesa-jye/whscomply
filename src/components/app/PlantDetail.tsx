@@ -3,11 +3,7 @@
 import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState } from "react";
-import {
-  AttachField,
-  AttachmentStrip,
-  Thumb,
-} from "@/components/app/Attachments";
+import { AttachField, AttachmentStrip, Thumb } from "@/components/app/Attachments";
 import { useStore } from "@/components/app/DemoStore";
 import { PlantDocRenew } from "@/components/app/PlantDocRenew";
 import {
@@ -424,6 +420,18 @@ export function PlantDetail({ id }: { id: string }) {
               )
             }
           />
+          {!!p.careFiles?.length && (
+            <div className="space-y-2 border-b border-line p-5">
+              {p.careFiles.slice(0, 5).map((c, i) => (
+                <div key={`${c.at}-${i}`} className="flex flex-wrap items-center gap-3 text-xs text-ink-soft">
+                  <span>
+                    {c.kind === "service" ? "Service" : "Maintenance"} photos, {fmtDate(c.at)}
+                  </span>
+                  <AttachmentStrip files={c.files} />
+                </div>
+              ))}
+            </div>
+          )}
           {(p.prestarts ?? []).length === 0 ? (
             <p className="p-5 text-sm text-ink-soft">No pre-starts recorded yet.</p>
           ) : (
@@ -436,7 +444,7 @@ export function PlantDetail({ id }: { id: string }) {
                   <span className="w-36 shrink-0 font-mono text-xs text-ink-soft">
                     {fmtDate(x.at.slice(0, 10))} {x.at.slice(11)}
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1">
                     {nameOf(x.operatorId)}
                     {x.reading !== null && p.meter && (
                       <span className="text-ink-soft">
@@ -447,7 +455,12 @@ export function PlantDetail({ id }: { id: string }) {
                     {x.note && (
                       <span className="block text-xs text-ink-soft">{x.note}</span>
                     )}
-                  </span>
+                    {!!x.files?.length && (
+                      <div className="mt-2">
+                        <AttachmentStrip files={x.files} />
+                      </div>
+                    )}
+                  </div>
                   <Pill tone={x.result === "pass" ? "ok" : "owed"}>
                     {x.result === "pass" ? "Passed" : "Defect found"}
                   </Pill>

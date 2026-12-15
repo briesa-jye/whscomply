@@ -1,5 +1,7 @@
 "use client";
 
+import type { Attachment } from "@/lib/files";
+import { AttachField, AttachmentStrip } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -24,6 +26,7 @@ const PRIORITIES: Notice["priority"][] = ["Info", "Important", "Safety alert"];
 export default function NoticesPage() {
   const s = useScope();
   const [adding, setAdding] = useState(false);
+  const [photos, setPhotos] = useState<Attachment[]>([]);
   const [open, setOpen] = useState<string | null>(null);
 
   const list = [...s.noticesIn].sort(
@@ -109,6 +112,9 @@ export default function NoticesPage() {
                     </button>
                   </div>
                   <p className="mt-3 whitespace-pre-wrap text-sm">{n.body}</p>
+                  <div className="mt-3">
+                    <AttachmentStrip files={n.files} />
+                  </div>
                   <div className="mt-4 flex flex-wrap items-center gap-4">
                     <div className="w-48">
                       <span className="mb-1 flex justify-between text-xs text-ink-soft">
@@ -206,6 +212,7 @@ export default function NoticesPage() {
                   date: todayISO(),
                   pinned: g("priority") === "Safety alert",
                   readBy: [],
+                  files: photos,
                 },
                 {
                   area: "Notices",
@@ -214,6 +221,7 @@ export default function NoticesPage() {
                   to: g("priority"),
                 },
               );
+              setPhotos([]);
               setAdding(false);
             }}
             className="grid gap-4 sm:grid-cols-2"
@@ -253,6 +261,9 @@ export default function NoticesPage() {
             <Field label="Message" className="sm:col-span-2">
               <textarea name="body" required rows={4} className={field} />
             </Field>
+            <div className="sm:col-span-2">
+              <AttachField files={photos} onChange={setPhotos} />
+            </div>
             <div className="sm:col-span-2">
               <Actions onClose={() => setAdding(false)} submit="Post notice" />
             </div>

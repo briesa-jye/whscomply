@@ -187,6 +187,8 @@ export type Risk = {
   owner: string;
   review: string;
   status: "Open" | "Controlled" | "Closed";
+  /** photos and files kept as evidence */
+  files?: Attachment[];
 };
 
 export type MeetingKind =
@@ -225,6 +227,8 @@ export type Talk = {
   /** "yyyy-mm-dd hh:mm" */
   startedAt?: string;
   completedAt?: string;
+  /** photos and files kept as evidence */
+  files?: Attachment[];
 };
 
 export type MeetingStatus = "Scheduled" | "In progress" | "Completed";
@@ -449,6 +453,8 @@ export type Action = {
   status: "Open" | "Done";
   /** for actions that come from an incident: how strong the fix is */
   control?: ControlLevel;
+  /** photos and files kept as evidence */
+  files?: Attachment[];
 };
 
 export type AuditArea =
@@ -606,6 +612,8 @@ export type Permit = {
   status: "Requested" | "Approved" | "Closed" | "Cancelled";
   checks: { id: string; text: string; done: boolean }[];
   approver: string;
+  /** photos and files kept as evidence */
+  files?: Attachment[];
 };
 
 export type Plant = {
@@ -647,6 +655,8 @@ export type Plant = {
   };
   /** the profile photo of the whole machine */
   photo?: Attachment[];
+  /** photos taken when a service or maintenance was recorded, newest first */
+  careFiles?: { at: string; kind: "service" | "maintenance"; files: Attachment[] }[];
   /** workers who may operate it, chosen from those inducted to its site */
   operators?: string[];
   /** the daily pre-starts, newest first */
@@ -699,6 +709,8 @@ export type PlantPrestart = {
   reading: number | null;
   result: "pass" | "fail";
   note: string;
+  /** photos and files kept as evidence */
+  files?: Attachment[];
 };
 
 /** A document supplied for plant going onto a site, checked by the builder. */
@@ -1211,6 +1223,8 @@ export type Drill = {
   by: string;
   notes: string;
   nextDue: string;
+  /** photos and files kept as evidence */
+  files?: Attachment[];
 };
 
 export type Visitor = {
@@ -1249,6 +1263,8 @@ export type SiteNote = {
   /** yyyy-mm-ddThh:mm */
   at: string;
   by: string;
+  /** photos and files kept as evidence */
+  files?: Attachment[];
 };
 
 /** A subcontractor asking for one of its workers to be allowed onto a project. */
@@ -3784,6 +3800,9 @@ export type Rfi = {
   due: string;
   status: "Open" | "Answered" | "Closed";
   answer: string;
+  /** photos and files with the question, and with the answer */
+  files?: Attachment[];
+  answerFiles?: Attachment[];
 };
 
 export type ProgTask = {
@@ -3809,6 +3828,8 @@ export type Notice = {
   date: string;
   pinned: boolean;
   readBy: string[];
+  /** photos and files kept as evidence */
+  files?: Attachment[];
 };
 
 export type DrawingRev = {

@@ -389,7 +389,7 @@ export function TabBar<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="mb-6 flex gap-1 overflow-x-auto border-b border-line"
+      className="mb-6 flex gap-1 overflow-x-auto border-b border-line max-lg:flex-wrap max-lg:overflow-visible max-lg:[&>button]:flex-1"
     >
       {options.map((t) => (
         <button

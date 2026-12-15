@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachField } from "@/components/app/Attachments";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -146,7 +147,7 @@ export default function EmergencyPage() {
                   key={d.id}
                   className="flex flex-wrap items-start gap-3 border-t border-line px-5 py-3.5 first:border-t-0"
                 >
-                  <span className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">
                       {d.kind}
                     </span>
@@ -159,7 +160,10 @@ export default function EmergencyPage() {
                         {d.notes}
                       </span>
                     )}
-                  </span>
+                    <div className="mt-2">
+                      <AttachField compact label="Photo" files={d.files ?? []} onChange={(f) => s.setEvidence("drills", d.id, f)} />
+                    </div>
+                  </div>
                   {!later && (
                     <Pill tone={n < 0 ? "owed" : n <= 14 ? "owed" : "neutral"}>
                       {n < 0 ? `Overdue ${-n}d` : `Next ${fmtDate(d.nextDue)}`}

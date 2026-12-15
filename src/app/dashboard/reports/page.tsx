@@ -285,8 +285,8 @@ export default function ReportsPage() {
           }
         />
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] text-left text-sm">
-            <thead>
+          <table className="w-full text-left text-sm max-lg:block lg:min-w-[34rem]">
+            <thead className="max-lg:hidden">
               <tr className="border-b border-line font-mono text-[11px] uppercase tracking-widest text-ink-soft">
                 <th className="px-5 py-3 font-medium">Project</th>
                 <th className="px-2 py-3 font-medium">Hours worked</th>
@@ -295,11 +295,12 @@ export default function ReportsPage() {
                 <th className="px-2 py-3 font-medium">Open actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-lg:block">
               {s.projectsIn.map((p) => (
-                <tr key={p.id} className="border-b border-line last:border-0">
-                  <td className="px-5 py-3 font-semibold">{p.name}</td>
-                  <td className="px-2 py-2">
+                <tr key={p.id} className="border-b border-line last:border-0 max-lg:grid max-lg:grid-cols-3 max-lg:gap-2 max-lg:p-4">
+                  <td className="px-5 py-3 font-semibold max-lg:col-span-3 max-lg:p-0">{p.name}</td>
+                  <td className="px-2 py-2 max-lg:col-span-3 max-lg:p-0">
+                    <span className="block text-xs text-ink-soft lg:hidden">Hours worked</span>
                     <input
                       type="number"
                       min={0}
@@ -316,17 +317,17 @@ export default function ReportsPage() {
                       className="w-32 rounded-lg border border-line bg-bg px-3 py-1.5 tabular-nums"
                     />
                   </td>
-                  <td className="px-2 py-3 tabular-nums">
+                  <td data-label="Incidents" className="px-2 py-3 tabular-nums max-lg:p-0 max-lg:before:block max-lg:before:text-xs max-lg:before:text-ink-soft max-lg:before:content-[attr(data-label)]">
                     {s.incidents.filter((i) => i.projectId === p.id).length}
                   </td>
-                  <td className="px-2 py-3 tabular-nums">
+                  <td data-label="Lost time" className="px-2 py-3 tabular-nums max-lg:p-0 max-lg:before:block max-lg:before:text-xs max-lg:before:text-ink-soft max-lg:before:content-[attr(data-label)]">
                     {
                       s.incidents.filter(
                         (i) => i.projectId === p.id && i.lostTime,
                       ).length
                     }
                   </td>
-                  <td className="px-2 py-3 tabular-nums">
+                  <td data-label="Open actions" className="px-2 py-3 tabular-nums max-lg:p-0 max-lg:before:block max-lg:before:text-xs max-lg:before:text-ink-soft max-lg:before:content-[attr(data-label)]">
                     {
                       s.actions.filter(
                         (a) => a.projectId === p.id && a.status === "Open",

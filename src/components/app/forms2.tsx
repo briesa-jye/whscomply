@@ -1,5 +1,7 @@
 "use client";
 
+import type { Attachment } from "@/lib/files";
+import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import {
@@ -57,6 +59,7 @@ export function DateModal({
 
 export function PermitForm({ onClose }: { onClose: () => void }) {
   const { addPermit } = useScope();
+  const [photos, setPhotos] = useState<Attachment[]>([]);
   const [kind, setKind] = useState<PermitKind>("Hot work");
   return (
     <Shell
@@ -77,6 +80,7 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
             issuedTo: g("issuedTo"),
             from: g("from"),
             until: g("until"),
+            files: photos,
           });
           onClose();
         }}
@@ -147,6 +151,9 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
           />
         </Field>
         <div className="sm:col-span-2">
+          <AttachField files={photos} onChange={setPhotos} />
+        </div>
+        <div className="sm:col-span-2">
           <Actions onClose={onClose} submit="Request permit" />
         </div>
       </form>
@@ -156,6 +163,7 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
 
 export function DrillForm({ onClose }: { onClose: () => void }) {
   const { addDrill } = useScope();
+  const [photos, setPhotos] = useState<Attachment[]>([]);
   return (
     <Shell title="Record an emergency check" onClose={onClose}>
       <form
@@ -168,6 +176,7 @@ export function DrillForm({ onClose }: { onClose: () => void }) {
             by: g("by"),
             notes: g("notes"),
             nextDue: g("nextDue"),
+            files: photos,
           });
           onClose();
         }}
@@ -210,6 +219,9 @@ export function DrillForm({ onClose }: { onClose: () => void }) {
         <Field label="What was found" hint="optional" className="sm:col-span-2">
           <textarea name="notes" rows={3} className={field} />
         </Field>
+        <div className="sm:col-span-2">
+          <AttachField files={photos} onChange={setPhotos} />
+        </div>
         <div className="sm:col-span-2">
           <Actions onClose={onClose} submit="Save record" />
         </div>

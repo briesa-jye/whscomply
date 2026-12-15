@@ -514,6 +514,7 @@ export type NewPermit = Pick<
   | "title"
   | "location"
   | "requestedBy"
+  | "files"
   | "issuedTo"
   | "from"
   | "until"
@@ -604,7 +605,9 @@ type Store = Saved & {
   /** `via` is set when the person checked themselves in or out by location. */
   signOn: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
   signOff: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
-  addSiteNote: (projectId: string, text: string) => void;
+  addSiteNote: (projectId: string, text: string, files?: Attachment[]) => void;
+  /** replace the photos kept on an action, permit or emergency check */
+  setEvidence: (list: "actions" | "permits" | "drills", id: string, files: Attachment[]) => void;
   removeSiteNote: (id: string) => void;
   /** a subcontractor asks for one of its workers to be allowed onto a project */
   requestSiteAccess: (workerId: string, projectId: string) => void;
@@ -703,13 +706,14 @@ type Store = Saved & {
       reading: number | null;
       checks: { text: string; result: "pass" | "fail" | "na" }[];
       note: string;
+      files?: Attachment[];
     },
   ) => void;
   /** record a service or maintenance, with the reading it was done at and when it is next due */
   recordPlantCare: (
     id: string,
     kind: "service" | "maintenance",
-    i: { readingNow: number | null; nextDate: string; nextReading: number | null },
+    i: { readingNow: number | null; nextDate: string; nextReading: number | null; files?: Attachment[] },
   ) => void;
   setPlantStatus: (
     id: string,
@@ -2712,6 +2716,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
               reading: i.reading,
               result: failed ? ("fail" as const) : ("pass" as const),
               note: i.note.trim(),
+              files: i.files,
             },
             ...(p.prestarts ?? []),
           ].slice(0, 30),
@@ -2729,6 +2734,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   recordPlantCare: (id, kind, i) => {
     const x = current().plant.find((p) => p.id === id);
     if (!x) return;
+    const careFiles = i.files?.length ? [{ at: todayISO(), kind, files: i.files }, ...(x.careFiles ?? [])].slice(0, 30) : x.careFiles;
     act(
       (s) => ({
         ...s,
@@ -2744,6 +2750,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           if (kind === "service")
             return {
               ...p,
+              careFiles,
               meter,
               lastService: todayISO(),
               nextService: i.nextDate,
@@ -2754,6 +2761,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             };
           return {
             ...p,
+            careFiles,
             meter,
             maintenance: {
               last: todayISO(),
@@ -3657,15 +3665,24 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   updateSub: (id, patch) =>
     update((s) => ({ ...s, subs: patchIn(s.subs, id, (x) => ({ ...x, ...patch })) })),
 
-  addSiteNote: (projectId, text) => {
+  setEvidence: (list, id, files) => {
+    const rec = current()[list].find((q) => q.id === id);
+    if (!rec) return;
+    const added = files.length > (rec.files?.length ?? 0);
+    act(
+      (st) => ({ ...st, [list]: (st[list] as { id: string }[]).map((q) => (q.id === id ? { ...q, files } : q)) }),
+      ev("Projects", rec.projectId, `${added ? "added" : "removed"} a photo on ${"title" in rec ? rec.title : rec.kind}`, `${rec.files?.length ?? 0} files`, `${files.length} files`),
+    );
+  },
+  addSiteNote: (projectId, text, files) => {
     const clean = text.trim();
-    if (!clean) return;
+    if (!clean && !files?.length) return;
     act(
       (st) => ({
         ...st,
-        siteNotes: [{ id: `n-${uid()}`, projectId, text: clean, at: localNow(), by: actorName(st) }, ...(st.siteNotes ?? [])],
+        siteNotes: [{ id: `n-${uid()}`, projectId, text: clean, files, at: localNow(), by: actorName(st) }, ...(st.siteNotes ?? [])],
       }),
-      ev("Projects", projectId, `wrote a site note: ${clean.slice(0, 80)}`, "No note", "Added"),
+      ev("Projects", projectId, clean ? `wrote a site note: ${clean.slice(0, 80)}` : "added a photo note", "No note", "Added"),
     );
   },
   removeSiteNote: (id) => {

@@ -78,7 +78,7 @@ export default function NewProjectPage() {
         Set the job up properly now and the rest of WHSCOMPLY, from SWMS to inductions, has what it needs. Only the fields marked required must be filled in. You can come back to anything later from the project page.
       </p>
 
-      <ol className="my-6 flex gap-1 overflow-x-auto" aria-label="Steps">
+      <ol className="my-6 flex gap-1 overflow-x-auto max-lg:flex-wrap max-lg:overflow-visible" aria-label="Steps">
         {STEPS.map((x, i) => {
           const state = i === step ? "now" : i < reached || i < step ? "done" : "next";
           const can = i <= reached;

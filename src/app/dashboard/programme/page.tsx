@@ -80,8 +80,8 @@ export default function ProgrammePage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <div className="min-w-[44rem]">
-              <div className="relative grid grid-cols-[15rem_1fr] border-b border-line bg-bg text-[11px] font-mono uppercase tracking-widest text-ink-soft">
+            <div className="lg:min-w-[44rem]">
+              <div className="relative grid grid-cols-[15rem_1fr] max-lg:hidden border-b border-line bg-bg text-[11px] font-mono uppercase tracking-widest text-ink-soft">
                 <div className="px-5 py-3">Task</div>
                 <div className="relative py-3">
                   <span className="absolute left-0">
@@ -114,7 +114,7 @@ export default function ProgrammePage() {
                   return (
                     <li
                       key={t.id}
-                      className="grid grid-cols-[15rem_1fr] items-center border-b border-line last:border-0"
+                      className="grid grid-cols-[15rem_1fr] items-center border-b border-line last:border-0 max-lg:grid-cols-1"
                     >
                       <div className="min-w-0 px-5 py-3">
                         <p className="truncate text-sm font-semibold">
@@ -125,8 +125,11 @@ export default function ProgrammePage() {
                             `${s.projects.find((p) => p.id === t.projectId)?.name} · `}
                           {t.trade}
                         </p>
+                        <p className="text-xs text-ink-soft lg:hidden">
+                          {fmtDate(t.start)} to {fmtDate(t.end)}
+                        </p>
                       </div>
-                      <div className="relative h-14">
+                      <div className="relative h-14 max-lg:mx-5 max-lg:h-12">
                         <span
                           aria-hidden="true"
                           className="absolute inset-y-0 w-px bg-accent"
@@ -149,7 +152,7 @@ export default function ProgrammePage() {
                           </span>
                         </div>
                       </div>
-                      <div className="col-span-2 flex flex-wrap items-center gap-2 px-5 pb-3">
+                      <div className="col-span-2 flex flex-wrap items-center gap-2 px-5 pb-3 max-lg:col-span-1">
                         {t.needsSwms && t.progress < 100 && (
                           <Pill tone={warn ? "owed" : "neutral"}>
                             {swms

@@ -19,10 +19,10 @@ export default function PhotosPage() {
   const shown = useMemo(
     () =>
       collectPhotos(
-        { projects: s.projects, sitePhotos: s.sitePhotosIn, diaries: s.diariesIn, defects: s.defectsIn, incidents: s.incidentsIn, inspections: s.inspectionsIn, chemicals: s.chemicalsIn },
+        { projects: s.projects, sitePhotos: s.sitePhotosIn, diaries: s.diariesIn, defects: s.defectsIn, incidents: s.incidentsIn, inspections: s.inspectionsIn, chemicals: s.chemicalsIn, siteNotes: s.siteNotesIn, actions: s.actionsIn, risks: s.risksIn, talks: s.talksIn, permits: s.permitsIn, drills: s.drillsIn, rfis: s.rfisIn, notices: s.noticesIn, plant: s.plantIn },
         src,
       ),
-    [s.projects, s.sitePhotosIn, s.diariesIn, s.defectsIn, s.incidentsIn, s.inspectionsIn, s.chemicalsIn, src],
+    [s.projects, s.sitePhotosIn, s.diariesIn, s.defectsIn, s.incidentsIn, s.inspectionsIn, s.chemicalsIn, s.siteNotesIn, s.actionsIn, s.risksIn, s.talksIn, s.permitsIn, s.drillsIn, s.rfisIn, s.noticesIn, s.plantIn, src],
   );
 
   return (

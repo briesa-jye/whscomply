@@ -1,5 +1,7 @@
 "use client";
 
+import type { Attachment } from "@/lib/files";
+import { AttachField } from "@/components/app/Attachments";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -23,6 +25,7 @@ export default function RfisPage() {
   const s = useScope();
   const [f, setF] = useState<(typeof FILTERS)[number]>("Open");
   const [adding, setAdding] = useState(false);
+  const [photos, setPhotos] = useState<Attachment[]>([]);
   const [open, setOpen] = useState<string | null>(null);
 
   const list = s.rfisIn
@@ -128,6 +131,9 @@ export default function RfisPage() {
                           Question
                         </p>
                         <p>{r.question}</p>
+                        <div className="mt-2">
+                          <AttachField compact label="Photo" files={r.files ?? []} onChange={(files) => s.patch("rfis", r.id, { files }, { area: "RFIs", projectId: r.projectId, act: `changed the photos on ${r.number}`, to: "Updated" })} />
+                        </div>
                       </div>
                       {r.answer ? (
                         <div>
@@ -135,6 +141,9 @@ export default function RfisPage() {
                             Answer
                           </p>
                           <p>{r.answer}</p>
+                          <div className="mt-2">
+                            <AttachField compact label="Photo" files={r.answerFiles ?? []} onChange={(answerFiles) => s.patch("rfis", r.id, { answerFiles }, { area: "RFIs", projectId: r.projectId, act: `changed the photos on ${r.number}`, to: "Updated" })} />
+                          </div>
                         </div>
                       ) : (
                         <form
@@ -156,6 +165,7 @@ export default function RfisPage() {
                               className={field}
                             />
                           </label>
+                          <AttachField compact label="Add photo to the answer" files={r.answerFiles ?? []} onChange={(answerFiles) => s.patch("rfis", r.id, { answerFiles }, { area: "RFIs", projectId: r.projectId, act: `changed the photos on ${r.number}`, to: "Updated" })} />
                           <button
                             type="submit"
                             className={`${btnDark} !px-3 !py-1.5 text-xs`}
@@ -226,6 +236,7 @@ export default function RfisPage() {
                   due: g("due"),
                   status: "Open",
                   answer: "",
+                  files: photos,
                 },
                 {
                   area: "RFIs",
@@ -234,6 +245,7 @@ export default function RfisPage() {
                   to: "Open",
                 },
               );
+              setPhotos([]);
               setAdding(false);
             }}
             className="grid gap-4 sm:grid-cols-2"
@@ -270,6 +282,9 @@ export default function RfisPage() {
             <Field label="Question" className="sm:col-span-2">
               <textarea name="question" required rows={4} className={field} />
             </Field>
+            <div className="sm:col-span-2">
+              <AttachField files={photos} onChange={setPhotos} />
+            </div>
             <div className="sm:col-span-2">
               <Actions onClose={() => setAdding(false)} submit="Raise RFI" />
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -189,6 +190,9 @@ export default function RisksPage() {
                       </div>
                     </div>
                     <p className="mt-2 text-sm text-ink-soft">{r.controls}</p>
+                    <div className="mt-2">
+                      <AttachField compact label="Photo" files={r.files ?? []} onChange={(files) => s.updateRisk(r.id, { files })} />
+                    </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Select
                         aria-label={`Status of ${r.hazard}`}

@@ -143,18 +143,22 @@ body { -webkit-tap-highlight-color: transparent; }
     -webkit-touch-callout: none;
   }
   .app-shell :is(button, a):active { opacity: 0.6; }
-  /* the actions under a page title are one row that swipes sideways */
-  .app-shell .app-actions {
-    flex-wrap: nowrap;
-    align-items: center;
-    max-width: calc(100vw - 2rem);
-    overflow-x: auto;
-    scrollbar-width: none;
+  /* nothing on the app drags sideways */
+  html,
+  body {
+    overflow-x: clip;
+    overscroll-behavior-x: none;
   }
-  .app-shell .app-actions::-webkit-scrollbar { display: none; }
-  .app-shell .app-actions > * { flex-shrink: 0; }
-  /* the main action leads, so it is never the one cut off at the edge */
+  /* the actions under a page title share the width, and wrap when they do not fit */
+  .app-shell .app-actions { align-items: center; width: 100%; }
+  .app-shell .app-actions > :is(a, button) { flex: 1 1 auto; justify-content: center; }
+  /* the main action leads */
   .app-shell .app-actions > .bg-ink { order: -1; }
+}
+
+/* a table ignores the 1px width that hides it from view, and would widen the page; as a block it obeys */
+table.sr-only {
+  display: block;
 }
 
 /* the sidebar content changing between navigation and assistant history */

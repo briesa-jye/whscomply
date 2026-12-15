@@ -82,8 +82,8 @@ export default function TrainingPage() {
             sub={`${rows.length} people · expiring means within ${warn} days`}
           />
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[46rem] text-left text-sm">
-              <thead>
+            <table className="w-full text-left text-sm max-lg:block lg:min-w-[46rem]">
+              <thead className="max-lg:hidden">
                 <tr className="border-b border-line font-mono text-[11px] uppercase tracking-widest text-ink-soft">
                   <th className="px-5 py-3 font-medium">Worker</th>
                   <th className="px-2 py-3 font-medium">Inducted</th>
@@ -95,10 +95,10 @@ export default function TrainingPage() {
                   <th className="px-2 py-3" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-lg:block">
                 {rows.map((w, i) => (
-                  <tr key={w.id} className="border-b border-line last:border-0">
-                    <td className="px-5 py-2.5">
+                  <tr key={w.id} className="border-b border-line last:border-0 max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-4 max-lg:gap-y-2 max-lg:p-4">
+                    <td className="px-5 py-2.5 max-lg:basis-full max-lg:p-0">
                       <span className="flex items-center gap-3">
                         <Avatar
                           initials={w.name
@@ -117,7 +117,8 @@ export default function TrainingPage() {
                         </span>
                       </span>
                     </td>
-                    <td className="px-2 py-2.5">
+                    <td className="px-2 py-2.5 max-lg:p-0">
+                      <span className="mr-1.5 text-xs text-ink-soft lg:hidden">Inducted</span>
                       <span
                         className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-semibold ${inducted(w) ? STYLE.valid : STYLE.missing}`}
                       >
@@ -127,7 +128,8 @@ export default function TrainingPage() {
                     {COMPS.map((c) => {
                       const st = cell(w, c, warn);
                       return (
-                        <td key={c.label} className="px-2 py-2.5">
+                        <td key={c.label} className="px-2 py-2.5 max-lg:p-0">
+                          <span className="mr-1.5 text-xs text-ink-soft lg:hidden">{c.label}</span>
                           <span
                             className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-semibold ${STYLE[st]}`}
                           >
@@ -136,7 +138,7 @@ export default function TrainingPage() {
                         </td>
                       );
                     })}
-                    <td className="px-2 py-2.5 text-right">
+                    <td className="px-2 py-2.5 text-right max-lg:ml-auto max-lg:p-0">
                       <button
                         type="button"
                         onClick={() => setAdding(w)}
@@ -149,7 +151,7 @@ export default function TrainingPage() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot>
+              <tfoot className="max-lg:hidden">
                 <tr className="bg-bg">
                   <td className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-ink-soft">
                     Coverage

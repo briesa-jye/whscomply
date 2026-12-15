@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   ACCEPT,
   deleteFile,
   formatSize,
   getFile,
   openFile,
+  prepareImage,
   saveAttachment,
   type Attachment,
 } from "@/lib/files";
+import { createPortal } from "react-dom";
 import { Icon } from "../Icons";
 
 /** Small preview for an image attachment, read back from this browser's storage. */
@@ -24,6 +26,7 @@ export function Thumb({
   onOpen?: () => void;
 }) {
   const [url, setUrl] = useState<string | null>(null);
+  const [full, setFull] = useState(false);
   useEffect(() => {
     let u: string | null = null;
     let live = true;
@@ -43,9 +46,11 @@ export function Thumb({
   }, [a.id, a.mime]);
 
   return (
+    <>
+    {full && url && <FullPhoto url={url} name={a.name} onClose={() => setFull(false)} />}
     <button
       type="button"
-      onClick={() => (onOpen ? onOpen() : void openFile(a.id))}
+      onClick={() => (onOpen ? onOpen() : url ? setFull(true) : void openFile(a.id))}
       aria-label={`Open ${a.name}`}
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-tint ${className}`}
     >
@@ -56,6 +61,29 @@ export function Thumb({
         <Icon name="file" className="h-5 w-5 text-ink-soft" />
       )}
     </button>
+    </>
+  );
+}
+
+/** A photo filling the screen. Tap it to zoom in and out. */
+function FullPhoto({ url, name, onClose }: { url: string; name: string; onClose: () => void }) {
+  const [zoomed, setZoomed] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={name} className="fixed inset-0 z-[80] bg-black/95">
+      <div className={`h-full w-full ${zoomed ? "overflow-auto" : "flex items-center justify-center overflow-hidden p-3"}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={name} onClick={() => setZoomed(!zoomed)} className={zoomed ? "w-[250%] max-w-none" : "max-h-full max-w-full object-contain"} />
+      </div>
+      <button type="button" aria-label="Close photo" onClick={onClose} className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white">
+        <Icon name="close" className="h-6 w-6" />
+      </button>
+    </div>,
+    document.body,
   );
 }
 
@@ -114,91 +142,102 @@ export function AttachmentStrip({ files }: { files?: Attachment[] }) {
   );
 }
 
-/** Add and remove files on a record. Files are kept in this browser; the record keeps only their names. */
+/**
+ * Add and remove photos and files on a record. Files are kept in this browser; the record keeps only their names.
+ * On a phone there is a button straight to the camera. `compact` is for rows of a list, where the phone's own
+ * menu offers the camera or the library.
+ */
 export function AttachField({
   files,
   onChange,
   label = "Add photos or files",
   accept = `image/*,${ACCEPT}`,
   disabled,
+  compact = false,
 }: {
   files: Attachment[];
   onChange: (next: Attachment[]) => void;
   label?: string;
   accept?: string;
   disabled?: boolean;
+  compact?: boolean;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const library = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const images = accept.includes("image");
+
+  async function add(e: ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!picked.length) return;
+    setErr("");
+    setBusy(true);
+    const saved: Attachment[] = [];
+    try {
+      // phone photos are shrunk first, so they fit and do not fill the device
+      for (const f of picked) saved.push(await saveAttachment(await prepareImage(f)));
+    } catch (x) {
+      setErr((x as Error).message || "Could not save that file.");
+    }
+    if (saved.length) onChange([...files, ...saved]);
+    setBusy(false);
+  }
+
+  const button = compact
+    ? "flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-semibold disabled:opacity-50"
+    : "flex min-h-12 items-center justify-center gap-2 rounded-xl border border-dashed border-ink-soft/50 px-4 text-sm font-semibold text-ink-soft hover:border-ink hover:text-ink disabled:opacity-50 max-lg:flex-1";
 
   return (
-    <div>
-      <div className="flex flex-wrap items-start gap-2">
-        {files.map((f) => (
-          <div key={f.id} className="relative">
-            <Thumb a={f} />
-            {!disabled && (
-              <button
-                type="button"
-                aria-label={`Remove ${f.name}`}
-                onClick={() => {
-                  void deleteFile(f.id).catch(() => {});
-                  onChange(files.filter((x) => x.id !== f.id));
-                }}
-                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-bg shadow"
-              >
-                <Icon name="close" className="h-3 w-3" />
-              </button>
-            )}
-          </div>
-        ))}
-        {!disabled && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => ref.current?.click()}
-            className="flex h-14 min-w-14 items-center justify-center gap-1.5 rounded-lg border border-dashed border-ink-soft/50 px-3 text-xs font-semibold text-ink-soft hover:border-ink hover:text-ink disabled:opacity-50"
-          >
-            <Icon name="plus" className="h-3.5 w-3.5" />{" "}
-            {busy ? "Saving" : label}
-          </button>
-        )}
-      </div>
+    <div className="space-y-2">
       {files.length > 0 && (
-        <p className="mt-1.5 text-[11px] text-ink-soft">
-          {files.map((f) => `${f.name} ${formatSize(f.size)}`).join(" · ")}
-        </p>
+        <div className="flex flex-wrap gap-3">
+          {files.map((f) => (
+            <div key={f.id} className="relative">
+              <Thumb a={f} className={compact ? "h-14 w-14" : "h-20 w-20"} />
+              {!disabled && (
+                <button
+                  type="button"
+                  aria-label={`Remove ${f.name}`}
+                  onClick={() => {
+                    if (compact && !window.confirm("Remove this from the record?")) return;
+                    void deleteFile(f.id).catch(() => {});
+                    onChange(files.filter((x) => x.id !== f.id));
+                  }}
+                  className="absolute -right-4 -top-4 flex h-10 w-10 items-center justify-center"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-bg shadow">
+                    <Icon name="close" className="h-3.5 w-3.5" />
+                  </span>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {!disabled && (
+        <div className="flex flex-wrap gap-2">
+          {images && !compact && (
+            <button type="button" disabled={busy} onClick={() => camera.current?.click()} className={`${button} border-solid !border-ink !text-ink lg:hidden`}>
+              <Icon name="camera" className="h-5 w-5" /> {busy ? "Saving…" : "Take photo"}
+            </button>
+          )}
+          <button type="button" disabled={busy} onClick={() => library.current?.click()} className={button}>
+            <Icon name={compact ? "camera" : "plus"} className="h-4 w-4" /> {busy ? "Saving…" : label}
+          </button>
+        </div>
+      )}
+      {!compact && files.length > 0 && (
+        <p className="text-[11px] text-ink-soft max-lg:hidden">{files.map((f) => `${f.name} ${formatSize(f.size)}`).join(" · ")}</p>
       )}
       {err && (
-        <p role="alert" className="mt-1.5 text-xs font-semibold">
+        <p role="alert" className="text-xs font-semibold">
           {err}
         </p>
       )}
-      <input
-        ref={ref}
-        type="file"
-        multiple
-        accept={accept}
-        className="sr-only"
-        tabIndex={-1}
-        onChange={async (e) => {
-          const picked = Array.from(e.target.files ?? []);
-          e.target.value = "";
-          if (!picked.length) return;
-          setErr("");
-          setBusy(true);
-          try {
-            const saved: Attachment[] = [];
-            for (const f of picked) saved.push(await saveAttachment(f));
-            onChange([...files, ...saved]);
-          } catch (x) {
-            setErr((x as Error).message || "Could not save that file.");
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={add} />
+      <input ref={library} type="file" multiple accept={accept} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={add} />
     </div>
   );
 }

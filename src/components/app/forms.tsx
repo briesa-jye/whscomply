@@ -1,5 +1,7 @@
 "use client";
 
+import type { Attachment } from "@/lib/files";
+import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -437,9 +439,11 @@ export function RiskForm({
     owner: string;
     review: string;
     projectId: string;
+    files?: Attachment[];
   }) => void;
 }) {
   const { addRisk, all } = useScope();
+  const [photos, setPhotos] = useState<Attachment[]>([]);
   const ai = useAi();
   const [hazard, setHazard] = useState(initial?.hazard ?? "");
   const [category, setCategory] = useState(
@@ -504,6 +508,8 @@ export function RiskForm({
             owner: g("owner"),
             review: g("review"),
             projectId: g("projectId") || initial?.projectId || "",
+            // editing keeps the photos already on the risk, which are managed on its row
+            ...(onSave ? {} : { files: photos }),
           };
           if (onSave) onSave(v);
           else addRisk({ ...v, status: "Open" });
@@ -615,6 +621,11 @@ export function RiskForm({
             className={field}
           />
         </Field>
+        {!editing && (
+          <div className="sm:col-span-2">
+            <AttachField files={photos} onChange={setPhotos} />
+          </div>
+        )}
         {all && !editing && (
           <p className="text-xs text-ink-soft sm:col-span-2">
             Pick the project the risk belongs to. Switching the top bar to one
@@ -951,6 +962,7 @@ export function ActionForm({
   onSave?: (a: NewAction) => void;
 }) {
   const { addAction, members, workers, subs } = useScope();
+  const [photos, setPhotos] = useState<Attachment[]>([]);
   const owners = [
     ...members.map((m) => m.name),
     ...workers.map((w) => w.name),
@@ -968,6 +980,7 @@ export function ActionForm({
             sourceLabel: fixed?.sourceLabel ?? "Raised manually",
             owner: g("owner"),
             due: g("due"),
+            files: photos,
             control:
               fixed?.source === "Incident"
                 ? (g("control") as ControlLevel)
@@ -1022,6 +1035,9 @@ export function ActionForm({
             className={field}
           />
         </Field>
+        <div className="sm:col-span-2">
+          <AttachField files={photos} onChange={setPhotos} />
+        </div>
         <div className="sm:col-span-2">
           <Actions onClose={onClose} submit="Add action" />
         </div>

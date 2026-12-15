@@ -75,7 +75,7 @@ export default function EnvironmentLayout({ children }: { children: ReactNode })
         <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Environment and waste</h1>
         {picker}
       </div>
-      <nav aria-label="Environment and waste" className="mb-6 mt-3 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Environment and waste" className="mb-6 mt-3 flex gap-1 overflow-x-auto border-b border-line max-lg:flex-wrap max-lg:overflow-visible max-lg:[&>a]:flex-1 max-lg:[&>a]:text-center">
         {TABS.map((t) => (
           <Link
             key={t.href}

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Attachment } from "@/lib/files";
+import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -39,6 +41,7 @@ export function PlantPrestart({ id }: { id: string }) {
     PRESTART_CHECKS.map(() => null),
   );
   const [note, setNote] = useState("");
+  const [photos, setPhotos] = useState<Attachment[]>([]);
 
   if (!s.ready)
     return <p className="py-10 text-center text-sm text-ink-soft">Loading plant</p>;
@@ -142,6 +145,7 @@ export function PlantPrestart({ id }: { id: string }) {
               result: results[i] ?? "na",
             })),
             note,
+            files: photos,
           });
           router.push(back);
         }}
@@ -242,6 +246,13 @@ export function PlantPrestart({ id }: { id: string }) {
               </Field>
             </div>
           )}
+        </Card>
+
+        <Card>
+          <CardHead title="Photos" sub="The machine, the meter or anything wrong with it." />
+          <div className="p-5">
+            <AttachField files={photos} onChange={setPhotos} />
+          </div>
         </Card>
 
         <div className="space-y-3">
