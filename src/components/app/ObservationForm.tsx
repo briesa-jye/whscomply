@@ -3,19 +3,9 @@
 import { useState } from "react";
 import type { IncidentDraft, ScanNotes } from "@/lib/ai-types";
 import { addDays, type RiskLevel } from "@/lib/data";
-import { todayISO } from "@/lib/format";
+import { todayISO, fmtDate } from "@/lib/format";
 import { isObservationType } from "@/lib/incidents";
-import {
-  aiBtn,
-  AiPanel,
-  AiProblem,
-  Busy,
-  FileButton,
-  Sparkle,
-  TextTools,
-  useAi,
-  VoiceButton,
-} from "./ai";
+import { aiBtn, AiPanel, AiProblem, Busy, FileButton, Sparkle, TextTools, useAi, AiFilled, filledItems, useAiFill } from "./ai";
 import { useScope } from "./DemoStore";
 import { Actions, Shell } from "./forms";
 import {
@@ -56,6 +46,7 @@ export function ObservationForm({
   const [notObservation, setNotObservation] = useState("");
   const patch = (p: Partial<ObservationValues>) =>
     setV((x) => ({ ...x, ...p }));
+  const filled = useAiFill(v, patch);
 
   const fill = async () => {
     const r = await ai.run<IncidentDraft>("incident", {
@@ -69,7 +60,7 @@ export function ObservationForm({
         ? ""
         : `This reads like ${/^[aeiou]/i.test(r.type) ? "an" : "a"} ${r.type.toLowerCase()}. If someone was hurt or something was damaged, close this and report an incident instead.`,
     );
-    setV((p) => ({
+    filled.fill((p) => ({
       ...p,
       type: isObservationType(r.type)
         ? (r.type as ObservationValues["type"])
@@ -115,8 +106,8 @@ export function ObservationForm({
         className="space-y-6"
       >
         <AiPanel
-          title="Describe it and let the AI fill the report"
-          hint="Speak it, photograph notes, or type it. Include what you saw, where and what was done."
+          title="Describe it, then tap AI fill"
+          hint="Type it, use your keyboard's microphone, or scan notes. Include what you saw, where and what was done."
         >
           <textarea
             value={story}
@@ -133,11 +124,8 @@ export function ObservationForm({
               onClick={() => void fill()}
               className={aiBtn}
             >
-              <Sparkle /> Fill the report
+              <Sparkle /> AI fill
             </button>
-            <VoiceButton
-              onText={(t) => setStory((x) => `${x}${x ? " " : ""}${t}`)}
-            />
             <FileButton
               label="Scan notes"
               accept="image/*"
@@ -151,6 +139,24 @@ export function ObservationForm({
             {ai.busy && <Busy label="Working" />}
           </div>
           <AiProblem problem={ai.problem} />
+          <AiFilled
+            items={filledItems(filled.keys, { ...v, date: v.date && fmtDate(v.date) }, {
+              type: "Type",
+              title: "What you saw, in a line",
+              description: "Description",
+              location: "Where on site",
+              date: "Date",
+              time: "Time",
+              immediate: "Done straight away",
+              potential: "Could have been at worst",
+              people: "Who saw it",
+            })}
+            onUndo={() => {
+              filled.undo();
+              setActs([]);
+              setNotObservation("");
+            }}
+          />
           {notObservation && (
             <p
               role="status"

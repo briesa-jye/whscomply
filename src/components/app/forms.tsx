@@ -26,7 +26,7 @@ import {
   natureList,
   OUTCOMES,
 } from "@/lib/incidents";
-import { todayISO } from "@/lib/format";
+import { todayISO, fmtDate } from "@/lib/format";
 import type {
   AiFile,
   IncidentDraft,
@@ -35,18 +35,7 @@ import type {
   ScanResult,
   SwmsDraft,
 } from "@/lib/ai-types";
-import {
-  AI_NOTE,
-  aiBtn,
-  AiPanel,
-  AiProblem,
-  Busy,
-  FileButton,
-  Sparkle,
-  TextTools,
-  useAi,
-  VoiceButton,
-} from "./ai";
+import { AI_NOTE, aiBtn, AiPanel, AiProblem, Busy, FileButton, Sparkle, TextTools, useAi, AiFilled, useAiFill, filledItems } from "./ai";
 import { Icon } from "../Icons";
 import { useScope, type NewAction } from "./DemoStore";
 import {
@@ -154,15 +143,19 @@ export function SwmsForm({
     { task: string; hazard: string; controls: string; risk: string }[]
   >([]);
 
+  const filled = useAiFill({ title, highRisk, drafted }, (p) => {
+    if (p.title !== undefined) setTitle(p.title);
+    if (p.highRisk !== undefined) setHighRisk(p.highRisk);
+    if (p.drafted !== undefined) setDrafted(p.drafted);
+  });
+
   const draft = async () => {
     const r = await ai.run<SwmsDraft>("swms", {
       text: story,
       project: projects.find((p) => p.id === projectId)?.name ?? "",
     });
     if (!r || !r.steps.length) return;
-    if (r.title) setTitle(r.title);
-    setHighRisk(r.highRisk ? "yes" : "no");
-    setDrafted(r.steps);
+    filled.fill({ ...(r.title ? { title: r.title } : {}), highRisk: r.highRisk ? "yes" : "no", drafted: r.steps });
   };
 
   return (
@@ -217,14 +210,17 @@ export function SwmsForm({
                 onClick={() => void draft()}
                 className={aiBtn}
               >
-                <Sparkle /> Draft SWMS
+                <Sparkle /> AI fill
               </button>
-              <VoiceButton
-                onText={(t) => setStory((v) => `${v}${v ? " " : ""}${t}`)}
-              />
               {ai.busy && <Busy label="Drafting the steps" />}
             </div>
             <AiProblem problem={ai.problem} />
+            <AiFilled
+              onUndo={filled.undo}
+              items={filled.keys.map((k): [string, string] =>
+                k === "title" ? ["Title", title] : k === "highRisk" ? ["High-risk construction work", highRisk === "yes" ? "Yes" : "No"] : ["Steps", `${drafted.length} steps, listed below`],
+              )}
+            />
             {drafted.length > 0 && (
               <div>
                 <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-soft">
@@ -456,15 +452,27 @@ export function RiskForm({
   const [rc, setRc] = useState(initial?.resC ?? 3);
   const editing = !!onSave;
 
+  const filled = useAiFill({ category, l, c, rl, rc, controls }, (p) => {
+    if (p.category !== undefined) setCategory(p.category);
+    if (p.l !== undefined) setL(p.l);
+    if (p.c !== undefined) setC(p.c);
+    if (p.rl !== undefined) setRl(p.rl);
+    if (p.rc !== undefined) setRc(p.rc);
+    if (p.controls !== undefined) setControls(p.controls);
+  });
+  const filledText: Record<string, [string, string]> = {
+    category: ["Category", category],
+    l: ["Likelihood before controls", LIKELIHOOD[l - 1]],
+    c: ["Consequence before controls", CONSEQUENCE[c - 1]],
+    rl: ["Likelihood after controls", LIKELIHOOD[rl - 1]],
+    rc: ["Consequence after controls", CONSEQUENCE[rc - 1]],
+    controls: ["Controls in place", controls],
+  };
+
   const suggest = async () => {
     const r = await ai.run<RiskDraft>("risk", { hazard });
     if (!r) return;
-    setCategory(r.category);
-    setL(r.likelihood);
-    setC(r.consequence);
-    setRl(r.resL);
-    setRc(r.resC);
-    setControls(r.controls);
+    filled.fill({ category: r.category, l: r.likelihood, c: r.consequence, rl: r.resL, rc: r.resC, controls: r.controls });
   };
 
   const scale = (
@@ -528,10 +536,10 @@ export function RiskForm({
           />
         </Field>
         <div className="sm:col-span-2">
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-accent/[0.07] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
             <Sparkle />
             <p className="min-w-0 flex-1 text-xs text-ink-soft">
-              Let the AI suggest the category, ratings and controls. {AI_NOTE}
+              Type the hazard, then let the AI fill the category, ratings and controls.
             </p>
             <button
               type="button"
@@ -539,12 +547,13 @@ export function RiskForm({
               onClick={() => void suggest()}
               className={aiBtn}
             >
-              Suggest
+              <Sparkle /> AI fill
             </button>
             {ai.busy && <Busy label="Assessing" />}
           </div>
-          <div className="mt-2">
+          <div className="mt-2 space-y-2">
             <AiProblem problem={ai.problem} />
+            <AiFilled onUndo={filled.undo} items={filled.keys.map((k) => filledText[k])} />
           </div>
         </div>
         {editing ? (
@@ -695,6 +704,26 @@ export function InspectionStartForm({
 
 /* ---------- incidents ---------- */
 
+const REPORT_LABELS = {
+  type: "Type of incident",
+  title: "What happened, in a line",
+  description: "Description",
+  location: "Where on site",
+  date: "Date",
+  time: "Time",
+  immediate: "Done straight away",
+  severity: "Severity",
+  potential: "Could have been at worst",
+  people: "Who saw it",
+  name: "Person hurt",
+  employer: "Employer",
+  role: "Role",
+  bodyPart: "Body part",
+  nature: "Injury or illness",
+  outcome: "Outcome",
+  affected: "What was affected",
+};
+
 export function IncidentForm({
   onClose,
   onReported,
@@ -727,6 +756,7 @@ export function IncidentForm({
   const [acts, setActs] = useState<{ t: string; on: boolean }[]>([]);
   const [missing, setMissing] = useState<string[]>([]);
   const patch = (p: Partial<IncidentValues>) => setV((x) => ({ ...x, ...p }));
+  const filled = useAiFill(v, patch);
 
   const pickable = workers
     .filter((w) => !v.projectId || w.projects.includes(v.projectId))
@@ -757,7 +787,7 @@ export function IncidentForm({
     const worker = who
       ? workers.find((w) => w.name.toLowerCase() === who)
       : undefined;
-    setV((p) => ({
+    filled.fill((p) => ({
       ...p,
       title: r.title || p.title,
       type: type || p.type,
@@ -792,7 +822,7 @@ export function IncidentForm({
   return (
     <Shell
       title="Report an incident"
-      sub="Talk it through, photograph handwritten notes or type it. The AI fills in the report."
+      sub="Type it, use your keyboard's microphone, or photograph handwritten notes. AI fill does the rest."
       onClose={onClose}
       wide
     >
@@ -818,8 +848,8 @@ export function IncidentForm({
         className="space-y-6"
       >
         <AiPanel
-          title="Describe it and let the AI fill the report"
-          hint="Speak it, photograph notes, or type it. Include what happened, where, who was hurt and what was done."
+          title="Describe it, then tap AI fill"
+          hint="Type it, use your keyboard's microphone, or scan notes. Include what happened, where, who was hurt and what was done."
         >
           <textarea
             value={story}
@@ -836,11 +866,8 @@ export function IncidentForm({
               onClick={() => void fill()}
               className={aiBtn}
             >
-              <Sparkle /> Fill the report
+              <Sparkle /> AI fill
             </button>
-            <VoiceButton
-              onText={(t) => setStory((x) => `${x}${x ? " " : ""}${t}`)}
-            />
             <FileButton
               label="Scan notes"
               accept="image/*"
@@ -854,6 +881,15 @@ export function IncidentForm({
             {ai.busy && <Busy label="Working" />}
           </div>
           <AiProblem problem={ai.problem} />
+          <AiFilled
+            items={filledItems(filled.keys, { ...v, date: v.date && fmtDate(v.date), outcome: (OUTCOMES.find((o) => o.value === v.outcome)?.label ?? "") as typeof v.outcome }, REPORT_LABELS)}
+            onUndo={() => {
+              filled.undo();
+              setHint(null);
+              setActs([]);
+              setObservation(false);
+            }}
+          />
           {observation && (
             <p
               role="status"

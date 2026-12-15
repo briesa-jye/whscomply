@@ -86,11 +86,11 @@ export default function Privacy() {
           </p>
         </ProseSection>
 
-        <ProseSection title="Camera, microphone and Face ID">
+        <ProseSection title="Camera, dictation and Face ID">
           <p>
-            The camera and your photos are used only when you choose to add a picture. Voice typing uses the speech
-            recognition built into your device or browser, which may send audio to its provider, such as Apple or
-            Google. Face ID is handled by your phone: we never receive your face or fingerprint data.
+            The camera and your photos are used only when you choose to add a picture. If you dictate with your
+            keyboard&rsquo;s microphone, your phone handles the audio under its provider&rsquo;s terms and we receive only the
+            text. Face ID is handled by your phone: we never receive your face or fingerprint data.
           </p>
         </ProseSection>
 

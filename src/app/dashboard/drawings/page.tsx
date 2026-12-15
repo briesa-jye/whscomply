@@ -135,7 +135,7 @@ function DrawingForm({ onClose }: { onClose: () => void }) {
         }}
         className="grid gap-4 sm:grid-cols-2"
       >
-        <div className="sm:col-span-2 flex flex-wrap items-center gap-2 rounded-2xl border border-accent/40 bg-accent/[0.07] px-4 py-3">
+        <div className="sm:col-span-2 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3">
           <Sparkle />
           <p className="min-w-0 flex-1 text-xs text-ink-soft">
             Upload the sheet (PDF or photo) and the AI reads the number, title

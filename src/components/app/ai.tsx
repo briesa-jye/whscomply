@@ -6,7 +6,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { callAi } from "@/lib/ai-client";
@@ -120,9 +119,9 @@ export function AiPanel({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-accent/40 bg-accent/[0.07] p-4">
+    <div className="rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-ink">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-tint text-ink">
           <Sparkle />
         </span>
         <div className="min-w-0 flex-1">
@@ -154,103 +153,57 @@ export function Busy({ label }: { label: string }) {
 
 export const AI_NOTE = "AI can make mistakes. Check it before you save.";
 
-/** Dictation through the browser's speech recognition. Hidden where the browser has none. */
-const noSubscribe = () => () => {};
-
-export function VoiceButton({
-  onText,
-  label = "Speak",
-  compact = false,
-}: {
-  onText: (t: string) => void;
-  label?: string;
-  /** A round icon-only button, for tight places such as the Assistance message bar. */
-  compact?: boolean;
-}) {
-  // false on the server and during hydration, then the browser's answer, so they always agree
-  const supported = useSyncExternalStore(
-    noSubscribe,
-    () =>
-      !!(
-        (window as unknown as Record<string, unknown>).SpeechRecognition ||
-        (window as unknown as Record<string, unknown>).webkitSpeechRecognition
-      ),
-    () => false,
-  );
-  const [on, setOn] = useState(false);
-  const rec = useRef<{ stop: () => void } | null>(null);
-
-  useEffect(() => () => rec.current?.stop(), []);
-
-  if (!supported) return null;
-
-  const toggle = () => {
-    if (on) {
-      rec.current?.stop();
-      return;
-    }
-    const w = window as unknown as Record<
-      string,
-      new () => {
-        lang: string;
-        continuous: boolean;
-        interimResults: boolean;
-        onresult: (e: {
-          results: ArrayLike<
-            ArrayLike<{ transcript: string }> & { isFinal: boolean }
-          >;
-        }) => void;
-        onend: () => void;
-        onerror: () => void;
-        start: () => void;
-        stop: () => void;
-      }
-    >;
-    const R = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    const r = new R();
-    r.lang = "en-AU";
-    r.continuous = true;
-    r.interimResults = false;
-    r.onresult = (e) => {
-      const last = e.results[e.results.length - 1];
-      if (last?.isFinal) onText(last[0].transcript.trim());
-    };
-    r.onend = () => setOn(false);
-    r.onerror = () => setOn(false);
-    rec.current = r;
-    setOn(true);
-    r.start();
+/**
+ * Lets an AI fill be taken back. Only what the AI changed is put back, so anything typed by hand since stays.
+ * `keys` names what the AI has changed.
+ */
+export function useAiFill<T extends object>(values: T, set: (patch: Partial<T>) => void) {
+  // the AI takes a few seconds, and fields may be typed in meanwhile
+  const latest = useRef(values);
+  useEffect(() => {
+    latest.current = values;
+  });
+  const [before, setBefore] = useState<Partial<T>>({});
+  const fill = (next: Partial<T> | ((now: T) => Partial<T>)) => {
+    const now = latest.current;
+    const patch = typeof next === "function" ? next(now) : next;
+    const changed = (Object.keys(patch) as (keyof T)[]).filter((k) => patch[k] !== now[k]);
+    // a second fill keeps the values from before the first
+    setBefore((b) => ({ ...(Object.fromEntries(changed.map((k) => [k, now[k]])) as Partial<T>), ...b }));
+    set(Object.fromEntries(changed.map((k) => [k, patch[k]])) as Partial<T>);
   };
+  const undo = () => {
+    set(before);
+    setBefore({});
+  };
+  return { fill, undo, keys: Object.keys(before) as (keyof T)[] };
+}
 
-  if (compact)
-    return (
-      <button
-        type="button"
-        onClick={toggle}
-        aria-pressed={on}
-        aria-label={on ? "Stop dictating" : "Dictate"}
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
-          on
-            ? "bg-accent text-ink"
-            : "text-ink-soft hover:bg-tint hover:text-ink"
-        }`}
-      >
-        <Icon name="mic" className={`h-5 w-5 ${on ? "animate-pulse" : ""}`} />
-      </button>
-    );
+/** Label and value for each thing the AI changed that is worth listing. */
+export const filledItems = <T extends object>(keys: (keyof T)[], values: T, labels: Partial<Record<keyof T, string>>): [string, string][] =>
+  keys.flatMap((k) => (labels[k] && values[k] ? [[labels[k], String(values[k])] as [string, string]] : []));
 
+/** What the AI just put in the form, with a way to take it back. */
+export function AiFilled({ items, onUndo }: { items: [string, string][]; onUndo: () => void }) {
+  if (!items.length) return null;
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-pressed={on}
-      className={on ? aiBtn : aiBtnLight}
-    >
-      <span
-        className={`h-2 w-2 rounded-full ${on ? "animate-pulse bg-accent" : "bg-ink-soft"}`}
-      />
-      {on ? "Listening, tap to stop" : label}
-    </button>
+    <div role="status" className="rounded-xl border border-line bg-surface p-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-bold">AI filled these in</p>
+        <button type="button" onClick={onUndo} className={`${aiBtnLight} max-lg:min-h-11`}>
+          Undo
+        </button>
+      </div>
+      <dl className="mt-2 divide-y divide-line">
+        {items.map(([label, value]) => (
+          <div key={label} className="py-1.5">
+            <dt className="text-xs text-ink-soft">{label}</dt>
+            <dd className="line-clamp-3 break-words text-sm">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-ink-soft">Change anything in the fields below. {AI_NOTE}</p>
+    </div>
   );
 }
 

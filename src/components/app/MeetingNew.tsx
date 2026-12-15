@@ -5,15 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useScope } from "@/components/app/DemoStore";
-import {
-  AI_NOTE,
-  aiBtn,
-  AiProblem,
-  Busy,
-  Sparkle,
-  useAi,
-  useAiContext,
-} from "@/components/app/ai";
+import { aiBtn, AiProblem, Busy, Sparkle, useAi, useAiContext, AiFilled, useAiFill } from "@/components/app/ai";
 import {
   btnDark,
   btnLight,
@@ -71,11 +63,12 @@ export function MeetingNew({
   const now = when === "Start now";
   const label = single ? noun : kind.toLowerCase();
 
+  const filled = useAiFill({ notes }, (p) => p.notes !== undefined && setNotes(p.notes));
   const draft = async () => {
     const r = await ai.run<TalkDraft>("talk", { topic, context: context() });
     if (!r) return;
     if (r.topic && !topic.trim()) setTopic(r.topic);
-    setNotes(r.notes);
+    filled.fill({ notes: r.notes });
   };
 
   return (
@@ -247,13 +240,12 @@ export function MeetingNew({
 
         <Card>
           <div className="p-5">
-            <div className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-accent/[0.07] px-4 py-3">
+            <div className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
               <Sparkle />
               <p className="min-w-0 flex-1 text-xs text-ink-soft">
                 {kind === "Toolbox talk"
                   ? "Write the talk from the topic and what has happened on this project recently."
-                  : "Draft key points from the topic and recent site events."}{" "}
-                {AI_NOTE}
+                  : "Draft key points from the topic and recent site events."}
               </p>
               <button
                 type="button"
@@ -261,11 +253,14 @@ export function MeetingNew({
                 onClick={() => void draft()}
                 className={aiBtn}
               >
-                Draft
+                <Sparkle /> AI fill
               </button>
               {ai.busy && <Busy label="Writing" />}
             </div>
             <AiProblem problem={ai.problem} />
+            <div className="mt-2">
+              <AiFilled onUndo={filled.undo} items={filled.keys.length ? [[kind === "Toolbox talk" ? "Key points" : "Notes or agenda", notes]] : []} />
+            </div>
             <Field
               label={kind === "Toolbox talk" ? "Key points" : "Notes or agenda"}
               hint="optional, you can add to it during the meeting"

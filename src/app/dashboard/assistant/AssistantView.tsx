@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icons";
-import { useAiContext, VoiceButton } from "@/components/app/ai";
+import { useAiContext } from "@/components/app/ai";
 import { asAssistant, useScope } from "@/components/app/DemoStore";
 import { Markdown } from "@/components/app/Markdown";
 import { SUGGESTIONS } from "@/lib/ai-context";
@@ -535,10 +535,6 @@ export function AssistantView() {
               className="block max-h-40 w-full resize-none bg-transparent py-2 text-[15px] leading-6 text-ink placeholder:text-ink-soft"
             />
           </label>
-          <VoiceButton
-            compact
-            onText={(t) => setInput((v) => `${v}${v ? " " : ""}${t}`)}
-          />
           {busy ? (
             <button
               type="button"

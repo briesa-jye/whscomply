@@ -4,16 +4,7 @@ import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
-import {
-  AI_NOTE,
-  aiBtn,
-  AiPanel,
-  AiProblem,
-  Busy,
-  Sparkle,
-  useAi,
-  VoiceButton,
-} from "@/components/app/ai";
+import { aiBtn, AiPanel, AiProblem, Busy, Sparkle, useAi, AiFilled, filledItems, useAiFill } from "@/components/app/ai";
 import { AttachField } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
 import { Actions, Shell } from "@/components/app/forms";
@@ -59,6 +50,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
   const [files, setFiles] = useState<Attachment[]>([]);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) =>
     setV((p) => ({ ...p, [k]: e.target.value }));
+  const filled = useAiFill(v, (p) => setV((x) => ({ ...x, ...p })));
   const proj = s.projects.find((p) => p.id === projectId);
   const assignees = [
     ...s.subs.map((x) => x.name),
@@ -69,7 +61,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
   const fill = async () => {
     const r = await ai.run<DefectDraft>("defect", { text: story, assignees });
     if (!r) return;
-    setV((p) => ({
+    filled.fill((p) => ({
       ...p,
       title: r.title || p.title,
       description: r.description || p.description,
@@ -83,7 +75,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
   return (
     <Shell
       title="Log a defect"
-      sub="Say it on site and the AI fills in the record, or type it yourself."
+      sub="Describe it and tap AI fill, or type the fields yourself."
       onClose={onClose}
       wide
     >
@@ -119,7 +111,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
         <div className="sm:col-span-2">
           <AiPanel
             title="Describe the defect"
-            hint="Include where it is and who should fix it."
+            hint="Type it or use your keyboard's microphone. Include where it is and who should fix it."
           >
             <textarea
               value={story}
@@ -136,15 +128,22 @@ function DefectForm({ onClose }: { onClose: () => void }) {
                 onClick={() => void fill()}
                 className={aiBtn}
               >
-                <Sparkle /> Fill the record
+                <Sparkle /> AI fill
               </button>
-              <VoiceButton
-                onText={(t) => setStory((x) => `${x}${x ? " " : ""}${t}`)}
-              />
               {ai.busy && <Busy label="Working" />}
             </div>
             <AiProblem problem={ai.problem} />
-            <p className="text-xs text-ink-soft">{AI_NOTE}</p>
+            <AiFilled
+              onUndo={filled.undo}
+              items={filledItems(filled.keys, { ...v, due: fmtDate(v.due) }, {
+                title: "Title",
+                description: "Description",
+                location: "Location",
+                priority: "Priority",
+                assignee: "Who should fix it",
+                due: "Due",
+              })}
+            />
           </AiPanel>
         </div>
         <Field label="Title" className="sm:col-span-2">

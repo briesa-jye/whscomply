@@ -61,7 +61,7 @@ export function SdsEntry({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-accent/40 bg-accent/[0.07] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3">
         <Sparkle />
         <p className="min-w-0 flex-1 text-xs text-ink-soft">
           {readNote} {AI_NOTE}
