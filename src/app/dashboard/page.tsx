@@ -7,6 +7,8 @@ import { useScope } from "@/components/app/DemoStore";
 import { IncidentForm } from "@/components/app/forms";
 import { ObservationForm } from "@/components/app/ObservationForm";
 import { QuickActionsRow } from "@/components/app/MobileNav";
+import { CheckInCard } from "@/components/app/CheckInCard";
+import { SiteUpdates } from "@/components/app/SiteNotes";
 import {
   Avatar,
   btnDark,
@@ -20,7 +22,7 @@ import {
   Stat,
 } from "@/components/app/ui";
 import { useAttention } from "@/components/app/useAttention";
-import { daysUntil, expiryOf, me, rating, type RiskLevel } from "@/lib/data";
+import { daysUntil, expiryOf, me, rating, SELF_ID, type RiskLevel } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { diversion } from "@/lib/env/services";
 
@@ -107,6 +109,11 @@ export default function DashboardHome() {
 
   return (
     <>
+      <div className="lg:hidden">
+        <CheckInCard />
+      </div>
+      <QuickActionsRow />
+
       <PageHeading
         title={`${greeting}, ${me.name.split(" ")[0]}`}
         sub={`Here is what needs you today on ${s.all ? "every project" : s.scopeLabel}.`}
@@ -141,7 +148,7 @@ export default function DashboardHome() {
         }
       />
 
-      <QuickActionsRow />
+      <SiteUpdates notes={s.siteNotesIn} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
@@ -252,6 +259,11 @@ export default function DashboardHome() {
                       </span>
                     </div>
                     <div className="mt-2 flex -space-x-1.5">
+                      {p.onSite.includes(SELF_ID) && (
+                        <span className="rounded-full ring-2 ring-surface" title={me.name}>
+                          <Avatar initials={me.initials} tone={0} />
+                        </span>
+                      )}
                       {crew.slice(0, 8).map((w, i) => (
                         <span
                           key={w.id}

@@ -5,6 +5,7 @@ import { expiryOf, type Project } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { fullAddress, type Cover, type SectionId } from "@/lib/projects";
 import { Pill } from "./ui";
+import { PerimeterMap } from "./PerimeterMap";
 
 /** Read-only rows for one section of a project. Shared by the new-project review and the project page. */
 
@@ -115,6 +116,7 @@ export function sectionRows(id: SectionId, p: Project, warnDays = 30): Row[] {
       ];
     case "site":
       return [
+        ["Site boundary", d.perimeter && d.perimeter.length >= 3 ? <PerimeterMap key="map" value={d.perimeter} /> : text(undefined), true],
         ["Assembly point", text(p.assembly)],
         ["Emergency contact", text(p.emergencyContact)],
         ["Nearest hospital", p.hospital ? [p.hospital, d.hospitalPhone].filter(Boolean).join(" · ") : <Empty />],

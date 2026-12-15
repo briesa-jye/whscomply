@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en_AU</string>
+	<key>CFBundleDisplayName</key>
+	<string>WHSCOMPLY</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>whscomply-six.vercel.app</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos of your site, hazards, plant and documents to attach to your records.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Check you in and out of site, and show where you are when drawing a site boundary. Used only while the app is open.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dictate questions and notes to the assistant.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turn what you say into text for the assistant.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save exported images to your photo library.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock your site records with Face ID.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>incident</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Report an incident</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>exclamationmark.triangle</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>path</key>
+				<string>/dashboard/incidents?new=1</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>diary</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Site diary entry</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>book</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>path</key>
+				<string>/dashboard/diary?new=1</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>photos</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Site photos</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>camera</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>path</key>
+				<string>/dashboard/photos</string>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -7,6 +7,7 @@ import { Icon, type IconName } from "../Icons";
 import { useStore } from "./DemoStore";
 import { Modal } from "./Modal";
 import { pickPhotos, takePhoto } from "./PhotoCapture";
+import { NoteModal } from "./SiteNotes";
 
 /** The phone layout's bottom navigation and the quick-add sheet behind its camera button. Below the large breakpoint only. */
 
@@ -78,6 +79,7 @@ export function MobileTabBar() {
 /** The things people do on site, one tap away. */
 export function QuickAdd({ onClose }: { onClose: () => void }) {
   const s = useStore();
+  const [writing, setWriting] = useState(false);
   const base = "flex flex-col rounded-2xl border p-4 text-left text-sm font-bold";
   const tile = `${base} min-h-24 items-start justify-between border-line bg-surface active:bg-tint`;
   const wide = `${base} col-span-2 flex-row items-center justify-start gap-3`;
@@ -88,6 +90,7 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
     { href: "/dashboard/inspections?new=1", label: "Start an inspection", icon: "clipboard" },
     ...(s.settings.modules?.environment ? [{ href: "/dashboard/environment/capture", label: "Record a waste load", icon: "leaf" as IconName }] : []),
   ];
+  if (writing) return <NoteModal onClose={onClose} />;
   return (
     <Modal title="Add to site" sub="What are you doing?" onClose={onClose}>
       <div className="grid grid-cols-2 gap-3">
@@ -100,6 +103,9 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
           className={`${wide} min-h-20 border-accent bg-accent/15 active:bg-accent/25`}
         >
           <Icon name="camera" className="h-7 w-7" /> Take a photo
+        </button>
+        <button type="button" onClick={() => setWriting(true)} className={`${wide} min-h-16 border-line bg-surface active:bg-tint`}>
+          <Icon name="pencil" className="h-6 w-6" /> Write a note or update
         </button>
         <button
           type="button"
@@ -124,6 +130,7 @@ export function QuickAdd({ onClose }: { onClose: () => void }) {
 
 /** Four things people do most on site, as large tiles at the top of Home on a phone. */
 export function QuickActionsRow() {
+  const [writing, setWriting] = useState(false);
   const tile = "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs font-bold leading-tight";
   const plain = `${tile} border-line bg-surface active:bg-tint`;
   return (
@@ -134,10 +141,16 @@ export function QuickActionsRow() {
           Take photo
         </button>
       </li>
+      <li>
+        <button type="button" onClick={() => setWriting(true)} className={`${plain} h-full w-full`}>
+          <Icon name="book" className="h-6 w-6" />
+          Note
+        </button>
+        {writing && <NoteModal onClose={() => setWriting(false)} />}
+      </li>
       {[
         { href: "/dashboard/incidents?new=1", label: "Incident", icon: "alert" as IconName },
         { href: "/dashboard/defects?new=1", label: "Defect", icon: "pencil" as IconName },
-        { href: "/dashboard/diary?new=1", label: "Diary", icon: "book" as IconName },
       ].map((l) => (
         <li key={l.href}>
           <Link href={l.href} className={plain}>

@@ -24,6 +24,8 @@ export function PhotoCaptureHost() {
   const library = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [toast, setToast] = useState<{ n: number } | null>(null);
+  // a worker profile has no photo gallery to link to
+  const worker = useScope().settings.account === "worker";
 
   useEffect(() => {
     host = { camera: () => camera.current?.click(), library: () => library.current?.click() };
@@ -65,9 +67,11 @@ export function PhotoCaptureHost() {
           <span className="flex items-center gap-2 font-semibold">
             <Icon name="check" className="h-4 w-4" /> {toast.n === 1 ? "Photo saved" : `${toast.n} photos saved`}
           </span>
-          <Link href="/dashboard/photos" onClick={() => setToast(null)} className="font-semibold underline">
-            View photos
-          </Link>
+          {!worker && (
+            <Link href="/dashboard/photos" onClick={() => setToast(null)} className="font-semibold underline">
+              View photos
+            </Link>
+          )}
         </div>
       )}
     </>
@@ -76,7 +80,8 @@ export function PhotoCaptureHost() {
 
 function PhotoSheet({ files, onClose, onSaved }: { files: File[]; onClose: () => void; onSaved: (n: number, another: boolean) => void }) {
   const s = useScope();
-  const open = s.projects.filter((p) => !p.closedAt);
+  const worker = s.settings.account === "worker" ? s.workers.find((w) => w.id === s.settings.workerId) : undefined;
+  const open = s.projects.filter((p) => !p.closedAt && (!worker || worker.projects.includes(p.id)));
   const [projectId, setProjectId] = useState(() => (!s.all && open.some((p) => p.id === s.scopeId) ? s.scopeId : (open[0]?.id ?? "")));
   const [tag, setTag] = useState(SITE_PHOTO_TAGS[0]);
   const [location, setLocation] = useState("");

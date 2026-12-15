@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { Icon } from "@/components/Icons";
+import { CheckInCard } from "@/components/app/CheckInCard";
+import { takePhoto } from "@/components/app/PhotoCapture";
+import { NoteModal, SiteUpdates } from "@/components/app/SiteNotes";
 import { useStore } from "@/components/app/DemoStore";
 import { SignatureView } from "@/components/app/SignaturePad";
 import {
   Avatar,
+  btnDark,
+  btnLight,
   Card,
   CardHead,
   EmptyState,
@@ -17,6 +24,7 @@ import { fmtDate } from "@/lib/format";
 
 export default function MyProfile() {
   const s = useStore();
+  const [writing, setWriting] = useState(false);
   const me = s.workers.find((w) => w.id === s.settings.workerId);
 
   if (!me)
@@ -51,6 +59,20 @@ export default function MyProfile() {
   return (
     <div className="space-y-6">
       <PageHeading title={me.name} sub={`${me.role} · ${company}`} />
+
+      <div>
+        <CheckInCard />
+        <div className="mb-5 grid grid-cols-2 gap-3">
+          <button type="button" onClick={takePhoto} className={`${btnDark} justify-center !py-3.5`}>
+            <Icon name="camera" className="h-5 w-5" /> Take photo
+          </button>
+          <button type="button" onClick={() => setWriting(true)} className={`${btnLight} justify-center !py-3.5`}>
+            <Icon name="pencil" className="h-5 w-5" /> Write a note
+          </button>
+        </div>
+        <SiteUpdates notes={s.siteNotes.filter((n) => n.by === me.name)} />
+        {writing && <NoteModal onClose={() => setWriting(false)} />}
+      </div>
 
       <Card>
         <CardHead

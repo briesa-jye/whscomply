@@ -125,6 +125,15 @@ export default function MorePage() {
           </div>
         </div>
       </Card>
+
+      <p className="mt-4 flex justify-center gap-6 text-sm text-ink-soft">
+        <Link href="/support" className="font-semibold underline">
+          Support
+        </Link>
+        <Link href="/privacy" className="font-semibold underline">
+          Privacy policy
+        </Link>
+      </p>
     </>
   );
 }

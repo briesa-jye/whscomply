@@ -88,6 +88,8 @@ import {
   type Invite,
   type SubDoc,
   type SitePhoto,
+  type SiteNote,
+  SELF_ID,
   type Subcontractor,
   type Swms,
   type SwmsStep,
@@ -179,11 +181,14 @@ type Saved = {
   env?: EnvState;
   /** photos taken from the camera button. Missing until the first one is taken. */
   sitePhotos?: SitePhoto[];
+  /** notes and updates written on site. Missing until the first one. */
+  siteNotes?: SiteNote[];
 };
 
 /** The empty state used until the module has been used, kept as one object so it is stable between renders. */
 const EMPTY_ENV: EnvState = emptyEnv();
 const NO_PHOTOS: SitePhoto[] = [];
+const NO_NOTES: SiteNote[] = [];
 
 const SEED: Saved = {
   projectId: ALL,
@@ -440,6 +445,10 @@ function ev(
   };
 }
 
+/** Whose name goes on something made from a phone: the worker whose profile is open, or the builder's user. */
+const actorName = (s: Saved) =>
+  (s.settings.account === "worker" ? s.workers.find((x) => x.id === s.settings.workerId)?.name : undefined) ?? me.name;
+
 /** Apply a change and append one audit entry, in a single write. */
 const act = (fn: (s: Saved) => Saved, e: AuditEvent) =>
   update((s) => {
@@ -448,7 +457,7 @@ const act = (fn: (s: Saved) => Saved, e: AuditEvent) =>
   });
 
 const workerName = (s: Saved, id: string) =>
-  s.workers.find((w) => w.id === id)?.name ?? "A worker";
+  id === SELF_ID ? me.name : (s.workers.find((w) => w.id === id)?.name ?? "A worker");
 const projectName = (s: Saved, id: string) =>
   s.projects.find((p) => p.id === id)?.name ?? "a project";
 
@@ -570,6 +579,7 @@ type Store = Saved & {
   env: EnvState;
   /** photos taken from the camera button, newest first */
   sitePhotos: SitePhoto[];
+  siteNotes: SiteNote[];
   addSitePhoto: (p: Omit<SitePhoto, "id" | "at" | "by">) => string;
   removeSitePhoto: (id: string) => void;
   /** Switch the Environment and Waste module on or off for this workspace. */
@@ -591,8 +601,11 @@ type Store = Saved & {
   addProject: (i: NewProject) => string;
   /** `what` names the change in the audit log, for example "the approvals and insurance". */
   updateProject: (id: string, patch: Partial<Project>, what?: string) => void;
-  signOn: (projectId: string, workerId: string) => void;
-  signOff: (projectId: string, workerId: string) => void;
+  /** `via` is set when the person checked themselves in or out by location. */
+  signOn: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
+  signOff: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
+  addSiteNote: (projectId: string, text: string) => void;
+  removeSiteNote: (id: string) => void;
   /** a subcontractor asks for one of its workers to be allowed onto a project */
   requestSiteAccess: (workerId: string, projectId: string) => void;
   decideSiteRequest: (
@@ -970,7 +983,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       }),
       ev("Projects", id, `updated ${what ?? "the project details"}`, "Previous", "Updated"),
     ),
-  signOn: (projectId, workerId) => {
+  signOn: (projectId, workerId, via) => {
     const s0 = current();
     act(
       (s) => ({
@@ -991,6 +1004,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
                 workerId,
                 kind: "on" as const,
                 at: stamp(),
+                ...via,
               },
               ...s.gateLog,
             ],
@@ -1004,7 +1018,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
   },
-  signOff: (projectId, workerId) => {
+  signOff: (projectId, workerId, via) => {
     const s0 = current();
     act(
       (s) => ({
@@ -1023,6 +1037,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
                 workerId,
                 kind: "off" as const,
                 at: stamp(),
+                ...via,
               },
               ...s.gateLog,
             ]
@@ -3642,12 +3657,31 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   updateSub: (id, patch) =>
     update((s) => ({ ...s, subs: patchIn(s.subs, id, (x) => ({ ...x, ...patch })) })),
 
+  addSiteNote: (projectId, text) => {
+    const clean = text.trim();
+    if (!clean) return;
+    act(
+      (st) => ({
+        ...st,
+        siteNotes: [{ id: `n-${uid()}`, projectId, text: clean, at: localNow(), by: actorName(st) }, ...(st.siteNotes ?? [])],
+      }),
+      ev("Projects", projectId, `wrote a site note: ${clean.slice(0, 80)}`, "No note", "Added"),
+    );
+  },
+  removeSiteNote: (id) => {
+    const x = (current().siteNotes ?? []).find((q) => q.id === id);
+    if (!x) return;
+    act(
+      (st) => ({ ...st, siteNotes: (st.siteNotes ?? []).filter((q) => q.id !== id) }),
+      ev("Projects", x.projectId, `removed a site note: ${x.text.slice(0, 80)}`, "Added", "Removed"),
+    );
+  },
   addSitePhoto: (p) => {
     const id = `ph-${uid()}`;
     act(
       (st) => ({
         ...st,
-        sitePhotos: [{ ...p, id, at: localNow(), by: me.name }, ...(st.sitePhotos ?? [])],
+        sitePhotos: [{ ...p, id, at: localNow(), by: actorName(st) }, ...(st.sitePhotos ?? [])],
       }),
       ev("Photos", p.projectId, `added a ${p.tag.toLowerCase()} photo${p.caption ? `: ${p.caption}` : ""}`, "No photo", p.file.name),
     );
@@ -3857,7 +3891,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, [ready]);
 
   const value = useMemo<Store>(
-    () => ({ ...state, env: state.env ?? EMPTY_ENV, sitePhotos: state.sitePhotos ?? NO_PHOTOS, ready, ...actions }),
+    () => ({ ...state, env: state.env ?? EMPTY_ENV, sitePhotos: state.sitePhotos ?? NO_PHOTOS, siteNotes: state.siteNotes ?? NO_NOTES, ready, ...actions }),
     [ready, state],
   );
 
@@ -3913,6 +3947,7 @@ export function scopeOf(s: StoreValue, projectId: string) {
       /** the builder's own chemicals waiting for approval, or declined */
       chemicalsPendingIn: inP(s.chemicals.filter((c) => !onRegister(c))),
       sitePhotosIn: inP(s.sitePhotos),
+      siteNotesIn: inP(s.siteNotes),
       drillsIn: inP(s.drills),
       visitorsIn: inP(s.visitors),
       docsIn: all

@@ -1232,6 +1232,23 @@ export type GateEvent = {
   workerId: string;
   kind: "on" | "off";
   at: string;
+  /** set when the person did it themselves from their phone, checked against the site boundary */
+  by?: "location";
+  /** metres outside the boundary at the time, when they checked out after leaving */
+  outside?: number;
+};
+
+/** The person using the builder's app, who is not one of the workers on the register. */
+export const SELF_ID = "me";
+
+/** A short note or update written on site. */
+export type SiteNote = {
+  id: string;
+  projectId: string;
+  text: string;
+  /** yyyy-mm-ddThh:mm */
+  at: string;
+  by: string;
 };
 
 /** A subcontractor asking for one of its workers to be allowed onto a project. */
@@ -1507,6 +1524,13 @@ export const seedProjects: Project[] = [
     ],
     inductionTopics: INDUCTION_TOPICS,
     details: {
+      /* sample boundary, so location check-in can be tried */
+      perimeter: [
+        { lat: -33.8974, lng: 151.1786 },
+        { lat: -33.8974, lng: 151.1794 },
+        { lat: -33.8981, lng: 151.1794 },
+        { lat: -33.8981, lng: 151.1786 },
+      ],
       number: "J-2041",
       type: "Multi-unit residential",
       contractType: "Lump sum",
@@ -1585,6 +1609,13 @@ export const seedProjects: Project[] = [
     ],
     inductionTopics: INDUCTION_TOPICS,
     details: {
+      /* sample boundary, so location check-in can be tried */
+      perimeter: [
+        { lat: -33.9106, lng: 151.1546 },
+        { lat: -33.9106, lng: 151.1555 },
+        { lat: -33.9114, lng: 151.1555 },
+        { lat: -33.9114, lng: 151.1546 },
+      ],
       number: "J-1987",
       type: "Commercial new build",
       contractType: "Design and construct",

@@ -16,6 +16,7 @@ import {
 import { Icon } from "../Icons";
 import { Field, field } from "./ui";
 import { Select } from "./Select";
+import { PerimeterMap } from "./PerimeterMap";
 
 /**
  * The fields of each project section, used by the new-project page and by the edit dialogs on the project page,
@@ -306,6 +307,9 @@ export function SectionFields({ id, d, set }: { id: SectionId } & Draft) {
     case "site":
       return (
         <div className="grid gap-4 sm:grid-cols-2">
+          <Group title="Site boundary" hint="Draw around the site. People inside it can check in and out from their phone.">
+            <PerimeterMap value={d.perimeter} onChange={(v) => set("perimeter", v)} address={[d.address, d.suburb, d.state, d.postcode].filter(Boolean).join(" ")} />
+          </Group>
           <Txt {...b} k="assembly" label="Emergency assembly point" placeholder="Front boundary by the letterbox" />
           <Txt {...b} k="emergencyContact" label="Emergency contact on site" placeholder="Name and mobile" />
           <Txt {...b} k="hospital" label="Nearest hospital" />

@@ -1,5 +1,6 @@
 import type { Project, ProjectStatus } from "./data";
 import { INDUCTION_TOPICS } from "./data";
+import { hasPerimeter, type LatLng } from "./geo";
 
 /** The fuller project record: everything a builder needs on file before and during the job. All of it is optional, so older projects still work. */
 
@@ -52,6 +53,8 @@ export type ProjectDetails = {
   workersComp?: Cover;
   homeWarranty?: string;
   /* site and emergency */
+  /** the corners of the site, drawn on a map. People can check in from their phone inside it. */
+  perimeter?: LatLng[];
   siteAccess?: string;
   hospitalPhone?: string;
   firstAiders?: string;
@@ -162,7 +165,7 @@ export type ProjectDraft = {
     ProjectDetails,
     | "number" | "type" | "contractType" | "scope" | "storeys" | "floorArea" | "contractValue" | "suburb" | "state" | "postcode" | "council" | "lot"
     | "clientContact" | "clientPhone" | "clientEmail" | "supervisor" | "safetyOfficer" | "contacts"
-    | "plannedEnd" | "practicalCompletion" | "workingHours"
+    | "plannedEnd" | "practicalCompletion" | "workingHours" | "perimeter"
     | "daNumber" | "ccNumber" | "builderLicence" | "certifier" | "safeWorkRef" | "whsPlan" | "whsPlanDate" | "contractWorks" | "publicLiability" | "workersComp" | "homeWarranty"
     | "siteAccess" | "hospitalPhone" | "firstAiders" | "sitePhone" | "dbydRef" | "dbydDate" | "hazards" | "noKnownHazards" | "neighbours"
     | "highRisk" | "noHighRisk" | "ppe" | "siteRules" | "wasteMgmt" | "sedimentControls" | "noiseLimits" | "envNotes" | "notes"
@@ -219,6 +222,7 @@ export function draftFrom(p?: Project, today = ""): ProjectDraft {
     publicLiability: cover(d.publicLiability),
     workersComp: cover(d.workersComp),
     homeWarranty: d.homeWarranty ?? "",
+    perimeter: d.perimeter ?? [],
     siteAccess: d.siteAccess ?? "",
     hospitalPhone: d.hospitalPhone ?? "",
     firstAiders: d.firstAiders ?? "",
@@ -298,6 +302,7 @@ export function checks(p: Project, today: string): Check[] {
     c("cw", "approvals", "Contract works insurance, in date", coverOk(d.contractWorks, today)),
     c("wc", "approvals", "Workers compensation insurance, in date", coverOk(d.workersComp, today)),
     c("whsplan", "approvals", "WHS management plan prepared", !!d.whsPlan),
+    c("perimeter", "site", "Site boundary drawn for phone check-in", hasPerimeter(d.perimeter)),
     c("emergency", "site", "Assembly point, nearest hospital and emergency contact", has(p.assembly) && has(p.hospital) && has(p.emergencyContact)),
     c("firstaid", "site", "Wardens and first aiders named", has(p.wardens) && has(d.firstAiders)),
     c("dbyd", "site", "Dial Before You Dig reference", has(d.dbydRef)),

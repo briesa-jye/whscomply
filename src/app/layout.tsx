@@ -89,6 +89,8 @@ const links = [
   ["Demo dashboard", "/dashboard"],
   ["Login", "/login"],
   ["Sign up", "/signup"],
+  ["Support", "/support"],
+  ["Privacy", "/privacy"],
 ];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -23,8 +23,11 @@ import {
   siteOnboardingOk,
   type Project,
   type Worker,
+  me,
+  SELF_ID,
 } from "@/lib/data";
 import { fmtDate, todayISO } from "@/lib/format";
+import { fmtDistance } from "@/lib/geo";
 
 const VISITOR_FILTERS = ["On site", "All"] as const;
 
@@ -75,7 +78,9 @@ export function SiteAccess({
     siteOnboardingOk(s.siteOnboardings, w.company, project.id);
   const companyName = (w: Worker) =>
     w.company === "own" ? "Direct employee" : (subOf(w)?.name ?? "Contractor");
-  const workerById = (id: string) => s.workers.find((w) => w.id === id);
+  /** the builder's own user, who can check in by location but is not on the worker register */
+  const self = { id: SELF_ID, name: me.name, role: me.role, company: "own", inducted: [project.id], projects: [project.id], tickets: [] } as unknown as Worker;
+  const workerById = (id: string) => (id === SELF_ID ? self : s.workers.find((w) => w.id === id));
 
   const pending = crew.filter((w) => !w.inducted.includes(project.id));
   const pendingContractors = pending.filter((w) => w.company !== "own");
@@ -93,7 +98,7 @@ export function SiteAccess({
     .sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""))
     .slice(0, 4);
 
-  const onSite = crew.filter((w) => project.onSite.includes(w.id));
+  const onSite = [...(project.onSite.includes(SELF_ID) ? [self] : []), ...crew.filter((w) => project.onSite.includes(w.id))];
   const offSite = crew.filter((w) => !project.onSite.includes(w.id));
 
   const log = s.gateLog
@@ -478,7 +483,7 @@ export function SiteAccess({
           sub="Only inducted workers with a white card and current tickets, from approved companies with approved site onboarding, can sign on."
           right={<Pill tone="neutral">{onSite.length} on site</Pill>}
         />
-        {crew.length === 0 ? (
+        {crew.length === 0 && onSite.length === 0 ? (
           <EmptyState
             title="No workers allocated yet."
             body="Approve a contractor request above, or assign workers to this project from Personnel."
@@ -501,6 +506,11 @@ export function SiteAccess({
                   <span className="min-w-0 truncate font-semibold">
                     {workerById(g.workerId)?.name}
                   </span>
+                  {g.by === "location" && (
+                    <span className="shrink-0 text-ink-soft">
+                      by phone{g.outside ? `, ${fmtDistance(g.outside)} outside` : ""}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

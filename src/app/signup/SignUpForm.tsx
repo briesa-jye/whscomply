@@ -645,7 +645,11 @@ function CardStep({ plan, details }: { plan: BuilderPlan; details: Details }) {
           : `Start ${TRIAL_DAYS}-day free trial`}
       </button>
       <p className="mt-3 text-center text-xs leading-relaxed text-ink-soft">
-        You agree to the WHSCOMPLY terms and privacy policy. Cancel before{" "}
+        You agree to the WHSCOMPLY terms and{" "}
+        <Link href="/privacy" className="font-semibold underline">
+          privacy policy
+        </Link>
+        . Cancel before{" "}
         {ends} and you won&apos;t be charged.
       </p>
     </form>

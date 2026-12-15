@@ -22,6 +22,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry("/about", 0.6, "monthly"),
     entry("/resources", 0.6, "monthly"),
     entry("/states", 0.7, "monthly"),
+    entry("/support", 0.4, "monthly"),
+    entry("/privacy", 0.3, "monthly"),
     ...topics.map((t) => entry(`/solutions/${t.slug}`, 0.8, "monthly")),
     ...states.map((s) => entry(`/states/${s.slug}`, 0.7, "monthly")),
   ];

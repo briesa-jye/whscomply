@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Select } from "@/components/app/Select";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
@@ -166,6 +167,14 @@ export default function SettingsPage() {
       {tab === "Company" && <AppearanceCard className="mt-4 max-w-2xl" />}
 
       {tab === "Company" && <InstallCard className="mt-4 max-w-2xl" />}
+      <p className="mt-4 flex gap-6 text-sm text-ink-soft">
+        <Link href="/support" className="font-semibold underline">
+          Support
+        </Link>
+        <Link href="/privacy" className="font-semibold underline">
+          Privacy policy
+        </Link>
+      </p>
 
       {tab === "Company" && (
         <Card className="mt-4 max-w-2xl">
