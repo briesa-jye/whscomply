@@ -43,7 +43,7 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
     },
     {
       title: "AI toolkit",
-      href: "/dashboard/ai",
+      href: "/dashboard/help/ai-toolkit",
       icon: "list",
       words: "ai tools voice scan draft",
     },

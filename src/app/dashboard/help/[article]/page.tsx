@@ -6,7 +6,8 @@ import { Markdown } from "@/components/app/Markdown";
 import { HELP, helpById, neighbours, outline, readMinutes } from "@/lib/help";
 
 export function generateStaticParams() {
-  return HELP.map((a) => ({ article: a.id }));
+  // the AI toolkit has a page of its own at help/ai-toolkit
+  return HELP.filter((a) => a.id !== "ai-toolkit").map((a) => ({ article: a.id }));
 }
 
 export async function generateMetadata({

@@ -89,7 +89,7 @@ Editing a load saves a new revision and keeps the old one. A verified load goes 
     open: { href: "/dashboard", label: "Open the dashboard" },
     body: `## The sidebar
 The menu on the left holds every module, in groups:
-- **Dashboard, Assistance and AI toolkit** at the top.
+- **Dashboard and Assistance** at the top.
 - **Project management**: projects, the programme, site diary, drawings, RFIs, defects, photos and site notices. Open a project for its own dashboard, with **Site access** (induction approvals, worker sign in and out, and visitors) and **Details** beside it.
 - **Personnel**: workers and tickets, the training matrix and subcontractors.
 - **Site safety**: SWMS, permits to work, the risk register, inspections, incidents, actions and emergency management.
@@ -674,8 +674,7 @@ If the AI is not connected, a scripted run shows how it works using your real da
     category: "Assistance and AI",
     icon: "list",
     summary: "Voice, photo and drafting tools built into each module.",
-    open: { href: "/dashboard/ai", label: "Open the AI toolkit" },
-    body: `The **AI toolkit** page lists every tool and where it lives:
+    body: `This guide lists every AI tool and where it lives:
 - **Incident capture** and **scan notes** in Report incident.
 - **SWMS drafter** and **safety review**.
 - **Risk assessor** and **hazard spotting from a photo**.
@@ -683,7 +682,7 @@ If the AI is not connected, a scripted run shows how it works using your real da
 - **Ticket and insurance scanners**, **voice defects** and the **drawing title-block reader**.
 - **Weekly safety summary** and **text tools** (tidy, shorten, bullets, translate).
 
-Every result is a draft you can edit. Nothing is saved until you press the normal save button, and AI can make mistakes, so check anything safety-critical.`,
+Each tool gives you a draft you can edit, and nothing is saved until you press the normal save button. Assistance is different: in Autonomous mode it makes changes straight away. AI can make mistakes, so check anything safety-critical.`,
   },
 
   /* ---------- business and settings ---------- */
