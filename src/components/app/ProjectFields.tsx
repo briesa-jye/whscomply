@@ -14,7 +14,7 @@ import {
   type SectionId,
 } from "@/lib/projects";
 import { Icon } from "../Icons";
-import { Field, field } from "./ui";
+import { Field, field, noAutofill } from "./ui";
 import { Select } from "./Select";
 import { PerimeterMap } from "./PerimeterMap";
 import { AddressSearch } from "./AddressSearch";
@@ -44,8 +44,11 @@ function Txt({
   inputMode,
   className = "",
   required,
+  site,
 }: Draft & {
   k: TxtKey;
+  /** part of the site's address, which the browser must not fill from the user's own */
+  site?: boolean;
   label: string;
   hint?: string;
   placeholder?: string;
@@ -63,6 +66,7 @@ function Txt({
         onChange={(e) => set(k, e.target.value as ProjectDraft[typeof k])}
         placeholder={placeholder}
         className={field}
+        {...(site ? noAutofill : {})}
       />
     </Field>
   );
@@ -259,12 +263,12 @@ export function SectionFields({ id, d, set }: { id: SectionId } & Draft) {
           <Txt {...b} k="number" label="Job or project number" placeholder="J-2041" />
           <Pick {...b} k="type" label="Project type" options={PROJECT_TYPES} empty="Choose the type" />
           <StreetAddress {...b} />
-          <Txt {...b} k="suburb" label="Suburb" required />
+          <Txt {...b} k="suburb" label="Suburb" required site />
           <div className="grid grid-cols-2 gap-3">
             <Pick {...b} k="state" label="State" options={STATES} />
-            <Txt {...b} k="postcode" label="Postcode" required inputMode="numeric" />
+            <Txt {...b} k="postcode" label="Postcode" required inputMode="numeric" site />
           </div>
-          <Txt {...b} k="council" label="Local council" hint="decides the levy area and working hours" placeholder="Shellharbour City Council" />
+          <Txt {...b} k="council" label="Local council" hint="decides the levy area and working hours" placeholder="Shellharbour City Council" site />
           <Txt {...b} k="lot" label="Lot and plan" placeholder="Lot 12 DP 123456" />
           <Pick {...b} k="contractType" label="Contract type" options={CONTRACT_TYPES} empty="Choose the contract type" />
           <Txt {...b} k="contractValue" label="Contract value" hint="$, optional" inputMode="decimal" />

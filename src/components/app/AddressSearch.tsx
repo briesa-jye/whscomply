@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { addressDetails, searchAddresses, type AddressFill, type AddressHit } from "@/lib/address";
-import { field } from "./ui";
+import { field, noAutofill } from "./ui";
 
 /** A street address box that suggests real addresses as you type. It stays an ordinary text box if nothing is picked. */
 export function AddressSearch({ value, onType, onPick, placeholder }: { value: string; onType: (v: string) => void; onPick: (f: AddressFill) => void; placeholder?: string }) {
@@ -73,7 +73,7 @@ export function AddressSearch({ value, onType, onPick, placeholder }: { value: s
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
         aria-activedescendant={open ? `${id}-${active}` : undefined}
-        autoComplete="off"
+        {...noAutofill}
         value={value}
         placeholder={placeholder}
         className={field}

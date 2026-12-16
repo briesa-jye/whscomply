@@ -234,6 +234,12 @@ export const btnLight = `${btn} border border-line bg-surface hover:bg-tint`;
 export const field =
   "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-ink max-lg:py-3";
 
+/**
+ * For fields about a site, not the person typing: stops the browser and password managers offering their own saved
+ * details over the top. Chrome ignores autocomplete="off" on address fields, but leaves a one-time code box alone.
+ */
+export const noAutofill = { autoComplete: "one-time-code", spellCheck: false, "data-1p-ignore": true, "data-lpignore": "true" } as const;
+
 export function Field({
   label,
   hint,
