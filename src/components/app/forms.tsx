@@ -1,5 +1,7 @@
 "use client";
 
+import { prepareImage } from "@/lib/files";
+import { saveAttachment } from "@/lib/files";
 import type { Attachment } from "@/lib/files";
 import { AttachField } from "@/components/app/Attachments";
 import { subCapReason, workerCapReason } from "@/lib/usage";
@@ -1373,12 +1375,25 @@ export function DocForm({
 }: {
   name: string;
   onClose: () => void;
-  onSave: (d: { kind: string; expires: string | null }) => void;
+  onSave: (d: { kind: string; expires: string | null; files: Attachment[] }) => void;
 }) {
   const ai = useAi();
   const [kind, setKind] = useState(DOC_KINDS[0]);
   const [expires, setExpires] = useState("");
   const [note, setNote] = useState("");
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [fileError, setFileError] = useState("");
+
+  // a scanned certificate is kept with the document as well as read, whether or not the reading works
+  const keep = async (f: File) => {
+    setFileError("");
+    try {
+      const saved = await saveAttachment(await prepareImage(f));
+      setFiles((now) => [...now, saved]);
+    } catch (x) {
+      setFileError((x as Error).message || "Could not save that file.");
+    }
+  };
 
   const scan = async (f: AiFile) => {
     const r = await ai.run<ScanResult>("scan", {}, f);
@@ -1398,7 +1413,7 @@ export function DocForm({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onSave({ kind, expires: expires || null });
+          onSave({ kind, expires: expires || null, files });
           onClose();
         }}
         className="grid gap-4"
@@ -1412,6 +1427,7 @@ export function DocForm({
               label="Photograph or upload"
               disabled={ai.busy}
               onFile={scan}
+              onPick={keep}
               onError={(m) => ai.setProblem({ code: "file", message: m })}
             />
             {ai.busy && <Busy label="Reading the document" />}
@@ -1442,6 +1458,15 @@ export function DocForm({
             className={field}
           />
         </Field>
+        <div>
+          <p className="mb-1.5 text-sm font-semibold">Certificate or file</p>
+          <AttachField files={files} onChange={setFiles} label="Upload the certificate" />
+          {fileError && (
+            <p role="alert" className="mt-1 text-xs font-semibold">
+              {fileError}
+            </p>
+          )}
+        </div>
         <Actions onClose={onClose} submit="Save document" />
       </form>
     </Shell>

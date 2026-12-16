@@ -211,12 +211,15 @@ export function AiFilled({ items, onUndo }: { items: [string, string][]; onUndo:
 export function FileButton({
   label,
   onFile,
+  onPick,
   onError,
   disabled,
   accept = "image/*,application/pdf",
 }: {
   label: string;
   onFile: (f: AiFile) => void;
+  /** the file as chosen, for a form that also keeps it */
+  onPick?: (f: File) => void;
   onError?: (m: string) => void;
   disabled?: boolean;
   accept?: string;
@@ -242,6 +245,7 @@ export function FileButton({
           const f = e.target.files?.[0];
           e.target.value = "";
           if (!f) return;
+          onPick?.(f);
           try {
             onFile(await toAiFile(f));
           } catch (err) {

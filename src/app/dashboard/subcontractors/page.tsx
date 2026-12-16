@@ -96,7 +96,7 @@ export default function SubsPage() {
                     return (
                       <li
                         key={d.id}
-                        className="flex items-center gap-3 border-b border-line px-5 py-3 last:border-0"
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-3 last:border-0"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">
@@ -108,11 +108,6 @@ export default function SubsPage() {
                               : "No expiry"}
                           </span>
                         </span>
-                        <AttachField
-                          files={d.files ?? []}
-                          onChange={(files) => s.setDocFiles(x.id, d.id, files)}
-                          label="Certificate"
-                        />
                         <Pill
                           tone={
                             e === "expired"
@@ -136,6 +131,14 @@ export default function SubsPage() {
                         >
                           <Icon name="close" className="h-4 w-4" />
                         </button>
+                        <div className="w-full">
+                          <AttachField
+                            files={d.files ?? []}
+                            onChange={(files) => s.setDocFiles(x.id, d.id, files)}
+                            label="Certificate"
+                            compact
+                          />
+                        </div>
                       </li>
                     );
                   })}

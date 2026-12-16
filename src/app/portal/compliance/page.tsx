@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachField } from "@/components/app/Attachments";
 import { useState } from "react";
 import { DocForm } from "@/components/app/forms";
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
@@ -45,7 +46,8 @@ export default function PortalCompliance() {
                   className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
                 >
                   <span className="font-semibold">{d.kind}</span>
-                  <span className="flex items-center gap-3">
+                  <span className="flex flex-wrap items-center gap-3">
+                    <AttachField files={d.files ?? []} onChange={(files) => p.setDocFiles(p.subId, d.id, files)} label="Certificate" compact />
                     <ExpiryPill expires={d.expires} warn={p.warn} />
                     <button
                       type="button"
