@@ -3,7 +3,7 @@
 import { useState, type DragEvent } from "react";
 import { useStore } from "@/components/app/DemoStore";
 import { Select } from "@/components/app/Select";
-import { btnDark, btnLight, Card, CardHead, EmptyState, field, PageHeading, Pill } from "@/components/app/ui";
+import { btnDark, btnLight, Card, CardHead, field, Pill } from "@/components/app/ui";
 import { DOC_KINDS, me, TICKET_KINDS } from "@/lib/data";
 import { prepareImage, saveAttachment } from "@/lib/files";
 import { applyImport, type ImportResult } from "@/lib/import-apply";
@@ -22,7 +22,6 @@ import {
   type Rows,
   type Table,
 } from "@/lib/import";
-import { isAdmin, myRole } from "@/lib/roles";
 
 type Sheet = { id: string; source: string; table: Table; map: Mapping };
 type Doc = { id: string; file: File; target: string; kind: string; expires: string };
@@ -77,7 +76,7 @@ function template(kind: ImportKind) {
   URL.revokeObjectURL(a.href);
 }
 
-export default function ImportPage() {
+export function ImportSection() {
   const s = useStore();
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [docs, setDocs] = useState<Doc[]>([]);
@@ -86,17 +85,6 @@ export default function ImportPage() {
   const [filed, setFiled] = useState("");
   const [plantProject, setPlantProject] = useState("");
   const [busy, setBusy] = useState(false);
-
-  if (!isAdmin(myRole(s.members))) {
-    return (
-      <>
-        <PageHeading title="Import data" />
-        <Card>
-          <EmptyState title="Ask an admin" body="Only admins can import records into the business." />
-        </Card>
-      </>
-    );
-  }
 
   const have = { projects: s.projects, subs: s.subs, workers: s.workers, plant: s.plant };
   const planned = sheets.map((x) => ({ ...x, items: x.table.kind ? planItems(x.table.kind, x.table, have, x.map) : [] }));
@@ -181,9 +169,8 @@ export default function ImportPage() {
   const setDoc = (id: string, patch: Partial<Doc>) => setDocs((now) => now.map((d) => (d.id === id ? { ...d, ...patch } : d)));
 
   return (
-    <>
-      <PageHeading title="Import data" sub="Bring your records from other software. Upload what you can export, check what we found, then import." />
-      <div className="space-y-6">
+    <div className="max-w-4xl space-y-6">
+        <p className="text-sm text-ink-soft">Bring your records from other software. Upload what you can export, check what we found, then import.</p>
         {problem && (
           <p role="alert" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-sm">
             {problem}
@@ -379,7 +366,6 @@ export default function ImportPage() {
             )}
           </div>
         </Card>
-      </div>
-    </>
+    </div>
   );
 }

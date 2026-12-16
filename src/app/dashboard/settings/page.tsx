@@ -21,12 +21,14 @@ import { AppearanceCard } from "@/components/app/AppearanceCard";
 import { InstallCard } from "@/components/Pwa";
 import { ROLES, type Role, type Settings } from "@/lib/data";
 import { BillingSection } from "./BillingSection";
+import { ImportSection } from "./ImportSection";
+import { isAdmin, myRole } from "@/lib/roles";
 import { STANDARDS, money } from "@/lib/iso/standards";
 import type { IsoStd } from "@/lib/iso/types";
 import { fmtDate } from "@/lib/format";
 import { ISO_VAULT_LIVE } from "@/lib/modules";
 
-const TABS = ["Company", "Team", "Billing", "Notifications"] as const;
+const TABS = ["Company", "Team", "Billing", "Notifications", "Import data"] as const;
 
 const NOTIFY: { key: keyof Settings["notify"]; label: string; sub: string }[] =
   [
@@ -91,9 +93,12 @@ export default function SettingsPage() {
       <TabBar
         label="Settings"
         value={tab}
-        options={[...TABS]}
+        // only admins can bring records into the business
+        options={TABS.filter((t) => t !== "Import data" || isAdmin(myRole(s.members)))}
         onChange={setTab}
       />
+
+      {tab === "Import data" && <ImportSection />}
 
       {tab === "Company" && (
         <Card className="max-w-2xl">
