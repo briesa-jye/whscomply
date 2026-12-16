@@ -6,15 +6,15 @@ export const ENQUIRY_FIELDS = [
   ["company", "Company"],
   ["role", "Role"],
   ["state", "State"],
-  ["projects", "Live projects"],
-  ["workers", "People on site"],
+  ["workers", "Active workers"],
+  ["subs", "Subcontractors"],
   ["message", "About the business"],
 ] as const;
 
 export type EnquiryField = (typeof ENQUIRY_FIELDS)[number][0];
 export type Enquiry = Record<EnquiryField, string>;
 
-const REQUIRED: EnquiryField[] = ["name", "email", "company", "projects", "message"];
+const REQUIRED: EnquiryField[] = ["name", "email", "company", "workers", "message"];
 
 /** Trim and cap whatever was posted, then say what is wrong with it, if anything. */
 export function readEnquiry(input: unknown): { enquiry: Enquiry; error: string | null } {

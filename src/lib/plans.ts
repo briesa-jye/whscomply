@@ -1,25 +1,23 @@
-/** Builder plans. Subcontractors are free: a builder onboards them from their own dashboard. */
+/**
+ * Builder plans, priced by size: how many of the builder's own workers and how many subcontractors are active.
+ * Projects are unlimited on every plan, and a subcontractor's own account is free.
+ */
 export const BUILDER_PLANS = [
   {
     name: "Small",
-    price: 149,
-    projects: "Up to 3 live projects",
-    limit: 3 as number | null,
-    blurb: "For a builder with a few live sites.",
+    price: 249,
+    covers: "Up to 10 active workers and 15 active subcontractors",
+    workers: 10,
+    subs: 15,
+    blurb: "For a builder with a small crew.",
   },
   {
     name: "Medium",
-    price: 349,
-    projects: "Up to 7 live projects",
-    limit: 7 as number | null,
-    blurb: "For a builder running several projects at once.",
-  },
-  {
-    name: "Large",
     price: 549,
-    projects: "Up to 15 live projects",
-    limit: 15 as number | null,
-    blurb: "For a multi-site builder with a safety team.",
+    covers: "11 to 30 active workers and up to 50 active subcontractors",
+    workers: 30,
+    subs: 50,
+    blurb: "For a growing builder with a bigger team.",
   },
 ] as const;
 
@@ -28,10 +26,13 @@ export const planPrice = (name: string) =>
   BUILDER_PLANS.find((p) => p.name === name)?.price ?? 0;
 export const TRIAL_DAYS = 14;
 
+/** Said wherever the limits are, so "active" is never left to guess. */
+export const ACTIVE_MEANS = "Active means on a live project. Finish a job and that room is free again.";
+
 /** Above the largest plan: no listed price and no self-serve sign up, we talk first. */
 export const ENTERPRISE = {
   name: "Enterprise",
-  projects: "More than 15 live projects",
-  blurb: "For larger builders with many sites.",
+  covers: "31 or more active workers and unlimited subcontractors",
+  blurb: "For larger builders with big teams.",
   href: "/enterprise",
 } as const;

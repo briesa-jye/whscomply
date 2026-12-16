@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ENTERPRISE } from "@/lib/plans";
+import { ENTERPRISE, ACTIVE_MEANS } from "@/lib/plans";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
@@ -16,7 +16,7 @@ import {
   type PlanName,
 } from "@/lib/billing";
 import { todayISO } from "@/lib/format";
-import { gstOn, liveProjects, planBlocker } from "@/lib/usage";
+import { activeSubs, activeWorkers, gstOn, planBlocker } from "@/lib/usage";
 import { PlanChangeDialog } from "./PlanChangeDialog";
 import { UpdateCardDialog } from "./UpdateCardDialog";
 
@@ -38,6 +38,9 @@ export function BillingSection() {
     ready,
     settings,
     projects,
+    workers,
+    subs,
+    invites,
     updateCard,
     setPlan,
     upgradePlan,
@@ -57,16 +60,18 @@ export function BillingSection() {
   const invoices = settings.invoices ?? SEED_INVOICES;
   const renews = ready ? isoOf(billingPeriod(new Date()).end) : "";
   const nextPlan = pending ? PLANS[pending.plan] : current;
-  const projectCount = liveProjects(projects).length;
+  const business = { projects, workers, subs, invites };
+  const workerCount = activeWorkers(business).length;
+  const subCount = activeSubs(business).length;
 
   const choose = (plan: PlanName) => {
     setNotice("");
     setError("");
     if (plan === cur) return;
-    const blocker = planBlocker(plan, projects);
+    const blocker = planBlocker(plan, business);
     if (blocker)
       return setError(
-        `You cannot move to ${plan} yet. ${blocker} Close or archive finished projects first.`,
+        `You cannot move to ${plan} yet. ${blocker} Close finished projects first.`,
       );
     setTarget(plan);
   };
@@ -216,9 +221,9 @@ export function BillingSection() {
       <Card>
         <CardHead
           title="Change plan"
-          sub="By live projects, never per worker. You see the exact cost before anything changes."
+          sub={`Unlimited projects. You have ${workerCount} active workers and ${subCount} active subcontractors. ${ACTIVE_MEANS}`}
         />
-        <div className="grid gap-3 p-5 md:grid-cols-3">
+        <div className="grid gap-3 p-5 md:grid-cols-2">
           {(Object.keys(PLANS) as PlanName[]).map((name) => {
             const p = PLANS[name];
             const on = name === cur;
@@ -238,8 +243,8 @@ export function BillingSection() {
                   </span>
                 </p>
                 <ul className="mt-3 flex-1 space-y-1 text-xs text-ink-soft">
-                  <li>{p.projects}</li>
-                  <li>Never charged per worker</li>
+                  <li>{p.covers}</li>
+                  <li>Unlimited projects</li>
                   <li>Subcontractors join free</li>
                 </ul>
                 <button
@@ -263,7 +268,7 @@ export function BillingSection() {
           })}
         </div>
         <p className="border-t border-line bg-bg px-5 py-3 text-xs text-ink-soft">
-          Subcontractors are always free. Only the builder pays. More than 15 live projects?{" "}
+          Subcontractors are always free. Only the builder pays. More than 30 active workers or 50 subcontractors?{" "}
           <Link href={ENTERPRISE.href} className="font-semibold text-ink underline">
             Ask about Enterprise
           </Link>
@@ -353,7 +358,7 @@ export function BillingSection() {
           kind={changeKind(cur, target, trial)}
           trialEnds={settings.trialEnds}
           card={settings.card ?? { brand: "Visa", last4: "4242" }}
-          projects={projectCount}
+          usage={`${workerCount} active workers and ${subCount} active subcontractors`}
           onClose={() => setTarget(null)}
           onUpgrade={(p) => {
             upgradePlan(p);

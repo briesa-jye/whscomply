@@ -7,7 +7,7 @@ import { EnquiryForm } from "./EnquiryForm";
 
 export const metadata: Metadata = {
   title: "Enterprise",
-  description: "WHSCOMPLY for builders running more than 15 live projects. Tell us about your business and we will get in touch.",
+  description: "WHSCOMPLY for builders with 31 or more active workers. Tell us about your business and we will get in touch.",
   alternates: { canonical: "/enterprise" },
 };
 
@@ -25,7 +25,7 @@ export default function Enterprise() {
         eyebrow="Enterprise"
         title={
           <>
-            Running more than 15 <span className="tape">sites</span>?
+            More than 30 <span className="tape">workers</span>?
           </>
         }
       >
@@ -33,7 +33,7 @@ export default function Enterprise() {
       </PageHeader>
       <section className="mx-auto mt-10 grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
         <ul data-reveal className="space-y-4 self-start">
-          {["More than 15 live projects", "A plan sized to your business", "Help rolling out across your teams", "Subcontractors still join free"].map((t) => (
+          {["31 or more active workers", "Unlimited subcontractors and projects", "Help rolling out across your teams", "A named contact"].map((t) => (
             <li key={t} className="flex items-start gap-3 text-ink">
               <Icon name="check" className="mt-1 h-5 w-5 shrink-0 text-ink" /> {t}
             </li>

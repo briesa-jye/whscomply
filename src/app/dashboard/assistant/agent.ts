@@ -1,4 +1,5 @@
 import type { useStore } from "@/components/app/DemoStore";
+import { subCapReason, workerCapReason } from "@/lib/usage";
 import { toolByName } from "@/lib/agent-tools";
 import { ADMIN_ONLY_PROJECTS, canCreateProjects } from "@/lib/roles";
 import { matchByName, matchMaterial } from "@/lib/env/docket";
@@ -1552,6 +1553,8 @@ export async function executeTool(
         if (store.projects.find((x) => x.id === projectId)?.closedAt) return fail("That project is closed and stored.");
         if (sub.projects.includes(projectId)) return fail(`${sub.name} is already on ${pname(projectId)}.`);
         if (store.invites.some((i) => i.subId === sub.id && i.projectId === projectId && i.status === "Pending")) return fail(`${sub.name} already has a pending invitation to ${pname(projectId)}.`);
+        const full = subCapReason(store, [projectId], sub.id);
+        if (full) return fail(full);
         store.inviteSub(sub.id, projectId);
         return {
           ok: true,
@@ -1568,6 +1571,8 @@ export async function executeTool(
         const ids = Array.isArray(input.project_ids) ? input.project_ids.map(s).filter(Boolean) : [];
         const bad = ids.find((id) => !store.projects.some((p) => p.id === id));
         if (bad) return fail(`No project with the id ${bad}. Call list_projects.`);
+        const full = workerCapReason(store, company, ids);
+        if (full) return fail(full);
         const id = store.addWorker({ name, role: s(input.role), company, phone: s(input.phone), projects: ids });
         return {
           ok: true,

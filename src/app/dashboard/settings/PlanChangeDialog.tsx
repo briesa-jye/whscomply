@@ -32,7 +32,7 @@ export function PlanChangeDialog({
   kind,
   trialEnds,
   card,
-  projects,
+  usage,
   onClose,
   onUpgrade,
   onDowngrade,
@@ -43,7 +43,8 @@ export function PlanChangeDialog({
   kind: ChangeKind;
   trialEnds?: string;
   card?: { brand: string; last4: string };
-  projects: number;
+  /** what the business is using now, in words */
+  usage: string;
   onClose: () => void;
   onUpgrade: (p: Proration) => void;
   onDowngrade: (on: Date) => void;
@@ -156,7 +157,7 @@ export function PlanChangeDialog({
                   name="check"
                   className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
                 />
-                {to} allows {next.limit ? `up to ${next.limit} live projects` : "unlimited live projects"}. You have {projects}.
+                {to} allows up to {next.workers} active workers and {next.subs} active subcontractors. You have {usage}.
               </li>
               <li className="flex gap-2">
                 <Icon

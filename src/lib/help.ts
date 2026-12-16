@@ -741,13 +741,13 @@ Documents do not certify you. A certification body accredited by JAS-ANZ audits 
     summary: "Upgrade, downgrade, update your card and download tax invoices.",
     open: { href: "/dashboard/settings", label: "Open settings" },
     body: `## Your plan
-Open **Settings**, then **Billing**. Small is A$149 (up to 3 live projects), Medium A$349 (up to 7) and Large A$549 (up to 15) a month plus GST, never per worker. For more than 15 live projects, ask about Enterprise. Subcontractors are free. Billing runs by calendar month and renews on the 1st.
+Open **Settings**, then **Billing**. Small is A$249 a month plus GST for up to 10 active workers and 15 active subcontractors. Medium is A$549 for 11 to 30 workers and up to 50 subcontractors. Enterprise is for 31 or more workers. Projects are unlimited, and active means on a live project. Subcontractor accounts are free. Billing runs by calendar month and renews on the 1st.
 
 ## Upgrading
 Choose a bigger plan. It starts straight away. You see the exact figures first: the rest of the month on the new plan, less the unused part of the old one, plus GST. That difference is charged to your card now, with a tax invoice. From the next billing date you pay the new monthly price.
 
 ## Downgrading
-Choose a smaller plan. You keep your current plan until the next billing date and then move down. There is no refund for the rest of the month. You can cancel the change before then. You cannot move to a plan with fewer live projects than you have, so close or archive finished projects first.
+Choose a smaller plan. You keep your current plan until the next billing date and then move down. There is no refund for the rest of the month. You can cancel the change before then. You cannot move to a plan that holds fewer active workers or subcontractors than you have. Close finished projects first.
 
 ## During the free trial
 Switching plan is free and takes effect immediately. The first charge is when the trial ends.

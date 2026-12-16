@@ -71,23 +71,22 @@ export function EnquiryForm() {
           </Select>
         </label>
         <label className={label}>
-          Live projects
-          <Select name="projects" defaultValue="" className={field}>
+          Active workers
+          <Select name="workers" defaultValue="" className={field}>
             <option value="">Select a range</option>
-            <option>16 to 30</option>
-            <option>31 to 60</option>
-            <option>More than 60</option>
-            <option>15 or fewer</option>
+            <option>31 to 75</option>
+            <option>76 to 200</option>
+            <option>More than 200</option>
+            <option>30 or fewer</option>
           </Select>
         </label>
         <label className={label}>
-          People on your sites {optional}
-          <Select name="workers" defaultValue="" className={field}>
+          Subcontractors you use {optional}
+          <Select name="subs" defaultValue="" className={field}>
             <option value="">Select a range</option>
-            <option>Under 100</option>
-            <option>100 to 500</option>
-            <option>500 to 2,000</option>
-            <option>More than 2,000</option>
+            <option>50 or fewer</option>
+            <option>51 to 150</option>
+            <option>More than 150</option>
           </Select>
         </label>
         <label className={`${label} sm:col-span-2`}>

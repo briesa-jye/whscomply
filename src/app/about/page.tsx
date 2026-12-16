@@ -22,7 +22,7 @@ const principles = [
   ],
   [
     "Priced so hiring is free",
-    "By project, never per head. Taking on another labourer should not be a budget conversation.",
+    "Unlimited projects, priced by the size of your team. Starting another job should not be a budget conversation.",
   ],
   [
     "Built with builders",

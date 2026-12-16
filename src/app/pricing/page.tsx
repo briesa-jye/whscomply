@@ -6,16 +6,16 @@ import { breadcrumbs, faqPage, JsonLd } from "@/lib/jsonld";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Pricing: Small $149, Medium $349, Large $549 a Month, and Enterprise",
+  title: "Pricing: Small $249, Medium $549 a Month, and Enterprise",
   description:
-    "WHSCOMPLY for builders is $149, $349 or $549 a month for up to 3, 7 or 15 live projects, never per worker. Enterprise for more. Subcontractors are free.",
+    "WHSCOMPLY for builders is $249 a month for up to 10 active workers and $549 for 11 to 30, with unlimited projects. Enterprise for more. Subcontractors are free.",
   alternates: { canonical: "/pricing" },
 };
 
 const faqs = [
   [
-    "Do you charge per worker?",
-    "No. Builder plans follow the number of live projects you run. Every worker, subcontractor and site manager has an account of their own.",
+    "How is the price worked out?",
+    "By the size of your team. Small covers up to 10 of your own active workers and 15 active subcontractors. Medium covers 11 to 30 workers and 50 subcontractors. Enterprise is for 31 or more workers. Projects are unlimited on every plan. Active means on a live project.",
   ],
   [
     "Are subcontractors really free?",
@@ -63,11 +63,11 @@ export default function Pricing() {
         eyebrow="Pricing"
         title={
           <>
-            Priced by project, never per <span className="tape">worker</span>.
+            Unlimited projects, priced by <span className="tape">team</span>.
           </>
         }
       >
-        Pick the plan that fits how many live projects you run. Subcontractors
+        Pick the plan that fits the size of your team. Subcontractors
         join free. Hover or tap a plan to compare.
       </PageHeader>
 
@@ -76,7 +76,7 @@ export default function Pricing() {
         className="mx-auto mt-10 flex max-w-6xl flex-wrap gap-x-8 gap-y-3 px-5 font-semibold sm:px-8"
       >
         {[
-          "No per-worker charges",
+          "Unlimited projects",
           "Subcontractors are free",
           "Inspector access is free",
           "Bring your existing records",

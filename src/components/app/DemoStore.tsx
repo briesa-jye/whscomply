@@ -127,6 +127,7 @@ import {
   type Proration,
 } from "@/lib/billing";
 import { PLANS } from "@/lib/billing";
+import { subCapReason, workerCapReason } from "@/lib/usage";
 import type { BuilderPlan } from "@/lib/plans";
 import { ISO_PRICE, money } from "@/lib/iso/standards";
 import type { IsoDocState, IsoProfile, IsoState, IsoStd } from "@/lib/iso/types";
@@ -298,8 +299,15 @@ function valid(p: Saved | null): p is Saved {
 
 /** Fill in lists added after a browser first saved its demo state, so older saves keep their data. */
 function migrate(p: Saved): Saved {
+  // the Large plan is gone: an older save on it moves to the biggest plan there is
+  const { plan, pendingPlan } = p.settings;
   return {
     ...p,
+    settings: {
+      ...p.settings,
+      plan: plan && !PLANS[plan] ? "Medium" : plan,
+      pendingPlan: pendingPlan && !PLANS[pendingPlan.plan] ? undefined : pendingPlan,
+    },
     // the demo user became an Admin when creating projects was limited to admins; applied once to older saves
     members: p.adminSeeded
       ? p.members
@@ -1164,6 +1172,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   },
 
   addWorker: (i) => {
+    if (workerCapReason(current(), i.company, i.projects)) return "";
     const id = `w-${uid()}`;
     act(
       (s) => ({
@@ -1248,6 +1257,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   },
 
   addSub: (i) => {
+    if (subCapReason(current(), i.projects)) return "";
     const id = `s-${uid()}`;
     act(
       (s) => ({
@@ -3663,6 +3673,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   inviteSub: (subId, projectId) => {
     const s0 = current();
     if (
+      subCapReason(s0, [projectId], subId) ||
       s0.invites.some(
         (i) =>
           i.subId === subId && i.projectId === projectId && i.status === "Pending",

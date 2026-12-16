@@ -10,6 +10,7 @@ import { ROLES, type Project, type Role } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { invitable, staffNotOn, staffOn } from "@/lib/invites";
 import { isAdmin, myRole } from "@/lib/roles";
+import { subCapReason } from "@/lib/usage";
 
 const initials = (name: string) =>
   name
@@ -211,6 +212,8 @@ function InviteSub({ project, existing, onClose }: { project: Project; existing:
   function submit(e: FormEvent) {
     e.preventDefault();
     if (pick) {
+      const full = subCapReason(s, [project.id], pick);
+      if (full) return setError(full);
       s.inviteSub(pick, project.id);
       return onClose();
     }
@@ -218,6 +221,8 @@ function InviteSub({ project, existing, onClose }: { project: Project; existing:
     if (!EMAIL.test(d.email.trim())) return setError("Enter their email address. They sign in with it.");
     // one business per email: invite the one already on your list rather than adding it twice
     const known = s.subs.find((x) => x.email?.toLowerCase() === d.email.trim().toLowerCase());
+    const full = subCapReason(s, [project.id], known?.id);
+    if (full) return setError(full);
     if (known) s.inviteSub(known.id, project.id);
     else s.addSub({ name: d.name.trim(), trade: d.trade.trim(), contact: d.contact.trim(), phone: d.phone.trim(), email: d.email.trim(), projects: [project.id] });
     onClose();

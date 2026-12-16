@@ -2,6 +2,7 @@
 
 import type { Attachment } from "@/lib/files";
 import { AttachField } from "@/components/app/Attachments";
+import { subCapReason, workerCapReason } from "@/lib/usage";
 import { Select } from "@/components/app/Select";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -1085,7 +1086,9 @@ export function ActionForm({
 /* ---------- people ---------- */
 
 export function WorkerForm({ onClose }: { onClose: () => void }) {
-  const { addWorker, subs, scopeId, all, projects: every } = useScope();
+  const store = useScope();
+  const { addWorker, subs, scopeId, all, projects: every } = store;
+  const [full, setFull] = useState<string | null>(null);
   const projects = every.filter((p) => !p.closedAt);
   return (
     <Shell
@@ -1099,6 +1102,8 @@ export function WorkerForm({ onClose }: { onClose: () => void }) {
           const picked = projects
             .filter((p) => g(`p-${p.id}`) === "on")
             .map((p) => p.id);
+          const reason = workerCapReason(store, g("company"), picked);
+          if (reason) return setFull(reason);
           addWorker({
             name: g("name"),
             role: g("role"),
@@ -1110,6 +1115,11 @@ export function WorkerForm({ onClose }: { onClose: () => void }) {
         }}
         className="grid gap-4 sm:grid-cols-2"
       >
+        {full && (
+          <p role="alert" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-sm sm:col-span-2">
+            {full}
+          </p>
+        )}
         <Field label="Full name">
           <input name="name" required className={field} />
         </Field>
@@ -1279,7 +1289,9 @@ export function TicketForm({
 }
 
 export function SubForm({ onClose }: { onClose: () => void }) {
-  const { addSub, scopeId, all, projects: every } = useScope();
+  const store = useScope();
+  const { addSub, scopeId, all, projects: every } = store;
+  const [full, setFull] = useState<string | null>(null);
   const projects = every.filter((p) => !p.closedAt);
   return (
     <Shell
@@ -1290,6 +1302,8 @@ export function SubForm({ onClose }: { onClose: () => void }) {
       <form
         onSubmit={(e) => {
           const g = fd(e);
+          const reason = subCapReason(store, projects.filter((x) => g(`p-${x.id}`) === "on").map((x) => x.id));
+          if (reason) return setFull(reason);
           addSub({
             name: g("name"),
             trade: g("trade"),
@@ -1304,6 +1318,11 @@ export function SubForm({ onClose }: { onClose: () => void }) {
         }}
         className="grid gap-4 sm:grid-cols-2"
       >
+        {full && (
+          <p role="alert" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-sm sm:col-span-2">
+            {full}
+          </p>
+        )}
         <Field label="Business name">
           <input name="name" required className={field} />
         </Field>

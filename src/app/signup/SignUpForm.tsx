@@ -470,7 +470,7 @@ function PlanStep({
     >
       <Heading
         title="Choose your plan"
-        sub="Priced by live projects, never per worker. Subcontractors join free."
+        sub="Unlimited projects on every plan. Subcontractors join free."
       />
       <fieldset className="mt-5 space-y-2.5">
         <legend className="sr-only">Plan</legend>
@@ -502,7 +502,7 @@ function PlanStep({
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-ink">{p.name}</span>
                 <span className="block text-xs text-ink-soft">
-                  {p.projects}
+                  {p.covers}
                 </span>
               </span>
               <span className="shrink-0 text-right">
@@ -516,7 +516,7 @@ function PlanStep({
         })}
       </fieldset>
       <p className="mt-2.5 text-xs text-ink-soft">
-        More than 15 live projects?{" "}
+        More than 30 active workers?{" "}
         <Link href={ENTERPRISE.href} className="font-semibold text-accent hover:underline">
           Ask about Enterprise
         </Link>

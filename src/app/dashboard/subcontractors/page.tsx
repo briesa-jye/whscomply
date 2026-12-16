@@ -3,6 +3,7 @@
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { CopyInvite } from "@/components/app/CopyInvite";
+import { subCapReason } from "@/lib/usage";
 import { Icon } from "@/components/Icons";
 import { useScope, useStore } from "@/components/app/DemoStore";
 import { DocForm, SubForm } from "@/components/app/forms";
@@ -175,7 +176,10 @@ export default function SubsPage() {
                     <Select
                       value=""
                       onChange={(e) => {
-                        if (e.target.value) all.inviteSub(x.id, e.target.value);
+                        if (!e.target.value) return;
+                        const full = subCapReason(all, [e.target.value], x.id);
+                        if (full) window.alert(full);
+                        else all.inviteSub(x.id, e.target.value);
                       }}
                       className="rounded-lg border border-line bg-bg px-2 py-1.5 text-xs font-normal"
                     >

@@ -12,11 +12,11 @@ import { BUILDER_PLANS, type BuilderPlan } from "./plans";
 export type PlanName = BuilderPlan;
 export const PLANS: Record<
   PlanName,
-  { price: number; blurb: string; projects: string; limit: number | null }
+  { price: number; blurb: string; covers: string; workers: number; subs: number }
 > = Object.fromEntries(
   BUILDER_PLANS.map((p) => [
     p.name,
-    { price: p.price, blurb: p.blurb, projects: p.projects, limit: p.limit },
+    { price: p.price, blurb: p.blurb, covers: p.covers, workers: p.workers, subs: p.subs },
   ]),
 ) as never;
 
@@ -99,7 +99,7 @@ export type Invoice = {
   id: string;
   /** ISO date issued. */
   date: string;
-  /** What it covers, e.g. "November 2026" or "Plan change, Small to Large". */
+  /** What it covers, e.g. "November 2026" or "Plan change, Small to Medium". */
   title: string;
   lines: InvoiceLine[];
   subtotal: number;

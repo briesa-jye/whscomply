@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon, type IconName } from "./Icons";
-import { ENTERPRISE } from "@/lib/plans";
+import { ACTIVE_MEANS, ENTERPRISE } from "@/lib/plans";
 
 type Plan = {
   name: string;
@@ -21,12 +21,12 @@ const plans: Plan[] = [
   {
     name: "Small",
     icon: "user",
-    price: 149,
-    blurb: "For a builder with a few live sites.",
+    price: 249,
+    blurb: "For a builder with a small crew.",
     top: [
-      "Up to 3 live projects",
-      "Never charged per worker",
-      "Subcontractors join free",
+      "Up to 10 active workers",
+      "Up to 15 active subcontractors",
+      "Unlimited projects",
     ],
     lead: "What's included:",
     features: [
@@ -40,13 +40,13 @@ const plans: Plan[] = [
   {
     name: "Medium",
     icon: "store",
-    price: 349,
-    blurb: "For a builder running several projects at once.",
+    price: 549,
+    blurb: "For a growing builder with a bigger team.",
     badge: "Popular",
     top: [
-      "Up to 7 live projects",
-      "Never charged per worker",
-      "Subcontractors join free",
+      "11 to 30 active workers",
+      "Up to 50 active subcontractors",
+      "Unlimited projects",
     ],
     lead: "Everything in Small, plus:",
     features: [
@@ -58,15 +58,11 @@ const plans: Plan[] = [
     ],
   },
   {
-    name: "Large",
+    name: ENTERPRISE.name,
     icon: "building",
-    price: 549,
-    blurb: "For a multi-site builder with a safety team.",
-    top: [
-      "Up to 15 live projects",
-      "Never charged per worker",
-      "Subcontractors join free",
-    ],
+    price: null,
+    blurb: ENTERPRISE.blurb,
+    top: ["31 or more active workers", "Unlimited subcontractors", "Unlimited projects"],
     lead: "Everything in Medium, plus:",
     features: [
       "Company-wide compliance reporting",
@@ -75,15 +71,6 @@ const plans: Plan[] = [
       "Onboarding and migration help",
       "A named contact",
     ],
-  },
-  {
-    name: ENTERPRISE.name,
-    icon: "building",
-    price: null,
-    blurb: ENTERPRISE.blurb,
-    top: [ENTERPRISE.projects, "Never charged per worker", "Subcontractors join free"],
-    lead: "Everything in Large, plus:",
-    features: ["A plan sized to your business", "Rollout across your teams and sites", "Tell us what else you need"],
   },
 ];
 
@@ -96,7 +83,7 @@ export function PricingGrid() {
     <>
     <div
       data-stagger
-      className="mx-auto mt-14 grid max-w-7xl items-stretch gap-5 px-5 sm:px-8 md:grid-cols-2 xl:grid-cols-4"
+      className="mx-auto mt-14 grid max-w-6xl items-stretch gap-6 px-5 sm:px-8 md:grid-cols-3"
       onMouseLeave={() => setActive(DEFAULT)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setActive(DEFAULT);
@@ -193,6 +180,9 @@ export function PricingGrid() {
         );
       })}
     </div>
+    <p className="mx-auto mt-6 max-w-6xl px-5 text-center text-sm text-ink-soft sm:px-8">
+      {ACTIVE_MEANS} Subcontractor accounts are free.
+    </p>
     <div className="mx-auto mt-8 max-w-6xl px-5 sm:px-8">
     <div
       data-reveal
