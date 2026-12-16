@@ -84,6 +84,11 @@ export default function Privacy() {
             map. For sites in New South Wales, the address and location also go to NSW Spatial Services, which supplies the
             aerial photos and property boundaries.
           </p>
+          <p>
+            While you type a street address for a project, what you have typed is sent to NSW Spatial Services and to{" "}
+            <a href="https://photon.komoot.io">Photon</a>, a search over OpenStreetMap run by komoot, to suggest
+            addresses.
+          </p>
         </ProseSection>
 
         <ProseSection title="Camera, dictation and Face ID">

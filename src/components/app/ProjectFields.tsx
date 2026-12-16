@@ -17,6 +17,7 @@ import { Icon } from "../Icons";
 import { Field, field } from "./ui";
 import { Select } from "./Select";
 import { PerimeterMap } from "./PerimeterMap";
+import { AddressSearch } from "./AddressSearch";
 
 /**
  * The fields of each project section, used by the new-project page and by the edit dialogs on the project page,
@@ -62,6 +63,24 @@ function Txt({
         onChange={(e) => set(k, e.target.value as ProjectDraft[typeof k])}
         placeholder={placeholder}
         className={field}
+      />
+    </Field>
+  );
+}
+
+/** The street address, which fills in the suburb, state, postcode, council and lot when a suggestion is picked. */
+function StreetAddress({ d, set }: Draft) {
+  return (
+    <Field label="Street address" hint="required. Start typing to search" className="sm:col-span-2">
+      <AddressSearch
+        value={d.address}
+        placeholder="22 Pine Court"
+        onType={(v) => set("address", v)}
+        onPick={(f) => {
+          (["address", "suburb", "postcode", "council", "lot"] as const).forEach((k) => set(k, f[k]));
+          if (STATES.includes(f.state)) set("state", f.state);
+          if (!d.name.trim()) set("name", [f.address, f.suburb].filter(Boolean).join(", "));
+        }}
       />
     </Field>
   );
@@ -239,7 +258,7 @@ export function SectionFields({ id, d, set }: { id: SectionId } & Draft) {
           <Txt {...b} k="name" label="Project name" required placeholder="22 Pine Court, Newtown" className="sm:col-span-2" />
           <Txt {...b} k="number" label="Job or project number" placeholder="J-2041" />
           <Pick {...b} k="type" label="Project type" options={PROJECT_TYPES} empty="Choose the type" />
-          <Txt {...b} k="address" label="Street address" required placeholder="22 Pine Court" className="sm:col-span-2" />
+          <StreetAddress {...b} />
           <Txt {...b} k="suburb" label="Suburb" required />
           <div className="grid grid-cols-2 gap-3">
             <Pick {...b} k="state" label="State" options={STATES} />
