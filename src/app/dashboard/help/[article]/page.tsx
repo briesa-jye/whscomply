@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icons";
 import { Markdown } from "@/components/app/Markdown";
 import { HELP, helpById, neighbours, outline, readMinutes } from "@/lib/help";
+import { visualsFor } from "@/lib/help-visuals";
+import { Walkthrough } from "../Walkthrough";
 
 export function generateStaticParams() {
   // the AI toolkit has a page of its own at help/ai-toolkit
@@ -30,12 +32,14 @@ export default async function Page({
   const related = HELP.filter(
     (x) => x.category === a.category && x.id !== a.id,
   );
-  const toc = outline(a.body);
+  const steps = visualsFor(a.id);
+  // with pictures up top the written guide is folded away, so it needs no contents list
+  const toc = steps.length ? [] : outline(a.body);
   const { prev, next } = neighbours(a.id);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
-      <article className="min-w-0 max-w-2xl">
+      <article className={`min-w-0 ${steps.length ? "max-w-4xl" : "max-w-2xl"}`}>
         <Link
           href="/dashboard/help"
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink"
@@ -50,7 +54,7 @@ export default async function Page({
         </h1>
         <p className="mt-2 text-ink-soft">{a.summary}</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          {a.open && (
+          {a.open && !steps.length && (
             <Link
               href={a.open.href}
               className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-bg hover:bg-ink/85"
@@ -58,7 +62,7 @@ export default async function Page({
               {a.open.label} <Icon name="arrow" className="h-4 w-4" />
             </Link>
           )}
-          <span className="text-xs font-semibold text-ink-soft">{readMinutes(a.body)} min read</span>
+          {!steps.length && <span className="text-xs font-semibold text-ink-soft">{readMinutes(a.body)} min read</span>}
         </div>
 
         {toc.length > 2 && (
@@ -76,9 +80,28 @@ export default async function Page({
           </nav>
         )}
 
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
-          <Markdown text={a.body} anchors />
-        </div>
+        {steps.length ? (
+          <>
+            <div className="mt-2">
+              <Walkthrough key={a.id} steps={steps} open={a.open} />
+            </div>
+            <details className="group mt-8 rounded-2xl border border-line bg-surface">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 font-semibold">
+                Read the full guide ({readMinutes(a.body)} min)
+                <span aria-hidden="true" className="font-mono text-lg transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <div className="border-t border-line p-5 sm:p-7">
+                <Markdown text={a.body} anchors />
+              </div>
+            </details>
+          </>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
+            <Markdown text={a.body} anchors />
+          </div>
+        )}
 
         {(prev || next) && (
           <nav aria-label="More guides" className="mt-6 grid gap-3 sm:grid-cols-2">

@@ -635,3 +635,23 @@ main .grid > * {
     opacity: 0.2;
   }
 }
+
+/* help walkthroughs: the ring breathes and the arrow nudges toward what to press */
+@media (prefers-reduced-motion: no-preference) {
+  .ring {
+    animation: ring 1.4s ease-in-out infinite;
+  }
+  .nudge {
+    animation: nudge 0.7s ease-in-out infinite alternate;
+  }
+}
+@keyframes ring {
+  50% {
+    stroke-opacity: 0.35;
+  }
+}
+@keyframes nudge {
+  to {
+    transform: translate(var(--nx, 0), var(--ny, 0));
+  }
+}

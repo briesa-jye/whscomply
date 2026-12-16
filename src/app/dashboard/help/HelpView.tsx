@@ -16,6 +16,7 @@ import {
   START_HERE,
   type HelpArticle,
 } from "@/lib/help";
+import { closeUp, hasVisuals, HOW_DO_I, visualsFor } from "@/lib/help-visuals";
 
 function Marked({ text, tokens }: { text: string; tokens: string[] }) {
   return (
@@ -33,6 +34,26 @@ function Marked({ text, tokens }: { text: string; tokens: string[] }) {
   );
 }
 
+/** The top of a picture card: the first screen of the walkthrough, zoomed in on what to press. */
+function CloseUp({ id }: { id: string }) {
+  const shot = visualsFor(id)[0].desktop;
+  // the last thing marked on the first screen is the button itself; earlier ones are the way there
+  const box = shot.marks[shot.marks.length - 1]?.box ?? [0.4, 0.2, 0.2, 0.1];
+  const at = closeUp(box, shot);
+  return (
+    <span className="relative block aspect-video overflow-hidden border-b border-line bg-tint">
+      <span className="absolute block" style={{ width: `${at.width}%`, left: `${at.left}%`, top: `${at.top}%` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={shot.src} alt="" width={shot.width} height={shot.height} loading="lazy" className="block h-auto w-full" />
+        <span
+          className="absolute rounded-lg ring-[3px] ring-accent"
+          style={{ left: `${box[0] * 100}%`, top: `${box[1] * 100}%`, width: `${box[2] * 100}%`, height: `${box[3] * 100}%` }}
+        />
+      </span>
+    </span>
+  );
+}
+
 function Tile({ a }: { a: HelpArticle }) {
   return (
     <Link
@@ -45,6 +66,7 @@ function Tile({ a }: { a: HelpArticle }) {
       <span className="min-w-0">
         <span className="block text-sm font-bold leading-snug">{a.title}</span>
         <span className="mt-1 block text-[13px] leading-snug text-ink-soft">{a.summary}</span>
+        {hasVisuals(a.id) && <span className="mt-2 inline-block rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-bold">Step by step</span>}
       </span>
     </Link>
   );
@@ -156,6 +178,30 @@ export function HelpView() {
         <div className="space-y-10">
           {cat === "all" && (
             <>
+              <section aria-labelledby="h-how">
+                <h2 id="h-how" className="mb-3 font-display text-lg font-extrabold tracking-tight">
+                  How do I…
+                </h2>
+                <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
+                  {HOW_DO_I.map(([id, question]) => (
+                    <li key={id}>
+                      <Link href={`/dashboard/help/${id}`} className="group block h-full overflow-hidden rounded-2xl border border-line bg-surface transition-all hover:-translate-y-0.5 hover:border-ink hover:shadow-lg">
+                        <CloseUp id={id} />
+                        <span className="flex items-center justify-between gap-2 p-3.5">
+                          <span className="min-w-0">
+                            <span className="block text-sm font-bold leading-snug">{question}</span>
+                            <span className="text-xs text-ink-soft">
+                              {visualsFor(id).length} {visualsFor(id).length === 1 ? "step" : "steps"}
+                            </span>
+                          </span>
+                          <Icon name="arrow" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
               <section aria-labelledby="h-start">
                 <h2 id="h-start" className="mb-3 font-display text-lg font-extrabold tracking-tight">
                   Start here
@@ -167,23 +213,6 @@ export function HelpView() {
                     </li>
                   ))}
                 </ul>
-              </section>
-
-              <section aria-labelledby="h-jobs">
-                <h2 id="h-jobs" className="mb-3 font-display text-lg font-extrabold tracking-tight">
-                  Common jobs
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {pick(COMMON_JOBS).map((a) => (
-                    <Link
-                      key={a.id}
-                      href={`/dashboard/help/${a.id}`}
-                      className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-ink"
-                    >
-                      <Icon name={a.icon} className="h-4 w-4" /> {a.title}
-                    </Link>
-                  ))}
-                </div>
               </section>
             </>
           )}
