@@ -118,6 +118,7 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
       { href: "/dashboard/iso-vault", label: "ISO Vault", icon: "shield", soon: !ISO_VAULT_LIVE },
       { href: "/dashboard/documents", label: "Documents", icon: "book" },
       { href: "/dashboard/audit", label: "Audit log", icon: "clock" },
+      { href: "/dashboard/import", label: "Import data", icon: "clip" },
     ],
   },
 ];

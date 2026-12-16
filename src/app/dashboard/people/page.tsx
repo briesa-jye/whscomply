@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachmentStrip } from "@/components/app/Attachments";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -176,6 +177,11 @@ export default function PeoplePage() {
                                       ? `exp. ${fmtDate(t.expires)}`
                                       : "no expiry"}
                                   </span>
+                                  {t.files?.length ? (
+                                    <span className="mt-2 block">
+                                      <AttachmentStrip files={t.files} />
+                                    </span>
+                                  ) : null}
                                 </span>
                                 <Pill
                                   tone={

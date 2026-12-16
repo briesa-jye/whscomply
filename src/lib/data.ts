@@ -91,6 +91,8 @@ export type Ticket = {
   kind: string;
   number: string;
   expires: string | null;
+  /** the card or certificate itself */
+  files?: Attachment[];
 };
 
 export type Worker = {

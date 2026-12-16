@@ -66,7 +66,6 @@ const plans: Plan[] = [
     lead: "Everything in Medium, plus:",
     features: [
       "Company-wide compliance reporting",
-      "Bulk import of workers and subcontractors",
       "Single sign-on",
       "Onboarding and migration help",
       "A named contact",
