@@ -19,8 +19,27 @@ type Plan = {
 
 const plans: Plan[] = [
   {
-    name: "Small",
+    name: "Sole Trader",
     icon: "user",
+    price: 99,
+    blurb: "For a builder working mostly on their own.",
+    top: [
+      "Up to 3 active workers",
+      "Up to 10 active subcontractors",
+      "Unlimited projects",
+    ],
+    lead: "What's included:",
+    features: [
+      "SWMS library and gate sign-on",
+      "Incident and near miss reports",
+      "Licence and white card alerts before expiry",
+      "Toolbox talks with attendance",
+      "Audit pack export",
+    ],
+  },
+  {
+    name: "Small",
+    icon: "users",
     price: 249,
     blurb: "For a builder with a small crew.",
     top: [
@@ -82,7 +101,7 @@ export function PricingGrid() {
     <>
     <div
       data-stagger
-      className="mx-auto mt-14 grid max-w-6xl items-stretch gap-6 px-5 sm:px-8 md:grid-cols-3"
+      className="mx-auto mt-14 grid max-w-7xl items-stretch gap-5 px-5 sm:px-8 md:grid-cols-2 xl:grid-cols-4"
       onMouseLeave={() => setActive(DEFAULT)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setActive(DEFAULT);
@@ -138,7 +157,7 @@ export function PricingGrid() {
             </p>
 
             <Link
-              href={p.price === null ? ENTERPRISE.href : `/signup?plan=${p.name}`}
+              href={p.price === null ? ENTERPRISE.href : `/signup?plan=${encodeURIComponent(p.name)}`}
               className={`mt-7 rounded-xl px-5 py-3.5 text-center font-semibold transition-colors duration-200 ${
                 on
                   ? "bg-bg text-ink hover:bg-surface"

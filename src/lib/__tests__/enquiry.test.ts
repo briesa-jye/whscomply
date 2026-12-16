@@ -16,5 +16,5 @@ describe("enterprise enquiry", () => {
     expect(readEnquiry(null).error).toBeTruthy();
   });
   it("caps long input", () => expect(readEnquiry({ ...good, message: "x".repeat(9000) }).enquiry.message).toHaveLength(3000));
-  it("starts where the largest plan stops", () => expect(BUILDER_PLANS.map((p) => [p.price, p.workers, p.subs])).toEqual([[249, 10, 15], [549, 30, 50]]));
+  it("starts where the largest plan stops", () => expect(BUILDER_PLANS.map((p) => [p.price, p.workers, p.subs])).toEqual([[99, 3, 10], [249, 10, 15], [549, 30, 50]]));
 });

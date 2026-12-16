@@ -4,6 +4,14 @@
  */
 export const BUILDER_PLANS = [
   {
+    name: "Sole Trader",
+    price: 99,
+    covers: "Up to 3 active workers and 10 active subcontractors",
+    workers: 3,
+    subs: 10,
+    blurb: "For a builder working mostly on their own.",
+  },
+  {
     name: "Small",
     price: 249,
     covers: "Up to 10 active workers and 15 active subcontractors",

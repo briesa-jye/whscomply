@@ -6,16 +6,16 @@ import { breadcrumbs, faqPage, JsonLd } from "@/lib/jsonld";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Pricing: Small $249, Medium $549 a Month, and Enterprise",
+  title: "Pricing: Sole Trader $99, Small $249, Medium $549 a Month",
   description:
-    "WHSCOMPLY for builders is $249 a month for up to 10 active workers and $549 for 11 to 30, with unlimited projects. Enterprise for more. Subcontractors are free.",
+    "WHSCOMPLY for builders is $99 a month for up to 3 active workers, $249 for up to 10 and $549 for 11 to 30, with unlimited projects. Enterprise for more. Subcontractors are free.",
   alternates: { canonical: "/pricing" },
 };
 
 const faqs = [
   [
     "How is the price worked out?",
-    "By the size of your team. Small covers up to 10 of your own active workers and 15 active subcontractors. Medium covers 11 to 30 workers and 50 subcontractors. Enterprise is for 31 or more workers. Projects are unlimited on every plan. Active means on a live project.",
+    "By the size of your team. Sole Trader covers up to 3 of your own active workers and 10 active subcontractors. Small covers up to 10 of your own active workers and 15 active subcontractors. Medium covers 11 to 30 workers and 50 subcontractors. Enterprise is for 31 or more workers. Projects are unlimited on every plan. Active means on a live project.",
   ],
   [
     "Are subcontractors really free?",

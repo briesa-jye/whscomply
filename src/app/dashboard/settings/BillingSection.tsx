@@ -223,7 +223,7 @@ export function BillingSection() {
           title="Change plan"
           sub={`Unlimited projects. You have ${workerCount} active workers and ${subCount} active subcontractors. ${ACTIVE_MEANS}`}
         />
-        <div className="grid gap-3 p-5 md:grid-cols-2">
+        <div className="grid gap-3 p-5 md:grid-cols-3">
           {(Object.keys(PLANS) as PlanName[]).map((name) => {
             const p = PLANS[name];
             const on = name === cur;

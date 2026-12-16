@@ -741,7 +741,7 @@ Documents do not certify you. A certification body accredited by JAS-ANZ audits 
     summary: "Upgrade, downgrade, update your card and download tax invoices.",
     open: { href: "/dashboard/settings", label: "Open settings" },
     body: `## Your plan
-Open **Settings**, then **Billing**. Small is A$249 a month plus GST for up to 10 active workers and 15 active subcontractors. Medium is A$549 for 11 to 30 workers and up to 50 subcontractors. Enterprise is for 31 or more workers. Projects are unlimited, and active means on a live project. Subcontractor accounts are free. Billing runs by calendar month and renews on the 1st.
+Open **Settings**, then **Billing**. Sole Trader is A$99 a month plus GST for up to 3 active workers and 10 active subcontractors. Small is A$249 for up to 10 active workers and 15 active subcontractors. Medium is A$549 for 11 to 30 workers and up to 50 subcontractors. Enterprise is for 31 or more workers. Projects are unlimited, and active means on a live project. Subcontractor accounts are free. Billing runs by calendar month and renews on the 1st.
 
 ## Upgrading
 Choose a bigger plan. It starts straight away. You see the exact figures first: the rest of the month on the new plan, less the unused part of the old one, plus GST. That difference is charged to your card now, with a tax invoice. From the next billing date you pay the new monthly price.

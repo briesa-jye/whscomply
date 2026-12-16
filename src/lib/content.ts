@@ -433,6 +433,6 @@ export const homeFaqs: Faq[] = [
   },
   {
     q: "How is WHSCOMPLY priced?",
-    a: "Builder plans are Small $249 a month (up to 10 active workers and 15 active subcontractors) and Medium $549 (11 to 30 workers and up to 50 subcontractors), plus GST, with unlimited projects. For 31 or more workers, ask us about Enterprise. Subcontractor accounts are free.",
+    a: "Builder plans are Sole Trader $99 a month (up to 3 active workers and 10 active subcontractors), Small $249 (up to 10 active workers and 15 active subcontractors) and Medium $549 (11 to 30 workers and up to 50 subcontractors), plus GST, with unlimited projects. For 31 or more workers, ask us about Enterprise. Subcontractor accounts are free.",
   },
 ];
