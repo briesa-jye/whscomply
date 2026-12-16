@@ -512,6 +512,8 @@ export type Member = {
   role: Role;
   status: "Active" | "Invited";
   lastActive: string;
+  /** ids of the projects this person is assigned to */
+  projects?: string[];
 };
 
 export type Settings = {

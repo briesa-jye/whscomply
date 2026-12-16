@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Invites } from "@/components/portal/Invites";
-import { btnLight } from "@/components/app/ui";
+import { btnDark, btnLight } from "@/components/app/ui";
 import { usePortal } from "@/components/portal/usePortal";
 import { Card, CardHead, EmptyState, PageHeading, Pill } from "@/components/app/ui";
 import { fmtDate } from "@/lib/format";
@@ -138,6 +138,11 @@ export default function PortalProjects() {
                       </button>
                     </>
                   )}
+                </div>
+                <div className="border-t border-line px-5 py-3">
+                  <Link href={`/portal/projects/${pr.id}`} className={`${btnDark} w-full justify-center`}>
+                    Open project
+                  </Link>
                 </div>
                 <div className="space-y-1.5 border-t border-line bg-tint/50 px-5 py-4 text-xs text-ink-soft">
                   <p>

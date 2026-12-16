@@ -2,6 +2,7 @@
 
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
+import { CopyInvite } from "@/components/app/CopyInvite";
 import { Icon } from "@/components/Icons";
 import { useScope, useStore } from "@/components/app/DemoStore";
 import { DocForm, SubForm } from "@/components/app/forms";
@@ -278,6 +279,7 @@ export default function SubsPage() {
                             className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-ink-soft py-1 pl-3 pr-1.5 font-semibold text-ink-soft"
                           >
                             Invited to {name}
+                            <CopyInvite id={i.id} />
                             <button
                               type="button"
                               aria-label={`Cancel the invitation to ${name}`}

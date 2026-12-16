@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/Icons";
-import { startWorkspace } from "@/components/app/DemoStore";
+import { inviteInfo, joinByInvite, startWorkspace } from "@/components/app/DemoStore";
 import { cardBrand, expiryOk, formatCard, formatExpiry, luhn } from "@/lib/card";
 import {
   BUILDER_PLANS,
@@ -71,7 +71,7 @@ function WithUrl() {
   const plan = BUILDER_PLANS.find((x) => x.name === p)?.name ?? null;
   const account: Account =
     params.get("type") === "subcontractor" ? "subcontractor" : "builder";
-  return <Flow initialPlan={plan} initialAccount={account} />;
+  return <Flow initialPlan={plan} initialAccount={account} invite={params.get("invite") ?? ""} />;
 }
 
 export function SignUpForm({ withPlanFromUrl = false }) {
@@ -95,16 +95,21 @@ type Details = {
 function Flow({
   initialPlan,
   initialAccount,
+  invite = "",
 }: {
   initialPlan: BuilderPlan | null;
   initialAccount: Account;
+  /** a project invitation the new subcontractor account should pick up */
+  invite?: string;
 }) {
+  // only ever set in the browser: the address is not known while the page is prerendered
+  const [found] = useState(() => (invite ? inviteInfo(invite) : null));
   const [account, setAccount] = useState<Account>(initialAccount);
   const [step, setStep] = useState(0);
   const [details, setDetails] = useState<Details>({
-    name: "",
-    company: "",
-    email: "",
+    name: found?.sub.contact ?? "",
+    company: found?.sub.name ?? "",
+    email: found?.sub.email ?? "",
     abn: "",
     password: "",
   });
@@ -125,6 +130,7 @@ function Flow({
             value={details}
             onChange={setDetails}
             onNext={() => setStep(1)}
+            invite={found?.invite.id}
           />
         )}
         {builder && step === 1 && (
@@ -243,11 +249,13 @@ function DetailsStep({
   value,
   onChange,
   onNext,
+  invite,
 }: {
   account: Account;
   value: Details;
   onChange: (d: Details) => void;
   onNext: () => void;
+  invite?: string;
 }) {
   const router = useRouter();
   const [showPw, setShowPw] = useState(false);
@@ -278,6 +286,13 @@ function DetailsStep({
     if (!sub) return onNext();
     // Subcontractors are free: no plan, no card. Demo workspace, nothing leaves the browser.
     setBusy(true);
+    if (sub && invite) {
+      const project = joinByInvite(invite, { email: value.email, contact: value.name });
+      if (project) {
+        window.setTimeout(() => router.push(`/portal/projects/${project}`), 900);
+        return;
+      }
+    }
     startWorkspace({
       company: value.company.trim(),
       abn: value.abn,
@@ -424,7 +439,7 @@ function DetailsStep({
       <p className="mt-4 text-center text-sm text-ink-soft">
         Already have an account?{" "}
         <Link
-          href="/login"
+          href={invite ? `/login?invite=${invite}` : "/login"}
           className="font-semibold text-accent hover:underline"
         >
           Sign in

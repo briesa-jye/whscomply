@@ -110,6 +110,7 @@ import {
   plantTypeByKey,
 } from "@/lib/plant-types";
 import { clearFiles, type Attachment } from "@/lib/files";
+import { inviteOpen } from "@/lib/invites";
 import {
   isLostOutcome,
   kindOf,
@@ -836,7 +837,9 @@ type Store = Saved & {
   updateAction: (id: string, patch: Partial<Action>) => void;
   removeAction: (id: string) => void;
 
-  inviteMember: (m: Pick<Member, "name" | "email" | "role">) => void;
+  inviteMember: (m: Pick<Member, "name" | "email" | "role" | "projects">) => void;
+  /** put a staff member on a project, or take them off it */
+  assignMember: (memberId: string, projectId: string, on: boolean) => void;
   updateMember: (id: string, patch: Partial<Member>) => void;
   removeMember: (id: string) => void;
   updateCompany: (patch: Partial<Settings["company"]>) => void;
@@ -2039,6 +2042,27 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         "Invited",
       ),
     ),
+  assignMember: (memberId, projectId, on) => {
+    const s0 = current();
+    const m = s0.members.find((x) => x.id === memberId);
+    if (!m || !!m.projects?.includes(projectId) === on) return;
+    act(
+      (s) => ({
+        ...s,
+        members: patchIn(s.members, memberId, (x) => ({
+          ...x,
+          projects: on ? [...(x.projects ?? []), projectId] : (x.projects ?? []).filter((p) => p !== projectId),
+        })),
+      }),
+      ev(
+        "People",
+        projectId,
+        `${on ? "assigned" : "removed"} ${m.name} ${on ? "to" : "from"} ${projectName(s0, projectId)}`,
+        on ? "Not assigned" : "Assigned",
+        on ? "Assigned" : "Not assigned",
+      ),
+    );
+  },
   updateMember: (id, patch) =>
     update((s) => ({
       ...s,
@@ -3871,6 +3895,38 @@ export function startWorkspace(input: {
       },
     };
   });
+}
+
+/** What an invitation link points at, read straight from this browser's saved data. */
+export function inviteInfo(inviteId: string) {
+  const s = current();
+  const invite = s.invites.find((i) => i.id === inviteId);
+  if (!invite || !inviteOpen(invite)) return null;
+  const sub = s.subs.find((x) => x.id === invite.subId);
+  const project = s.projects.find((p) => p.id === invite.projectId);
+  return sub && project ? { invite, sub, project } : null;
+}
+
+/**
+ * Sign in (or finish signing up) from an invitation link: opens that subcontractor's account and adds the
+ * project to it. Returns the project's id, or null if the invitation can no longer be used.
+ */
+export function joinByInvite(inviteId: string, input: { email?: string; contact?: string } = {}) {
+  const found = inviteInfo(inviteId);
+  if (!found) return null;
+  const { invite, sub } = found;
+  update((s) => ({
+    ...s,
+    subs: patchIn(s.subs, sub.id, (x) => ({
+      ...x,
+      claimed: true,
+      email: input.email?.trim().toLowerCase() || x.email,
+      contact: input.contact?.trim() || x.contact,
+    })),
+    settings: { ...s.settings, account: "subcontractor", subId: sub.id },
+  }));
+  if (invite.status === "Pending") actions.respondInvite(inviteId, true);
+  return invite.projectId;
 }
 
 /** Sign in as a builder or a subcontractor. A subcontractor email that a builder added opens that business. Otherwise the demo shows Apex Scaffolding. */

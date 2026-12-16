@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { fmtDate } from "@/lib/format";
 import { btnDark, btnLight, Card, CardHead } from "../app/ui";
 import { usePortal } from "./usePortal";
@@ -7,6 +8,7 @@ import { usePortal } from "./usePortal";
 /** Invitations from builders. Accepting one adds the project to this subcontractor. */
 export function Invites() {
   const { pending, projects, respondInvite } = usePortal();
+  const router = useRouter();
   if (!pending.length) return null;
   return (
     <Card className="mb-6 border-accent">
@@ -41,7 +43,10 @@ export function Invites() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => respondInvite(i.id, true)}
+                  onClick={() => {
+                    respondInvite(i.id, true);
+                    router.push(`/portal/projects/${i.projectId}`);
+                  }}
                   className={btnDark}
                 >
                   Accept

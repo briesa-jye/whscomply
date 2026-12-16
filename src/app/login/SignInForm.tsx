@@ -1,21 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
-import { signInAs } from "@/components/app/DemoStore";
+import { inviteInfo, joinByInvite, signInAs } from "@/components/app/DemoStore";
 
 const field =
   "block w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink shadow-sm outline-none transition-colors placeholder:text-ink-soft/70 focus:border-accent focus:ring-4 focus:ring-accent/15";
 
-export function SignInForm() {
+export function SignInForm({ invite = "" }: { invite?: string }) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [found] = useState(() => (invite ? inviteInfo(invite) : null));
+  const [email, setEmail] = useState(found?.sub.email ?? "");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [keep, setKeep] = useState(true);
-  const [account, setAccount] = useState<"builder" | "subcontractor">("builder");
+  const [account, setAccount] = useState<"builder" | "subcontractor">(found ? "subcontractor" : "builder");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,6 +35,8 @@ export function SignInForm() {
     setError("");
     setBusy(true);
     // Demo workspace: there is no account check yet, so any details open the dashboard.
+    const project = found && account === "subcontractor" ? joinByInvite(found.invite.id) : null;
+    if (project) return router.push(`/portal/projects/${project}`);
     signInAs(account, email);
     router.push(account === "subcontractor" ? "/portal" : "/dashboard");
   }
@@ -49,6 +52,11 @@ export function SignInForm() {
 
   return (
     <form onSubmit={submit} noValidate className="mt-8 space-y-5">
+      {found && (
+        <p className="rounded-lg bg-tint px-3.5 py-2.5 text-sm">
+          Sign in to join <span className="font-semibold">{found.project.name}</span>. {found.invite.from} invited {found.sub.name}.
+        </p>
+      )}
       <div
         role="radiogroup"
         aria-label="Account type"
@@ -167,7 +175,7 @@ export function SignInForm() {
       <p className="text-center text-sm text-ink-soft">
         Don&apos;t have an account?{" "}
         <Link
-          href={account === "subcontractor" ? "/signup?type=subcontractor" : "/signup"}
+          href={account === "subcontractor" ? `/signup?type=subcontractor${found ? `&invite=${found.invite.id}` : ""}` : "/signup"}
           className="font-semibold text-accent hover:underline"
         >
           Sign up
@@ -175,4 +183,9 @@ export function SignInForm() {
       </p>
     </form>
   );
+}
+
+/** The sign-in form, picking up a project invitation from the address. */
+export function SignInFromUrl() {
+  return <SignInForm invite={useSearchParams().get("invite") ?? ""} />;
 }

@@ -9,6 +9,7 @@ import { Modal } from "@/components/app/Modal";
 import { ProjectDashboard } from "@/components/app/ProjectDashboard";
 import { SectionFields } from "@/components/app/ProjectFields";
 import { SectionView } from "@/components/app/ProjectView";
+import { ProjectTeam } from "@/components/app/ProjectTeam";
 import { SiteAccess } from "@/components/app/SiteAccess";
 import { Icon } from "@/components/Icons";
 import {
@@ -36,7 +37,7 @@ import {
   type SectionId,
 } from "@/lib/projects";
 
-const TABS = ["Dashboard", "Site access", "Details"] as const;
+const TABS = ["Dashboard", "Team", "Site access", "Details"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function ProjectDetail() {
@@ -193,6 +194,8 @@ export default function ProjectDetail() {
             </ul>
           </Card>
         </>
+      ) : tab === "Team" ? (
+        <ProjectTeam project={p} readOnly={closed} />
       ) : tab === "Site access" ? (
         <SiteAccess project={p} readOnly={closed} />
       ) : (

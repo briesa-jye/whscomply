@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthShell } from "@/components/AuthShell";
-import { SignInForm } from "./SignInForm";
+import { SignInForm, SignInFromUrl } from "./SignInForm";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -15,7 +16,9 @@ export default function LoginPage() {
       title="Sign in"
       subtitle="Enter your email and password to sign in."
     >
-      <SignInForm />
+      <Suspense fallback={<SignInForm />}>
+        <SignInFromUrl />
+      </Suspense>
     </AuthShell>
   );
 }
