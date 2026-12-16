@@ -5,6 +5,7 @@ import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import {
+  me,
   DRILL_KINDS,
   PERMIT_CHECKS,
   type PermitKind,
@@ -120,7 +121,7 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
           <input
             name="requestedBy"
             required
-            defaultValue="Sam Kowalski"
+            defaultValue={me.name}
             className={field}
           />
         </Field>
@@ -212,7 +213,7 @@ export function DrillForm({ onClose }: { onClose: () => void }) {
           <input
             name="by"
             required
-            defaultValue="Sam Kowalski"
+            defaultValue={me.name}
             className={field}
           />
         </Field>
@@ -278,7 +279,7 @@ export function VisitorForm({
           <input
             name="host"
             required
-            defaultValue="Sam Kowalski"
+            defaultValue={me.name}
             className={field}
           />
         </Field>
@@ -346,7 +347,7 @@ export function DocumentForm({ onClose }: { onClose: () => void }) {
           <input
             name="owner"
             required
-            defaultValue="Sam Kowalski"
+            defaultValue={me.name}
             className={field}
           />
         </Field>

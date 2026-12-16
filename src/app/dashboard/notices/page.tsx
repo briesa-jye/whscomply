@@ -1,5 +1,6 @@
 "use client";
 
+import { me } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
 import { AttachField, AttachmentStrip } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
@@ -254,7 +255,7 @@ export default function NoticesPage() {
               <input
                 name="author"
                 required
-                defaultValue="Sam Kowalski"
+                defaultValue={me.name}
                 className={field}
               />
             </Field>

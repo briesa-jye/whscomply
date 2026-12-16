@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
-import { inviteInfo, joinByInvite, signInAs } from "@/components/app/DemoStore";
+import { inviteInfo, joinByInvite, signInAs, signInDemo } from "@/components/app/DemoStore";
+import { demoLogin } from "@/lib/demo-accounts";
 
 const field =
   "block w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink shadow-sm outline-none transition-colors placeholder:text-ink-soft/70 focus:border-accent focus:ring-4 focus:ring-accent/15";
@@ -21,7 +22,7 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     setNote("");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
@@ -34,6 +35,16 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
     }
     setError("");
     setBusy(true);
+    const demo = await demoLogin(email, password);
+    if (demo === "wrong-password") {
+      setBusy(false);
+      setError("That password does not match this email.");
+      return;
+    }
+    if (demo) {
+      signInDemo(demo);
+      return router.push("/dashboard");
+    }
     // Demo workspace: there is no account check yet, so any details open the dashboard.
     const project = found && account === "subcontractor" ? joinByInvite(found.invite.id) : null;
     if (project) return router.push(`/portal/projects/${project}`);

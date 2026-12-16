@@ -22,7 +22,7 @@ import {
 } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
 import { CardHead, field } from "@/components/app/ui";
-import { addDays, daysUntil, INSPECTION_TEMPLATES } from "@/lib/data";
+import { me, addDays, daysUntil, INSPECTION_TEMPLATES } from "@/lib/data";
 
 const FILTERS = ["All", "In progress", "Complete"] as const;
 
@@ -183,7 +183,7 @@ export default function InspectionsPage() {
                     type="button"
                     onClick={() =>
                       router.push(
-                        `/dashboard/inspections/${s.startInspection(sc.projectId, sc.kind, "Sam Kowalski")}`,
+                        `/dashboard/inspections/${s.startInspection(sc.projectId, sc.kind, me.name)}`,
                       )
                     }
                     className={`${btnDark} !px-3 !py-1.5 text-xs`}

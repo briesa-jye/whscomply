@@ -16,7 +16,7 @@ import {
   PageHeading,
 } from "@/components/app/ui";
 import type { TalkDraft } from "@/lib/ai-types";
-import { TALK_TOPICS, type MeetingKind } from "@/lib/data";
+import { me, TALK_TOPICS, type MeetingKind } from "@/lib/data";
 import { todayISO } from "@/lib/format";
 
 const WHEN = ["Start now", "Schedule for later"] as const;
@@ -47,7 +47,7 @@ export function MeetingNew({
   const [topic, setTopic] = useState("");
   const [projectId, setProjectId] = useState(s.all ? "" : s.scopeId);
   const [templateId, setTemplateId] = useState("");
-  const [presenter, setPresenter] = useState("Sam Kowalski");
+  const [presenter, setPresenter] = useState(me.name);
   const [when, setWhen] = useState<(typeof WHEN)[number]>(
     params.get("when") === "later" ? "Schedule for later" : "Start now",
   );

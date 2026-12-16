@@ -21,6 +21,7 @@ import {
 } from "@/components/app/ui";
 import type { DefectDraft } from "@/lib/ai-types";
 import {
+  me,
   addDays,
   DEFECT_FLOW,
   daysUntil,
@@ -93,7 +94,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
               assignee: v.assignee,
               due: v.due,
               raised: todayISO(),
-              raisedBy: "Sam Kowalski",
+              raisedBy: me.name,
               status: "Open",
               files,
             },

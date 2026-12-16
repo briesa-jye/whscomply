@@ -17,7 +17,7 @@ import {
   PageHeading,
   Pill,
 } from "@/components/app/ui";
-import { addDays, daysUntil, type Rfi } from "@/lib/data";
+import { me, addDays, daysUntil, type Rfi } from "@/lib/data";
 
 const FILTERS = ["Open", "Answered", "Closed", "All"] as const;
 
@@ -266,7 +266,7 @@ export default function RfisPage() {
               <input
                 name="raisedBy"
                 required
-                defaultValue="Sam Kowalski"
+                defaultValue={me.name}
                 className={field}
               />
             </Field>

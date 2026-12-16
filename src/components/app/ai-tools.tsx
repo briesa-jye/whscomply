@@ -9,7 +9,7 @@ import type {
   SwmsReview,
   TemplateDraft,
 } from "@/lib/ai-types";
-import { addDays, rating, type Incident, type Swms } from "@/lib/data";
+import { me, addDays, rating, type Incident, type Swms } from "@/lib/data";
 import { Icon } from "../Icons";
 import {
   AI_NOTE,
@@ -186,7 +186,7 @@ export function InvestigatePanel({ incident }: { incident: Incident }) {
                           title: a.title,
                           source: "Incident",
                           sourceLabel: incident.title,
-                          owner: "Sam Kowalski",
+                          owner: me.name,
                           due: addDays(a.days),
                         });
                         setAdded([...added, i]);
@@ -361,7 +361,7 @@ export function PhotoHazardsModal({ onClose }: { onClose: () => void }) {
                             controls: h.controls,
                             resL: h.resL,
                             resC: h.resC,
-                            owner: "Sam Kowalski",
+                            owner: me.name,
                             review: addDays(30),
                             status: "Open",
                           });

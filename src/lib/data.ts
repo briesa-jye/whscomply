@@ -517,6 +517,8 @@ export type Member = {
 };
 
 export type Settings = {
+  /** set when a named demo login owns this workspace */
+  user?: { name: string; initials: string; email: string };
   company: { name: string; abn: string; email: string; phone: string };
   notify: {
     tickets: boolean;
@@ -1298,11 +1300,20 @@ export type Doc = {
   files?: Attachment[];
 };
 
+/** The sample admin's name, as written through the sample records. */
+export const SAMPLE_ADMIN = "Sam Kowalski";
+
 export const me = {
-  name: "Sam Kowalski",
+  name: SAMPLE_ADMIN,
   initials: "SK",
   role: "Admin",
 };
+
+/** A named demo login is shown as themselves wherever the app says who is using it. */
+export function setMe(user?: { name: string; initials: string }) {
+  me.name = user?.name ?? SAMPLE_ADMIN;
+  me.initials = user?.initials ?? "SK";
+}
 
 /* ---------- risk maths ---------- */
 

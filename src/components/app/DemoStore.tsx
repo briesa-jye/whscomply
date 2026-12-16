@@ -16,6 +16,8 @@ import {
   PERMIT_CHECKS,
   initialsOf,
   me,
+  setMe,
+  SAMPLE_ADMIN,
   seedActions,
   seedDefects,
   seedDiaries,
@@ -134,6 +136,8 @@ import type { IsoDocState, IsoProfile, IsoState, IsoStd } from "@/lib/iso/types"
 import { buildEnvDemo } from "@/lib/env/demo";
 import { envActions, type OpCtx } from "@/lib/env/ops";
 import { emptyEnv, type EnvState } from "@/lib/env/types";
+import type { DemoUser } from "@/lib/demo-accounts";
+import { demoWorkspace } from "@/lib/demo-workspace";
 
 const KEY = "whscomply-demo-v14";
 
@@ -336,11 +340,13 @@ function readSaved(): Saved | null {
   } catch {
     cacheVal = null;
   }
+  setMe(cacheVal?.settings.user);
   return cacheVal;
 }
 
 function writeSaved(next: Saved) {
   cacheVal = next;
+  setMe(next.settings.user);
   try {
     const raw = JSON.stringify(next);
     localStorage.setItem(KEY, raw);
@@ -3808,7 +3814,8 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
 
   resetDemo: () => {
     clearFiles().catch(() => {});
-    writeSaved(SEED);
+    const user = current().settings.user;
+    writeSaved(user ? demoWorkspace(SEED, user, SAMPLE_ADMIN) : SEED);
   },
 };
 
@@ -3898,6 +3905,7 @@ export function startWorkspace(input: {
           email: input.email,
         },
         account: "builder",
+        user: undefined,
         plan: input.plan as BuilderPlan | undefined,
         trialEnds: input.trialEnds,
         card: input.card,
@@ -3957,6 +3965,15 @@ export function signInAs(account: "builder" | "subcontractor", email = "") {
       },
     };
   });
+}
+
+/** Open the workspace of a named demo login. What they changed last time is still there. */
+export function signInDemo(user: DemoUser) {
+  update((s) =>
+    s.settings.user?.email === user.email
+      ? { ...s, settings: { ...s.settings, account: "builder" } }
+      : demoWorkspace(SEED, user, SAMPLE_ADMIN),
+  );
 }
 
 /** Open a worker's own profile, where they sign what has been sent to them. The demo has no real logins. */

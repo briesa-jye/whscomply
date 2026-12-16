@@ -20,7 +20,7 @@ import {
   Pill,
 } from "@/components/app/ui";
 import type { DiaryEntry, Weather } from "@/lib/data";
-import { WEATHER } from "@/lib/data";
+import { me, WEATHER } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
 import { fmtDate, todayISO } from "@/lib/format";
 
@@ -138,7 +138,7 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
           <input
             name="author"
             required
-            defaultValue="Sam Kowalski"
+            defaultValue={me.name}
             className={field}
           />
         </Field>

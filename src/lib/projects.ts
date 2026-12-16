@@ -1,5 +1,5 @@
 import type { Project, ProjectStatus } from "./data";
-import { INDUCTION_TOPICS } from "./data";
+import { me, INDUCTION_TOPICS } from "./data";
 import { hasPerimeter, type LatLng } from "./geo";
 
 /** The fuller project record: everything a builder needs on file before and during the job. All of it is optional, so older projects still work. */
@@ -181,7 +181,7 @@ export function draftFrom(p?: Project, today = ""): ProjectDraft {
     address: p?.address ?? "",
     client: p?.client ?? "",
     stage: p?.stage ?? "",
-    manager: p?.manager ?? "Sam Kowalski",
+    manager: p?.manager ?? me.name,
     status: p?.status ?? "Starting",
     start: p?.start ?? today,
     assembly: p?.assembly ?? "",

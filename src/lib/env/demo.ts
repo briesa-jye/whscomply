@@ -1,3 +1,4 @@
+import { me } from "../data";
 import { INDUCTION_TOPICS, type Action, type Project, type Subcontractor } from "../data";
 import { addDays } from "../data";
 import {
@@ -30,8 +31,8 @@ const project = (id: string, name: string, address: string, client: string, stag
   hours: 0,
   assembly: "Front boundary, by the letterbox",
   hospital: "Shellharbour Hospital",
-  emergencyContact: "Sam Kowalski 0400 000 000",
-  wardens: "Sam Kowalski",
+  emergencyContact: `${me.name} 0400 000 000`,
+  wardens: me.name,
   locations: ["Front", "Rear", "Level 1"],
   inductionTopics: INDUCTION_TOPICS,
 });
@@ -59,8 +60,8 @@ export function buildEnvDemo(
   if (have.projects.some((p) => p.id === DEMO_PROJECT_IDS[0])) return null;
 
   const projects = [
-    project("p-env-shell", "Shellharbour demolition and rebuild", "22 Lakeview Parade, Shellharbour NSW 2529", "Private owner", "Demolition", "Sam Kowalski"),
-    project("p-env-woll", "Wollongong multi-unit build", "9 Crown Street, Wollongong NSW 2500", "Harbourview Developments", "Structure", "Sam Kowalski"),
+    project("p-env-shell", "Shellharbour demolition and rebuild", "22 Lakeview Parade, Shellharbour NSW 2529", "Private owner", "Demolition", me.name),
+    project("p-env-woll", "Wollongong multi-unit build", "9 Crown Street, Wollongong NSW 2500", "Harbourview Developments", "Structure", me.name),
   ];
   const subs = [
     sub("s-env-skips", "Illawarra Skip Bins (demo)", "Waste carrier", [{ kind: "Public liability insurance", expires: "2027-06-30" }]),
@@ -71,16 +72,16 @@ export function buildEnvDemo(
   let env = env0;
 
   const fac = (name: string, type: "Landfill" | "Recycler" | "Transfer station", licenceNo: string, accepts: string[], verified: boolean, address: string) => {
-    env = upsertFacility(env, { name, address, jurisdiction: "NSW", type, licenceNo, accepts, verifiedAt: verified ? "2026-04-15" : null, verifiedBy: verified ? "Sam Kowalski" : "", sourceUrl: "https://www.epa.nsw.gov.au/" }, ctx);
+    env = upsertFacility(env, { name, address, jurisdiction: "NSW", type, licenceNo, accepts, verifiedAt: verified ? "2026-04-15" : null, verifiedBy: verified ? me.name : "", sourceUrl: "https://www.epa.nsw.gov.au/" }, ctx);
     return env.facilities[0].id;
   };
   const recycler = fac("Illawarra Resource Recovery (demo)", "Recycler", "EPL 0000-DEMO-1", ["gsw-non-putrescible"], true, "1 Industry Rd, Unanderra NSW (demo)");
   const landfill = fac("Shellharbour Landfill (demo)", "Landfill", "EPL 0000-DEMO-2", ["gsw-non-putrescible", "gsw-putrescible", "restricted"], true, "Dunmore NSW (demo)");
   const asbestos = fac("Southern Asbestos Disposal (demo)", "Landfill", "EPL 0000-DEMO-3", ["special"], true, "Demo address, NSW");
 
-  env = upsertCarrier(env, { subId: "s-env-skips", abn: "00 000 000 001", abnCheckedAt: "2026-04-01", abnActive: true, eplNo: "", eplExpires: null, vehicles: ["Skip truck"], verifiedBy: "Sam Kowalski" }, ctx);
-  env = upsertCarrier(env, { subId: "s-env-asb", abn: "00 000 000 002", abnCheckedAt: "2026-04-01", abnActive: true, eplNo: "EPL 0000-DEMO-C", eplExpires: addDays(12, base.today), vehicles: ["Tipper / truck and dog"], verifiedBy: "Sam Kowalski" }, ctx);
-  env = upsertCarrier(env, { subId: "s-env-budget", abn: "00 000 000 003", abnCheckedAt: "2026-04-01", abnActive: true, eplNo: "", eplExpires: null, vehicles: ["Skip truck"], verifiedBy: "Sam Kowalski" }, ctx);
+  env = upsertCarrier(env, { subId: "s-env-skips", abn: "00 000 000 001", abnCheckedAt: "2026-04-01", abnActive: true, eplNo: "", eplExpires: null, vehicles: ["Skip truck"], verifiedBy: me.name }, ctx);
+  env = upsertCarrier(env, { subId: "s-env-asb", abn: "00 000 000 002", abnCheckedAt: "2026-04-01", abnActive: true, eplNo: "EPL 0000-DEMO-C", eplExpires: addDays(12, base.today), vehicles: ["Tipper / truck and dog"], verifiedBy: me.name }, ctx);
+  env = upsertCarrier(env, { subId: "s-env-budget", abn: "00 000 000 003", abnCheckedAt: "2026-04-01", abnActive: true, eplNo: "", eplExpires: null, vehicles: ["Skip truck"], verifiedBy: me.name }, ctx);
 
   const mk = (o: Partial<CaptureInput> & Pick<CaptureInput, "projectId" | "date" | "materialId" | "quantity" | "unit" | "facilityId" | "destination">): CaptureInput => ({
     time: "09:30",

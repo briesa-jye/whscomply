@@ -6,6 +6,7 @@ import { subCapReason, workerCapReason } from "@/lib/usage";
 import { Select } from "@/components/app/Select";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
+  me,
   addDays,
   CONSEQUENCE,
   DOC_KINDS,
@@ -303,7 +304,7 @@ export function SwmsForm({
           <input
             name="owner"
             required
-            defaultValue="Sam Kowalski"
+            defaultValue={me.name}
             className={field}
           />
         </Field>
@@ -618,7 +619,7 @@ export function RiskForm({
           <input
             name="owner"
             required
-            defaultValue={initial?.owner ?? "Sam Kowalski"}
+            defaultValue={initial?.owner ?? me.name}
             className={field}
           />
         </Field>
@@ -693,7 +694,7 @@ export function InspectionStartForm({
           <input
             name="inspector"
             required
-            defaultValue="Sam Kowalski"
+            defaultValue={me.name}
             className={field}
           />
         </Field>
@@ -748,7 +749,7 @@ export function IncidentForm({
   const [story, setStory] = useState("");
   const [observation, setObservation] = useState(false);
   const [v, setV] = useState<IncidentValues>(() =>
-    emptyIncident(all ? "" : scopeId, "Sam Kowalski", todayISO(), "09:00"),
+    emptyIncident(all ? "" : scopeId, me.name, todayISO(), "09:00"),
   );
   const [hint, setHint] = useState<{
     reason: string;
@@ -1054,7 +1055,7 @@ export function ActionForm({
             name="owner"
             required
             list="action-owners"
-            defaultValue="Sam Kowalski"
+            defaultValue={me.name}
             className={field}
           />
           <datalist id="action-owners">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { IncidentDraft, ScanNotes } from "@/lib/ai-types";
-import { addDays, type RiskLevel } from "@/lib/data";
+import { me, addDays, type RiskLevel } from "@/lib/data";
 import { todayISO, fmtDate } from "@/lib/format";
 import { isObservationType } from "@/lib/incidents";
 import { aiBtn, AiPanel, AiProblem, Busy, FileButton, Sparkle, TextTools, useAi, AiFilled, filledItems, useAiFill } from "./ai";
@@ -39,7 +39,7 @@ export function ObservationForm({
   const projects = every.filter((p) => !p.closedAt);
   const [story, setStory] = useState("");
   const [v, setV] = useState<ObservationValues>(() =>
-    emptyObservation(all ? "" : scopeId, "Sam Kowalski", todayISO(), "09:00"),
+    emptyObservation(all ? "" : scopeId, me.name, todayISO(), "09:00"),
   );
   const [acts, setActs] = useState<{ t: string; on: boolean }[]>([]);
   const [missing, setMissing] = useState<string[]>([]);

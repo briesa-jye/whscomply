@@ -1,5 +1,6 @@
 "use client";
 
+import { me } from "@/lib/data";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -38,7 +39,7 @@ export function InductModal({
           s.recordInduction({
             projectId: project.id,
             workerId: worker.id,
-            by: "Sam Kowalski",
+            by: me.name,
             topics: ticked.length,
             signedAs: sig.trim(),
           });
