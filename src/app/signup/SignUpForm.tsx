@@ -8,6 +8,7 @@ import { inviteInfo, joinByInvite, startWorkspace } from "@/components/app/DemoS
 import { cardBrand, expiryOk, formatCard, formatExpiry, luhn } from "@/lib/card";
 import {
   BUILDER_PLANS,
+  ENTERPRISE,
   TRIAL_DAYS,
   planPrice,
   type BuilderPlan,
@@ -514,6 +515,12 @@ function PlanStep({
           );
         })}
       </fieldset>
+      <p className="mt-2.5 text-xs text-ink-soft">
+        More than 15 live projects?{" "}
+        <Link href={ENTERPRISE.href} className="font-semibold text-accent hover:underline">
+          Ask about Enterprise
+        </Link>
+      </p>
       <p className="mt-3 flex items-center gap-2 rounded-lg bg-tint px-3 py-2 text-xs text-ink">
         <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-accent" />
         {TRIAL_DAYS} days free, then monthly. Change plan anytime.

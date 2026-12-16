@@ -741,7 +741,7 @@ Documents do not certify you. A certification body accredited by JAS-ANZ audits 
     summary: "Upgrade, downgrade, update your card and download tax invoices.",
     open: { href: "/dashboard/settings", label: "Open settings" },
     body: `## Your plan
-Open **Settings**, then **Billing**. Small is A$149, Medium A$349 and Large A$549 a month plus GST, by the number of live projects, never per worker. Subcontractors are free. Billing runs by calendar month and renews on the 1st.
+Open **Settings**, then **Billing**. Small is A$149 (up to 3 live projects), Medium A$349 (up to 7) and Large A$549 (up to 15) a month plus GST, never per worker. For more than 15 live projects, ask about Enterprise. Subcontractors are free. Billing runs by calendar month and renews on the 1st.
 
 ## Upgrading
 Choose a bigger plan. It starts straight away. You see the exact figures first: the rest of the month on the new plan, less the unused part of the old one, plus GST. That difference is charged to your card now, with a tax invoice. From the next billing date you pay the new monthly price.

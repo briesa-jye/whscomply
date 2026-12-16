@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ENTERPRISE } from "@/lib/plans";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
@@ -261,7 +263,10 @@ export function BillingSection() {
           })}
         </div>
         <p className="border-t border-line bg-bg px-5 py-3 text-xs text-ink-soft">
-          Subcontractors are always free. Only the builder pays.
+          Subcontractors are always free. Only the builder pays. More than 15 live projects?{" "}
+          <Link href={ENTERPRISE.href} className="font-semibold text-ink underline">
+            Ask about Enterprise
+          </Link>
         </p>
       </Card>
 

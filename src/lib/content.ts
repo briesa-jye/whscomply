@@ -433,6 +433,6 @@ export const homeFaqs: Faq[] = [
   },
   {
     q: "How is WHSCOMPLY priced?",
-    a: "Builder plans are Small $149, Medium $349 and Large $549 a month, based on how many live projects you run, never per worker. Subcontractors are free.",
+    a: "Builder plans are Small $149 (up to 3 live projects), Medium $349 (up to 7) and Large $549 (up to 15) a month, never per worker. For more than 15, ask us about Enterprise. Subcontractors are free.",
   },
 ];

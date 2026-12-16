@@ -6,9 +6,9 @@ import { breadcrumbs, faqPage, JsonLd } from "@/lib/jsonld";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Pricing: Small $149, Medium $349, Large $549 a Month",
+  title: "Pricing: Small $149, Medium $349, Large $549 a Month, and Enterprise",
   description:
-    "WHSCOMPLY for builders is $149, $349 or $549 a month by the number of live projects, never per worker. Subcontractors are always free.",
+    "WHSCOMPLY for builders is $149, $349 or $549 a month for up to 3, 7 or 15 live projects, never per worker. Enterprise for more. Subcontractors are free.",
   alternates: { canonical: "/pricing" },
 };
 

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon, type IconName } from "./Icons";
+import { ENTERPRISE } from "@/lib/plans";
 
 type Plan = {
   name: string;
   icon: IconName;
-  price: number;
+  /** null means priced on enquiry */
+  price: number | null;
   blurb: string;
   badge?: string;
   top: string[];
@@ -42,7 +44,7 @@ const plans: Plan[] = [
     blurb: "For a builder running several projects at once.",
     badge: "Popular",
     top: [
-      "Up to 10 live projects",
+      "Up to 7 live projects",
       "Never charged per worker",
       "Subcontractors join free",
     ],
@@ -61,7 +63,7 @@ const plans: Plan[] = [
     price: 549,
     blurb: "For a multi-site builder with a safety team.",
     top: [
-      "Unlimited live projects",
+      "Up to 15 live projects",
       "Never charged per worker",
       "Subcontractors join free",
     ],
@@ -74,6 +76,15 @@ const plans: Plan[] = [
       "A named contact",
     ],
   },
+  {
+    name: ENTERPRISE.name,
+    icon: "building",
+    price: null,
+    blurb: ENTERPRISE.blurb,
+    top: [ENTERPRISE.projects, "Never charged per worker", "Subcontractors join free"],
+    lead: "Everything in Large, plus:",
+    features: ["A plan sized to your business", "Rollout across your teams and sites", "Tell us what else you need"],
+  },
 ];
 
 const DEFAULT = "Medium";
@@ -85,7 +96,7 @@ export function PricingGrid() {
     <>
     <div
       data-stagger
-      className="mx-auto mt-14 grid max-w-6xl items-stretch gap-6 px-5 sm:px-8 md:grid-cols-3"
+      className="mx-auto mt-14 grid max-w-7xl items-stretch gap-5 px-5 sm:px-8 md:grid-cols-2 xl:grid-cols-4"
       onMouseLeave={() => setActive(DEFAULT)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setActive(DEFAULT);
@@ -98,7 +109,7 @@ export function PricingGrid() {
             key={p.name}
             onMouseEnter={() => setActive(p.name)}
             onFocus={() => setActive(p.name)}
-            className={`flex flex-col rounded-[2rem] border p-8 transition-all duration-300 ease-out ${
+            className={`flex flex-col rounded-[2rem] border p-7 transition-all duration-300 ease-out ${
               on
                 ? "z-10 border-ink bg-ink text-bg shadow-[0_30px_70px_-30px_oklch(0.23_0.02_255/0.6)] md:-translate-y-2 md:scale-[1.04]"
                 : "border-line bg-surface"
@@ -125,28 +136,30 @@ export function PricingGrid() {
             </p>
 
             <p className="mt-6 font-display text-4xl font-extrabold tracking-tight">
-              ${p.price}
-              <span
-                className={`ml-1 text-base font-semibold ${on ? "text-bg/75" : "text-ink-soft"}`}
-              >
-                / month + GST
-              </span>
+              {p.price === null ? (
+                "Let's talk"
+              ) : (
+                <>
+                  ${p.price}
+                  <span className={`ml-1 text-base font-semibold ${on ? "text-bg/75" : "text-ink-soft"}`}>/ month + GST</span>
+                </>
+              )}
             </p>
             <p
               className={`mt-1 text-sm ${on ? "text-bg/75" : "text-ink-soft"}`}
             >
-              14-day free trial. Cancel anytime.
+              {p.price === null ? "Priced to fit your business." : "14-day free trial. Cancel anytime."}
             </p>
 
             <Link
-              href={`/signup?plan=${p.name}`}
+              href={p.price === null ? ENTERPRISE.href : `/signup?plan=${p.name}`}
               className={`mt-7 rounded-xl px-5 py-3.5 text-center font-semibold transition-colors duration-200 ${
                 on
                   ? "bg-bg text-ink hover:bg-surface"
                   : "bg-ink text-bg hover:bg-ink/85"
               }`}
             >
-              Start free trial
+              {p.price === null ? "Contact us" : "Start free trial"}
             </Link>
 
             <hr className={`my-7 ${on ? "border-bg/20" : "border-line"}`} />
