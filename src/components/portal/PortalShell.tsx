@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "../Icons";
-import { signInAs } from "../app/DemoStore";
+import { signInAs, useStore } from "../app/DemoStore";
 import { InstallBanner } from "../Pwa";
 import { AccountMenu } from "../app/AccountMenu";
 import { usePortal } from "./usePortal";
@@ -32,6 +32,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const p = usePortal();
+  const { resetDemo } = useStore();
   const [open, setOpen] = useState(false);
 
   // Builders have their own dashboard.
@@ -151,8 +152,8 @@ export function PortalShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-bg text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-bg lg:block">
+    <div className="min-h-screen bg-bg text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <aside className="sticky top-0 z-40 hidden h-dvh bg-bg lg:block">
         {sidebar}
       </aside>
 
@@ -171,7 +172,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-bg px-3 sm:h-16 sm:gap-3 sm:px-8">
           <button
             type="button"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg lg:hidden"
@@ -211,30 +212,35 @@ export function PortalShell({ children }: { children: ReactNode }) {
               role={p.sub?.trade || "Subcontractor"}
               account={p.sub?.name ?? name}
               links={[{ href: "/portal/settings", label: "Settings", icon: "settings" }]}
+              actions={[
+                {
+                  label: "View the builder dashboard",
+                  icon: "building",
+                  onClick: () => {
+                    signInAs("builder");
+                    router.push("/dashboard");
+                  },
+                },
+                {
+                  label: "Reset demo",
+                  icon: "clock",
+                  onClick: () => {
+                    if (window.confirm("Reset the demo workspace to its starting data?")) resetDemo();
+                  },
+                },
+              ]}
+              note="Demo portal with sample data. Changes are saved in this browser only."
             />
           </span>
         </header>
 
-        <div className="border-b border-line bg-tint/60 px-4 py-2 text-center text-xs text-ink-soft sm:px-8">
-          You are viewing the subcontractor portal with sample data. Changes are
-          saved in this browser only.{" "}
-          <button
-            type="button"
-            onClick={() => {
-              signInAs("builder");
-              router.push("/dashboard");
-            }}
-            className="font-semibold underline"
-          >
-            View the builder dashboard
-          </button>
-        </div>
-
+        <div className="lg:mb-3 lg:mr-3 lg:min-h-[calc(100dvh-4rem-0.75rem)] lg:rounded-2xl lg:border lg:border-line lg:bg-surface">
         <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
           <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
           <div id="page-body">{children}</div>
           <div id="flow-host" />
+        </div>
         </div>
       </div>
     </div>
