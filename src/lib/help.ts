@@ -682,6 +682,10 @@ Add a drawing and upload the sheet: the AI reads the number, title and revision.
 Each RFI shows **whose turn it is**: an open RFI is *with* the person it was sent to, and an answered one is *back with* whoever raised it, to review and close. It also shows how many days it has been open and, in red, how late it is. The three boxes at the top count what is waiting on others, what is waiting on you and what is overdue. **CSV** and **PDF** export the register as filtered.
 
 ## Programme
+The programme opens as a **Timeline**: tasks are grouped under their **phase**, each with who is doing it, drawn as bars along a calendar. A darker bar over each phase shows how long it runs, and the orange line is today. Arrows join a task to the one it follows. A red outline marks the critical path, and a red warning sign means the task is about to start without a signed SWMS. Switch between **Week**, **Month** and **Year** to zoom, press **Today** to jump back, and press a phase to fold it away. Press any bar to edit that task. **Table** shows the same tasks as a list with a progress slider on each.
+
+Give a task a **phase** and an **assignee** when you add or edit it. Without a phase it sits under its trade.
+
 Add tasks with start and finish dates and drag the **progress** slider as work is done. For high risk tasks, WHSCOMPLY shows whether a matching SWMS is signed before the start date.
 
 Press the pencil on a task to change its dates and to **link** it to the tasks it follows: finish to start, start to start, finish to finish or start to finish, with days of lag for curing or drying. A task cannot be moved earlier than its links allow, and when a task slips, everything that follows it moves later by itself. **Critical** marks the chain that decides the finish date. **CSV** and **PDF** at the top give a **two week lookahead** of what is running in the next fourteen days.`,

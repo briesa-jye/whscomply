@@ -1,8 +1,9 @@
 "use client";
 
 import { Select } from "@/components/app/Select";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
+import { Gantt, groupTasks, ZOOMS, type Zoom } from "./Gantt";
 import { useScope } from "@/components/app/DemoStore";
 import { Actions, fd, ProjectField, Shell } from "@/components/app/forms";
 import { ExportButtons } from "@/components/app/ExportButtons";
@@ -38,6 +39,8 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
   const [start, setStart] = useState(task.start);
   const [end, setEnd] = useState(task.end);
   const [swms, setSwms] = useState(task.needsSwms);
+  const [phase, setPhase] = useState(task.phase ?? "");
+  const [assignee, setAssignee] = useState(task.assignee ?? "");
   const [after, setAfter] = useState<TaskLink[]>(task.after ?? []);
   const [error, setError] = useState("");
 
@@ -45,13 +48,13 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
 
   const save = () => {
     if (!name.trim()) return setError("Give the task a name.");
-    const draft = { ...task, name: name.trim(), trade, start, end, needsSwms: swms, after: after.filter((l) => l.id) };
+    const draft = { ...task, name: name.trim(), trade, start, end, needsSwms: swms, phase: phase.trim() || undefined, assignee: assignee.trim() || undefined, after: after.filter((l) => l.id) };
     for (const l of draft.after) if (wouldLoop(s.tasks.map((x) => (x.id === task.id ? { ...x, after: [] } : x)), task.id, l.id)) return setError("Those links go in a circle. A task cannot end up following itself.");
     const problem = moveProblem(draft, start, end, s.tasks.map((x) => (x.id === task.id ? draft : x)));
     if (problem) return setError(problem);
     const next = s.tasks.map((x) => (x.id === task.id ? draft : x));
     const { tasks: settled, moved } = cascade(next);
-    s.patch("tasks", task.id, { name: draft.name, trade, start, end, needsSwms: swms, after: draft.after }, { area: "Programme", projectId: task.projectId, act: `changed the task ${draft.name}`, to: `${fmtDate(start)} to ${fmtDate(end)}` });
+    s.patch("tasks", task.id, { name: draft.name, trade, start, end, needsSwms: swms, phase: draft.phase, assignee: draft.assignee, after: draft.after }, { area: "Programme", projectId: task.projectId, act: `changed the task ${draft.name}`, to: `${fmtDate(start)} to ${fmtDate(end)}` });
     for (const id of moved) {
       const m = settled.find((x) => x.id === id)!;
       s.patch("tasks", id, { start: m.start, end: m.end }, { area: "Programme", projectId: m.projectId, act: `moved ${m.name} because ${draft.name} changed`, to: `${fmtDate(m.start)} to ${fmtDate(m.end)}` });
@@ -64,6 +67,17 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Task" className="sm:col-span-2">
           <input className={field} value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label="Phase">
+          <input className={field} list="phases" value={phase} onChange={(e) => setPhase(e.target.value)} placeholder={`Defaults to ${trade}`} />
+          <datalist id="phases">
+            {[...new Set(mates.map((m) => m.phase).filter(Boolean))].map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
+        </Field>
+        <Field label="Assigned to">
+          <input className={field} value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Company or person" />
         </Field>
         <Field label="Trade">
           <Select value={trade} onChange={(e) => setTrade(e.target.value)} className={field}>
@@ -162,26 +176,30 @@ export default function ProgrammePage() {
   const s = useScope();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [view, setView] = useState<"Table" | "Timeline">("Timeline");
+  const [zoom, setZoom] = useState<Zoom>("Week");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [focus, setFocus] = useState(0);
 
   const tasks = useMemo(
     () => [...s.tasksIn].sort((a, b) => a.start.localeCompare(b.start)),
     [s.tasksIn],
   );
-  const min = tasks.length
-    ? Math.min(...tasks.map((t) => dayIndex(t.start)), 0)
-    : 0;
-  const max = tasks.length
-    ? Math.max(...tasks.map((t) => dayIndex(t.end)), 7)
-    : 14;
-  const span = Math.max(1, max - min);
-  const pos = (d: number) => `${((d - min) / span) * 100}%`;
-  const todayPos = pos(0);
   // each project has its own critical chain
   const critical = useMemo(() => {
     const out = new Set<string>();
     for (const p of s.projects) for (const id of criticalIds(s.tasks.filter((x) => x.projectId === p.id))) out.add(id);
     return out;
   }, [s.tasks, s.projects]);
+  const swmsState = (t: ProgTask) => {
+    const sw = t.needsSwms && t.progress < 100 ? swmsFor(t, s.swms) : undefined;
+    const unsigned = sw ? sw.required.filter((w) => !sw.signed.includes(w)).length : 0;
+    const warn = t.needsSwms && t.progress < 100 && dayIndex(t.start) <= 7 && (!sw || unsigned > 0);
+    return { sw, unsigned, warn };
+  };
+  const warnIds = new Set(tasks.filter((t) => swmsState(t).warn).map((t) => t.id));
+  const groups = useMemo(() => groupTasks(tasks, s.all, (id) => s.projects.find((p) => p.id === id)?.name ?? ""), [tasks, s.all, s.projects]);
+  const toggleGroup = (k: string) => setCollapsed((c) => { const n = new Set(c); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const nameOf = (id: string) => s.tasks.find((x) => x.id === id)?.name ?? "a removed task";
   const lookaheadReport = (): Report => {
     const rows = lookahead(tasks, todayISO(), 14);
@@ -224,136 +242,102 @@ export default function ProgrammePage() {
             body="Add the main tasks so the crew and safety team see what is coming."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <div className="lg:min-w-[44rem]">
-              <div className="relative grid grid-cols-[15rem_1fr] max-lg:hidden border-b border-line bg-bg text-[11px] font-mono uppercase tracking-widest text-ink-soft">
-                <div className="px-5 py-3">Task</div>
-                <div className="relative py-3">
-                  <span className="absolute left-0">
-                    {fmtDate(addDays(min))}
-                  </span>
-                  <span className="absolute right-3">
-                    {fmtDate(addDays(max))}
-                  </span>
-                  <span className="invisible">.</span>
-                </div>
+          <>
+            <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
+              <div role="tablist" aria-label="Programme view" className="flex rounded-full bg-tint p-1">
+                {(["Timeline", "Table"] as const).map((v) => (
+                  <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)} className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ${view === v ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}>
+                    <Icon name={v === "Table" ? "list" : "calendar"} className="h-4 w-4" /> {v}
+                  </button>
+                ))}
               </div>
-              <ul className="relative">
-                {tasks.map((t) => {
-                  const a = dayIndex(t.start);
-                  const b = dayIndex(t.end);
-                  const swms =
-                    t.needsSwms && t.progress < 100
-                      ? swmsFor(t, s.swms)
-                      : undefined;
-                  const unsigned = swms
-                    ? swms.required.filter((w) => !swms.signed.includes(w))
-                        .length
-                    : 0;
-                  const soon = a <= 7 && t.progress < 100;
-                  const warn =
-                    t.needsSwms &&
-                    t.progress < 100 &&
-                    soon &&
-                    (!swms || unsigned > 0);
-                  return (
-                    <li
-                      key={t.id}
-                      className="grid grid-cols-[15rem_1fr] items-center border-b border-line last:border-0 max-lg:grid-cols-1"
-                    >
-                      <div className="min-w-0 px-5 py-3">
-                        <p className="truncate text-sm font-semibold">
-                          {t.name}
-                        </p>
-                        <p className="truncate text-xs text-ink-soft">
-                          {s.all &&
-                            `${s.projects.find((p) => p.id === t.projectId)?.name} · `}
-                          {t.trade}
-                        </p>
-                        {(t.after ?? []).map((l) => (
-                          <p key={l.id} className="truncate text-xs text-ink-soft" title={linkText(l, nameOf(l.id))}>
-                            ↳ {linkText(l, nameOf(l.id))}
-                          </p>
-                        ))}
-                        <p className="text-xs text-ink-soft lg:hidden">
-                          {fmtDate(t.start)} to {fmtDate(t.end)}
-                        </p>
-                      </div>
-                      <div className="relative h-14 max-lg:mx-5 max-lg:h-12">
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-y-0 w-px bg-accent"
-                          style={{ left: todayPos }}
-                        />
-                        <div
-                          className="absolute top-3 h-7 overflow-hidden rounded-md bg-tint ring-1 ring-line"
-                          style={{
-                            left: pos(a),
-                            width: `calc(${pos(b)} - ${pos(a)} + 1.5%)`,
-                          }}
-                          title={`${fmtDate(t.start)} to ${fmtDate(t.end)}, ${t.progress}% complete`}
-                        >
-                          <div
-                            className="h-full bg-accent/70"
-                            style={{ width: `${t.progress}%` }}
-                          />
-                          <span className="absolute inset-0 flex items-center px-2 text-[11px] font-semibold">
-                            {t.progress}%
-                          </span>
-                        </div>
-                      </div>
-                      <div className="col-span-2 flex flex-wrap items-center gap-2 px-5 pb-3 max-lg:col-span-1">
-                        {critical.has(t.id) && <Pill tone="owed">Critical</Pill>}
-                        {t.needsSwms && t.progress < 100 && (
-                          <Pill tone={warn ? "owed" : "neutral"}>
-                            {swms
-                              ? unsigned
-                                ? `SWMS: ${unsigned} unsigned`
-                                : "SWMS signed"
-                              : "No matching SWMS"}
-                          </Pill>
-                        )}
-                        <label className="ml-auto flex items-center gap-2 text-xs text-ink-soft">
-                          Progress
-                          <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            step={5}
-                            value={t.progress}
-                            onChange={(e) =>
-                              s.patch("tasks", t.id, {
-                                progress: Number(e.target.value),
-                              })
-                            }
-                            aria-label={`Progress of ${t.name}`}
-                            className="w-28 accent-[var(--ink)]"
-                          />
-                        </label>
-                        <button type="button" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t.id)} className="text-ink-soft hover:text-ink">
-                          <Icon name="pencil" className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${t.name}`}
-                          onClick={() =>
-                            window.confirm("Delete this task?") &&
-                            s.remove("tasks", t.id)
-                          }
-                          className="text-ink-soft hover:text-ink"
-                        >
-                          <Icon name="trash" className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              {view === "Timeline" && (
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <div role="group" aria-label="Zoom" className="flex rounded-full bg-tint p-1">
+                    {ZOOMS.map((z) => (
+                      <button key={z} type="button" aria-pressed={zoom === z} onClick={() => setZoom(z)} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${zoom === z ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}>
+                        {z}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => setFocus((n) => n + 1)} className={btnLight}>
+                    <Icon name="calendar" className="h-4 w-4" /> Today
+                  </button>
+                  <button type="button" onClick={() => setCollapsed(collapsed.size ? new Set() : new Set(groups.map((g) => g.key)))} className={btnLight}>
+                    {collapsed.size ? "Expand all" : "Collapse all"}
+                  </button>
+                </div>
+              )}
             </div>
-          </div>
+            {view === "Timeline" ? (
+              <Gantt groups={groups} zoom={zoom} critical={critical} warn={warnIds} collapsed={collapsed} onToggle={toggleGroup} onOpen={setEditing} focus={focus} />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-line text-xs uppercase tracking-wide text-ink-soft">
+                    <tr>
+                      <th scope="col" className="py-3 pl-5 pr-3 font-medium">Task</th>
+                      <th scope="col" className="px-3 py-3 font-medium max-md:hidden">Assignee</th>
+                      <th scope="col" className="px-3 py-3 font-medium">Dates</th>
+                      <th scope="col" className="px-3 py-3 font-medium max-lg:hidden">Follows</th>
+                      <th scope="col" className="px-3 py-3 font-medium">Progress</th>
+                      <th scope="col" className="py-3 pl-3 pr-5"><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {groups.map((g) => (
+                      <Fragment key={g.key}>
+                        <tr className="border-b border-line bg-bg">
+                          <th colSpan={6} scope="colgroup" className="px-5 py-2.5 text-sm font-bold">
+                            {g.label}
+                            {g.sub && <span className="ml-2 text-xs font-normal text-ink-soft">{g.sub}</span>}
+                          </th>
+                        </tr>
+                        {g.tasks.map((t) => {
+                          const { sw, unsigned, warn } = swmsState(t);
+                          return (
+                            <tr key={t.id} className="border-b border-line align-top">
+                              <td className="py-3 pl-5 pr-3">
+                                <p className="font-semibold">{t.name}</p>
+                                <span className="mt-1 flex flex-wrap gap-1.5">
+                                  {critical.has(t.id) && <Pill tone="owed">Critical</Pill>}
+                                  {t.needsSwms && t.progress < 100 && <Pill tone={warn ? "owed" : "neutral"}>{sw ? (unsigned ? `SWMS: ${unsigned} unsigned` : "SWMS signed") : "No matching SWMS"}</Pill>}
+                                </span>
+                              </td>
+                              <td className="px-3 py-3 max-md:hidden">{t.assignee || t.trade}</td>
+                              <td className="whitespace-nowrap px-3 py-3 text-ink-soft">{fmtDate(t.start)} to {fmtDate(t.end)}</td>
+                              <td className="px-3 py-3 text-xs text-ink-soft max-lg:hidden">
+                                {(t.after ?? []).map((l) => (
+                                  <p key={l.id}>{linkText(l, nameOf(l.id))}</p>
+                                ))}
+                              </td>
+                              <td className="px-3 py-3">
+                                <label className="flex items-center gap-2 text-xs text-ink-soft">
+                                  <input type="range" min={0} max={100} step={5} value={t.progress} onChange={(e) => s.patch("tasks", t.id, { progress: Number(e.target.value) })} aria-label={`Progress of ${t.name}`} className="w-24 accent-[var(--ink)]" />
+                                  <span className="w-9 tabular-nums">{t.progress}%</span>
+                                </label>
+                              </td>
+                              <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right">
+                                <button type="button" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t.id)} className="mr-3 text-ink-soft hover:text-ink">
+                                  <Icon name="pencil" className="h-4 w-4" />
+                                </button>
+                                <button type="button" aria-label={`Delete ${t.name}`} onClick={() => window.confirm("Delete this task?") && s.remove("tasks", t.id)} className="text-ink-soft hover:text-ink">
+                                  <Icon name="trash" className="h-4 w-4" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
         <p className="border-t border-line bg-bg px-5 py-3 text-xs text-ink-soft">
-          The orange line is today. Critical tasks are the chain that decides the finish date. Edit a task to link it to the ones it follows.
+          {view === "Timeline" ? "The orange line is today. Arrows join a task to the one it follows. Red outlines are the critical path, the chain that decides the finish date. Press a bar to edit it." : "Critical tasks are the chain that decides the finish date. Edit a task to link it to the ones it follows."}
         </p>
       </Card>
 
@@ -373,6 +357,8 @@ export default function ProgrammePage() {
                   end: g("end"),
                   progress: 0,
                   needsSwms: g("needsSwms") === "yes",
+                  phase: g("phase").trim() || undefined,
+                  assignee: g("assignee").trim() || undefined,
                 },
                 {
                   area: "Programme",
@@ -389,6 +375,12 @@ export default function ProgrammePage() {
               <input name="name" required className={field} />
             </Field>
             <ProjectField />
+            <Field label="Phase">
+              <input name="phase" className={field} placeholder="For example Structure, Level 3" />
+            </Field>
+            <Field label="Assigned to">
+              <input name="assignee" className={field} placeholder="Company or person" />
+            </Field>
             <Field label="Trade">
               <Select name="trade" className={field}>
                 {TRADES.map((t) => (

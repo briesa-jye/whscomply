@@ -3838,6 +3838,10 @@ export type ProgTask = {
   needsSwms: boolean;
   /** tasks this one follows. A task cannot start or finish before its links allow. */
   after?: TaskLink[];
+  /** the group it sits under on the timeline. Defaults to its trade. */
+  phase?: string;
+  /** who is doing it: a company or a person. Defaults to its trade. */
+  assignee?: string;
 };
 
 export type LinkType = "FS" | "SS" | "FF" | "SF";
@@ -4127,6 +4131,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-marsh",
     name: "Level 3 slab reinforcement",
     trade: "Concrete",
+    phase: "Structure, Level 3",
+    assignee: "Ridgeway Concreting",
     start: addDays(-12),
     end: addDays(-1),
     progress: 100,
@@ -4137,6 +4143,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-marsh",
     name: "Level 3 slab pour",
     trade: "Concrete",
+    phase: "Structure, Level 3",
+    assignee: "Ridgeway Concreting",
     start: addDays(0),
     end: addDays(2),
     progress: 20,
@@ -4148,6 +4156,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-marsh",
     name: "Scaffold alteration, east elevation",
     trade: "Scaffold",
+    phase: "Facade",
+    assignee: "Northline Scaffolding",
     start: addDays(-2),
     end: addDays(3),
     progress: 40,
@@ -4158,6 +4168,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-marsh",
     name: "Level 4 formwork",
     trade: "Formwork",
+    phase: "Structure, Level 4",
+    assignee: "Ridgeway Concreting",
     start: addDays(4),
     end: addDays(14),
     progress: 0,
@@ -4169,6 +4181,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-marsh",
     name: "Services rough-in, Level 1",
     trade: "Electrical",
+    phase: "Services rough-in",
+    assignee: "BrightSpark Electrical",
     start: addDays(-5),
     end: addDays(9),
     progress: 55,
@@ -4179,6 +4193,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-quarry",
     name: "Stormwater trenching",
     trade: "Excavation",
+    phase: "Civil works",
+    assignee: "Sandstone Earthworks",
     start: addDays(-20),
     end: addDays(-1),
     progress: 100,
@@ -4189,6 +4205,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-quarry",
     name: "Stage 2 services rough-in",
     trade: "Electrical",
+    phase: "Services rough-in",
+    assignee: "BrightSpark Electrical",
     start: addDays(-10),
     end: addDays(18),
     progress: 45,
@@ -4199,6 +4217,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-harbour",
     name: "Asbestos survey and clearance",
     trade: "Demolition",
+    phase: "Strip-out",
+    assignee: "Kestrel Demolition",
     start: addDays(0),
     end: addDays(4),
     progress: 0,
@@ -4209,6 +4229,8 @@ export const seedTasks: ProgTask[] = [
     projectId: "p-harbour",
     name: "Strip-out of ceilings and partitions",
     trade: "Demolition",
+    phase: "Strip-out",
+    assignee: "Kestrel Demolition",
     start: addDays(5),
     end: addDays(16),
     progress: 0,
