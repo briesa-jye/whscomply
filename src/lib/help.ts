@@ -634,7 +634,14 @@ Choose the level, unit or room from the project's list (see "Locations"). The pl
     icon: "book",
     summary: "Record the day: weather, work, delays, safety and who was there.",
     open: { href: "/dashboard/diary", label: "Open the site diary" },
-    body: `## New entry
+    body: `## Reading the list
+Every diary is one row: the date and who wrote it, the **statistics** (how many workers and how many companies were on site, and the weather), the **work completed**, the first photos and whether there was a delay. Press a row to open it in full, with the safety notes and everyone who was there. Today's diary is shaded.
+
+Use the search box to find a word in any of the notes, the weather or an author. **Date (newest)** sorts by date or by the busiest days. Choose **Calendar** to see a month at a glance, with how many were on site each day and wet days shaded, and press a day to read it.
+
+Tick the box beside any diaries, or the box at the top for all of them, to **export just those** as a PDF or spreadsheet.
+
+## New entry
 Choose **New entry**, pick the project and date, and fill in the weather, a summary, the work completed, any delays and safety notes. Add photos if you have them.
 
 ## Attendance is automatic

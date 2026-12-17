@@ -129,4 +129,33 @@ export function searchPhotos(items: PhotoItem[], query: string): PhotoItem[] {
   });
 }
 
+/** Who was on site that day, and for how many different businesses. "own" is the builder's own crew. */
+export function diaryStats(d: Pick<DiaryEntry, "workers">, workers: Pick<Worker, "id" | "company">[]) {
+  const by = new Map(workers.map((w) => [w.id, w.company]));
+  return { people: d.workers.length, companies: new Set(d.workers.map((id) => by.get(id) ?? "unknown")).size };
+}
+
+/** Diaries that match every word typed, across the notes, weather, author and the date as written. */
+export function searchDiaries(list: DiaryEntry[], query: string): DiaryEntry[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return list;
+  return list.filter((d) => {
+    const hay = [d.summary, d.workDone, d.delays, d.safety, d.author, d.weather, fmtDate(d.date)].join(" ").toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+/** The weeks of a month for a calendar, Monday first. Days outside the month are null. */
+export function monthWeeks(year: number, month: number): (string | null)[][] {
+  const first = new Date(Date.UTC(year, month, 1));
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7;
+  const cells: (string | null)[] = Array(lead).fill(null);
+  for (let d = 1; d <= days; d++) cells.push(`${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+  while (cells.length % 7) cells.push(null);
+  const weeks: (string | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
 export { addDaysTo };

@@ -6,22 +6,20 @@ import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { SummaryPanel } from "@/components/app/ai-tools";
 import { TextTools } from "@/components/app/ai";
-import { AttachField, AttachmentStrip } from "@/components/app/Attachments";
+import { AttachField } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
 import { Actions, fd, Shell } from "@/components/app/forms";
 import {
-  Avatar,
   btnDark,
   Card,
-  EmptyState,
   Field,
   field,
   PageHeading,
-  Pill,
 } from "@/components/app/ui";
-import type { DiaryEntry, Weather } from "@/lib/data";
+import type { Weather } from "@/lib/data";
 import { me, WEATHER } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
+import { DiaryList } from "./DiaryList";
 import { ExportButtons } from "@/components/app/ExportButtons";
 import { fmtDate, todayISO } from "@/lib/format";
 import { diaryReport } from "@/lib/registers";
@@ -168,15 +166,10 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
 export default function DiaryPage() {
   const s = useScope();
   const [adding, setAdding] = useAddOpen();
-  const [open, setOpen] = useState<string | null>(null);
   const [week, setWeek] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [range, setRange] = useState(() => ({ from: addDaysTo(todayISO(), -29), to: todayISO() }));
   const [names, setNames] = useState(false);
-
-  const list = [...s.diariesIn].sort((a, b) => b.date.localeCompare(a.date));
-  const nameOf = (id: string) =>
-    s.workers.find((w) => w.id === id)?.name ?? "Unknown";
 
   return (
     <>
@@ -243,120 +236,7 @@ export default function DiaryPage() {
           <SummaryPanel />
         </div>
       )}
-      <Card>
-        {list.length === 0 ? (
-          <EmptyState
-            title="No diary entries yet."
-            body="Write the first entry for today."
-          />
-        ) : (
-          <ul>
-            {list.map((d: DiaryEntry) => {
-              const isOpen = open === d.id;
-              return (
-                <li key={d.id} className="border-b border-line last:border-0">
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpen(isOpen ? null : d.id)}
-                    className="grid w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-tint/60 md:grid-cols-[8rem_1fr_auto_auto]"
-                  >
-                    <span>
-                      <span className="block text-sm font-semibold">
-                        {fmtDate(d.date)}
-                      </span>
-                      <span className="block text-xs text-ink-soft">
-                        {d.weather}
-                        {d.temp !== null && `, ${d.temp}°C`}
-                      </span>
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold">
-                        {d.summary}
-                      </span>
-                      <span className="block truncate text-xs text-ink-soft">
-                        {s.all &&
-                          `${s.projects.find((p) => p.id === d.projectId)?.name} · `}
-                        by {d.author}
-                      </span>
-                    </span>
-                    <span className="flex flex-wrap gap-2">
-                      <Pill tone="neutral">{d.workers.length} on site</Pill>
-                      {d.delays && <Pill tone="owed">Delay</Pill>}
-                      {d.files.length > 0 && (
-                        <Pill tone="neutral">
-                          {d.files.length} photo
-                          {d.files.length === 1 ? "" : "s"}
-                        </Pill>
-                      )}
-                    </span>
-                    <Icon
-                      name="arrow"
-                      className={`h-4 w-4 justify-self-end text-ink-soft transition-transform ${isOpen ? "rotate-90" : ""}`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className="space-y-4 border-t border-line bg-bg px-5 py-4 text-sm">
-                      {[
-                        ["Work completed", d.workDone],
-                        ["Delays", d.delays],
-                        ["Safety", d.safety],
-                      ]
-                        .filter(([, v]) => v)
-                        .map(([k, v]) => (
-                          <div key={k}>
-                            <p className="mb-0.5 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
-                              {k}
-                            </p>
-                            <p className="whitespace-pre-wrap">{v}</p>
-                          </div>
-                        ))}
-                      <AttachmentStrip files={d.files} />
-                      <div>
-                        <p className="mb-1.5 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
-                          Attendance
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {d.workers.map((id, i) => (
-                            <span
-                              key={id}
-                              className="inline-flex items-center gap-2 rounded-full bg-surface px-2.5 py-1 text-xs font-medium ring-1 ring-line"
-                            >
-                              <Avatar
-                                initials={nameOf(id)
-                                  .split(" ")
-                                  .map((x) => x[0])
-                                  .join("")}
-                                tone={(i % 3) as 0 | 1 | 2}
-                              />
-                              {nameOf(id)}
-                            </span>
-                          ))}
-                          {d.workers.length === 0 && (
-                            <span className="text-ink-soft">
-                              Nobody was signed on.
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          window.confirm("Delete this diary entry?") &&
-                          s.remove("diaries", d.id)
-                        }
-                        className="text-xs font-semibold text-ink-soft underline hover:text-ink"
-                      >
-                        Delete entry
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+      <DiaryList />
       {adding && <DiaryForm onClose={() => setAdding(false)} />}
     </>
   );

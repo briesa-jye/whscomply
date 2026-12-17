@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, DiaryEntry, Rfi } from "../data";
 import type { PhotoItem } from "../photos";
-import { actionsReport, ballInCourt, closeProblem, diaryReport, rfiAge, rfiLate, rfiReport, searchPhotos } from "../registers";
+import { actionsReport, ballInCourt, closeProblem, diaryReport, diaryStats, monthWeeks, rfiAge, rfiLate, rfiReport, searchDiaries, searchPhotos } from "../registers";
 import { addLocation, countAt, nodesOf, parseList, remap, removeLocation, renameLocation } from "../locations";
 
 const rfi = (o: Partial<Rfi>) => ({ id: "r", projectId: "p", number: "RFI-001", subject: "s", question: "q", raisedBy: "Sam", to: "Engineer", due: "2026-03-10", status: "Open", answer: "", ...o }) as Rfi;
@@ -90,5 +90,27 @@ describe("locations", () => {
   });
   it("reads a pasted list, with indents or arrows meaning inside", () => {
     expect(parseList("Level 1\n  Lobby\n  Plant room\nLevel 2 > Unit 205 > Kitchen\n\n")).toEqual(["Level 1", "Level 1 › Lobby", "Level 1 › Plant room", "Level 2 › Unit 205 › Kitchen"]);
+  });
+});
+
+describe("diary list", () => {
+  const d = (o: Partial<DiaryEntry>) => ({ id: "d", projectId: "p", date: "2026-04-05", weather: "Fine", temp: 21, summary: "Slab poured", workDone: "Level 3 slab", delays: "", safety: "", workers: ["a", "b", "c"], author: "Jake", files: [], ...o }) as DiaryEntry;
+  it("counts people and the businesses they work for", () => {
+    const ws = [{ id: "a", company: "own" }, { id: "b", company: "own" }, { id: "c", company: "sub1" }];
+    expect(diaryStats(d({}), ws)).toEqual({ people: 3, companies: 2 });
+    expect(diaryStats(d({ workers: [] }), ws)).toEqual({ people: 0, companies: 0 });
+  });
+  it("finds diaries by any word in the notes, weather, author or date", () => {
+    const l = [d({}), d({ id: "2", summary: "Rain stopped work", workDone: "Site shut", weather: "Rain", author: "Sarah", date: "2026-03-06" })];
+    expect(searchDiaries(l, "slab").map((x) => x.id)).toEqual(["d"]);
+    expect(searchDiaries(l, "rain sarah").map((x) => x.id)).toEqual(["2"]);
+    expect(searchDiaries(l, "6 mar").map((x) => x.id)).toEqual(["2"]);
+    expect(searchDiaries(l, "").length).toBe(2);
+  });
+  it("lays a month out in whole weeks starting Monday", () => {
+    const w = monthWeeks(2026, 2); // March 2026 starts on a Sunday
+    expect(w[0]).toEqual([null, null, null, null, null, null, "2026-03-01"]);
+    expect(w.every((x) => x.length === 7)).toBe(true);
+    expect(w.flat().filter(Boolean).length).toBe(31);
   });
 });
