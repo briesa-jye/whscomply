@@ -28,6 +28,20 @@ export const HOW_DO_I: [id: string, question: string][] = [
   ["reports", "Get the safety numbers"],
 ];
 
+/** The order a new business sets itself up in, shown as numbered picture cards at the top of Help. */
+export const ONBOARDING: [id: string, title: string][] = [
+  ["onboard-signup", "Create your account"],
+  ["onboard-company", "Set up your business"],
+  ["onboard-team", "Add your team"],
+  ["onboard-import", "Bring your data across"],
+  ["workers-tickets", "Add your workers"],
+  ["subcontractors", "Add your subcontractors"],
+  ["onboard-project", "Start your first project"],
+  ["onboard-project-team", "Assign staff to the project"],
+  ["onboard-invite-sub", "Invite subcontractors to the project"],
+  ["inductions", "Get workers on site"],
+];
+
 type Side = "right" | "left" | "bottom" | "top";
 
 /**

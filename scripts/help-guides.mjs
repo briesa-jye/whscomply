@@ -2,6 +2,7 @@
  * What each visual walkthrough in Help shows. A step is one screenshot:
  *   go     open this page first (otherwise the screen carries on from the step before)
  *   click  buttons to press before the picture
+ *   fill   fields to type into, after the clicks: {f: label or placeholder (or css), v: the text, wait: ms to let results load}
  *   marks  what to point at: {t: button or link}, {f: form field}, {h: panel heading}, {nav: menu item}
  *          with `say`, the instruction shown next to that number
  *   phone  anything that differs on a phone
@@ -22,6 +23,177 @@ const create = ({ path, nav, button, buttonSay, fields, fieldsTitle, fieldsText,
 ];
 
 export const GUIDES = {
+  /* ---------- onboarding: the order a new business does things in ---------- */
+  "onboard-signup": [
+    {
+      title: "Create your account",
+      text: "Choose I'm a builder, then give your name, company, work email and ABN, and choose a password.",
+      go: "/signup",
+      fill: [
+        { css: "input[placeholder='Sam Rivera']", v: "Sam Rivera" },
+        { css: "input[placeholder='Ridgeline Homes']", v: "Ridgeline Homes" },
+        { css: "input[placeholder='you@company.com.au']", v: "sam@ridgelinehomes.com.au" },
+        { css: "input[placeholder='12 345 678 901']", v: "51 824 753 556" },
+        { css: "input[placeholder='At least 8 characters']", v: "a-long-password" },
+      ],
+      marks: [
+        { t: "I'm a builder", say: "Choose builder" },
+        { css: "input[placeholder='Ridgeline Homes']", say: "Your company" },
+        { css: "input[placeholder='12 345 678 901']", say: "Your ABN" },
+        { t: "Continue", say: "Press Continue" },
+      ],
+    },
+    {
+      title: "Choose your plan",
+      text: "Plans go by how many active workers and subcontractors you have. Every plan has unlimited projects and starts with 14 days free. You can change plan later in Settings, Billing.",
+      click: [{ t: "Continue" }],
+      marks: [{ t: "Small", say: "Pick the size that fits" }, { t: "Continue with", say: "Then continue" }],
+    },
+  ],
+  "onboard-company": [
+    {
+      title: "Open Settings",
+      text: "Use the gear at the top right. On a phone, open Settings from More. The Company tab holds your business details.",
+      go: "/dashboard/settings",
+      marks: [{ css: "header a[aria-label=Settings]", say: "Open Settings", on: "desktop" }, { f: "Business name", say: "Your business name" }, { f: "ABN", say: "Your ABN" }],
+    },
+    {
+      title: "Add the contact and save",
+      text: "The safety contact email is where WHS notices go. Check your details appear on audit packs, then save.",
+      marks: [{ f: "Safety contact email", say: "Who WHS notices go to" }, { t: "Save changes", say: "Press Save changes" }],
+    },
+    {
+      title: "Check your plan and card",
+      text: "Billing shows your plan, your invoices and, further down, the card on file. You can move up or down a plan at any time.",
+      click: [{ t: "Billing" }],
+      marks: [{ h: "Current plan", say: "Your plan" }, { h: "Change plan", say: "Move up or down" }],
+    },
+  ],
+  "onboard-team": [
+    {
+      title: "Open the Team tab",
+      text: "Settings, then Team. This lists everyone who can sign in and the role each one has.",
+      go: "/dashboard/settings",
+      click: [{ t: "Team" }],
+      marks: [{ h: "People with access", say: "Everyone who can sign in" }, { css: "button[aria-label^='Role for']", say: "Change someone's role" }],
+    },
+    {
+      title: "Invite someone",
+      text: "Give their name and email, then choose a role. Owners and Admins have full access, and Inspectors get a free, read-only account.",
+      fill: [{ f: "Full name", v: "Jordan Lee" }, { f: "Email", v: "jordan@northgate.example" }],
+      marks: [{ f: "Full name", say: "Their name" }, { f: "Email", say: "Their work email" }, { f: "Role", say: "What they can do" }],
+    },
+    {
+      title: "Send the invite",
+      text: "They appear in the list as Invited until they sign in. Assign them to projects afterwards from each project's Team tab.",
+      marks: [{ t: "Send invite", say: "Press Send invite" }],
+    },
+  ],
+  "onboard-import": [
+    {
+      title: "Open Import data",
+      text: "Settings, then Import data. Only Owners and Admins see it. Drop in the exports from your old system and WHSCOMPLY sorts them for you.",
+      go: "/dashboard/settings",
+      click: [{ t: "Import data" }],
+      marks: [{ h: "1. Spreadsheets", say: "Drop CSV or Excel files here" }],
+    },
+    {
+      title: "Start from a template",
+      text: "Your files do not need to match a layout. If you are starting from nothing, download a template for the kind of record you want to add.",
+      marks: [{ t: "Workers and tickets", say: "Template for workers" }, { t: "Projects", say: "Template for projects" }],
+    },
+    {
+      title: "Add certificates and files",
+      text: "Drop a batch of PDFs and photos. WHSCOMPLY reads each file name to guess who it belongs to, and you confirm each one before it is saved.",
+      marks: [{ h: "2. Certificates and files", say: "Drop certificates here" }],
+    },
+  ],
+  "onboard-project": [
+    {
+      title: "Open Projects",
+      text: "Only Owners and Admins can create projects. Go to Projects and press New project.",
+      go: "/dashboard/projects",
+      marks: [menu("Projects"), { t: "New project", say: "Press New project" }],
+    },
+    {
+      title: "Name it and search the address",
+      text: "Give the job a name, then start typing the street address. Matches appear as you type.",
+      go: "/dashboard/projects/new",
+      fill: [{ f: "Project name", v: "Macquarie Street Townhouses" }, { f: "Street address", v: "1 Macquarie Street Sydney", wait: 3000 }],
+      marks: [{ f: "Project name", say: "Name the job" }, { f: "Street address", say: "Start typing the address" }, { css: "[role=listbox][aria-label=Addresses]", say: "Pick yours from the list" }],
+    },
+    {
+      title: "Pick the address",
+      text: "Suburb, state and postcode fill in for you. Check them, then choose the project type.",
+      click: [{ css: "[role=option]" }],
+      marks: [{ f: "Suburb", say: "Filled in for you" }, { f: "Project type", say: "Choose the type of job" }],
+    },
+    {
+      title: "Carry on to the next step",
+      text: "There are seven short steps. Only the fields marked required must be filled in, and you can come back to the rest from the project page. Press Next at the bottom of each step.",
+      click: [{ t: "Choose the type" }, { t: "New house" }],
+      marks: [{ css: "ul[aria-label=Steps], ol[aria-label=Steps]", say: "Seven short steps" }, { f: "Project type", say: "Type chosen" }],
+    },
+    {
+      title: "Say who it is for",
+      text: "Enter the client. The site manager starts as you. Change it if someone else is running the job.",
+      click: [{ t: "Next" }],
+      fill: [{ f: "Client", v: "Lakeview Family Trust" }],
+      marks: [{ f: "Client", say: "Who the job is for" }, { f: "Site manager", say: "Who runs the site" }],
+    },
+    {
+      title: "Review and create",
+      text: "Keep pressing Next through programme, approvals, site and emergency details, and safety. Then check the summary and create the project.",
+      click: [{ t: "Next" }, { t: "Next" }, { t: "Next" }, { t: "Next" }, { t: "Review" }],
+      marks: [{ t: "Create project", say: "Press Create project" }],
+    },
+  ],
+  "onboard-project-team": [
+    {
+      title: "Open the project's Team tab",
+      text: "Open any project from Projects, then choose the Team tab.",
+      go: "/dashboard/projects/p-marsh",
+      marks: [menu("Projects"), { t: "Team", say: "Open the Team tab" }],
+    },
+    {
+      title: "Assign your own people",
+      text: "Pick someone from your team to assign them to this project. They then see it in their own list.",
+      click: [{ t: "Team" }],
+      marks: [{ h: "Staff", say: "Your own people on this job" }, { t: "Assign a staff member", say: "Pick someone from your team" }],
+    },
+    {
+      title: "Invite someone who is not there yet",
+      text: "Use Invite new staff to add a person to your team and this project in one go.",
+      marks: [{ t: "Invite new staff", say: "Press Invite new staff" }],
+    },
+  ],
+  "onboard-invite-sub": [
+    {
+      title: "Find Subcontractors on the project",
+      text: "On the project's Team tab, the Subcontractors panel lists the businesses on the job. Press Invite subcontractor.",
+      go: "/dashboard/projects/p-marsh",
+      click: [{ t: "Team" }],
+      marks: [{ h: "Subcontractors", say: "Businesses on this job" }, { t: "Invite subcontractor", say: "Press Invite subcontractor" }],
+    },
+    {
+      title: "Choose or add the business",
+      text: "Pick a business you already have, or add a new one with its name and email.",
+      click: [{ t: "Invite subcontractor" }],
+      marks: [{ f: "From your list", say: "Pick one you already have" }, { f: "Business name", say: "Or add a new one" }, { f: "Email", say: "The email they sign up with" }],
+    },
+    {
+      title: "Invite them",
+      text: "The project is added to their portal. If they have no account yet, they create one first and the project is added when they do.",
+      fill: [{ f: "Business name", v: "Coastal Electrical" }, { f: "Email", v: "office@coastalelectrical.example" }],
+      marks: [{ t: "Invite to project", say: "Press Invite to project" }],
+    },
+    {
+      title: "Send them the link",
+      text: "Copy the invite link and send it by email or text. They sign in or sign up with it and the project appears in their portal.",
+      click: [{ t: "Invite to project" }],
+      marks: [{ t: "Copy invite link", say: "Copy their link" }],
+    },
+  ],
   swms: create({
     path: "/dashboard/swms", nav: "SWMS", button: "New SWMS",
     fieldsTitle: "Describe the work", fieldsText: "Type what the job is in your own words. AI fill drafts the rest, or fill it in yourself.",

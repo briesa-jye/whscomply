@@ -116,6 +116,22 @@ for (const [guide, steps] of Object.entries(GUIDES)) {
         if (!ok) problems.push(`${guide} ${n + 1} ${view}: nothing to click for ${JSON.stringify(click)}`);
         await sleep(900);
       }
+      // type into fields: {f: label or placeholder, or css: selector, v: what to type}
+      for (const fill of s.fill ?? []) {
+        const ok = await evaluate(`(() => {
+          const e = (${FIND})(${JSON.stringify(fill)});
+          if (!e) return false;
+          const c = e.matches("input, textarea") ? e : e.control || e.querySelector("input, textarea") || e.parentElement?.querySelector("input, textarea");
+          if (!c) return false;
+          c.focus();
+          const proto = c.tagName === "TEXTAREA" ? HTMLTextAreaElement : HTMLInputElement;
+          Object.getOwnPropertyDescriptor(proto.prototype, "value").set.call(c, ${JSON.stringify(fill.v)});
+          c.dispatchEvent(new Event("input", { bubbles: true }));
+          return true;
+        })()`);
+        if (!ok) problems.push(`${guide} ${n + 1} ${view}: nothing to fill for ${JSON.stringify(fill)}`);
+        await sleep(fill.wait ?? 500);
+      }
       await tidy();
       const marks = (s.marks ?? []).filter((m) => !m.on || m.on === view);
       // centre everything being pointed at on the page; the sidebar scrolls on its own

@@ -16,7 +16,7 @@ import {
   START_HERE,
   type HelpArticle,
 } from "@/lib/help";
-import { closeUp, hasVisuals, HOW_DO_I, visualsFor } from "@/lib/help-visuals";
+import { closeUp, hasVisuals, HOW_DO_I, ONBOARDING, visualsFor } from "@/lib/help-visuals";
 
 function Marked({ text, tokens }: { text: string; tokens: string[] }) {
   return (
@@ -178,6 +178,38 @@ export function HelpView() {
         <div className="space-y-10">
           {cat === "all" && (
             <>
+              <section aria-labelledby="h-onboard">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 id="h-onboard" className="font-display text-lg font-extrabold tracking-tight">
+                    New here? Get set up
+                  </h2>
+                  <Link href="/dashboard/help/onboarding" className="text-sm font-semibold underline underline-offset-2">
+                    Read the full checklist
+                  </Link>
+                </div>
+                <ol className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
+                  {ONBOARDING.map(([id, title], i) => (
+                    <li key={id}>
+                      <Link href={`/dashboard/help/${id}`} className="group block h-full overflow-hidden rounded-2xl border border-line bg-surface transition-all hover:-translate-y-0.5 hover:border-ink hover:shadow-lg">
+                        <span className="relative block">
+                          <CloseUp id={id} />
+                          <span className="absolute left-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-extrabold text-ink shadow">{i + 1}</span>
+                        </span>
+                        <span className="flex items-center justify-between gap-2 p-3.5">
+                          <span className="min-w-0">
+                            <span className="block text-sm font-bold leading-snug">{title}</span>
+                            <span className="text-xs text-ink-soft">
+                              {visualsFor(id).length} {visualsFor(id).length === 1 ? "step" : "steps"}
+                            </span>
+                          </span>
+                          <Icon name="arrow" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
               <section aria-labelledby="h-how">
                 <h2 id="h-how" className="mb-3 font-display text-lg font-extrabold tracking-tight">
                   How do I…
@@ -219,7 +251,8 @@ export function HelpView() {
 
           {HELP_CATEGORIES.map((c) => {
             const list = HELP.filter((a) => a.category === c && inCat(a));
-            if (!list.length) return null;
+            // the numbered cards at the top already show these
+            if (!list.length || (c === "Onboarding" && cat === "all")) return null;
             return (
               <section key={c} aria-labelledby={`h-${c}`}>
                 <h2 id={`h-${c}`} className="mb-3 flex items-baseline gap-2 font-display text-lg font-extrabold tracking-tight">

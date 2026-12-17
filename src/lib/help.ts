@@ -13,6 +13,7 @@ export type HelpArticle = {
 };
 
 export const HELP_CATEGORIES = [
+  "Onboarding",
   "Getting started",
   "Site safety",
   "Site management",
@@ -24,6 +25,197 @@ export const HELP_CATEGORIES = [
 export type HelpCategory = (typeof HELP_CATEGORIES)[number];
 
 export const HELP: HelpArticle[] = [
+  /* ---------- onboarding: the order a new business does things in ---------- */
+  {
+    id: "onboarding",
+    title: "Onboarding: your first day",
+    category: "Onboarding",
+    icon: "check",
+    summary: "The order to set a new business up in, from signing up to your first crew on site.",
+    open: { href: "/dashboard/help", label: "See the step-by-step guides" },
+    body: `## The order that works
+1. **Create your account.** Sign up as a builder, choose a plan and start your 14 days free.
+2. **Set up your business.** Add your name, ABN and safety contact in Settings.
+3. **Add your team.** Invite the people who run projects and give each a role.
+4. **Bring your data across.** If you used other software, import your projects, workers, subcontractors and plant from a spreadsheet.
+5. **Add your workers.** Each worker has their own tickets and licences, with expiry dates.
+6. **Add your subcontractors.** Add each business once. They keep their own insurances and licences up to date.
+7. **Start your first project.** Create it, then fill in the rest from the project page when you have time.
+8. **Assign your staff.** Put your own people on the project.
+9. **Invite your subcontractors.** Each one gets the project in their own portal.
+10. **Get workers on site.** Approve inductions and sign people on and off.
+
+## Do it in any order
+Steps 3 to 6 do not depend on each other. You do need your business set up before you start a project, and a project before you assign anyone to it. Assistance can also do much of this for you: ask it to add a worker or set up a project and it will do the work and show you what it did.
+
+## If you only have ten minutes
+Create the project, add the first few workers, and invite one subcontractor. That is enough to run a real induction and sign-on on the next job.
+
+## Who can do what
+Only **Owners and Admins** can create projects, assign staff to them and import data. **Inspectors** get a free, read-only account.`,
+  },
+  {
+    id: "onboard-signup",
+    title: "Create your account",
+    category: "Onboarding",
+    icon: "user",
+    summary: "Sign up as a builder, pick the plan that fits your crew and start your free 14 days.",
+    open: { href: "/signup", label: "Open sign up" },
+    body: `## Sign up
+Go to the sign-up page and choose **I'm a builder**. Enter your name, company name, work email, the company ABN and a password of at least eight characters, then press **Continue**.
+
+## Choose a plan
+Plans go by **active workers** and **active subcontractors**. Active means on a live project, so finishing a job frees the room again.
+- **Sole Trader** covers up to 3 active workers and 10 active subcontractors.
+- **Small** covers up to 10 active workers and 15 active subcontractors.
+- **Medium** covers 11 to 30 active workers and up to 50 active subcontractors.
+- **Enterprise** is for 31 or more active workers. Use the enquiry form and we will get in touch.
+
+Every plan has unlimited projects, and every plan starts with 14 days free.
+
+## Later
+You can change plan at any time in **Settings, Billing**. WHSCOMPLY will not let you move to a plan that is smaller than your current crew, and tells you why.
+
+## If you are a subcontractor
+Choose **I'm a subcontractor** instead. Subcontractors are free, and builders invite them to projects. If a builder has already invited you, use the link they sent.`,
+  },
+  {
+    id: "onboard-company",
+    title: "Set up your business",
+    category: "Onboarding",
+    icon: "building",
+    summary: "Add your business name, ABN and safety contact, and check your plan and card.",
+    open: { href: "/dashboard/settings", label: "Open Settings" },
+    body: `## Your details
+Open **Settings** from the gear at the top right (on a phone, from **More**). On the **Company** tab, check your business name and ABN, add a phone number, and add a **safety contact email**. Your name and ABN appear on audit packs and reports, and the safety contact is where WHS notices are sent. Press **Save changes**.
+
+## Appearance
+The same tab lets you pick light or dark. See "Dark mode".
+
+## Your plan and card
+The **Billing** tab shows your current plan, the plans you can move to, your invoices and the card on file. Moving to a smaller plan is blocked if you have more active workers or subcontractors than that plan allows.
+
+## Next
+Add your team.`,
+  },
+  {
+    id: "onboard-team",
+    title: "Add your team",
+    category: "Onboarding",
+    icon: "users",
+    summary: "Invite the people who run your projects and give each one the right role.",
+    open: { href: "/dashboard/settings", label: "Open Settings" },
+    body: `## Open the Team tab
+Go to **Settings, Team**. It lists everyone who can sign in, with their role.
+
+## Invite someone
+Under **Invite someone**, enter their full name and email, choose a role and press **Send invite**. They show as **Invited** until they sign in.
+
+## The roles
+- **Owner** and **Admin** have full access. Only they can create projects, assign staff to projects and import data.
+- **Site manager** runs projects day to day.
+- **Worker** is for people who work on site.
+- **Inspector** is a free, read-only account, for example for a client or a consultant.
+
+## Change or remove someone
+Use the role button beside a name to change their role, or the remove button to take them off.
+
+## Next
+Assign each person to the projects they work on, from the project's **Team** tab. You will do that once the project exists.`,
+  },
+  {
+    id: "onboard-import",
+    title: "Bring your data across",
+    category: "Onboarding",
+    icon: "download",
+    summary: "Moving from other software? Drop your exports in and WHSCOMPLY sorts them into projects, workers, subcontractors and plant.",
+    open: { href: "/dashboard/settings", label: "Open Settings" },
+    body: `## Where it is
+**Settings, Import data**. Only Owners and Admins see it.
+
+## Spreadsheets
+Drop in one or several CSV or Excel files. WHSCOMPLY works out whether each one holds projects, subcontractors, workers and tickets, or plant, matches your column names to its fields, and shows a preview before anything is saved. Each row is marked **new**, **update** or **skip**. You can fix a column mapping if it guessed wrong.
+
+## Starting from nothing
+Download a template for the kind of record you want to add and fill it in.
+
+## Certificates and files
+Drop a batch of PDFs and photos, for example "Apex Scaffolding public liability 30-06-2027.pdf". WHSCOMPLY guesses who each file belongs to, what it is and when it expires from the file name. You confirm each one. A worker's certificate is added to the matching ticket and keeps the number you already have.
+
+## Good to know
+- Projects come first, then subcontractors, then workers, then plant, so rows can refer to each other.
+- If an import would take you over your plan's limit of active workers or subcontractors, the extra rows are skipped and you are told which.
+- It has only been tested on made-up files so far. Check the preview carefully with your first real export.`,
+  },
+  {
+    id: "onboard-project",
+    title: "Start your first project",
+    category: "Onboarding",
+    icon: "building",
+    summary: "Create a project in seven short steps. Only a few fields are required.",
+    open: { href: "/dashboard/projects/new", label: "Start a new project" },
+    body: `## Start
+Only **Owners and Admins** can create projects. Go to **Projects** and press **New project**.
+
+## 1. Project
+Name the job and start typing the street address. Pick yours from the list and the suburb, state and postcode fill in. Choose the **project type**. Name, address, suburb, postcode and type are required.
+
+## 2. Client and team
+Enter the **client**. The **site manager** starts as you, so change it if someone else runs the job. You can add the client's contact, the supervisor and other contacts.
+
+## 3 to 6. The rest
+**Programme** has the dates, **Approvals and insurance** the permits and cover, **Site and emergency** the site details and emergency plan, and **Safety and environment** the main hazards. None of these is required. Fill in what you know and skip the rest. You can come back from the project page.
+
+## 7. Review
+Check the summary, use **Edit** beside anything to change it, and press **Create project**.
+
+## Next
+Assign your staff and invite your subcontractors to the project.`,
+  },
+  {
+    id: "onboard-project-team",
+    title: "Assign staff to the project",
+    category: "Onboarding",
+    icon: "users",
+    summary: "Put your own people on a project, or invite a new person to your team and the project together.",
+    open: { href: "/dashboard/projects", label: "Open Projects" },
+    body: `## Open the Team tab
+Open the project, then choose its **Team** tab.
+
+## Assign someone from your team
+In the **Staff** panel, use **Assign someone from your team** to pick a person. They then see the project in their own list. Only Owners and Admins can change who is assigned.
+
+## Invite someone who is not on your team yet
+Press **Invite new staff**, enter their name, email and role, and press **Invite and assign**. This adds them to your team and to this project in one go.
+
+## Remove someone
+Remove a person from the Staff panel to take them off the project. They stay on your team.`,
+  },
+  {
+    id: "onboard-invite-sub",
+    title: "Invite subcontractors to the project",
+    category: "Onboarding",
+    icon: "store",
+    summary: "Invite a business to a project. It shows up in their own portal, and they sign in or sign up from your link.",
+    open: { href: "/dashboard/projects", label: "Open Projects" },
+    body: `## Open the Team tab
+Open the project, choose **Team**, and find the **Subcontractors** panel.
+
+## Invite a business
+Press **Invite subcontractor**. Pick one from **your list**, or choose **A new subcontractor** and enter the business name and email, with a contact person and trade if you have them. Press **Invite to project**.
+
+## Send the link
+The invite appears as pending with a **Copy invite link** button. Send the link by email or text. This demo does not send email for you.
+
+## What the subcontractor sees
+- **Already has an account:** they sign in with the link and the project is added to their portal.
+- **No account yet:** they create a free one first, and the project is added when they finish.
+
+They then see the project, sign on, upload their own insurances and licences, and sign the SWMS they are asked to. You see their documents on the **Subcontractors** page.
+
+## Limits
+Your plan caps the number of **active subcontractors**: those on a live project, or with a pending invite to one. If you are at the cap, the invite tells you.`,
+  },
   /* ---------- getting started ---------- */
   {
     id: "dark-mode",

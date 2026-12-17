@@ -3495,5 +3495,1270 @@
     ]
    }
   }
+ ],
+ "onboard-signup": [
+  {
+   "title": "Create your account",
+   "text": "Choose I'm a builder, then give your name, company, work email and ABN, and choose a password.",
+   "desktop": {
+    "src": "/help/onboard-signup-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Choose builder",
+      "box": [
+       0.1031,
+       0.1093,
+       0.1453,
+       0.045
+      ]
+     },
+     {
+      "say": "Your company",
+      "box": [
+       0.2547,
+       0.3668,
+       0.1453,
+       0.0575
+      ]
+     },
+     {
+      "say": "Your ABN",
+      "box": [
+       0.1,
+       0.5768,
+       0.3,
+       0.0575
+      ]
+     },
+     {
+      "say": "Press Continue",
+      "box": [
+       0.1,
+       0.7918,
+       0.3,
+       0.064
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-signup-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Choose builder",
+      "box": [
+       0.0718,
+       0.1444,
+       0.4231,
+       0.05
+      ]
+     },
+     {
+      "say": "Your company",
+      "box": [
+       0.5154,
+       0.3694,
+       0.4231,
+       0.0661
+      ]
+     },
+     {
+      "say": "Your ABN",
+      "box": [
+       0.0615,
+       0.6072,
+       0.8769,
+       0.0661
+      ]
+     },
+     {
+      "say": "Press Continue",
+      "box": [
+       0.0615,
+       0.8505,
+       0.8769,
+       0.0711
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Choose your plan",
+   "text": "Plans go by how many active workers and subcontractors you have. Every plan has unlimited projects and starts with 14 days free. You can change plan later in Settings, Billing.",
+   "desktop": {
+    "src": "/help/onboard-signup-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Pick the size that fits",
+      "box": [
+       0.1,
+       0.4573,
+       0.3,
+       0.1115
+      ]
+     },
+     {
+      "say": "Then continue",
+      "box": [
+       0.1,
+       0.8052,
+       0.3,
+       0.064
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-signup-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Pick the size that fits",
+      "box": [
+       0.0615,
+       0.4794,
+       0.8769,
+       0.1239
+      ]
+     },
+     {
+      "say": "Then continue",
+      "box": [
+       0.0615,
+       0.8661,
+       0.8769,
+       0.0711
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "onboard-company": [
+  {
+   "title": "Open Settings",
+   "text": "Use the gear at the top right. On a phone, open Settings from More. The Company tab holds your business details.",
+   "desktop": {
+    "src": "/help/onboard-company-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Open Settings",
+      "box": [
+       0.9031,
+       0.015,
+       0.0313,
+       0.05
+      ]
+     },
+     {
+      "say": "Your business name",
+      "box": [
+       0.2422,
+       0.4338,
+       0.4922,
+       0.0825
+      ]
+     },
+     {
+      "say": "Your ABN",
+      "box": [
+       0.2422,
+       0.5363,
+       0.2398,
+       0.0825
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-company-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Your business name",
+      "box": [
+       0.0949,
+       0.4625,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Your ABN",
+      "box": [
+       0.0949,
+       0.5859,
+       0.8103,
+       0.1012
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Add the contact and save",
+   "text": "The safety contact email is where WHS notices go. Check your details appear on audit packs, then save.",
+   "desktop": {
+    "src": "/help/onboard-company-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Who WHS notices go to",
+      "box": [
+       0.2422,
+       0.6388,
+       0.4922,
+       0.0825
+      ]
+     },
+     {
+      "say": "Press Save changes",
+      "box": [
+       0.2422,
+       0.7413,
+       0.0966,
+       0.045
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-company-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Who WHS notices go to",
+      "box": [
+       0.0949,
+       0.4077,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Press Save changes",
+      "box": [
+       0.0949,
+       0.5311,
+       0.3169,
+       0.0611
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Check your plan and card",
+   "text": "Billing shows your plan, your invoices and, further down, the card on file. You can move up or down a plan at any time.",
+   "desktop": {
+    "src": "/help/onboard-company-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Your plan",
+      "box": [
+       0.2258,
+       0.1175,
+       0.7391,
+       0.3595
+      ]
+     },
+     {
+      "say": "Move up or down",
+      "box": [
+       0.2258,
+       0.507,
+       0.7391,
+       0.4925
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-company-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Your plan",
+      "box": [
+       0.041,
+       0.125,
+       0.9179,
+       0.5772
+      ]
+     },
+     {
+      "say": "Move up or down",
+      "box": [
+       0.041,
+       0.7355,
+       0.9179,
+       0.2645
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "onboard-team": [
+  {
+   "title": "Open the Team tab",
+   "text": "Settings, then Team. This lists everyone who can sign in and the role each one has.",
+   "desktop": {
+    "src": "/help/onboard-team-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Everyone who can sign in",
+      "box": [
+       0.2258,
+       0.3137,
+       0.4202,
+       0.4988
+      ]
+     },
+     {
+      "say": "Change someone's role",
+      "box": [
+       0.5437,
+       0.5138,
+       0.064,
+       0.0325
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-team-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Everyone who can sign in",
+      "box": [
+       0.041,
+       0.3403,
+       0.9179,
+       0.5222
+      ]
+     },
+     {
+      "say": "Change someone's role",
+      "box": [
+       0.5617,
+       0.5528,
+       0.2101,
+       0.0556
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Invite someone",
+   "text": "Give their name and email, then choose a role. Owners and Admins have full access, and Inspectors get a free, read-only account.",
+   "desktop": {
+    "src": "/help/onboard-team-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Their name",
+      "box": [
+       0.6811,
+       0.4338,
+       0.2673,
+       0.0825
+      ]
+     },
+     {
+      "say": "Their work email",
+      "box": [
+       0.6811,
+       0.5363,
+       0.2673,
+       0.0825
+      ]
+     },
+     {
+      "say": "What they can do",
+      "box": [
+       0.6811,
+       0.6388,
+       0.2673,
+       0.0825
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-team-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Their name",
+      "box": [
+       0.0949,
+       0.3542,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Their work email",
+      "box": [
+       0.0949,
+       0.4776,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "What they can do",
+      "box": [
+       0.0949,
+       0.601,
+       0.8103,
+       0.0972
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Send the invite",
+   "text": "They appear in the list as Invited until they sign in. Assign them to projects afterwards from each project's Team tab.",
+   "desktop": {
+    "src": "/help/onboard-team-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Press Send invite",
+      "box": [
+       0.6811,
+       0.7413,
+       0.2673,
+       0.045
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-team-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Press Send invite",
+      "box": [
+       0.0949,
+       0.7204,
+       0.8103,
+       0.0611
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "onboard-import": [
+  {
+   "title": "Open Import data",
+   "text": "Settings, then Import data. Only Owners and Admins see it. Drop in the exports from your old system and WHSCOMPLY sorts them for you.",
+   "desktop": {
+    "src": "/help/onboard-import-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Drop CSV or Excel files here",
+      "box": [
+       0.2258,
+       0.3688,
+       0.7,
+       0.3452
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-import-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Drop CSV or Excel files here",
+      "box": [
+       0.041,
+       0.4292,
+       0.9179,
+       0.538
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Start from a template",
+   "text": "Your files do not need to match a layout. If you are starting from nothing, download a template for the kind of record you want to add.",
+   "desktop": {
+    "src": "/help/onboard-import-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Template for workers",
+      "box": [
+       0.5537,
+       0.6627,
+       0.1018,
+       0.025
+      ]
+     },
+     {
+      "say": "Template for projects",
+      "box": [
+       0.4169,
+       0.6627,
+       0.0433,
+       0.025
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-import-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Template for workers",
+      "box": [
+       0.381,
+       0.4928,
+       0.3341,
+       0.0544
+      ]
+     },
+     {
+      "say": "Template for projects",
+      "box": [
+       0.6683,
+       0.4539,
+       0.1423,
+       0.0544
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Add certificates and files",
+   "text": "Drop a batch of PDFs and photos. WHSCOMPLY reads each file name to guess who it belongs to, and you confirm each one before it is saved.",
+   "desktop": {
+    "src": "/help/onboard-import-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Drop certificates here",
+      "box": [
+       0.2258,
+       0.649,
+       0.7,
+       0.2952
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-import-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Drop certificates here",
+      "box": [
+       0.041,
+       0.3783,
+       0.9179,
+       0.4325
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "onboard-project": [
+  {
+   "title": "Open Projects",
+   "text": "Only Owners and Admins can create projects. Go to Projects and press New project.",
+   "desktop": {
+    "src": "/help/onboard-project-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Open Projects in the menu",
+      "box": [
+       0.0094,
+       0.267,
+       0.1813,
+       0.045
+      ]
+     },
+     {
+      "say": "Press New project",
+      "box": [
+       0.8591,
+       0.1513,
+       0.1057,
+       0.045
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Press New project",
+      "box": [
+       0.041,
+       0.1694,
+       0.9179,
+       0.0611
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Name it and search the address",
+   "text": "Give the job a name, then start typing the street address. Matches appear as you type.",
+   "desktop": {
+    "src": "/help/onboard-project-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Name the job",
+      "box": [
+       0.2422,
+       0.305,
+       0.7063,
+       0.0825
+      ]
+     },
+     {
+      "say": "Start typing the address",
+      "box": [
+       0.2422,
+       0.51,
+       0.7063,
+       0.0825
+      ]
+     },
+     {
+      "say": "Pick yours from the list",
+      "box": [
+       0.2422,
+       0.5975,
+       0.7063,
+       0.0971
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Name the job",
+      "box": [
+       0.0949,
+       0.2097,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Start typing the address",
+      "box": [
+       0.0949,
+       0.576,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Pick yours from the list",
+      "box": [
+       0.0949,
+       0.6827,
+       0.8103,
+       0.1079
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Pick the address",
+   "text": "Suburb, state and postcode fill in for you. Check them, then choose the project type.",
+   "desktop": {
+    "src": "/help/onboard-project-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Filled in for you",
+      "box": [
+       0.2422,
+       0.5738,
+       0.3469,
+       0.0825
+      ]
+     },
+     {
+      "say": "Choose the type of job",
+      "box": [
+       0.6016,
+       0.3438,
+       0.3469,
+       0.0825
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Filled in for you",
+      "box": [
+       0.0949,
+       0.5841,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Choose the type of job",
+      "box": [
+       0.0949,
+       0.3135,
+       0.8103,
+       0.0972
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Carry on to the next step",
+   "text": "There are seven short steps. Only the fields marked required must be filled in, and you can come back to the rest from the project page. Press Next at the bottom of each step.",
+   "desktop": {
+    "src": "/help/onboard-project-4-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Seven short steps",
+      "box": [
+       0.2258,
+       0.3213,
+       0.7391,
+       0.045
+      ]
+     },
+     {
+      "say": "Type chosen",
+      "box": [
+       0.6016,
+       0.6188,
+       0.3469,
+       0.0825
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-4-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Seven short steps",
+      "box": [
+       0.041,
+       0.1306,
+       0.9179,
+       0.2389
+      ]
+     },
+     {
+      "say": "Type chosen",
+      "box": [
+       0.0949,
+       0.7718,
+       0.8103,
+       0.0972
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Say who it is for",
+   "text": "Enter the client. The site manager starts as you. Change it if someone else is running the job.",
+   "desktop": {
+    "src": "/help/onboard-project-5-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Who the job is for",
+      "box": [
+       0.2422,
+       0.5163,
+       0.3469,
+       0.0825
+      ]
+     },
+     {
+      "say": "Who runs the site",
+      "box": [
+       0.2422,
+       0.7212,
+       0.3469,
+       0.0825
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-5-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Who the job is for",
+      "box": [
+       0.0949,
+       0.2028,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Who runs the site",
+      "box": [
+       0.0949,
+       0.6964,
+       0.8103,
+       0.1012
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Review and create",
+   "text": "Keep pressing Next through programme, approvals, site and emergency details, and safety. Then check the summary and create the project.",
+   "desktop": {
+    "src": "/help/onboard-project-6-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Press Create project",
+      "box": [
+       0.83,
+       0.8763,
+       0.1184,
+       0.045
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-6-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Press Create project",
+      "box": [
+       0.0949,
+       0.7264,
+       0.3887,
+       0.0611
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "onboard-project-team": [
+  {
+   "title": "Open the project's Team tab",
+   "text": "Open any project from Projects, then choose the Team tab.",
+   "desktop": {
+    "src": "/help/onboard-project-team-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Open Projects in the menu",
+      "box": [
+       0.0094,
+       0.267,
+       0.1813,
+       0.045
+      ]
+     },
+     {
+      "say": "Open the Team tab",
+      "box": [
+       0.31,
+       0.3388,
+       0.0527,
+       0.0575
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-team-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Open the Team tab",
+      "box": [
+       0.3504,
+       0.325,
+       0.2992,
+       0.0639
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Assign your own people",
+   "text": "Pick someone from your team to assign them to this project. They then see it in their own list.",
+   "desktop": {
+    "src": "/help/onboard-project-team-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Your own people on this job",
+      "box": [
+       0.2258,
+       0.4263,
+       0.3602,
+       0.369
+      ]
+     },
+     {
+      "say": "Pick someone from your team",
+      "box": [
+       0.2422,
+       0.5413,
+       0.3273,
+       0.0525
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-team-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Your own people on this job",
+      "box": [
+       0.041,
+       0.2917,
+       0.9179,
+       0.4266
+      ]
+     },
+     {
+      "say": "Pick someone from your team",
+      "box": [
+       0.0949,
+       0.4306,
+       0.8103,
+       0.0639
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Invite someone who is not there yet",
+   "text": "Use Invite new staff to add a person to your team and this project in one go.",
+   "desktop": {
+    "src": "/help/onboard-project-team-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Press Invite new staff",
+      "box": [
+       0.4832,
+       0.4475,
+       0.0863,
+       0.035
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-project-team-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Press Invite new staff",
+      "box": [
+       0.6321,
+       0.5083,
+       0.2833,
+       0.0556
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "onboard-invite-sub": [
+  {
+   "title": "Find Subcontractors on the project",
+   "text": "On the project's Team tab, the Subcontractors panel lists the businesses on the job. Press Invite subcontractor.",
+   "desktop": {
+    "src": "/help/onboard-invite-sub-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Businesses on this job",
+      "box": [
+       0.6047,
+       0.4263,
+       0.3602,
+       0.2675
+      ]
+     },
+     {
+      "say": "Press Invite subcontractor",
+      "box": [
+       0.8397,
+       0.4475,
+       0.1087,
+       0.035
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-invite-sub-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Businesses on this job",
+      "box": [
+       0.041,
+       0.3072,
+       0.9179,
+       0.5042
+      ]
+     },
+     {
+      "say": "Press Invite subcontractor",
+      "box": [
+       0.5586,
+       0.3253,
+       0.3568,
+       0.0556
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Choose or add the business",
+   "text": "Pick a business you already have, or add a new one with its name and email.",
+   "desktop": {
+    "src": "/help/onboard-invite-sub-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Pick one you already have",
+      "box": [
+       0.2453,
+       0.3025,
+       0.4859,
+       0.0825
+      ]
+     },
+     {
+      "say": "Or add a new one",
+      "box": [
+       0.2453,
+       0.4,
+       0.4859,
+       0.0825
+      ]
+     },
+     {
+      "say": "The email they sign up with",
+      "box": [
+       0.2453,
+       0.4975,
+       0.4859,
+       0.0825
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-invite-sub-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Pick one you already have",
+      "box": [
+       0.0846,
+       0.2319,
+       0.8308,
+       0.0972
+      ]
+     },
+     {
+      "say": "Or add a new one",
+      "box": [
+       0.0846,
+       0.3458,
+       0.8308,
+       0.1012
+      ]
+     },
+     {
+      "say": "The email they sign up with",
+      "box": [
+       0.0846,
+       0.4637,
+       0.8308,
+       0.1012
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Invite them",
+   "text": "The project is added to their portal. If they have no account yet, they create one first and the project is added when they do.",
+   "desktop": {
+    "src": "/help/onboard-invite-sub-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Press Invite to project",
+      "box": [
+       0.6249,
+       0.7375,
+       0.1063,
+       0.0475
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-invite-sub-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Press Invite to project",
+      "box": [
+       0.5664,
+       0.7269,
+       0.349,
+       0.0611
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Send them the link",
+   "text": "Copy the invite link and send it by email or text. They sign in or sign up with it and the project appears in their portal.",
+   "desktop": {
+    "src": "/help/onboard-invite-sub-4-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Copy their link",
+      "box": [
+       0.6211,
+       0.6113,
+       0.087,
+       0.0375
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboard-invite-sub-4-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Copy their link",
+      "box": [
+       0.0949,
+       0.5239,
+       0.2854,
+       0.0556
+      ]
+     }
+    ]
+   }
+  }
  ]
 }
