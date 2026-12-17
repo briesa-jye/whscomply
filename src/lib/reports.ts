@@ -419,3 +419,35 @@ export function reportCsv(rep: Report) {
   }
   return lines.join("\n");
 }
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** A complete, standalone page for printing or saving as PDF: A4, black on white, tables that break cleanly between pages. */
+export function reportHtml(rep: Report, madeOn: string) {
+  const body = rep.blocks
+    .map((b) =>
+      b.kind === "text"
+        ? `<p class="note">${esc(b.text)}</p>`
+        : `<section><h2>${esc(b.heading)}</h2><table><thead><tr>${b.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${b.rows
+            .map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`)
+            .join("")}</tbody></table>${b.foot ? `<p class="foot">${esc(b.foot)}</p>` : ""}</section>`,
+    )
+    .join("");
+  return `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>${esc(rep.title)}</title><style>
+@page{size:A4;margin:16mm 14mm}
+*{box-sizing:border-box}
+body{margin:0;font:11pt/1.45 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#1a1d24;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.brand{font-size:9pt;letter-spacing:.14em;font-weight:700;color:#e8622c;text-transform:uppercase;margin:0 0 6mm}
+h1{font-size:22pt;line-height:1.15;margin:0 0 2mm;letter-spacing:-.01em}
+.sub{margin:0 0 6mm;color:#555b66;font-size:10.5pt}
+h2{font-size:13pt;margin:7mm 0 2.5mm;break-after:avoid}
+table{width:100%;border-collapse:collapse;font-size:9.5pt}
+thead{display:table-header-group}
+th{background:#f1ece4;text-align:left;font-weight:700;padding:2mm 2.5mm;border-bottom:1.5px solid #cfc7ba}
+td{padding:2mm 2.5mm;border-bottom:1px solid #e4dfd6;vertical-align:top;overflow-wrap:anywhere}
+tr{break-inside:avoid}
+.note{margin:4mm 0;padding:3mm 4mm;background:#f7f4ef;border-left:3px solid #e8622c;font-style:italic}
+.foot{font-size:8.5pt;color:#555b66;margin:2mm 0 0}
+.made{margin-top:10mm;font-size:8.5pt;color:#777}
+</style></head><body><p class="brand">WHSCOMPLY</p><h1>${esc(rep.title)}</h1><p class="sub">${esc(rep.subtitle)}</p>${body}<p class="made">Made on ${esc(madeOn)} from WHSCOMPLY.</p></body></html>`;
+}

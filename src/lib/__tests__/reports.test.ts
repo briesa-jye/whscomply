@@ -104,3 +104,14 @@ describe("report contents", () => {
     expect(csv).toContain('"Cut with ""Stanley"" knife"');
   });
 });
+
+describe("printable report", () => {
+  it("makes a standalone page, with every cell escaped", async () => {
+    const { reportHtml } = await import("../reports");
+    const html = reportHtml({ title: "A <b>title</b>", subtitle: "s", blocks: [{ kind: "table", heading: "H", columns: ["C"], rows: [["<script>x</script>"]] }] }, "1 Jan 2026");
+    expect(html).toContain("<!doctype html>");
+    expect(html).toContain("A &lt;b&gt;title&lt;/b&gt;");
+    expect(html).toContain("&lt;script&gt;x&lt;/script&gt;");
+    expect(html).not.toContain("<script>");
+  });
+});

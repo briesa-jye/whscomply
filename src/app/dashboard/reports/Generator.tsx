@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icons";
+import { Select } from "@/components/app/Select";
 import { useScope } from "@/components/app/DemoStore";
 import { btnDark, btnLight, Card, CardHead, Field, field } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
@@ -14,12 +15,24 @@ import {
   rangeLabel,
   rangeProblem,
   reportCsv,
+  reportHtml,
   SECTIONS,
   type PeriodKind,
+  type Report,
   type SectionId,
 } from "@/lib/reports";
 
 const mounted = () => () => {};
+
+/** Opens the report on its own clean page and prints it, so the PDF never carries the app's menus or panels. */
+function printReport(report: Report) {
+  const w = window.open("", "_blank");
+  if (!w) return window.alert("Your browser blocked the print window. Allow pop-ups for this site and try again.");
+  w.document.write(reportHtml(report, fmtDate(todayISO())));
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 300);
+}
 
 export function Generator() {
   // today's date differs between server and browser, so nothing date-based renders until the page is in the browser
@@ -87,22 +100,16 @@ function Builder() {
         <Card>
           <CardHead title="1. Choose the period" sub={`For ${s.all ? "every project" : s.scopeLabel}. Change the project in the top bar.`} />
           <div className="space-y-4 p-5">
-            <div role="radiogroup" aria-label="Period" className="grid grid-cols-2 gap-2">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === p.id}
-                  title={p.note}
-                  aria-label={p.label}
-                  onClick={() => choose(p.id)}
-                  className={`rounded-xl px-3 py-2 text-sm font-semibold ${kind === p.id ? "bg-ink text-bg" : "bg-tint text-ink-soft hover:text-ink"} ${p.id === "custom" ? "col-span-2" : ""}`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+            <Field label="Report for">
+              <Select value={kind} onChange={(e) => choose(e.target.value as PeriodKind)} className={field}>
+                {PERIODS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <p className="-mt-2 text-xs text-ink-soft">{PERIODS.find((p) => p.id === kind)?.note}</p>
 
             {kind === "custom" ? (
               <div className="grid grid-cols-2 gap-3">
@@ -196,7 +203,7 @@ function Builder() {
             <button type="button" disabled={!report} onClick={() => report && download(`${base}.csv`, "text/csv", reportCsv(report))} className={`${btnLight} disabled:opacity-50`}>
               <Icon name="download" className="h-4 w-4" /> CSV
             </button>
-            <button type="button" disabled={!report} onClick={() => window.print()} className={`${btnDark} disabled:opacity-50`}>
+            <button type="button" disabled={!report} onClick={() => report && printReport(report)} className={`${btnDark} disabled:opacity-50`}>
               Print or save as PDF
             </button>
           </span>
