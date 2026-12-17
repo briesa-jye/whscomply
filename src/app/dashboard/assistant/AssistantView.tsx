@@ -485,7 +485,7 @@ export function AssistantView() {
       </div>
 
       {/* the typing bar sits outside the scrolling area; messages fade out above it */}
-      <div className="relative shrink-0 bg-bg pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-bg before:to-transparent">
+      <div className="relative shrink-0 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
         <form
           onSubmit={(e) => {
             e.preventDefault();
