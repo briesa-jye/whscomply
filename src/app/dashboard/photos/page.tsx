@@ -10,13 +10,15 @@ import { btnDark, btnLight, Card, Chips, EmptyState, PageHeading } from "@/compo
 import { getFile, openFile } from "@/lib/files";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { collectPhotos, PHOTO_SOURCES, type PhotoItem } from "@/lib/photos";
+import { searchPhotos } from "@/lib/registers";
 
 export default function PhotosPage() {
   const s = useScope();
   const [src, setSrc] = useState<(typeof PHOTO_SOURCES)[number]>("All");
   const [viewing, setViewing] = useState<PhotoItem | null>(null);
+  const [q, setQ] = useState("");
 
-  const shown = useMemo(
+  const found = useMemo(
     () =>
       collectPhotos(
         { projects: s.projects, sitePhotos: s.sitePhotosIn, diaries: s.diariesIn, defects: s.defectsIn, incidents: s.incidentsIn, inspections: s.inspectionsIn, chemicals: s.chemicalsIn, siteNotes: s.siteNotesIn, actions: s.actionsIn, risks: s.risksIn, talks: s.talksIn, permits: s.permitsIn, drills: s.drillsIn, rfis: s.rfisIn, notices: s.noticesIn, plant: s.plantIn },
@@ -24,6 +26,8 @@ export default function PhotosPage() {
       ),
     [s.projects, s.sitePhotosIn, s.diariesIn, s.defectsIn, s.incidentsIn, s.inspectionsIn, s.chemicalsIn, s.siteNotesIn, s.actionsIn, s.risksIn, s.talksIn, s.permitsIn, s.drillsIn, s.rfisIn, s.noticesIn, s.plantIn, src],
   );
+
+  const shown = useMemo(() => searchPhotos(found, q), [found, q]);
 
   return (
     <>
@@ -42,6 +46,23 @@ export default function PhotosPage() {
         }
       />
       <Card>
+        <div className="border-b border-line px-4 py-3 sm:px-5">
+          <label className="flex items-center gap-2.5 rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-ink-soft focus-within:ring-2 focus-within:ring-accent">
+            <Icon name="search" className="h-4 w-4 shrink-0" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search by caption, tag, level or who took it"
+              aria-label="Search photos"
+              className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-soft"
+            />
+            {q && (
+              <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="text-ink-soft hover:text-ink">
+                <Icon name="close" className="h-4 w-4" />
+              </button>
+            )}
+          </label>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
           <Chips value={src} options={[...PHOTO_SOURCES]} onChange={setSrc} label="Where the photo came from" />
           <span className="text-xs text-ink-soft">
@@ -49,7 +70,9 @@ export default function PhotosPage() {
             {shown.length === 1 ? "" : "s"}
           </span>
         </div>
-        {shown.length === 0 ? (
+        {shown.length === 0 && q ? (
+          <EmptyState title={`No photos match "${q}".`} body="Try fewer words, or the name of a level or a tag such as Defect." />
+        ) : shown.length === 0 ? (
           <EmptyState
             title="No photos yet."
             body="Tap the camera button to take one. Photos added to a diary entry, a defect, an incident or an inspection item appear here too."

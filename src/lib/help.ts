@@ -614,7 +614,16 @@ Classifying an injury as a **lost time injury**, an **inpatient** admission or a
 - A risk, or something you raise by hand with **New action**.
 
 ## Working through them
-Each action has an owner and a due date. Tick the box when it is done, or reopen it. Use the chips to see **Open**, **Overdue**, **Done** or **All**. Overdue actions appear in the bell and the dashboard.`,
+Each action has an owner and a due date. Tick the box when it is done, or reopen it. Use the chips to see **Open**, **Overdue**, **Done** or **All**. Overdue actions appear in the bell and the dashboard.
+
+## Make a photo compulsory
+When you raise an action, tick **A photo is needed to close it**. The action then stays open, and says so, until someone attaches a photo or file. Ticking it done without one is refused wherever you do it from.
+
+## Where on site
+Choose the level, unit or room from the project's list (see "Locations"). The place shows under the action and in the export.
+
+## Export
+**CSV** downloads the list you are looking at, and **PDF** opens a clean A4 copy to print or save.`,
   },
 
   /* ---------- site management ---------- */
@@ -632,7 +641,10 @@ Choose **New entry**, pick the project and date, and fill in the weather, a summ
 The entry captures who is signed on at the gate when you write it. Sign people on and off from **Projects**.
 
 ## Weekly summary
-Choose **Weekly summary** to have the AI write a client-ready summary from your records, which you can edit and copy.`,
+Choose **Weekly summary** to have the AI write a client-ready summary from your records, which you can edit and copy.
+
+## Export a stretch of diaries
+Choose **Export**, pick a start and end date, and press **PDF** or **CSV**. You get one document with every diary between those dates, oldest first, with the weather, who was on site, the work done, delays and safety notes. Tick **List who was on site each day** to name the people. It is the quickest way to put together a delay claim or a client report.`,
   },
   {
     id: "defects",
@@ -660,8 +672,12 @@ Add a drawing and upload the sheet: the AI reads the number, title and revision.
 ## RFIs
 **Raise RFI** numbers the request, records who it is to and when you need an answer. Open the RFI to record the reply, then close it. Unanswered RFIs that are due soon appear in your needs-attention list.
 
+Each RFI shows **whose turn it is**: an open RFI is *with* the person it was sent to, and an answered one is *back with* whoever raised it, to review and close. It also shows how many days it has been open and, in red, how late it is. The three boxes at the top count what is waiting on others, what is waiting on you and what is overdue. **CSV** and **PDF** export the register as filtered.
+
 ## Programme
-Add tasks with start and finish dates and drag the **progress** slider as work is done. For high risk tasks, WHSCOMPLY shows whether a matching SWMS is signed before the start date.`,
+Add tasks with start and finish dates and drag the **progress** slider as work is done. For high risk tasks, WHSCOMPLY shows whether a matching SWMS is signed before the start date.
+
+Press the pencil on a task to change its dates and to **link** it to the tasks it follows: finish to start, start to start, finish to finish or start to finish, with days of lag for curing or drying. A task cannot be moved earlier than its links allow, and when a task slips, everything that follows it moves later by itself. **Critical** marks the chain that decides the finish date. **CSV** and **PDF** at the top give a **two week lookahead** of what is running in the next fourteen days.`,
   },
   {
     id: "notices-photos",
@@ -675,7 +691,28 @@ Add tasks with start and finish dates and drag the **progress** slider as work i
 Post a safety alert or update for one project or the whole business. Notices show who has read them, and you can mark people as read from the notice. Safety alerts are pinned.
 
 ## Photos
-Photos added to diary entries, defects, incidents, inspection items and safety data sheets appear together on the **Photos** page, filtered by where they came from. Photos are stored in this browser in the demo.`,
+Photos added to diary entries, defects, incidents, inspection items and safety data sheets appear together on the **Photos** page, filtered by where they came from. Photos are stored in this browser in the demo.
+
+Use the search box to find one. Type any words and it keeps the photos that match all of them, looking at the caption, tag, level or area, project and who took it. For example, **slab level 2**.`,
+  },
+  {
+    id: "locations",
+    title: "Locations: levels, units and rooms",
+    category: "Site management",
+    icon: "pin",
+    summary: "Name the places on site once, then point defects, actions and permits at them.",
+    open: { href: "/dashboard/locations", label: "Open locations" },
+    body: `## Build the list
+Open **Locations** (with one project picked in the top bar, or choose the project on the page). Press **Add a level or area**, or the **+** beside a place to add something inside it, such as **Level 2**, then **Unit 205**, then **Kitchen**. The pencil renames a place and the bin removes it with everything inside.
+
+## Paste a list
+Have the list already? Paste it into **Paste a list**, one place per line. Indent a line, or use **>**, to put it inside the one above.
+
+## Start the next job
+**Copy from another job** adds that project's places to this one. Nothing you already have is removed.
+
+## Where it is used
+Defects, actions and permits ask for the place from this list, so every record points at the exact spot. Next to each place you can see how many defects, actions and permits are still open there and inside it. If you rename a place, its defects and actions follow. Permits keep the name they were issued under.`,
   },
 
   /* ---------- plant and materials ---------- */

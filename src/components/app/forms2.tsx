@@ -1,5 +1,6 @@
 "use client";
 
+import { LocationField } from "@/components/app/LocationField";
 import type { Attachment } from "@/lib/files";
 import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
@@ -59,8 +60,9 @@ export function DateModal({
 }
 
 export function PermitForm({ onClose }: { onClose: () => void }) {
-  const { addPermit } = useScope();
+  const { addPermit, all, scopeId } = useScope();
   const [photos, setPhotos] = useState<Attachment[]>([]);
+  const [pid, setPid] = useState(all ? "" : scopeId);
   const [kind, setKind] = useState<PermitKind>("Hot work");
   return (
     <Shell
@@ -113,9 +115,9 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
             placeholder="Cutting starter bars"
           />
         </Field>
-        <ProjectField />
+        <ProjectField onChange={setPid} />
         <Field label="Location">
-          <input name="location" required className={field} />
+          <LocationField projectId={pid} name="location" required />
         </Field>
         <Field label="Requested by">
           <input

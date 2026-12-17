@@ -453,6 +453,10 @@ export type Action = {
   owner: string;
   due: string;
   status: "Open" | "Done";
+  /** the action cannot be marked done until a photo or file is attached */
+  requirePhoto?: boolean;
+  /** where on site, as a path from the project's levels and areas */
+  location?: string;
   /** for actions that come from an incident: how strong the fix is */
   control?: ControlLevel;
   /** photos and files kept as evidence */
@@ -3815,6 +3819,8 @@ export type Rfi = {
   due: string;
   status: "Open" | "Answered" | "Closed";
   answer: string;
+  /** the day it was raised, yyyy-mm-dd. Older records do not have it. */
+  raisedOn?: string;
   /** photos and files with the question, and with the answer */
   files?: Attachment[];
   answerFiles?: Attachment[];
@@ -3830,7 +3836,13 @@ export type ProgTask = {
   progress: number;
   /** a high risk task that needs a signed SWMS before it starts */
   needsSwms: boolean;
+  /** tasks this one follows. A task cannot start or finish before its links allow. */
+  after?: TaskLink[];
 };
+
+export type LinkType = "FS" | "SS" | "FF" | "SF";
+/** `lag` is whole days after the link is met. Negative lets the tasks overlap. */
+export type TaskLink = { id: string; type: LinkType; lag: number };
 
 export type Notice = {
   id: string;
@@ -4074,6 +4086,7 @@ export const seedRfis: Rfi[] = [
     raisedBy: "Sam Kowalski",
     to: "Structural engineer",
     due: addDays(2),
+    raisedOn: addDays(-6),
     status: "Open",
     answer: "",
   },
@@ -4087,6 +4100,7 @@ export const seedRfis: Rfi[] = [
     raisedBy: "Ryan Dunn",
     to: "Client",
     due: addDays(-4),
+    raisedOn: addDays(-12),
     status: "Answered",
     answer:
       "Access approved in writing for crane operation hours only. Letter attached to the project file.",
@@ -4101,6 +4115,7 @@ export const seedRfis: Rfi[] = [
     raisedBy: "Dana Whitfield",
     to: "Civil engineer",
     due: addDays(5),
+    raisedOn: addDays(-1),
     status: "Open",
     answer: "",
   },
@@ -4126,6 +4141,7 @@ export const seedTasks: ProgTask[] = [
     end: addDays(2),
     progress: 20,
     needsSwms: true,
+    after: [{ id: "pt1", type: "FS", lag: 0 }],
   },
   {
     id: "pt3",
@@ -4146,6 +4162,7 @@ export const seedTasks: ProgTask[] = [
     end: addDays(14),
     progress: 0,
     needsSwms: true,
+    after: [{ id: "pt2", type: "FS", lag: 1 }],
   },
   {
     id: "pt5",

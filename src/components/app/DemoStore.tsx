@@ -1,5 +1,6 @@
 "use client";
 
+import { closeProblem } from "@/lib/registers";
 import {
   createContext,
   useContext,
@@ -2016,6 +2017,12 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   toggleAction: (id) => {
     const a = current().actions.find((x) => x.id === id);
     const done = a?.status === "Done";
+    // an action that needs a photo stays open until one is attached, wherever it is ticked off from
+    const problem = a && !done ? closeProblem(a) : null;
+    if (problem) {
+      if (typeof window !== "undefined") window.alert(problem);
+      return;
+    }
     act(
       (s) => ({
         ...s,

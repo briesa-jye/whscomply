@@ -14,8 +14,10 @@ import {
   PageHeading,
   Pill,
 } from "@/components/app/ui";
+import { ExportButtons } from "@/components/app/ExportButtons";
 import { daysUntil } from "@/lib/data";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, todayISO } from "@/lib/format";
+import { actionsReport, closeProblem } from "@/lib/registers";
 
 const FILTERS = ["Open", "Overdue", "Done", "All"] as const;
 
@@ -23,6 +25,7 @@ export default function ActionsPage() {
   const s = useScope();
   const [f, setF] = useState<(typeof FILTERS)[number]>("Open");
   const [adding, setAdding] = useState(false);
+  const [blocked, setBlocked] = useState<string | null>(null);
 
   const list = s.actionsIn
     .filter((a) =>
@@ -35,6 +38,7 @@ export default function ActionsPage() {
             : a.status === "Open",
     )
     .sort((a, b) => a.due.localeCompare(b.due));
+  const report = () => actionsReport(list, { today: todayISO(), scope: s.scopeLabel, all: s.all, project: (id) => s.projects.find((p) => p.id === id)?.name ?? "" });
 
   return (
     <>
@@ -42,15 +46,23 @@ export default function ActionsPage() {
         title="Corrective actions"
         sub="Everything raised from incidents, inspections and risks, with an owner and a due date, until it is done."
         actions={
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className={btnDark}
-          >
-            <Icon name="plus" className="h-4 w-4" /> New action
-          </button>
+          <>
+            <ExportButtons build={report} name="corrective-actions" disabled={!list.length} />
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className={btnDark}
+            >
+              <Icon name="plus" className="h-4 w-4" /> New action
+            </button>
+          </>
         }
       />
+      {blocked && (
+        <p role="alert" className="mb-4 flex items-center gap-2 rounded-xl bg-accent/15 px-4 py-3 text-sm font-semibold">
+          <Icon name="camera" className="h-4 w-4 shrink-0" /> {blocked}
+        </p>
+      )}
       <Card>
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <Chips value={f} options={[...FILTERS]} onChange={setF} />
@@ -76,7 +88,11 @@ export default function ActionsPage() {
                   <button
                     type="button"
                     aria-label={done ? "Reopen action" : "Mark action done"}
-                    onClick={() => s.toggleAction(a.id)}
+                    onClick={() => {
+                      const problem = done ? null : closeProblem(a);
+                      setBlocked(problem ? `${a.title}: ${problem}` : null);
+                      if (!problem) s.toggleAction(a.id);
+                    }}
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-[1.5px] ${done ? "border-ink bg-ink text-bg" : "border-ink-soft/50 hover:border-ink"}`}
                   >
                     {done && <Icon name="check" className="h-3 w-3" />}
@@ -91,7 +107,13 @@ export default function ActionsPage() {
                       {s.all &&
                         `${s.projects.find((p) => p.id === a.projectId)?.name} · `}
                       {a.source}: {a.sourceLabel}
+                      {a.location && ` · ${a.location}`}
                     </span>
+                    {a.requirePhoto && !done && (
+                      <span className="mt-1 inline-block">
+                        <Pill tone={a.files?.length ? "neutral" : "owed"}>{a.files?.length ? "Photo attached" : "Photo needed to close"}</Pill>
+                      </span>
+                    )}
                     <div className="mt-2">
                       <AttachField compact label="Photo" files={a.files ?? []} onChange={(f) => s.setEvidence("actions", a.id, f)} />
                     </div>

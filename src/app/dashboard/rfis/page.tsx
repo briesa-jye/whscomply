@@ -17,7 +17,10 @@ import {
   PageHeading,
   Pill,
 } from "@/components/app/ui";
+import { ExportButtons } from "@/components/app/ExportButtons";
 import { me, addDays, daysUntil, type Rfi } from "@/lib/data";
+import { todayISO } from "@/lib/format";
+import { ballInCourt, rfiAge, rfiLate, rfiReport } from "@/lib/registers";
 
 const FILTERS = ["Open", "Answered", "Closed", "All"] as const;
 
@@ -28,9 +31,14 @@ export default function RfisPage() {
   const [photos, setPhotos] = useState<Attachment[]>([]);
   const [open, setOpen] = useState<string | null>(null);
 
+  const today = todayISO();
   const list = s.rfisIn
     .filter((r) => f === "All" || r.status === f)
     .sort((a, b) => b.number.localeCompare(a.number));
+  const waitingThem = s.rfisIn.filter((r) => ballInCourt(r).side === "them").length;
+  const waitingUs = s.rfisIn.filter((r) => ballInCourt(r).side === "us").length;
+  const late = s.rfisIn.filter((r) => rfiLate(r, today) > 0).length;
+  const report = () => rfiReport(list, { today, scope: s.scopeLabel, all: s.all, project: (id) => s.projects.find((p) => p.id === id)?.name ?? "" });
 
   const nextNumber = (projectId: string) => {
     const n = s.rfis.filter((r) => r.projectId === projectId).length + 1;
@@ -57,15 +65,31 @@ export default function RfisPage() {
         title="RFIs"
         sub="Raise a request for information, chase it to an answer and keep the reply on the record. Unanswered RFIs on safety details hold up the work."
         actions={
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className={btnDark}
-          >
-            <Icon name="plus" className="h-4 w-4" /> Raise RFI
-          </button>
+          <>
+            <ExportButtons build={report} name="rfi-register" disabled={!list.length} />
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className={btnDark}
+            >
+              <Icon name="plus" className="h-4 w-4" /> Raise RFI
+            </button>
+          </>
         }
       />
+      <div className="mb-4 grid grid-cols-3 gap-3">
+        {[
+          ["Waiting on others", waitingThem, "Sent and not yet answered"],
+          ["Waiting on us", waitingUs, "Answered, ready to review and close"],
+          ["Overdue", late, "Past the answer-by date"],
+        ].map(([k, n, note]) => (
+          <div key={k as string} className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+            <p className="text-xs font-medium text-ink-soft">{k}</p>
+            <p className={`mt-1 font-display text-2xl font-extrabold tabular-nums ${k === "Overdue" && n ? "text-accent" : ""}`}>{n}</p>
+            <p className="mt-0.5 hidden text-xs text-ink-soft sm:block">{note}</p>
+          </div>
+        ))}
+      </div>
       <Card>
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <Chips value={f} options={[...FILTERS]} onChange={setF} />
@@ -86,7 +110,7 @@ export default function RfisPage() {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpen(isOpen ? null : r.id)}
-                    className="grid w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-tint/60 md:grid-cols-[6rem_1.7fr_1fr_auto]"
+                    className="grid w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-tint/60 md:grid-cols-[6rem_1.6fr_10rem_1fr_auto]"
                   >
                     <span className="font-mono text-sm font-semibold">
                       {r.number}
@@ -100,6 +124,21 @@ export default function RfisPage() {
                           `${s.projects.find((p) => p.id === r.projectId)?.name} · `}
                         To {r.to} · raised by {r.raisedBy}
                       </span>
+                    </span>
+                    <span className="min-w-0 text-xs">
+                      {(() => {
+                        const c = ballInCourt(r);
+                        const age = rfiAge(r, today);
+                        return c.side === "none" ? (
+                          <span className="text-ink-soft">Closed</span>
+                        ) : (
+                          <>
+                            <span className="block text-ink-soft">{c.side === "them" ? "With" : "Back with"}</span>
+                            <span className="block truncate font-semibold text-ink">{c.who}</span>
+                            {age !== null && <span className="block text-ink-soft">{age} day{age === 1 ? "" : "s"} open</span>}
+                          </>
+                        );
+                      })()}
                     </span>
                     <span className="flex flex-wrap gap-2">
                       <Pill
@@ -236,6 +275,7 @@ export default function RfisPage() {
                   due: g("due"),
                   status: "Open",
                   answer: "",
+                  raisedOn: todayISO(),
                   files: photos,
                 },
                 {

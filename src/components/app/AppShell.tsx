@@ -35,6 +35,7 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
       { href: "/dashboard/drawings", label: "Drawings", icon: "file" },
       { href: "/dashboard/rfis", label: "RFIs", icon: "list" },
       { href: "/dashboard/defects", label: "Defects", icon: "pencil" },
+      { href: "/dashboard/locations", label: "Locations", icon: "pin" },
       { href: "/dashboard/photos", label: "Photos", icon: "clip" },
       { href: "/dashboard/notices", label: "Site notices", icon: "bell" },
     ],

@@ -22,7 +22,10 @@ import {
 import type { DiaryEntry, Weather } from "@/lib/data";
 import { me, WEATHER } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
+import { ExportButtons } from "@/components/app/ExportButtons";
 import { fmtDate, todayISO } from "@/lib/format";
+import { diaryReport } from "@/lib/registers";
+import { addDaysTo, rangeProblem } from "@/lib/reports";
 
 function DiaryForm({ onClose }: { onClose: () => void }) {
   const s = useScope();
@@ -167,6 +170,9 @@ export default function DiaryPage() {
   const [adding, setAdding] = useAddOpen();
   const [open, setOpen] = useState<string | null>(null);
   const [week, setWeek] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [range, setRange] = useState(() => ({ from: addDaysTo(todayISO(), -29), to: todayISO() }));
+  const [names, setNames] = useState(false);
 
   const list = [...s.diariesIn].sort((a, b) => b.date.localeCompare(a.date));
   const nameOf = (id: string) =>
@@ -179,6 +185,14 @@ export default function DiaryPage() {
         sub="The day on site, captured daily: weather, work done, delays, safety and who was there. Sign-ons roll into attendance automatically."
         actions={
           <>
+            <button
+              type="button"
+              onClick={() => setExporting((x) => !x)}
+              aria-expanded={exporting}
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold hover:bg-tint"
+            >
+              <Icon name="download" className="h-4 w-4" /> Export
+            </button>
             <button
               type="button"
               onClick={() => setWeek((w) => !w)}
@@ -196,6 +210,34 @@ export default function DiaryPage() {
           </>
         }
       />
+      {exporting && (
+        <Card className="mb-6">
+          <div className="flex flex-wrap items-end gap-4 p-5">
+            <Field label="From">
+              <input type="date" className={field} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+            </Field>
+            <Field label="To">
+              <input type="date" className={field} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+            </Field>
+            <label className="flex cursor-pointer items-center gap-2 pb-2.5 text-sm">
+              <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+              List who was on site each day
+            </label>
+            <span className="ml-auto pb-0.5">
+              <ExportButtons
+                name="site-diary"
+                disabled={!!rangeProblem(range)}
+                build={() =>
+                  diaryReport(s.diariesIn, { ...range, scope: s.scopeLabel, all: s.all, project: (id) => s.projects.find((p) => p.id === id)?.name ?? "", workers: s.workers, full: names })
+                }
+              />
+            </span>
+          </div>
+          <p className="border-t border-line bg-bg px-5 py-3 text-xs text-ink-soft">
+            {rangeProblem(range) ?? `${s.diariesIn.filter((d) => d.date.slice(0, 10) >= range.from && d.date.slice(0, 10) <= range.to).length} entries between these dates, for a delay claim, a client or your records.`}
+          </p>
+        </Card>
+      )}
       {week && (
         <div className="mb-6">
           <SummaryPanel />

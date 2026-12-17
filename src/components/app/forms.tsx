@@ -5,6 +5,7 @@ import { saveAttachment } from "@/lib/files";
 import type { Attachment } from "@/lib/files";
 import { AttachField } from "@/components/app/Attachments";
 import { subCapReason, workerCapReason } from "@/lib/usage";
+import { LocationField } from "@/components/app/LocationField";
 import { Select } from "@/components/app/Select";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -78,7 +79,7 @@ export function Actions({
 }
 
 /** A project picker that starts on the project chosen in the top bar. */
-export function ProjectField({ name = "projectId" }: { name?: string }) {
+export function ProjectField({ name = "projectId", onChange }: { name?: string; onChange?: (id: string) => void }) {
   const { projects: every, scopeId, all } = useScope();
   const projects = every.filter((p) => !p.closedAt);
   return (
@@ -87,6 +88,7 @@ export function ProjectField({ name = "projectId" }: { name?: string }) {
         name={name}
         required
         defaultValue={all ? "" : scopeId}
+        onChange={(e) => onChange?.(e.target.value)}
         className={field}
       >
         {all && (
@@ -1001,8 +1003,9 @@ export function ActionForm({
   };
   onSave?: (a: NewAction) => void;
 }) {
-  const { addAction, members, workers, subs } = useScope();
+  const { addAction, members, workers, subs, all, scopeId } = useScope();
   const [photos, setPhotos] = useState<Attachment[]>([]);
+  const [pid, setPid] = useState(fixed?.projectId ?? (all ? "" : scopeId));
   const owners = [
     ...members.map((m) => m.name),
     ...workers.map((w) => w.name),
@@ -1021,6 +1024,8 @@ export function ActionForm({
             owner: g("owner"),
             due: g("due"),
             files: photos,
+            requirePhoto: g("requirePhoto") === "on" || undefined,
+            location: g("location") || undefined,
             control:
               fixed?.source === "Incident"
                 ? (g("control") as ControlLevel)
@@ -1051,7 +1056,7 @@ export function ActionForm({
             </span>
           </Field>
         )}
-        {!fixed && <ProjectField />}
+        {!fixed && <ProjectField onChange={setPid} />}
         <Field label="Owner">
           <input
             name="owner"
@@ -1075,6 +1080,16 @@ export function ActionForm({
             className={field}
           />
         </Field>
+        <Field label="Where on site">
+          <LocationField projectId={pid} name="location" />
+        </Field>
+        <label className="flex cursor-pointer items-start gap-3 self-end rounded-xl border border-line px-3.5 py-3 text-sm">
+          <input type="checkbox" name="requirePhoto" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+          <span>
+            <span className="block font-semibold">A photo is needed to close it</span>
+            <span className="block text-xs text-ink-soft">It stays open until someone attaches proof</span>
+          </span>
+        </label>
         <div className="sm:col-span-2">
           <AttachField files={photos} onChange={setPhotos} />
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LocationField } from "@/components/app/LocationField";
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { useAddOpen } from "@/components/app/useAddOpen";
@@ -175,18 +176,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
           </Select>
         </Field>
         <Field label="Location">
-          <input
-            required
-            list="defect-locations"
-            value={v.location}
-            onChange={set("location")}
-            className={field}
-          />
-          <datalist id="defect-locations">
-            {(proj?.locations ?? []).map((l) => (
-              <option key={l} value={l} />
-            ))}
-          </datalist>
+          <LocationField projectId={projectId} required value={v.location} onChange={(x) => setV((p) => ({ ...p, location: x }))} />
         </Field>
         <Field label="Priority">
           <Select
