@@ -17,6 +17,7 @@ import { setSidebarHidden, useSidebarHidden } from "./useSidebarHidden";
 import { NotificationsBell } from "./NotificationsBell";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { AccountMenu } from "./AccountMenu";
+import { useEdgeDrag } from "./useEdgeDrag";
 
 type NavItem = { href: string; label: string; icon: IconName; /** built but not open yet: shown locked */ soon?: boolean };
 
@@ -135,6 +136,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Desktop only: the sidebar can be hidden with the line on its edge, leaving a small orange tab to bring it back.
   const collapsed = useSidebarHidden();
   const setHidden = setSidebarHidden;
+  // Drag the menu's edge (or the button at its foot) to the left to close it, or the orange tab to the right to open it.
+  const closer = useEdgeDrag("close", (o) => setHidden(!o));
+  const opener = useEdgeDrag("open", (o) => setHidden(!o));
   const router = useRouter();
   const { resetDemo, settings, ready, members } = useStore();
 
@@ -252,6 +256,26 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
+      <div className="m-3 flex shrink-0 justify-end max-lg:hidden"><div className="group/collapse relative">
+        <button
+          type="button"
+          {...closer.handlers}
+          aria-label="Collapse navigation"
+          aria-expanded={true}
+          className="flex h-10 w-10 cursor-w-resize touch-none items-center justify-center rounded-full bg-tint text-ink-soft transition-colors hover:bg-accent/25 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2.5" />
+            <path d="M9.5 5v14" />
+          </svg>
+        </button>
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute right-12 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-bg opacity-0 shadow-lg transition-opacity group-hover/collapse:opacity-100"
+        >
+          Drag left to collapse
+        </span>
+      </div></div>
     </div>
   );
 
@@ -266,16 +290,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       }`}
     >
       <aside
+        style={closer.dx ? { transform: `translateX(${-closer.dx}px)` } : undefined}
         className={`sticky top-0 z-40 hidden h-dvh border-r border-line bg-bg ${collapsed ? "" : "lg:block"}`}
       >
         {sidebar}
         <button
           type="button"
-          onClick={() => setHidden(true)}
+          {...closer.handlers}
           aria-label="Hide the menu"
-          title="Hide the menu"
+          title="Drag left to hide the menu"
           aria-expanded={true}
-          className="group absolute inset-y-0 -right-1.5 z-40 flex w-3 cursor-w-resize items-center justify-center focus-visible:outline-none"
+          className="group absolute inset-y-0 -right-1.5 z-40 flex w-3 cursor-w-resize touch-none items-center justify-center focus-visible:outline-none"
         >
           <span className="h-full w-px bg-line transition-all group-hover:w-[3px] group-hover:bg-accent group-focus-visible:w-[3px] group-focus-visible:bg-accent" />
         </button>
@@ -284,11 +309,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       {collapsed && (
         <button
           type="button"
-          onClick={() => setHidden(false)}
+          {...opener.handlers}
           aria-label="Show the menu"
-          title="Show the menu"
+          title="Drag right to show the menu"
           aria-expanded={false}
-          className="fixed left-0 top-24 z-40 hidden h-14 w-5 items-center justify-center rounded-r-lg bg-accent text-ink shadow-md transition-all hover:w-7 focus-visible:w-7 lg:flex"
+          className="fixed left-0 top-24 z-40 hidden h-14 w-5 cursor-e-resize touch-none items-center justify-center rounded-r-lg bg-accent text-ink shadow-md transition-all hover:w-7 focus-visible:w-7 lg:flex"
         >
           <Icon name="arrow" className="h-3.5 w-3.5" />
         </button>
