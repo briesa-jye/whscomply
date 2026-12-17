@@ -293,7 +293,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       }`}
     >
       <aside
-        className={`sticky top-0 z-40 hidden h-dvh border-r border-line bg-bg ${collapsed ? "" : "lg:block"}`}
+        className={`sticky top-0 z-40 hidden h-dvh bg-bg ${collapsed ? "" : "lg:block"}`}
       >
         {sidebar}
       </aside>
@@ -326,7 +326,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className={`min-w-0 ${inAssistant ? "flex h-dvh flex-col overflow-hidden" : ""}`}>
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur-xl max-lg:border-transparent max-lg:bg-bg/80 sm:h-16 sm:gap-3 sm:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-bg px-3 sm:h-16 sm:gap-3 sm:px-8">
           {deep && (
             <button
               type="button"
@@ -388,40 +388,33 @@ export function AppShell({ children }: { children: ReactNode }) {
                 { href: "/dashboard/settings", label: "Settings", icon: "settings" },
                 { href: "/dashboard/help", label: "Help", icon: "help" },
               ]}
+              actions={[
+                {
+                  label: "View the subcontractor portal",
+                  icon: "store",
+                  onClick: () => {
+                    signInAs("subcontractor");
+                    router.push("/portal");
+                  },
+                },
+                {
+                  label: "Reset demo",
+                  icon: "clock",
+                  onClick: () => {
+                    if (window.confirm("Reset the demo workspace to its starting data?")) resetDemo();
+                  },
+                },
+              ]}
+              note="Demo workspace with sample data. Changes are saved in this browser only."
             />
           </span>
         </header>
 
-        <div className="border-b border-line bg-tint/60 px-4 py-1.5 text-center text-xs text-ink-soft max-lg:hidden sm:px-8 sm:py-2">
-          <span>
-          You are viewing a demo workspace with sample data. Changes are saved
-          in this browser only.{" "}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              if (
-                window.confirm("Reset the demo workspace to its starting data?")
-              )
-                resetDemo();
-            }}
-            className="font-semibold underline max-lg:hidden"
-          >
-            Reset demo
-          </button>
-          <span className="max-lg:hidden">{" · "}</span>
-          <button
-            type="button"
-            onClick={() => {
-              signInAs("subcontractor");
-              router.push("/portal");
-            }}
-            className="font-semibold underline max-lg:hidden"
-          >
-            View the subcontractor portal
-          </button>
-        </div>
-
+        <div
+          className={`lg:mb-3 lg:mr-3 lg:rounded-2xl lg:border lg:border-line lg:bg-surface ${
+            inAssistant ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "lg:min-h-[calc(100dvh-4rem-0.75rem)]"
+          }`}
+        >
         <div className={`app-content mx-auto max-w-6xl ${inAssistant ? "flex min-h-0 w-full flex-1 flex-col px-4 pt-4 sm:px-8 sm:pt-6" : "p-4 sm:p-8 max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
           <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
@@ -429,6 +422,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {children}
           </div>
           <div id="flow-host" />
+        </div>
         </div>
       </div>
       <MobileTabBar />

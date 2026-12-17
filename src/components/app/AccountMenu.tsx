@@ -14,6 +14,8 @@ export function AccountMenu({
   role,
   account,
   links,
+  actions = [],
+  note,
 }: {
   name: string;
   initials: string;
@@ -22,6 +24,10 @@ export function AccountMenu({
   /** the business this login belongs to */
   account: string;
   links: AccountMenuLink[];
+  /** things that do something rather than go somewhere */
+  actions?: { label: string; icon: IconName; onClick: () => void }[];
+  /** a line of small print at the foot of the menu */
+  note?: string;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -89,6 +95,21 @@ export function AccountMenu({
                 {l.label}
               </Link>
             ))}
+            {actions.map((a) => (
+              <button
+                key={a.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  a.onClick();
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-ink-soft transition-colors hover:bg-tint hover:text-ink"
+              >
+                <Icon name={a.icon} className="h-[18px] w-[18px]" />
+                {a.label}
+              </button>
+            ))}
           </div>
 
           <div className="border-t border-line p-2">
@@ -100,6 +121,7 @@ export function AccountMenu({
               <Icon name="logout" className="h-[18px] w-[18px]" /> Sign out
             </Link>
           </div>
+          {note && <p className="border-t border-line bg-tint/60 px-5 py-2.5 text-[11px] leading-snug text-ink-soft">{note}</p>}
         </div>
       )}
     </div>

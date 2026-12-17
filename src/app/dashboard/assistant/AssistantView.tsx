@@ -7,7 +7,6 @@ import { useAiContext } from "@/components/app/ai";
 import { asAssistant, useScope } from "@/components/app/DemoStore";
 import { Markdown } from "@/components/app/Markdown";
 import { SUGGESTIONS } from "@/lib/ai-context";
-import { btnLight } from "@/components/app/ui";
 import { toolByName } from "@/lib/agent-tools";
 import { describeTool, executeTool, type AppStore, type Input } from "./agent";
 import {
@@ -15,7 +14,6 @@ import {
   abortRun,
   cancelStaleSteps,
   ensureChat,
-  newChat,
   patchToolPart,
   readAskFirst,
   readChat,
@@ -120,7 +118,6 @@ export function AssistantView() {
   const askFirst = useSyncExternalStore(subscribeChat, readAskFirst, serverAsk);
   const activeId = useSyncExternalStore(subscribeChat, () => readState().activeId, () => null);
   const workingIn = useSyncExternalStore(subscribeChat, runningChat, serverRunningChat);
-  const [demo, setDemo] = useState(false);
   const [problem, setProblem] = useState<{ code: string; text: string } | null>(
     null,
   );
@@ -219,7 +216,6 @@ export function AssistantView() {
             if (data.error === "not_configured") {
               // not connected: show the same experience with a scripted run, using the real actions
               useDemo = true;
-              setDemo(true);
               step = -1;
               continue;
             }
@@ -373,13 +369,6 @@ export function AssistantView() {
   };
 
   const stop = () => abortRun();
-  const reset = () => {
-    // a run in another chat keeps going; it can be stopped from there
-    newChat();
-    setProblem(null);
-    setDemo(false);
-    box.current?.focus();
-  };
   const toggleAsk = () => {
     writeAskFirst(!askFirst);
   };
@@ -395,28 +384,6 @@ export function AssistantView() {
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
-      {!empty && (
-        <div className="flex shrink-0 items-center justify-between gap-3 pb-3">
-          <span className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="truncate rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft">
-              Reading {store.all ? "every project" : store.scopeLabel}
-            </span>
-            {demo && (
-              <span className="rounded-full bg-accent/20 px-3 py-1 text-[11px] font-semibold">
-                Demo mode: scripted, the AI is not connected
-              </span>
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={reset}
-            className={`${btnLight} shrink-0`}
-          >
-            <Icon name="plus" className="h-4 w-4" /> New chat
-          </button>
-        </div>
-      )}
-
       <div
         ref={scroller}
         data-lenis-prevent
