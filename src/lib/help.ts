@@ -886,16 +886,28 @@ Each tool gives you a draft you can edit, and nothing is saved until you press t
     title: "Reports and safety numbers",
     category: "Business and settings",
     icon: "scale",
-    summary: "Injury rates, compliance and the weekly summary.",
+    summary: "Build a weekly, monthly, quarterly or yearly report, or pick two dates, and choose what goes in it.",
     open: { href: "/dashboard/reports", label: "Open reports" },
-    body: `## The numbers
-Reports shows **LTIFR**, **TRIFR**, days since the last lost time injury and near miss and hazard reports, plus compliance for SWMS signatures, tickets, inspections, actions, documents and attendance.
+    body: `## Build a report
+Open **Reports**. On **Build a report**, work down the three boxes:
 
-## Hours worked
-Injury frequency rates need hours worked. Enter them for each project in the table near the bottom. Definitions vary by industry body, so confirm which your clients use.
+1. **Choose the period.** Pick **Weekly**, **Monthly**, **Quarterly**, **Yearly** or **Financial year** (1 July to 30 June), then use the arrows to move to earlier or later periods. Or pick **Between two dates** and enter a start and end date. Weeks run Monday to Sunday.
+2. **Choose what goes in.** Tick the sections you want: summary, incidents, inspections, corrective actions, SWMS, toolbox talks and meetings, permits, inductions, visitors, site diary, defects, and tickets and licences. **All**, **None** and **Usual** tick them quickly.
+3. **Add your details.** A title, who prepared it, and a note for the top, such as a line for the board or the client. All optional.
 
-## Export
-Choose **Export (CSV)** to download the numbers.`,
+The report appears beside the boxes and updates as you go. The top bar's project picker decides whether it covers one project or all of them. With all projects, each table gets a **Project** column.
+
+## Save or send it
+**Print or save as PDF** gives a clean black-on-white copy. **CSV** downloads the same tables as a spreadsheet.
+
+## Good to know
+- The **Summary** sets the period beside the period just before it, of the same length, so you can see what changed.
+- A period that has not finished shows what has happened so far.
+- **Corrective actions** lists what was due in the period, plus older actions that are still open and now overdue.
+- **Tickets and licences** lists tickets expired by the end of the period, or expiring within 30 days after it.
+
+## Safety performance
+The second tab shows **LTIFR**, **TRIFR**, days since the last lost time injury, near miss and hazard reports, and compliance for SWMS signatures, tickets, inspections, actions, documents and attendance. Injury frequency rates need hours worked, which you enter for each project in the table near the bottom. Definitions vary by industry body, so confirm which your clients use.`,
   },
   {
     id: "iso-vault",
