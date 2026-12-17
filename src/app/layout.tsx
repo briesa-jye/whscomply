@@ -68,7 +68,15 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   // lets it be added to an iPhone home screen and open full screen
   appleWebApp: { capable: true, title: "WHSCOMPLY", statusBarStyle: "default" },
-  icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
+  // the browser tab icon. Setting icons here replaces the icon.svg file convention, so it is listed again.
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   // older iPhones only look for this tag
   other: { "apple-mobile-web-app-capable": "yes" },
 };
