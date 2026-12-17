@@ -4760,5 +4760,541 @@
     ]
    }
   }
+ ],
+ "phone-app": [
+  {
+   "title": "The bar along the bottom",
+   "text": "On a phone the menu becomes a bar of tabs: Home, Projects, the camera button, Photos and More.",
+   "desktop": {
+    "src": "/help/phone-app-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "On a computer this is the menu. On a phone it becomes a bar along the bottom",
+      "box": [
+       0,
+       0.1725,
+       0.2,
+       0.7475
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/phone-app-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Your main tabs",
+      "box": [
+       0,
+       0.8764,
+       1,
+       0.1236
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Camera button and More",
+   "text": "The orange button takes a photo, reports an incident or logs a defect in one tap. More holds every other module, settings and help.",
+   "desktop": {
+    "src": "/help/phone-app-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": []
+   },
+   "phone": {
+    "src": "/help/phone-app-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Take a photo or report",
+      "box": [
+       0.4077,
+       0.8833,
+       0.1846,
+       0.1
+      ]
+     },
+     {
+      "say": "Everything else",
+      "box": [
+       0.8,
+       0.8833,
+       0.2,
+       0.1
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "install-app": [
+  {
+   "title": "Open the install steps",
+   "text": "Settings, Company has an Install the app card with the steps for your phone. It puts WHSCOMPLY on the home screen so it opens full screen.",
+   "desktop": {
+    "src": "/help/install-app-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Steps for your phone",
+      "box": [
+       0.2258,
+       0.4563,
+       0.525,
+       0.2013
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/install-app-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Steps for your phone",
+      "box": [
+       0.041,
+       0.338,
+       0.9179,
+       0.3236
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "dark-mode": [
+  {
+   "title": "Open Appearance",
+   "text": "Go to Settings, Company, and find Appearance.",
+   "desktop": {
+    "src": "/help/dark-mode-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Light, Dark or System",
+      "box": [
+       0.2258,
+       0.3638,
+       0.525,
+       0.2713
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/dark-mode-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Light, Dark or System",
+      "box": [
+       0.041,
+       0.3408,
+       0.9179,
+       0.3181
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Choose Dark",
+   "text": "Dark changes the dashboard, the subcontractor portal and worker pages. It is saved on the device you are using.",
+   "desktop": {
+    "src": "/help/dark-mode-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Dark is on",
+      "box": [
+       0.2966,
+       0.4775,
+       0.0485,
+       0.045
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/dark-mode-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Dark is on",
+      "box": [
+       0.2736,
+       0.4755,
+       0.1591,
+       0.05
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Or follow your device",
+   "text": "System follows your device's own light or dark setting, so it changes at night by itself.",
+   "desktop": {
+    "src": "/help/dark-mode-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Follow the device",
+      "box": [
+       0.3451,
+       0.4775,
+       0.0638,
+       0.045
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/dark-mode-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Follow the device",
+      "box": [
+       0.4327,
+       0.4755,
+       0.2093,
+       0.05
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "environment-waste": [
+  {
+   "title": "Switch the module on",
+   "text": "Environment and waste stays hidden until an Owner or Admin switches it on in Settings, Company, Modules.",
+   "desktop": {
+    "src": "/help/environment-waste-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Optional parts of WHSCOMPLY",
+      "box": [
+       0.2258,
+       0.7225,
+       0.525,
+       0.2213
+      ]
+     },
+     {
+      "say": "Switch it on",
+      "box": [
+       0.7009,
+       0.845,
+       0.0125,
+       0.02
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/environment-waste-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Optional parts of WHSCOMPLY",
+      "box": [
+       0.041,
+       0.4991,
+       0.9179,
+       0.3125
+      ]
+     },
+     {
+      "say": "Switch it on",
+      "box": [
+       0.7911,
+       0.6464,
+       0.041,
+       0.0222
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Capture a load",
+   "text": "Open Environment and waste and press Capture a load. Photograph the docket, or load the two demo projects to look around.",
+   "desktop": {
+    "src": "/help/environment-waste-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Open Environment and waste in the menu",
+      "box": [
+       0.0094,
+       0.8752,
+       0.1813,
+       0.045
+      ]
+     },
+     {
+      "say": "Press Capture a load",
+      "box": [
+       0.3016,
+       0.1813,
+       0.1,
+       0.0575
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/environment-waste-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Environment and waste",
+      "box": [
+       0.041,
+       0.1,
+       0.6756,
+       0.0444
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "iso-vault": [
+  {
+   "title": "Coming soon",
+   "text": "The ISO Vault for ISO 9001, 45001 and 14001 documents is locked for now. It opens when it is ready.",
+   "desktop": {
+    "src": "/help/iso-vault-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "ISO Vault is in the menu, locked for now",
+      "box": [
+       0.0094,
+       0.8747,
+       0.1813,
+       0.045
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/iso-vault-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": []
+   }
+  }
+ ],
+ "billing-plans": [
+  {
+   "title": "See your plan",
+   "text": "Settings, Billing shows your current plan and what it covers.",
+   "desktop": {
+    "src": "/help/billing-plans-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Your plan",
+      "box": [
+       0.2258,
+       0.3137,
+       0.7391,
+       0.3595
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/billing-plans-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Your plan",
+      "box": [
+       0.041,
+       0.3403,
+       0.9179,
+       0.5772
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Move up or down",
+   "text": "Pick another plan to change. A move to a smaller plan is blocked if you have more active workers or subcontractors than it allows.",
+   "desktop": {
+    "src": "/help/billing-plans-2-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Choose a plan",
+      "box": [
+       0.2258,
+       0.312,
+       0.7391,
+       0.4925
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/billing-plans-2-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Choose a plan",
+      "box": [
+       0.041,
+       0.2911,
+       0.9179,
+       0.7089
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Invoices and your card",
+   "text": "Download tax invoices, and update the card on file.",
+   "desktop": {
+    "src": "/help/billing-plans-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Tax invoices",
+      "box": [
+       0.2258,
+       0.352,
+       0.7391,
+       0.3388
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/billing-plans-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Tax invoices",
+      "box": [
+       0.041,
+       0.2911,
+       0.9179,
+       0.514
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "ai-toolkit": [
+  {
+   "title": "The AI toolkit",
+   "text": "Voice, photo and drafting tools built into each module, and what each one can and cannot do.",
+   "desktop": {
+    "src": "/help/ai-toolkit-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "What the AI can do for you",
+      "box": [
+       0.2258,
+       0.1688,
+       0.4603,
+       0.045
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/ai-toolkit-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "What the AI can do for you",
+      "box": [
+       0.041,
+       0.1,
+       0.3262,
+       0.0528
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "onboarding": [
+  {
+   "title": "Ten steps, in order",
+   "text": "From creating your account to getting workers on site. Each card opens its own step-by-step guide.",
+   "desktop": {
+    "src": "/help/onboarding-1-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Start at step 1",
+      "box": [
+       0.2258,
+       0.3255,
+       0.7391,
+       0.578
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/onboarding-1-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Start at step 1",
+      "box": [
+       0.041,
+       0.3734,
+       0.9179,
+       0.6266
+      ]
+     }
+    ]
+   }
+  }
  ]
 }

@@ -16,7 +16,7 @@ import {
   START_HERE,
   type HelpArticle,
 } from "@/lib/help";
-import { closeUp, hasVisuals, HOW_DO_I, ONBOARDING, visualsFor } from "@/lib/help-visuals";
+import { closeUp, HOW_DO_I, ONBOARDING, visualsFor } from "@/lib/help-visuals";
 
 function Marked({ text, tokens }: { text: string; tokens: string[] }) {
   return (
@@ -54,19 +54,32 @@ function CloseUp({ id }: { id: string }) {
   );
 }
 
+/** One guide as a picture card: the screen it is about, its name, what it covers and how many steps. */
 function Tile({ a }: { a: HelpArticle }) {
+  const n = visualsFor(a.id).length;
   return (
     <Link
       href={`/dashboard/help/${a.id}`}
-      className="group flex h-full gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-ink"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all hover:-translate-y-0.5 hover:border-ink hover:shadow-lg"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-ink">
-        <Icon name={a.icon} className="h-5 w-5" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-bold leading-snug">{a.title}</span>
-        <span className="mt-1 block text-[13px] leading-snug text-ink-soft">{a.summary}</span>
-        {hasVisuals(a.id) && <span className="mt-2 inline-block rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-bold">Step by step</span>}
+      {n ? (
+        <CloseUp id={a.id} />
+      ) : (
+        <span className="flex aspect-video items-center justify-center border-b border-line bg-tint text-ink-soft">
+          <Icon name={a.icon} className="h-8 w-8" />
+        </span>
+      )}
+      <span className="flex flex-1 items-start justify-between gap-2 p-3.5">
+        <span className="min-w-0">
+          <span className="block text-sm font-bold leading-snug">{a.title}</span>
+          <span className="mt-1 block text-[13px] leading-snug text-ink-soft">{a.summary}</span>
+          {n > 0 && (
+            <span className="mt-2 block text-xs text-ink-soft">
+              {n} {n === 1 ? "step" : "steps"}
+            </span>
+          )}
+        </span>
+        <Icon name="arrow" className="mt-0.5 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
       </span>
     </Link>
   );
@@ -238,7 +251,7 @@ export function HelpView() {
                 <h2 id="h-start" className="mb-3 font-display text-lg font-extrabold tracking-tight">
                   Start here
                 </h2>
-                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
                   {pick(START_HERE).map((a) => (
                     <li key={a.id}>
                       <Tile a={a} />
@@ -258,7 +271,7 @@ export function HelpView() {
                 <h2 id={`h-${c}`} className="mb-3 flex items-baseline gap-2 font-display text-lg font-extrabold tracking-tight">
                   {c} <span className="text-sm font-semibold text-ink-soft">{list.length}</span>
                 </h2>
-                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
                   {list.map((a) => (
                     <li key={a.id}>
                       <Tile a={a} />

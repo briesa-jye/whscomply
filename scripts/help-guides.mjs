@@ -23,6 +23,107 @@ const create = ({ path, nav, button, buttonSay, fields, fieldsTitle, fieldsText,
 ];
 
 export const GUIDES = {
+  /* ---------- guides that were text only ---------- */
+  "phone-app": [
+    {
+      title: "The bar along the bottom",
+      text: "On a phone the menu becomes a bar of tabs: Home, Projects, the camera button, Photos and More.",
+      go: "/dashboard",
+      marks: [{ css: "aside nav", say: "On a computer this is the menu. On a phone it becomes a bar along the bottom", on: "desktop" }, { css: "nav[aria-label=Main]", say: "Your main tabs", on: "phone" }],
+    },
+    {
+      title: "Camera button and More",
+      text: "The orange button takes a photo, reports an incident or logs a defect in one tap. More holds every other module, settings and help.",
+      marks: [{ css: "button[aria-label^='Add: take a photo']", say: "Take a photo or report", on: "phone" }, { t: "More", say: "Everything else", on: "phone" }],
+    },
+  ],
+  "install-app": [
+    {
+      title: "Open the install steps",
+      text: "Settings, Company has an Install the app card with the steps for your phone. It puts WHSCOMPLY on the home screen so it opens full screen.",
+      go: "/dashboard/settings",
+      marks: [{ h: "Install the app", say: "Steps for your phone" }],
+    },
+  ],
+  "dark-mode": [
+    {
+      title: "Open Appearance",
+      text: "Go to Settings, Company, and find Appearance.",
+      go: "/dashboard/settings",
+      marks: [{ h: "Appearance", say: "Light, Dark or System" }],
+    },
+    {
+      title: "Choose Dark",
+      text: "Dark changes the dashboard, the subcontractor portal and worker pages. It is saved on the device you are using.",
+      click: [{ t: "Dark" }],
+      marks: [{ t: "Dark", say: "Dark is on" }],
+    },
+    {
+      title: "Or follow your device",
+      text: "System follows your device's own light or dark setting, so it changes at night by itself.",
+      click: [{ t: "Light" }],
+      marks: [{ t: "System", say: "Follow the device" }],
+    },
+  ],
+  "environment-waste": [
+    {
+      title: "Switch the module on",
+      text: "Environment and waste stays hidden until an Owner or Admin switches it on in Settings, Company, Modules.",
+      go: "/dashboard/settings",
+      click: [{ css: "input[type=checkbox]" }],
+      marks: [{ h: "Modules", say: "Optional parts of WHSCOMPLY" }, { css: "input[type=checkbox]", say: "Switch it on" }],
+    },
+    {
+      title: "Capture a load",
+      text: "Open Environment and waste and press Capture a load. Photograph the docket, or load the two demo projects to look around.",
+      go: "/dashboard/environment",
+      marks: [menu("Environment and waste"), { t: "Capture a load", say: "Press Capture a load", on: "desktop" }, { css: "#page-body h1", say: "Environment and waste", on: "phone" }],
+    },
+  ],
+  "iso-vault": [
+    {
+      title: "Coming soon",
+      text: "The ISO Vault for ISO 9001, 45001 and 14001 documents is locked for now. It opens when it is ready.",
+      go: "/dashboard/iso-vault",
+      marks: [menu("ISO Vault", "ISO Vault is in the menu, locked for now")],
+    },
+  ],
+  "billing-plans": [
+    {
+      title: "See your plan",
+      text: "Settings, Billing shows your current plan and what it covers.",
+      go: "/dashboard/settings",
+      click: [{ t: "Billing" }],
+      marks: [{ h: "Current plan", say: "Your plan" }],
+    },
+    {
+      title: "Move up or down",
+      text: "Pick another plan to change. A move to a smaller plan is blocked if you have more active workers or subcontractors than it allows.",
+      marks: [{ h: "Change plan", say: "Choose a plan" }],
+    },
+    {
+      title: "Invoices and your card",
+      text: "Download tax invoices, and update the card on file.",
+      marks: [{ h: "Invoices", say: "Tax invoices" }],
+    },
+  ],
+  "ai-toolkit": [
+    {
+      title: "The AI toolkit",
+      text: "Voice, photo and drafting tools built into each module, and what each one can and cannot do.",
+      go: "/dashboard/help/ai-toolkit",
+      marks: [{ css: "h1", say: "What the AI can do for you" }],
+    },
+  ],
+  onboarding: [
+    {
+      title: "Ten steps, in order",
+      text: "From creating your account to getting workers on site. Each card opens its own step-by-step guide.",
+      go: "/dashboard/help",
+      marks: [{ h: "New here? Get set up", say: "Start at step 1" }],
+    },
+  ],
+
   /* ---------- onboarding: the order a new business does things in ---------- */
   "onboard-signup": [
     {
