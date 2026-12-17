@@ -98,6 +98,19 @@ final class WebCoordinator: NSObject {
         printer.present(animated: true)
     }
 
+    /// Prints HTML the site built, such as a report, instead of the page on screen.
+    private func printHtml(_ html: String) {
+        let printer = UIPrintInteractionController.shared
+        let info = UIPrintInfo(dictionary: nil)
+        info.jobName = "WHSCOMPLY report"
+        info.outputType = .general
+        printer.printInfo = info
+        let formatter = UIMarkupTextPrintFormatter(markupText: html)
+        formatter.perPageContentInsets = UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36)
+        printer.printFormatter = formatter
+        printer.present(animated: true)
+    }
+
     private func share(_ file: URL) {
         guard let presenter, let webView else { return }
         let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
@@ -136,6 +149,9 @@ extension WebCoordinator: WKScriptMessageHandlerWithReply {
         switch type {
         case "print":
             printPage()
+            return (true, nil)
+        case "printHtml":
+            if let html = body["html"] as? String, html.count < 2_000_000 { printHtml(html) }
             return (true, nil)
         case "aiConsent":
             return (await askAIConsent(), nil)

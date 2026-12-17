@@ -26,9 +26,14 @@ const mounted = () => () => {};
 
 /** Opens the report on its own clean page and prints it, so the PDF never carries the app's menus or panels. */
 function printReport(report: Report) {
+  const html = reportHtml(report, fmtDate(todayISO()));
+  // the iPhone and iPad app prints the page itself, because it has no second window
+  const native = (window as unknown as { printHtml?: (h: string) => void }).printHtml;
+  if (native) return native(html);
   const w = window.open("", "_blank");
-  if (!w) return window.alert("Your browser blocked the print window. Allow pop-ups for this site and try again.");
-  w.document.write(reportHtml(report, fmtDate(todayISO())));
+  // no window (a blocker, or an older app): print this page, where the report prints on its own
+  if (!w) return window.print();
+  w.document.write(html);
   w.document.close();
   w.focus();
   setTimeout(() => w.print(), 300);

@@ -13,6 +13,8 @@ enum Bridge {
           Object.defineProperty(navigator, "standalone", { get: () => true });
 
           window.print = () => { native({ type: "print" }); };
+          // Reports print from their own clean page: the site hands the page's HTML over to be printed.
+          window.printHtml = (html) => { native({ type: "printHtml", html }); };
 
           // Exports revoke their link at once; give the download time to start.
           const revoke = URL.revokeObjectURL.bind(URL);
@@ -37,6 +39,10 @@ enum Bridge {
           const tidy = () => {
             if (!style.isConnected) document.head?.appendChild(style);
             if (isBlocked(location.pathname)) { location.replace("\(Config.start)"); return; }
+            // a link straight to the Billing tab would skip the hiding below
+            if (location.pathname === "/dashboard/settings" && new URLSearchParams(location.search).get("tab") === "billing") {
+              location.replace("/dashboard/settings"); return;
+            }
             if (location.pathname === "/dashboard/settings") {
               for (const b of document.querySelectorAll("button")) {
                 if (b.textContent.trim() === "Billing") b.style.display = "none";
