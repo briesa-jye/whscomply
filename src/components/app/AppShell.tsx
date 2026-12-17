@@ -16,7 +16,7 @@ import { GlobalSearch } from "./GlobalSearch";
 import { setSidebarHidden, useSidebarHidden } from "./useSidebarHidden";
 import { NotificationsBell } from "./NotificationsBell";
 import { ProjectSwitcher } from "./ProjectSwitcher";
-import { Avatar } from "./ui";
+import { AccountMenu } from "./AccountMenu";
 
 type NavItem = { href: string; label: string; icon: IconName; /** built but not open yet: shown locked */ soon?: boolean };
 
@@ -252,21 +252,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      <div className="m-3 shrink-0 rounded-xl border border-line bg-surface p-3">
-        <div className="flex items-center gap-3">
-          <Avatar initials={me.initials} tone={0} />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{me.name}</p>
-            <p className="truncate text-xs text-ink-soft">{myRole(members)}</p>
-          </div>
-        </div>
-        <Link
-          href="/login"
-          className="mt-3 flex items-center gap-2 text-xs font-semibold text-ink-soft hover:text-ink"
-        >
-          <Icon name="logout" className="h-3.5 w-3.5" /> Sign out
-        </Link>
-      </div>
     </div>
   );
 
@@ -376,9 +361,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Icon name="settings" className="h-5 w-5" />
             </Link>
-            <span className="hidden sm:block">
-              <Avatar initials={me.initials} tone={0} />
-            </span>
+            <AccountMenu
+              name={me.name}
+              initials={me.initials}
+              email={settings.user?.email ?? settings.company.email}
+              role={myRole(members)}
+              account={settings.company.name}
+              links={[
+                { href: "/dashboard/settings", label: "Settings", icon: "settings" },
+                { href: "/dashboard/help", label: "Help", icon: "help" },
+              ]}
+            />
           </span>
         </header>
 

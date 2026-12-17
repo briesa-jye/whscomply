@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "../Icons";
 import { signInAs } from "../app/DemoStore";
 import { InstallBanner } from "../Pwa";
-import { Avatar } from "../app/ui";
+import { AccountMenu } from "../app/AccountMenu";
 import { usePortal } from "./usePortal";
 
 type NavItem = {
@@ -147,25 +147,6 @@ export function PortalShell({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      <div className="m-3 shrink-0 rounded-xl border border-line bg-surface p-3">
-        <div className="flex items-center gap-3">
-          <Avatar initials={initials(p.sub?.contact ?? name)} tone={0} />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold">
-              {p.sub?.contact || name}
-            </p>
-            <p className="truncate text-xs text-ink-soft">
-              {p.sub?.trade || "Subcontractor"}
-            </p>
-          </div>
-        </div>
-        <Link
-          href="/login"
-          className="mt-3 flex items-center gap-2 text-xs font-semibold text-ink-soft hover:text-ink"
-        >
-          <Icon name="logout" className="h-3.5 w-3.5" /> Sign out
-        </Link>
-      </div>
     </div>
   );
 
@@ -223,9 +204,14 @@ export function PortalShell({ children }: { children: ReactNode }) {
             >
               <Icon name="settings" className="h-5 w-5" />
             </Link>
-            <span className="hidden sm:block">
-              <Avatar initials={initials(p.sub?.contact ?? name)} tone={0} />
-            </span>
+            <AccountMenu
+              name={p.sub?.contact || name}
+              initials={initials(p.sub?.contact ?? name)}
+              email={p.sub?.email}
+              role={p.sub?.trade || "Subcontractor"}
+              account={p.sub?.name ?? name}
+              links={[{ href: "/portal/settings", label: "Settings", icon: "settings" }]}
+            />
           </span>
         </header>
 
