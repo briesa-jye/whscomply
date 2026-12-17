@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { COMMON_JOBS, HELP, HELP_CATEGORIES, START_HERE, helpById, highlight, neighbours, outline, readMinutes, searchHelp, searchTokens, slugify } from "../help";
+import { COMMON_JOBS, FOLLOW_ON, HELP, HELP_CATEGORIES, START_HERE, helpById, highlight, neighbours, outline, readMinutes, searchHelp, searchTokens, slugify } from "../help";
 
 describe("help content", () => {
   it("has unique ids and known topics", () => {
     expect(new Set(HELP.map((a) => a.id)).size).toBe(HELP.length);
     for (const a of HELP) expect(HELP_CATEGORIES).toContain(a.category);
+  });
+  it("only sends readers on to guides that exist, never back to the same one", () => {
+    for (const [id, list] of Object.entries(FOLLOW_ON)) {
+      expect(helpById(id), id).toBeTruthy();
+      for (const to of list) {
+        expect(helpById(to), `${id} to ${to}`).toBeTruthy();
+        expect(to).not.toBe(id);
+      }
+    }
   });
   it("points the featured lists at real guides", () => {
     for (const id of [...START_HERE, ...COMMON_JOBS]) expect(helpById(id), id).toBeTruthy();

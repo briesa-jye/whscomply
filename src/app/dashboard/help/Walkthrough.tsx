@@ -85,7 +85,7 @@ function Legend({ shot }: { shot: Shot }) {
   );
 }
 
-export function Walkthrough({ steps, open }: { steps: VisualStep[]; open?: { href: string; label: string } }) {
+export function Walkthrough({ steps, open, next: onward = [] }: { steps: VisualStep[]; open?: { href: string; label: string }; next?: { id: string; title: string }[] }) {
   const [at, setAt] = useState(0);
   const step = steps[at];
   const last = at === steps.length - 1;
@@ -141,9 +141,20 @@ export function Walkthrough({ steps, open }: { steps: VisualStep[]; open?: { hre
             <button type="button" onClick={() => go(at - 1)} disabled={at === 0} className="min-h-11 rounded-full border border-line bg-surface px-5 text-sm font-semibold hover:border-ink disabled:opacity-40">
               Back
             </button>
-            <button type="button" onClick={next} className="min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-bg hover:bg-ink/85">
-              {last ? "Start again" : "Next step"}
-            </button>
+            {last && onward[0] ? (
+              <Link href={`/dashboard/help/${onward[0].id}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-bg hover:bg-ink/85">
+                Next guide: {onward[0].title} <Icon name="arrow" className="h-4 w-4" />
+              </Link>
+            ) : (
+              <button type="button" onClick={next} className="min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-bg hover:bg-ink/85">
+                {last ? "Start again" : "Next step"}
+              </button>
+            )}
+            {last && onward[0] && (
+              <button type="button" onClick={() => setAt(0)} className="min-h-11 rounded-full border border-line bg-surface px-5 text-sm font-semibold hover:border-ink">
+                Start again
+              </button>
+            )}
             <span className="text-xs font-semibold text-ink-soft">
               Step {at + 1} of {steps.length}
             </span>
@@ -155,6 +166,21 @@ export function Walkthrough({ steps, open }: { steps: VisualStep[]; open?: { hre
           </Link>
         )}
       </div>
+
+      {last && onward.length > 0 && (
+        <div className="mt-6 border-t border-line pt-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">What next</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {onward.map((g) => (
+              <li key={g.id}>
+                <Link href={`/dashboard/help/${g.id}`} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-ink">
+                  {g.title} <Icon name="arrow" className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

@@ -281,7 +281,7 @@ Editing a load saves a new revision and keeps the old one. A verified load goes 
     open: { href: "/dashboard", label: "Open the dashboard" },
     body: `## The sidebar
 The menu on the left holds every module, in groups:
-- **Dashboard and Assistance** at the top.
+- **Dashboard** at the top.
 - **Project management**: projects, the programme, site diary, drawings, RFIs, defects, photos and site notices. Open a project for its own dashboard, with **Site access** (induction approvals, worker sign in and out, and visitors) and **Details** beside it.
 - **Personnel**: workers and tickets, the training matrix and subcontractors.
 - **Site safety**: SWMS, permits to work, the risk register, inspections, incidents, actions and emergency management.
@@ -289,6 +289,8 @@ The menu on the left holds every module, in groups:
 - **Plant and equipment**: the plant register.
 - **Hazardous chemicals**: the chemical register.
 - **Compliance and records**: reports, the ISO Vault, documents and the audit log.
+
+At the foot of the menu, **Assistance** opens the assistant, and the button beside it hides the menu. Click that button to hide it and the orange tab on the left edge to bring it back.
 
 The list scrolls if your screen is short. On a phone the sidebar is replaced by the bar along the bottom: **Home**, **Projects**, the orange camera button, **Photos** and **More**. **More** holds every other module, settings and help. See "Using WHSCOMPLY on your phone".
 
@@ -298,9 +300,10 @@ The list scrolls if your screen is short. On a phone the sidebar is replaced by 
 - **The bell** lists what needs action.
 - **The question mark** opens this help centre (on a phone, find Help under **More**).
 - **The gear** opens Settings.
+- **Your initials**, in the circle at the far right, open your account menu.
 
-## The demo banner
-This is a demo workspace with sample data. Changes are saved in your browser only. Choose **Reset demo** in the banner to go back to the starting data.`,
+## Your account menu
+Click your initials for your name, role and business, then **Settings**, **Help** and **Sign out**. In this demo workspace the menu also has **Reset demo**, which returns everything to the starting data, and **View the subcontractor portal**. The demo workspace uses sample data, and changes are saved in your browser only.`,
   },
   {
     id: "phone-app",
@@ -844,7 +847,7 @@ Choose **Sign out** when they leave. A visitor who is still signed in from an ea
     summary: "Ask questions, or tell it what to get done.",
     open: { href: "/dashboard/assistant", label: "Open Assistance" },
     body: `## Assistant mode
-Choose **Assistance** in the sidebar and the sidebar turns into your chat history, like Claude. **New chat** starts a conversation, **Search chats** finds an old one, and each chat has a menu to **Rename** or **Delete** it. Choose **Exit assistant mode** at the top to go back to the dashboard and its normal navigation. Chats are saved in this browser.
+Choose **Assistance** at the foot of the sidebar (on a phone, under **More**) and the sidebar turns into your chat history, like Claude. **New chat** starts a conversation, **Search chats** finds an old one, and each chat has a menu to **Rename** or **Delete** it. Choose **Exit assistant mode** at the top to go back to the dashboard and its normal navigation. Chats are saved in this browser.
 
 ## What it does
 Assistance answers questions about Australian WHS, and about your own sites. It looks across your projects, SWMS, tickets, permits, plant, incidents and more. And it works on its own: tell it the goal and it plans the job, looks up what it needs and carries it out across the platform. It can create and update projects, add subcontractors and invite them to projects, add workers, raise actions, report incidents and move them along, add risks and chemicals, schedule talks, log defects, raise RFIs, write diary entries, post notices, sign workers on and off, add programme tasks, sign visitors in, request permits, start inspections and record waste loads.
@@ -1112,3 +1115,51 @@ export function neighbours(id: string): { prev?: HelpArticle; next?: HelpArticle
   return { prev: list[i - 1], next: list[i + 1] };
 }
 
+
+/**
+ * Where to go after finishing a guide. The first entry is the natural next step, shown as the main button at the end
+ * of the walkthrough. For the onboarding guides it is the next one in the setup order.
+ */
+export const FOLLOW_ON: Record<string, string[]> = {
+  onboarding: ["onboard-signup"],
+  "onboard-signup": ["onboard-company"],
+  "onboard-company": ["onboard-team"],
+  "onboard-team": ["onboard-import", "workers-tickets"],
+  "onboard-import": ["workers-tickets", "subcontractors"],
+  "workers-tickets": ["subcontractors", "inductions"],
+  subcontractors: ["onboard-project", "onboard-invite-sub"],
+  "onboard-project": ["onboard-project-team"],
+  "onboard-project-team": ["onboard-invite-sub"],
+  "onboard-invite-sub": ["inductions", "assistance"],
+  inductions: ["visitors", "workers-tickets"],
+  visitors: ["inductions", "notices-photos"],
+  "getting-around": ["projects-switcher", "search", "assistance"],
+  "phone-app": ["install-app", "notices-photos"],
+  "install-app": ["notifications", "phone-app"],
+  "projects-switcher": ["search", "notifications"],
+  search: ["notifications", "projects-switcher"],
+  notifications: ["actions", "search"],
+  assistance: ["ai-toolkit", "swms"],
+  "ai-toolkit": ["assistance", "swms"],
+  swms: ["toolbox-talks", "inductions", "permits"],
+  permits: ["swms", "inspections"],
+  "risk-register": ["swms", "actions"],
+  "toolbox-talks": ["actions", "swms"],
+  inspections: ["actions", "defects"],
+  incidents: ["actions", "reports"],
+  actions: ["reports", "inspections"],
+  "site-diary": ["notices-photos", "defects"],
+  defects: ["actions", "site-diary"],
+  "drawings-rfis-programme": ["site-diary", "defects"],
+  "notices-photos": ["site-diary", "phone-app"],
+  plant: ["chemicals", "permits"],
+  chemicals: ["swms", "emergency"],
+  "environment-waste": ["reports", "chemicals"],
+  emergency: ["toolbox-talks", "incidents"],
+  reports: ["documents-audit", "incidents"],
+  "documents-audit": ["reports", "settings"],
+  "iso-vault": ["documents-audit", "reports"],
+  settings: ["onboard-team", "billing-plans"],
+  "billing-plans": ["settings", "onboard-company"],
+  "dark-mode": ["settings", "phone-app"],
+};

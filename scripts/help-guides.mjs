@@ -424,6 +424,8 @@ export const GUIDES = {
   ],
   "getting-around": [
     { title: "Find your way", text: "Every screen is in the menu on the left. On a phone, use the bar at the bottom.", go: "/dashboard", marks: [{ css: "aside nav", say: "All the screens", on: "desktop" }, { css: "nav[aria-label=Main]", say: "The main tabs", on: "phone" }] },
-    { title: "Top bar", text: "Switch project, search, see what needs attention and get help.", marks: [{ css: "header button", say: "Project" }, { css: "header button[aria-label^=Notifications]", say: "Attention" }, { css: "header a[aria-label=Help]", say: "Help", on: "desktop" }] },
+    { title: "The top bar", text: "Switch project, search, see what needs attention and get help. Your initials, at the far right, open your account.", marks: [{ css: "header button", say: "Project" }, { css: "header button[aria-label^=Notifications]", say: "Attention" }, { css: "header a[aria-label=Help]", say: "Help", on: "desktop" }, { css: "header button[aria-label^='Account menu']", say: "Your account" }] },
+    { title: "Assistance and hiding the menu", text: "On a computer, Assistance is at the foot of the menu, beside the button that hides it. On a phone, open More.", marks: [{ css: "aside a[href='/dashboard/assistant']", say: "Open Assistance", on: "desktop" }, { css: "aside button[aria-label='Collapse navigation']", say: "Hide the menu", on: "desktop" }, { t: "More", say: "Assistance and the rest are under More", on: "phone" }] },
+    { title: "Your account menu", text: "Settings, Help and Sign out are here, with your name and business. The demo workspace also has Reset demo.", click: [{ css: "header button[aria-label^='Account menu']" }], marks: [{ css: "[role=menu]", say: "Settings, Help, Sign out" }] },
   ],
 };

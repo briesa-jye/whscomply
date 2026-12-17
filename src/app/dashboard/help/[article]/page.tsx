@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icons";
 import { Markdown } from "@/components/app/Markdown";
-import { HELP, helpById, neighbours, outline, readMinutes } from "@/lib/help";
+import { FOLLOW_ON, HELP, helpById, neighbours, outline, readMinutes } from "@/lib/help";
 import { visualsFor } from "@/lib/help-visuals";
 import { Walkthrough } from "../Walkthrough";
 
@@ -36,6 +36,10 @@ export default async function Page({
   // with pictures up top the written guide is folded away, so it needs no contents list
   const toc = steps.length ? [] : outline(a.body);
   const { prev, next } = neighbours(a.id);
+  const onward = (FOLLOW_ON[a.id] ?? []).flatMap((id) => {
+    const g = helpById(id);
+    return g ? [{ id: g.id, title: g.title }] : [];
+  });
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
@@ -83,7 +87,7 @@ export default async function Page({
         {steps.length ? (
           <>
             <div className="mt-2">
-              <Walkthrough key={a.id} steps={steps} open={a.open} />
+              <Walkthrough key={a.id} steps={steps} open={a.open} next={onward} />
             </div>
             <details className="group mt-8 rounded-2xl border border-line bg-surface">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 font-semibold">
