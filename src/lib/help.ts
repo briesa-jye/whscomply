@@ -90,7 +90,7 @@ Choose **I'm a subcontractor** instead. Subcontractors are free, and builders in
 Open **Settings** from the gear at the top right (on a phone, from **More**). On the **Company** tab, check your business name and ABN, add a phone number, and add a **safety contact email**. Your name and ABN appear on audit packs and reports, and the safety contact is where WHS notices are sent. Press **Save changes**.
 
 ## Appearance
-The same tab lets you pick light or dark. See "Dark mode".
+Light or dark is under **App and display**. See "Dark mode".
 
 ## Your plan and card
 The **Billing** tab shows your current plan, the plans you can move to, your invoices and the card on file. Moving to a smaller plan is blocked if you have more active workers or subcontractors than that plan allows.
@@ -105,11 +105,11 @@ Add your team.`,
     icon: "users",
     summary: "Invite the people who run your projects and give each one the right role.",
     open: { href: "/dashboard/settings", label: "Open Settings" },
-    body: `## Open the Team tab
-Go to **Settings, Team**. It lists everyone who can sign in, with their role.
+    body: `## Open Users
+Go to **Settings, Users**. It lists everyone who can sign in, with their role, email and whether they are active or still invited. Use the search box to find someone.
 
-## Invite someone
-Under **Invite someone**, enter their full name and email, choose a role and press **Send invite**. They show as **Invited** until they sign in.
+## Add someone
+Press **Add user**, enter their full name and email, choose a role and press **Send invite**. They show as **Invited** until they sign in. Only Owners and Admins can add or change users.
 
 ## The roles
 - **Owner** and **Admin** have full access. Only they can create projects, assign staff to projects and import data.
@@ -118,7 +118,7 @@ Under **Invite someone**, enter their full name and email, choose a role and pre
 - **Inspector** is a free, read-only account, for example for a client or a consultant.
 
 ## Change or remove someone
-Use the role button beside a name to change their role, or the remove button to take them off.
+Press the pencil beside a name to change their name, email or role, or to remove them. The Owner's role cannot be changed.
 
 ## Next
 Assign each person to the projects they work on, from the project's **Team** tab. You will do that once the project exists.`,
@@ -225,7 +225,7 @@ Your plan caps the number of **active subcontractors**: those on a live project,
     summary: "Switch the dashboard, the subcontractor portal and worker pages between light and dark.",
     open: { href: "/dashboard/settings", label: "Open Settings" },
     body: `## Switching
-Go to **Settings, Company, Appearance** and choose **Light**, **Dark** or **System**. System follows your device's own light or dark setting. Subcontractors find the same choice in their portal **Settings**, and on a worker profile there is a sun or moon button at the top right.
+Go to **Settings, App and display, Appearance** and choose **Light**, **Dark** or **System**. System follows your device's own light or dark setting. Subcontractors find the same choice in their portal **Settings**, and on a worker profile there is a sun or moon button at the top right.
 
 ## What it covers
 The dashboard, the subcontractor portal and the worker pages. The public website, the sign-in and sign-up pages stay light.
@@ -341,7 +341,7 @@ The camera button also opens **Report an incident**, **Log a defect**, **Site di
 WHSCOMPLY can be installed from your browser: no app store. It gets its own icon on your home screen, opens full screen without the browser bars, and keeps the pages you opened recently so it still opens on patchy site signal. Anything that needs the server, such as the Assistant, needs a connection.
 
 ## On an Android phone
-Open WHSCOMPLY in Chrome. A banner offers **Install**. Tap it and confirm. If you do not see the banner, open **Settings, Company, Install the app**, or use the browser menu and choose **Install app** or **Add to Home screen**.
+Open WHSCOMPLY in Chrome. A banner offers **Install**. Tap it and confirm. If you do not see the banner, open **Settings, App and display, Install the app**, or use the browser menu and choose **Install app** or **Add to Home screen**.
 
 ## On an iPhone or iPad
 Installing is done from Safari:
@@ -349,7 +349,7 @@ Installing is done from Safari:
 2. Tap the **Share** button.
 3. Choose **Add to Home Screen**, then **Add**.
 
-The banner and **Settings, Company, Install the app** show these steps too.
+The banner and **Settings, App and display, Install the app** show these steps too.
 
 ## Good to know
 - Long-press the app icon for shortcuts: **Report an incident**, **Capture a waste load** and **Assistant**.
@@ -974,14 +974,31 @@ On **Audit log**, choose **Log (CSV)** for the log, or **Audit pack** to downloa
     summary:
       "Business details, who has access, and what you are reminded about.",
     open: { href: "/dashboard/settings", label: "Open settings" },
-    body: `## Company
-Your business name, ABN, phone and safety contact email, which appear on audit packs. **Reset demo** here returns the workspace to its starting data.
+    body: `Settings has eight sections along the top. Choose one to open it.
 
-## Team
-Invite people and choose their role: Owner, Admin, Site manager, Worker or Inspector. Inspectors get free, read-only access. Change a role from the list, or remove someone. Only Owners and Admins can create new projects.
+## Users
+Everyone who can sign in, in a table you can search. **Add user** invites someone, and the pencil edits or removes them. Roles: Owner, Admin, Site manager, Worker or Inspector. Inspectors get free, read-only access. Only Owners and Admins can add or change users and create new projects.
+
+## Usage
+How many active workers and active subcontractors you have against what your plan includes.
+
+## Billing
+Your plan, invoices and card. See "Changing your plan and billing".
+
+## Company
+Your business name, ABN, phone and safety contact email, which appear on audit packs, and the optional modules. **Reset demo** here returns the workspace to its starting data.
 
 ## Notifications
-Switch reminders on or off and set how many days of warning you want before tickets and documents expire.`,
+Switch reminders on or off and set how many days of warning you want before tickets and documents expire.
+
+## Import data
+Bring records across from other software. Only Owners and Admins see it. See "Bring your data across".
+
+## App and display
+Light or dark, and putting WHSCOMPLY on your phone or computer.
+
+## Account
+Your profile, a download of all your data, and signing out.`,
   },
 ];
 

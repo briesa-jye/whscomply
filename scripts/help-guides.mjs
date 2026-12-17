@@ -40,16 +40,18 @@ export const GUIDES = {
   "install-app": [
     {
       title: "Open the install steps",
-      text: "Settings, Company has an Install the app card with the steps for your phone. It puts WHSCOMPLY on the home screen so it opens full screen.",
+      text: "Settings, App and display has an Install the app card with the steps for your phone. It puts WHSCOMPLY on the home screen so it opens full screen.",
       go: "/dashboard/settings",
+      click: [{ t: "App and display" }],
       marks: [{ h: "Install the app", say: "Steps for your phone" }],
     },
   ],
   "dark-mode": [
     {
       title: "Open Appearance",
-      text: "Go to Settings, Company, and find Appearance.",
+      text: "Go to Settings, App and display, and find Appearance.",
       go: "/dashboard/settings",
+      click: [{ t: "App and display" }],
       marks: [{ h: "Appearance", say: "Light, Dark or System" }],
     },
     {
@@ -70,7 +72,7 @@ export const GUIDES = {
       title: "Switch the module on",
       text: "Environment and waste stays hidden until an Owner or Admin switches it on in Settings, Company, Modules.",
       go: "/dashboard/settings",
-      click: [{ css: "input[type=checkbox]" }],
+      click: [{ t: "Company" }, { css: "input[type=checkbox]" }],
       marks: [{ h: "Modules", say: "Optional parts of WHSCOMPLY" }, { css: "input[type=checkbox]", say: "Switch it on" }],
     },
     {
@@ -156,6 +158,7 @@ export const GUIDES = {
       title: "Open Settings",
       text: "Use the gear at the top right. On a phone, open Settings from More. The Company tab holds your business details.",
       go: "/dashboard/settings",
+      click: [{ t: "Company" }],
       marks: [{ css: "header a[aria-label=Settings]", say: "Open Settings", on: "desktop" }, { f: "Business name", say: "Your business name" }, { f: "ABN", say: "Your ABN" }],
     },
     {
@@ -172,15 +175,15 @@ export const GUIDES = {
   ],
   "onboard-team": [
     {
-      title: "Open the Team tab",
-      text: "Settings, then Team. This lists everyone who can sign in and the role each one has.",
+      title: "Open Users",
+      text: "Settings, then Users. This lists everyone who can sign in, with their role and whether they have signed in yet.",
       go: "/dashboard/settings",
-      click: [{ t: "Team" }],
-      marks: [{ h: "People with access", say: "Everyone who can sign in" }, { css: "button[aria-label^='Role for']", say: "Change someone's role" }],
+      marks: [{ css: "table", say: "Everyone who can sign in" }, { t: "Add user", say: "Press Add user" }],
     },
     {
-      title: "Invite someone",
+      title: "Add someone",
       text: "Give their name and email, then choose a role. Owners and Admins have full access, and Inspectors get a free, read-only account.",
+      click: [{ t: "Add user" }],
       fill: [{ f: "Full name", v: "Jordan Lee" }, { f: "Email", v: "jordan@northgate.example" }],
       marks: [{ f: "Full name", say: "Their name" }, { f: "Email", say: "Their work email" }, { f: "Role", say: "What they can do" }],
     },
@@ -415,8 +418,9 @@ export const GUIDES = {
     { title: "Open an item", text: "Each one takes you to the screen where you can fix it.", click: [{ css: "header button[aria-label^=Notifications]" }], marks: [] },
   ],
   settings: [
-    { title: "Company details", text: "Settings holds your business details and appearance.", go: "/dashboard/settings", marks: [{ css: "header a[aria-label=Settings]", say: "Open Settings", on: "desktop" }, { f: "Business name", say: "Your details", on: "phone" }, { t: "Save changes", say: "Save when done" }] },
-    { title: "Your team", text: "Invite people and choose their role. Only Owners and Admins can create projects.", click: [{ t: "Team" }], marks: [{ h: "People with access", say: "Change roles here" }, { h: "Invite someone", say: "Invite a new person" }] },
+    { title: "Company details", text: "Settings holds your business details, who can sign in, your plan and how the app looks. Company has your name, ABN and safety contact.", go: "/dashboard/settings", click: [{ t: "Company" }], marks: [{ css: "header a[aria-label=Settings]", say: "Open Settings", on: "desktop" }, { f: "Business name", say: "Your details", on: "phone" }, { t: "Save changes", say: "Save when done" }] },
+    { title: "Your users", text: "Add people and choose their role. Only Owners and Admins can add users or create projects.", click: [{ t: "Users" }], marks: [{ t: "Add user", say: "Add someone" }, { css: "table", say: "Everyone who can sign in" }] },
+    { title: "The other sections", text: "Usage, Billing, Notifications, Import data, App and display and Account are along the top.", marks: [{ css: "[role=tablist][aria-label='Settings sections']", say: "Choose a section" }] },
   ],
   assistance: [
     { title: "Open Assistance", text: "Ask a question, or tell it what to get done.", go: "/dashboard/assistant", marks: [{ t: "What needs my attention?", say: "Try a ready-made request" }, { f: "Ask or instruct the assistant", say: "Or type your own" }] },

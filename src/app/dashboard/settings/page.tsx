@@ -2,33 +2,35 @@
 
 import Link from "next/link";
 import { Select } from "@/components/app/Select";
-import { useState, type FormEvent } from "react";
-import { Icon } from "@/components/Icons";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useStore } from "@/components/app/DemoStore";
-import {
-  Avatar,
-  btnDark,
-  btnLight,
-  Card,
-  CardHead,
-  Field,
-  field,
-  PageHeading,
-  Pill,
-  TabBar,
-} from "@/components/app/ui";
+import { btnDark, btnLight, Card, CardHead, Field, field, PageHeading } from "@/components/app/ui";
 import { AppearanceCard } from "@/components/app/AppearanceCard";
 import { InstallCard } from "@/components/Pwa";
-import { ROLES, type Role, type Settings } from "@/lib/data";
+import { type Settings } from "@/lib/data";
 import { BillingSection } from "./BillingSection";
 import { ImportSection } from "./ImportSection";
+import { AccountSection } from "./AccountSection";
+import { UsageSection } from "./UsageSection";
+import { UsersSection } from "./UsersSection";
 import { isAdmin, myRole } from "@/lib/roles";
 import { STANDARDS, money } from "@/lib/iso/standards";
 import type { IsoStd } from "@/lib/iso/types";
 import { fmtDate } from "@/lib/format";
 import { ISO_VAULT_LIVE } from "@/lib/modules";
 
-const TABS = ["Company", "Team", "Billing", "Notifications", "Import data"] as const;
+const noSubscribe = () => () => {};
+
+const SECTIONS: { id: string; label: string; blurb: string; admin?: boolean }[] = [
+  { id: "users", label: "Users", blurb: "Who has access, and at what level." },
+  { id: "usage", label: "Usage", blurb: "What your plan includes and what you have used." },
+  { id: "billing", label: "Billing", blurb: "Your plan, invoices and payment method." },
+  { id: "company", label: "Company", blurb: "Business details and optional modules." },
+  { id: "notifications", label: "Notifications", blurb: "Which reminders you receive." },
+  { id: "import", label: "Import data", blurb: "Bring records across from other software.", admin: true },
+  { id: "app", label: "App and display", blurb: "Light or dark, and WHSCOMPLY on your phone or computer." },
+  { id: "account", label: "Account", blurb: "Your profile, your data and signing out." },
+];
 
 const NOTIFY: { key: keyof Settings["notify"]; label: string; sub: string }[] =
   [
@@ -56,8 +58,18 @@ const NOTIFY: { key: keyof Settings["notify"]; label: string; sub: string }[] =
 
 export default function SettingsPage() {
   const s = useStore();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Company");
+  const [picked, setTab] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // a link can open a section directly: /dashboard/settings?tab=billing
+  const asked = useSyncExternalStore(
+    noSubscribe,
+    () => new URLSearchParams(window.location.search).get("tab") ?? "",
+    () => "",
+  );
+  const admin = isAdmin(myRole(s.members));
+  const sections = SECTIONS.filter((x) => !x.admin || admin);
+  const tab = picked ?? (sections.some((x) => x.id === asked) ? asked : "users");
+  const current = sections.find((x) => x.id === tab) ?? sections[0];
 
   const saveCompany = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -72,35 +84,50 @@ export default function SettingsPage() {
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const invite = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const d = new FormData(form);
-    s.inviteMember({
-      name: String(d.get("name")),
-      email: String(d.get("email")),
-      role: String(d.get("role")) as Role,
-    });
-    form.reset();
-  };
-
   return (
     <>
       <PageHeading
         title="Settings"
-        sub="Your business, who can use WHSCOMPLY, and what you are reminded about."
-      />
-      <TabBar
-        label="Settings"
-        value={tab}
-        // only admins can bring records into the business
-        options={TABS.filter((t) => t !== "Import data" || isAdmin(myRole(s.members)))}
-        onChange={setTab}
+        sub="Manage your team, plan and how WHSCOMPLY works for your business."
       />
 
-      {tab === "Import data" && <ImportSection />}
+      <div
+        role="tablist"
+        aria-label="Settings sections"
+        className="mb-6 flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]"
+      >
+        {sections.map((x) => (
+          <button
+            key={x.id}
+            role="tab"
+            type="button"
+            id={`tab-${x.id}`}
+            aria-selected={tab === x.id}
+            aria-controls={`panel-${x.id}`}
+            onClick={() => setTab(x.id)}
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+              tab === x.id ? "border-accent text-ink" : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
 
-      {tab === "Company" && (
+      <div role="tabpanel" id={`panel-${current.id}`} aria-labelledby={`tab-${current.id}`} className="min-w-0">
+        <p className="mb-4 text-sm text-ink-soft">{current.blurb}</p>
+        {tab === "users" && <UsersSection />}
+        {tab === "usage" && <UsageSection />}
+        {tab === "import" && <ImportSection />}
+        {tab === "app" && (
+          <div className="space-y-6">
+            <AppearanceCard />
+            <InstallCard />
+          </div>
+        )}
+        {tab === "account" && <AccountSection />}
+
+      {tab === "company" && (
         <Card className="max-w-2xl">
           <CardHead title="Business details" sub="Shown on audit packs" />
           <form
@@ -169,10 +196,7 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {tab === "Company" && <AppearanceCard className="mt-4 max-w-2xl" />}
-
-      {tab === "Company" && <InstallCard className="mt-4 max-w-2xl" />}
-      {tab === "Company" && (
+      {tab === "company" && (
         <p className="mt-4 flex gap-6 text-sm text-ink-soft">
           <Link href="/support" className="font-semibold underline">
             Support
@@ -183,7 +207,7 @@ export default function SettingsPage() {
         </p>
       )}
 
-      {tab === "Company" && (
+      {tab === "company" && (
         <Card className="mt-4 max-w-2xl">
           <CardHead title="Modules" sub="Optional parts of WHSCOMPLY. They stay hidden until you switch them on." />
           <div className="flex items-start justify-between gap-4 p-5">
@@ -206,102 +230,7 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {tab === "Team" && (
-        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-          <Card>
-            <CardHead
-              title="People with access"
-              sub="Roles decide what each person can see and change"
-            />
-            <ul>
-              {s.members.map((m) => (
-                <li
-                  key={m.id}
-                  className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3.5 last:border-0"
-                >
-                  <Avatar
-                    initials={m.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")}
-                    tone={1}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">
-                      {m.name}
-                    </span>
-                    <span className="block truncate text-xs text-ink-soft">
-                      {m.email} ·{" "}
-                      {m.status === "Invited"
-                        ? "Invited"
-                        : `active ${m.lastActive.toLowerCase()}`}
-                    </span>
-                  </span>
-                  {m.role === "Owner" ? (
-                    <Pill tone="solid">Owner</Pill>
-                  ) : (
-                    <>
-                      <Select
-                        aria-label={`Role for ${m.name}`}
-                        value={m.role}
-                        onChange={(e) =>
-                          s.updateMember(m.id, { role: e.target.value as Role })
-                        }
-                        className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold"
-                      >
-                        {ROLES.filter((r) => r !== "Owner").map((r) => (
-                          <option key={r}>{r}</option>
-                        ))}
-                      </Select>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${m.name}`}
-                        onClick={() =>
-                          window.confirm(`Remove ${m.name}?`) &&
-                          s.removeMember(m.id)
-                        }
-                        className="text-ink-soft hover:text-ink"
-                      >
-                        <Icon name="trash" className="h-4 w-4" />
-                      </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <Card className="self-start">
-            <CardHead
-              title="Invite someone"
-              sub="Inspectors get a free, read-only account"
-            />
-            <form onSubmit={invite} className="grid gap-4 p-5">
-              <Field label="Full name">
-                <input name="name" required className={field} />
-              </Field>
-              <Field label="Email">
-                <input name="email" type="email" required className={field} />
-              </Field>
-              <Field label="Role">
-                <Select
-                  name="role"
-                  defaultValue="Site manager"
-                  className={field}
-                >
-                  {ROLES.filter((r) => r !== "Owner").map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </Select>
-              </Field>
-              <button type="submit" className={btnDark}>
-                Send invite
-              </button>
-            </form>
-          </Card>
-        </div>
-      )}
-
-      {tab === "Billing" &&
+      {tab === "billing" &&
         (s.settings.account === "subcontractor" ? (
           <Card className="max-w-2xl">
             <CardHead title="Plan and billing" sub="Free for subcontractors" />
@@ -313,7 +242,7 @@ export default function SettingsPage() {
         ) : (
           <BillingSection />
         ))}
-      {tab === "Billing" && ISO_VAULT_LIVE && (
+      {tab === "billing" && ISO_VAULT_LIVE && (
         <Card className="mt-6">
           <CardHead title="ISO Vault purchases" sub="One-off, per standard" />
           {Object.keys(s.iso.purchases).length ? (
@@ -341,7 +270,7 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {tab === "Notifications" && (
+      {tab === "notifications" && (
         <Card className="max-w-2xl">
           <CardHead
             title="What you are reminded about"
@@ -391,6 +320,7 @@ export default function SettingsPage() {
           </div>
         </Card>
       )}
+      </div>
     </>
   );
 }

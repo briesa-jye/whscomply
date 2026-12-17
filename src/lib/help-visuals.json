@@ -75,7 +75,7 @@
  "install-app": [
   {
    "title": "Open the install steps",
-   "text": "Settings, Company has an Install the app card with the steps for your phone. It puts WHSCOMPLY on the home screen so it opens full screen.",
+   "text": "Settings, App and display has an Install the app card with the steps for your phone. It puts WHSCOMPLY on the home screen so it opens full screen.",
    "desktop": {
     "src": "/help/install-app-1-desktop.webp",
     "width": 1280,
@@ -85,8 +85,8 @@
       "say": "Steps for your phone",
       "box": [
        0.2258,
-       0.4563,
-       0.525,
+       0.59,
+       0.7391,
        0.2013
       ]
      }
@@ -101,7 +101,7 @@
       "say": "Steps for your phone",
       "box": [
        0.041,
-       0.338,
+       0.4875,
        0.9179,
        0.3236
       ]
@@ -113,7 +113,7 @@
  "dark-mode": [
   {
    "title": "Open Appearance",
-   "text": "Go to Settings, Company, and find Appearance.",
+   "text": "Go to Settings, App and display, and find Appearance.",
    "desktop": {
     "src": "/help/dark-mode-1-desktop.webp",
     "width": 1280,
@@ -123,9 +123,9 @@
       "say": "Light, Dark or System",
       "box": [
        0.2258,
-       0.3638,
-       0.525,
-       0.2713
+       0.3588,
+       0.7391,
+       0.2013
       ]
      }
     ]
@@ -139,7 +139,7 @@
       "say": "Light, Dark or System",
       "box": [
        0.041,
-       0.3408,
+       0.35,
        0.9179,
        0.3181
       ]
@@ -158,8 +158,8 @@
      {
       "say": "Dark is on",
       "box": [
-       0.2966,
-       0.4775,
+       0.8331,
+       0.4838,
        0.0485,
        0.045
       ]
@@ -175,7 +175,7 @@
       "say": "Dark is on",
       "box": [
        0.2736,
-       0.4755,
+       0.5833,
        0.1591,
        0.05
       ]
@@ -194,8 +194,8 @@
      {
       "say": "Follow the device",
       "box": [
-       0.3451,
-       0.4775,
+       0.8816,
+       0.4838,
        0.0638,
        0.045
       ]
@@ -211,7 +211,7 @@
       "say": "Follow the device",
       "box": [
        0.4327,
-       0.4755,
+       0.5833,
        0.2093,
        0.05
       ]
@@ -362,7 +362,7 @@
       "say": "Your plan",
       "box": [
        0.2258,
-       0.3137,
+       0.3588,
        0.7391,
        0.3595
       ]
@@ -378,7 +378,7 @@
       "say": "Your plan",
       "box": [
        0.041,
-       0.3403,
+       0.3222,
        0.9179,
        0.5772
       ]
@@ -703,7 +703,7 @@
       "say": "Your business name",
       "box": [
        0.2422,
-       0.4338,
+       0.4788,
        0.4922,
        0.0825
       ]
@@ -712,7 +712,7 @@
       "say": "Your ABN",
       "box": [
        0.2422,
-       0.5363,
+       0.5813,
        0.2398,
        0.0825
       ]
@@ -728,7 +728,7 @@
       "say": "Your business name",
       "box": [
        0.0949,
-       0.4625,
+       0.4444,
        0.8103,
        0.1012
       ]
@@ -737,7 +737,7 @@
       "say": "Your ABN",
       "box": [
        0.0949,
-       0.5859,
+       0.5678,
        0.8103,
        0.1012
       ]
@@ -757,7 +757,7 @@
       "say": "Who WHS notices go to",
       "box": [
        0.2422,
-       0.6388,
+       0.6838,
        0.4922,
        0.0825
       ]
@@ -766,7 +766,7 @@
       "say": "Press Save changes",
       "box": [
        0.2422,
-       0.7413,
+       0.7863,
        0.0966,
        0.045
       ]
@@ -856,8 +856,8 @@
  ],
  "onboard-team": [
   {
-   "title": "Open the Team tab",
-   "text": "Settings, then Team. This lists everyone who can sign in and the role each one has.",
+   "title": "Open Users",
+   "text": "Settings, then Users. This lists everyone who can sign in, with their role and whether they have signed in yet.",
    "desktop": {
     "src": "/help/onboard-team-1-desktop.webp",
     "width": 1280,
@@ -866,19 +866,19 @@
      {
       "say": "Everyone who can sign in",
       "box": [
-       0.2258,
-       0.3137,
-       0.4202,
-       0.4988
+       0.2266,
+       0.4313,
+       0.7375,
+       0.4563
       ]
      },
      {
-      "say": "Change someone's role",
+      "say": "Press Add user",
       "box": [
-       0.5437,
-       0.5138,
-       0.064,
-       0.0325
+       0.8756,
+       0.2688,
+       0.0893,
+       0.045
       ]
      }
     ]
@@ -891,26 +891,26 @@
      {
       "say": "Everyone who can sign in",
       "box": [
-       0.041,
-       0.3403,
-       0.9179,
-       0.5222
+       0.0436,
+       0.3901,
+       0.9128,
+       0.5958
       ]
      },
      {
-      "say": "Change someone's role",
+      "say": "Press Add user",
       "box": [
-       0.5617,
-       0.5528,
-       0.2101,
-       0.0556
+       0.041,
+       0.1944,
+       0.293,
+       0.0611
       ]
      }
     ]
    }
   },
   {
-   "title": "Invite someone",
+   "title": "Add someone",
    "text": "Give their name and email, then choose a role. Owners and Admins have full access, and Inspectors get a free, read-only account.",
    "desktop": {
     "src": "/help/onboard-team-2-desktop.webp",
@@ -920,27 +920,27 @@
      {
       "say": "Their name",
       "box": [
-       0.6811,
-       0.4338,
-       0.2673,
+       0.2453,
+       0.3025,
+       0.4859,
        0.0825
       ]
      },
      {
       "say": "Their work email",
       "box": [
-       0.6811,
-       0.5363,
-       0.2673,
+       0.2453,
+       0.4,
+       0.4859,
        0.0825
       ]
      },
      {
       "say": "What they can do",
       "box": [
-       0.6811,
-       0.6388,
-       0.2673,
+       0.2453,
+       0.4975,
+       0.4859,
        0.0825
       ]
      }
@@ -954,27 +954,27 @@
      {
       "say": "Their name",
       "box": [
-       0.0949,
-       0.3542,
-       0.8103,
+       0.0846,
+       0.2319,
+       0.8308,
        0.1012
       ]
      },
      {
       "say": "Their work email",
       "box": [
-       0.0949,
-       0.4776,
-       0.8103,
+       0.0846,
+       0.3498,
+       0.8308,
        0.1012
       ]
      },
      {
       "say": "What they can do",
       "box": [
-       0.0949,
-       0.601,
-       0.8103,
+       0.0846,
+       0.4676,
+       0.8308,
        0.0972
       ]
      }
@@ -992,10 +992,10 @@
      {
       "say": "Press Send invite",
       "box": [
-       0.6811,
-       0.7413,
-       0.2673,
-       0.045
+       0.6488,
+       0.605,
+       0.0824,
+       0.0475
       ]
      }
     ]
@@ -1008,9 +1008,9 @@
      {
       "say": "Press Send invite",
       "box": [
-       0.0949,
-       0.7204,
-       0.8103,
+       0.6448,
+       0.5926,
+       0.2706,
        0.0611
       ]
      }
@@ -1031,7 +1031,7 @@
       "say": "Drop CSV or Excel files here",
       "box": [
        0.2258,
-       0.3688,
+       0.4138,
        0.7,
        0.3452
       ]
@@ -1047,7 +1047,7 @@
       "say": "Drop CSV or Excel files here",
       "box": [
        0.041,
-       0.4292,
+       0.4111,
        0.9179,
        0.538
       ]
@@ -1067,7 +1067,7 @@
       "say": "Template for workers",
       "box": [
        0.5537,
-       0.6627,
+       0.7077,
        0.1018,
        0.025
       ]
@@ -1076,7 +1076,7 @@
       "say": "Template for projects",
       "box": [
        0.4169,
-       0.6627,
+       0.7077,
        0.0433,
        0.025
       ]
@@ -4997,7 +4997,7 @@
  "settings": [
   {
    "title": "Company details",
-   "text": "Settings holds your business details and appearance.",
+   "text": "Settings holds your business details, who can sign in, your plan and how the app looks. Company has your name, ABN and safety contact.",
    "desktop": {
     "src": "/help/settings-1-desktop.webp",
     "width": 1280,
@@ -5016,7 +5016,7 @@
       "say": "Save when done",
       "box": [
        0.2422,
-       0.7413,
+       0.7863,
        0.0966,
        0.045
       ]
@@ -5050,29 +5050,29 @@
    }
   },
   {
-   "title": "Your team",
-   "text": "Invite people and choose their role. Only Owners and Admins can create projects.",
+   "title": "Your users",
+   "text": "Add people and choose their role. Only Owners and Admins can add users or create projects.",
    "desktop": {
     "src": "/help/settings-2-desktop.webp",
     "width": 1280,
     "height": 800,
     "marks": [
      {
-      "say": "Change roles here",
+      "say": "Add someone",
       "box": [
-       0.2258,
-       0.3137,
-       0.4202,
-       0.4988
+       0.8756,
+       0.2688,
+       0.0893,
+       0.045
       ]
      },
      {
-      "say": "Invite a new person",
+      "say": "Everyone who can sign in",
       "box": [
-       0.6647,
-       0.3137,
-       0.3001,
-       0.4988
+       0.2266,
+       0.4313,
+       0.7375,
+       0.4563
       ]
      }
     ]
@@ -5083,21 +5083,57 @@
     "height": 720,
     "marks": [
      {
-      "say": "Change roles here",
+      "say": "Add someone",
       "box": [
        0.041,
-       0.125,
-       0.9179,
-       0.5222
+       0.1944,
+       0.293,
+       0.0611
       ]
      },
      {
-      "say": "Invite a new person",
+      "say": "Everyone who can sign in",
+      "box": [
+       0.0436,
+       0.3901,
+       0.9128,
+       0.5958
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "The other sections",
+   "text": "Usage, Billing, Notifications, Import data, App and display and Account are along the top.",
+   "desktop": {
+    "src": "/help/settings-3-desktop.webp",
+    "width": 1280,
+    "height": 800,
+    "marks": [
+     {
+      "say": "Choose a section",
+      "box": [
+       0.2258,
+       0.2263,
+       0.7391,
+       0.0575
+      ]
+     }
+    ]
+   },
+   "phone": {
+    "src": "/help/settings-3-phone.webp",
+    "width": 390,
+    "height": 720,
+    "marks": [
+     {
+      "say": "Choose a section",
       "box": [
        0.041,
-       0.6806,
+       0.175,
        0.9179,
-       0.3194
+       0.0639
       ]
      }
     ]
