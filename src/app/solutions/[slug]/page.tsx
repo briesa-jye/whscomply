@@ -26,6 +26,7 @@ export async function generateMetadata({
       url: `/solutions/${t.slug}`,
       type: "article",
     },
+    twitter: { card: "summary_large_image", title: t.title, description: t.description },
   };
 }
 
@@ -58,6 +59,28 @@ export default async function Topic({
           dateModified: LAST_UPDATED,
           isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
           about: t.nav,
+          inLanguage: "en-AU",
+          mainEntity: { "@id": `${SITE_URL}/#app` },
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          name: t.nav,
+          serviceType: t.nav,
+          description: t.description,
+          url: `${SITE_URL}/solutions/${t.slug}`,
+          areaServed: { "@type": "Country", name: "Australia" },
+          provider: { "@id": `${SITE_URL}/#org` },
+          hasOfferCatalog: {
+            "@type": "OfferCatalog",
+            name: t.nav,
+            itemListElement: t.points.map(([h, d]) => ({
+              "@type": "Offer",
+              itemOffered: { "@type": "Service", name: h, description: d },
+            })),
+          },
         }}
       />
       <PageHeader eyebrow="Solutions" title={t.h1}>

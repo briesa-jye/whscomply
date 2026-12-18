@@ -7,8 +7,9 @@ import { SiteChrome } from "@/components/SiteChrome";
 import { Navbar } from "@/components/Navbar";
 import Link from "next/link";
 import { states, topics } from "@/lib/content";
+import { topicGroups } from "@/lib/content-pm";
 import { JsonLd } from "@/lib/jsonld";
-import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { CONTACT_EMAIL, DEFAULT_DESCRIPTION, KEYWORDS, PLANS, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import "./globals.css";
 
 const sans = Manrope({
@@ -22,36 +23,33 @@ const mono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
+const SITE_TITLE = "WHSCOMPLY | Construction Management and WHS Compliance Software";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "WHSCOMPLY | WHS Compliance Software for Builders",
+    default: SITE_TITLE,
     template: "%s | WHSCOMPLY",
   },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: [
-    "WHS compliance software",
-    "construction WHS software",
-    "SWMS software",
-    "site induction app",
-    "white card tracking",
-    "builder safety software",
-    "subcontractor prequalification",
-    "incident reporting construction",
-  ],
+  keywords: KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "Construction software",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     locale: "en_AU",
     url: "/",
-    title: "WHSCOMPLY | WHS Compliance Software for Builders",
+    title: SITE_TITLE,
     description: DEFAULT_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "WHSCOMPLY | WHS Compliance Software for Builders",
+    title: SITE_TITLE,
     description: DEFAULT_DESCRIPTION,
   },
   robots: {
@@ -134,16 +132,43 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 "@id": `${SITE_URL}/#org`,
                 name: SITE_NAME,
                 url: SITE_URL,
-                logo: `${SITE_URL}/logo.svg`,
+                logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.svg` },
+                slogan: TAGLINE,
+                email: CONTACT_EMAIL,
                 areaServed: { "@type": "Country", name: "Australia" },
+                contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: CONTACT_EMAIL, areaServed: "AU", availableLanguage: "en-AU" },
               },
               {
                 "@type": "WebSite",
                 "@id": `${SITE_URL}/#site`,
                 url: SITE_URL,
                 name: SITE_NAME,
+                description: DEFAULT_DESCRIPTION,
                 inLanguage: "en-AU",
                 publisher: { "@id": `${SITE_URL}/#org` },
+              },
+              {
+                "@type": "SoftwareApplication",
+                "@id": `${SITE_URL}/#app`,
+                name: SITE_NAME,
+                url: SITE_URL,
+                description: DEFAULT_DESCRIPTION,
+                applicationCategory: "BusinessApplication",
+                applicationSubCategory: "Construction management and WHS compliance",
+                operatingSystem: "Web, iOS, Android",
+                inLanguage: "en-AU",
+                publisher: { "@id": `${SITE_URL}/#org` },
+                areaServed: { "@type": "Country", name: "Australia" },
+                featureList: topics.map((t) => t.nav),
+                offers: PLANS.map((p) => ({
+                  "@type": "Offer",
+                  name: p.name,
+                  description: p.blurb,
+                  price: String(p.price),
+                  priceCurrency: "AUD",
+                  url: `${SITE_URL}/pricing`,
+                  priceSpecification: { "@type": "UnitPriceSpecification", price: String(p.price), priceCurrency: "AUD", billingDuration: "P1M", unitText: "month" },
+                })),
               },
             ],
           }}
@@ -155,11 +180,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteChrome
             nav={
               <Navbar
-                solutions={topics.map((t) => ({
-                  slug: t.slug,
-                  label: t.nav,
-                  line: t.points[0][0],
-                }))}
+                solutions={topicGroups.flatMap((g) =>
+                  g.slugs
+                    .map((s) => topics.find((x) => x.slug === s))
+                    .filter((x): x is NonNullable<typeof x> => !!x)
+                    .map((t) => ({ slug: t.slug, label: t.nav, line: t.points[0][0], group: g.label })),
+                )}
               />
             }
             footer={
@@ -167,7 +193,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <div className="mx-auto max-w-6xl px-5 pt-16 sm:px-8">
                   <div className="flex flex-col justify-between gap-10 md:flex-row">
                     <p className="max-w-sm font-display text-2xl font-semibold leading-snug">
-                      Everyone on site, signed on and accounted for.
+                      Run the whole build. Prove the safety.
                     </p>
                     <ul className="grid grid-cols-2 gap-x-10 gap-y-3 text-sm">
                       {links.map(([label, href]) => (
@@ -190,18 +216,25 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       <p className="font-mono text-xs uppercase tracking-widest text-bg/60">
                         Solutions
                       </p>
-                      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-                        {topics.map((t) => (
-                          <li key={t.slug}>
-                            <Link
-                              href={`/solutions/${t.slug}`}
-                              className="text-bg/75 transition-colors hover:text-accent"
-                            >
-                              {t.nav}
-                            </Link>
-                          </li>
+                      <div className="mt-4 grid gap-6 sm:grid-cols-2">
+                        {topicGroups.map((g) => (
+                          <div key={g.label}>
+                            <p className="mb-2 text-xs font-semibold text-bg/90">{g.label}</p>
+                            <ul className="grid gap-1.5">
+                              {g.slugs
+                                .map((s) => topics.find((x) => x.slug === s))
+                                .filter((x): x is NonNullable<typeof x> => !!x)
+                                .map((t) => (
+                                  <li key={t.slug}>
+                                    <Link href={`/solutions/${t.slug}`} className="text-bg/75 transition-colors hover:text-accent">
+                                      {t.nav}
+                                    </Link>
+                                  </li>
+                                ))}
+                            </ul>
+                          </div>
                         ))}
-                      </ul>
+                      </div>
                     </div>
                     <div>
                       <p className="font-mono text-xs uppercase tracking-widest text-bg/60">

@@ -7,7 +7,7 @@ import { SITE_URL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About WHSCOMPLY, WHS Software for Builders",
   description:
-    "WHSCOMPLY is built in Australia for the people who run building sites: SWMS, inductions, tickets and incidents that fill from the work. Powered by Briesa.",
+    "WHSCOMPLY is built in Australia for the people who run building sites: the programme, drawings, RFIs and diary alongside SWMS, inductions, tickets and incidents, all filled in from the work. Powered by Briesa.",
   alternates: { canonical: "/about" },
 };
 

@@ -1,9 +1,16 @@
+import Link from "next/link";
 import {
+  DrawingsMock,
+  FormsMock,
   IncidentMock,
+  PortalMock,
+  ProgrammeMock,
+  RfiMock,
   SiteBoardMock,
   SiteTrailMock,
   SwmsMock,
   TicketsMock,
+  TimesheetsMock,
 } from "@/components/WhsMocks";
 import { CtaBand, Eyebrow } from "@/components/Sections";
 import { HeroDemo } from "@/components/home/HeroDemo";
@@ -11,9 +18,10 @@ import { RoleBand } from "@/components/home/RoleBand";
 import { JobPicker, type Job } from "@/components/home/JobPicker";
 import { Icon } from "@/components/Icons";
 import { FaqList } from "@/components/Faq";
-import { homeFaqs } from "@/lib/content";
+import { homeFaqs, topics } from "@/lib/content";
+import { topicGroups } from "@/lib/content-pm";
 import { faqPage, JsonLd } from "@/lib/jsonld";
-import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import { Magnetic } from "@/components/Magnetic";
 import { Reviews } from "@/components/Reviews";
 
@@ -45,9 +53,53 @@ const pains: [string, string][] = [
     "An audit means days of digging through folders and the ute.",
     "Every write is logged with the previous value, and the audit pack is an export.",
   ],
+  [
+    "The programme is a PDF, and the job has already moved on.",
+    "A live Gantt with linked tasks and a critical path, assigned by name, so a slip shows the moment it happens.",
+  ],
+  [
+    "Trades build from the wrong drawing revision, or an RFI sits unanswered.",
+    "Superseded sheets are flagged, marks raise RFIs and defects, and every question shows who has the ball and for how long.",
+  ],
 ];
 
 const jobs: Job[] = [
+  {
+    label: "Run the programme",
+    icon: "calendar",
+    line: "Drag, link and assign tasks on a live Gantt with the critical path.",
+    panel: <ProgrammeMock />,
+  },
+  {
+    label: "Mark up a drawing",
+    icon: "pin",
+    line: "Pin, draw and measure on the current revision, then raise an RFI or defect from the mark.",
+    panel: <DrawingsMock />,
+  },
+  {
+    label: "Chase RFIs and submittals",
+    icon: "clipboard",
+    line: "See who has the ball and how long it has sat there.",
+    panel: <RfiMock />,
+  },
+  {
+    label: "Run a site inspection",
+    icon: "list",
+    line: "Your own forms, with photos, signatures and actions for every fail.",
+    panel: <FormsMock />,
+  },
+  {
+    label: "Give work to a subbie",
+    icon: "users",
+    line: "A free portal where they see and do what you assign.",
+    panel: <PortalMock />,
+  },
+  {
+    label: "Approve timesheets",
+    icon: "clock",
+    line: "Hours worked out from the site gate, ready for payroll.",
+    panel: <TimesheetsMock />,
+  },
   {
     label: "Clear a site to start",
     icon: "home",
@@ -74,7 +126,7 @@ const jobs: Job[] = [
   },
   {
     label: "Show an inspector",
-    icon: "clock",
+    icon: "eye",
     line: "A time-stamped trail you can export.",
     panel: <SiteTrailMock />,
   },
@@ -91,21 +143,21 @@ const steps: [string, string, string, string, string][] = [
   [
     "Set up",
     "Add it once.",
-    "Add your sites, crew and subcontractors, and bring your existing SWMS and tickets across.",
-    "Your records, one register",
+    "Add your projects, crew and subcontractors, load the programme and drawings, and bring your existing SWMS and tickets across.",
+    "Projects, people and records in one place",
     "bg-[linear-gradient(165deg,oklch(0.93_0.07_85),oklch(0.82_0.13_60)_55%,#ff804a)]",
   ],
   [
     "Sign on",
     "At the gate.",
-    "Workers sign on and sign SWMS from their phone or a gate tablet. Anything owed is flagged to the foreman.",
+    "Workers sign on and sign SWMS from their phone or a gate tablet. Hours, the diary and anything owed build up from that one record.",
     "Owed items flagged",
     "bg-[linear-gradient(165deg,oklch(0.95_0.05_95),oklch(0.88_0.11_80)_50%,oklch(0.78_0.15_55))]",
   ],
   [
     "Prove",
     "Export the pack.",
-    "Export the pack for any site and date range, or give an inspector read-only access.",
+    "Export the audit pack for any site and date range, or give an inspector or client read-only access.",
     "Audit pack ready",
     "bg-[linear-gradient(165deg,oklch(0.92_0.03_250),oklch(0.88_0.06_60)_55%,oklch(0.76_0.15_40))]",
   ],
@@ -121,13 +173,28 @@ export default function WhsHome() {
       <JsonLd
         data={{
           "@context": "https://schema.org",
-          "@type": "SoftwareApplication",
-          name: SITE_NAME,
+          "@type": "WebPage",
+          "@id": `${SITE_URL}/#webpage`,
           url: SITE_URL,
+          name: `${SITE_NAME}: construction management and WHS compliance software`,
           description: DEFAULT_DESCRIPTION,
-          applicationCategory: "BusinessApplication",
-          operatingSystem: "Web, iOS, Android",
-          areaServed: { "@type": "Country", name: "Australia" },
+          inLanguage: "en-AU",
+          isPartOf: { "@id": `${SITE_URL}/#site` },
+          about: { "@id": `${SITE_URL}/#app` },
+          primaryImageOfPage: `${SITE_URL}/opengraph-image`,
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: "What WHSCOMPLY covers",
+          itemListElement: topics.map((tp, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: tp.nav,
+            url: `${SITE_URL}/solutions/${tp.slug}`,
+          })),
         }}
       />
       {/* hero: pulled up under the clear navigation bar */}
@@ -141,19 +208,19 @@ export default function WhsHome() {
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 pb-28 pt-32 sm:px-8 sm:pt-36 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
             <div data-load>
-              <Eyebrow>WHS compliance software for builders</Eyebrow>
+              <Eyebrow>Construction management and WHS compliance software</Eyebrow>
             </div>
             <h1
               data-load
               className="mt-6 font-display text-[clamp(2.7rem,6.2vw,5.25rem)] font-extrabold leading-[1] tracking-tight"
             >
-              Know who&apos;s <span className="tape">cleared</span> before the
-              gate opens.
+              Run the whole build.{" "}
+              <span className="tape">Prove</span> the safety.
             </h1>
             <p data-load className="mt-7 max-w-lg text-lg text-white/80">
-              WHSCOMPLY keeps your sites compliant with the WHS Act: SWMS,
-              inductions, tickets, inspections and incidents in one place, with
-              a flag on whatever is still owed.
+              One platform for Australian builders. Programme, drawings, RFIs,
+              defects, site diary and timesheets, with SWMS, inductions, tickets
+              and incidents on the same site record. Subcontractors use it free.
             </p>
             <div data-load className="mt-9 flex flex-wrap items-center gap-4">
               <Magnetic>
@@ -165,10 +232,10 @@ export default function WhsHome() {
                 </a>
               </Magnetic>
               <a
-                href="#how"
+                href="#covers"
                 className={`${cta} border border-white/50 hover:bg-white hover:text-ink`}
               >
-                See how a site gets cleared
+                See what it covers
               </a>
             </div>
           </div>
@@ -185,12 +252,13 @@ export default function WhsHome() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div data-reveal>
             <h2 className={`${h2} max-w-2xl`}>
-              Site safety is already everywhere.
+              The job and the safety record are already everywhere.
             </h2>
             <p className="mt-5 max-w-xl text-white/70">
-              Clipboards, glovebox, inbox and someone&rsquo;s phone. WHSCOMPLY
-              puts it on one page, so a gap shows up before something goes wrong
-              and not after.
+              Programme in one tool, drawings in another, RFIs in email, safety on
+              clipboards and hours in a spreadsheet. WHSCOMPLY puts it on one
+              site record, so a gap shows up before something goes wrong and not
+              after.
             </p>
           </div>
           <div data-stagger className="mt-14 grid gap-5 md:grid-cols-3">
@@ -304,11 +372,56 @@ export default function WhsHome() {
         </div>
       </section>
 
+      {/* everything it covers */}
+      <section
+        id="covers"
+        className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-5 sm:px-8"
+      >
+        <div data-reveal className="grid gap-6 lg:grid-cols-2 lg:items-end">
+          <h2 className={`${h2} max-w-lg`}>
+            {topics.length} areas of the build, one record.
+          </h2>
+          <p className="max-w-md text-ink-soft lg:ml-auto">
+            {TAGLINE} Each area reads and writes the same project, so an RFI
+            raised from a drawing, a defect given to a subcontractor and a SWMS
+            signed at the gate all land on one job and one audit log.
+          </p>
+        </div>
+        <div
+          data-stagger
+          className="mt-12 grid gap-x-10 gap-y-12 border-t border-ink pt-8 md:grid-cols-2"
+        >
+          {topicGroups.map((g) => (
+            <div key={g.label}>
+              <h3 className="font-display text-2xl font-extrabold">{g.label}</h3>
+              <ul className="mt-4 divide-y divide-line border-y border-line">
+                {g.slugs
+                  .map((s) => topics.find((x) => x.slug === s))
+                  .filter((x): x is NonNullable<typeof x> => !!x)
+                  .map((tp) => (
+                    <li key={tp.slug}>
+                      <Link
+                        href={`/solutions/${tp.slug}`}
+                        className="row-hover block py-3"
+                      >
+                        <span className="block font-semibold">{tp.nav}</span>
+                        <span className="line-clamp-2 block text-sm text-ink-soft">
+                          {tp.description}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* pain points */}
       <section className="mx-auto mt-28 grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div data-reveal className="lg:sticky lg:top-28 lg:self-start">
           <Eyebrow>Where it goes wrong</Eyebrow>
-          <h2 className={`${h2} mt-5`}>Six places sites lose the paperwork.</h2>
+          <h2 className={`${h2} mt-5`}>Eight places a job loses time and paperwork.</h2>
           <p className="mt-5 max-w-sm text-ink-soft">
             These are the gaps builders tell us about. Each one has a fix that
             does not depend on someone remembering.
@@ -343,7 +456,7 @@ export default function WhsHome() {
         <div data-reveal>
           <Eyebrow>How it works</Eyebrow>
           <h2 className={`${h2} mt-5 max-w-2xl`}>
-            From first site to audit pack in three steps.
+            From first project to audit pack in three steps.
           </h2>
         </div>
         <ol data-stagger className="mt-12 grid gap-5 md:grid-cols-3">
@@ -402,8 +515,8 @@ export default function WhsHome() {
             className="mt-16 grid grid-cols-2 border-t border-white/15 lg:grid-cols-4"
           >
             {[
-              ["1", "Export for any site and date range"],
-              ["3", "Steps from first site to audit pack"],
+              [String(topics.length), "Areas of the build in one platform"],
+              ["1", "Site record behind all of it"],
               ["8", "States and territories covered"],
               ["$0", "For your subcontractors to use it"],
             ].map(([n, label], i) => (
@@ -436,7 +549,7 @@ export default function WhsHome() {
           <div className="lg:sticky lg:top-28 lg:self-start">
             <Eyebrow>Questions</Eyebrow>
             <h2 className={`${h2} mt-5`}>
-              Common questions about WHS compliance software.
+              Common questions about construction management and WHS software.
             </h2>
           </div>
           <FaqList faqs={homeFaqs} />

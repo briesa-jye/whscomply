@@ -1,3 +1,5 @@
+import { pmTopics } from "./content-pm";
+
 export type Faq = { q: string; a: string };
 
 export type Topic = {
@@ -12,7 +14,7 @@ export type Topic = {
   related: string[];
 };
 
-export const topics: Topic[] = [
+const baseTopics: Topic[] = [
   {
     slug: "swms-software",
     nav: "SWMS software",
@@ -319,6 +321,8 @@ export const topics: Topic[] = [
   },
 ];
 
+export const topics: Topic[] = [...baseTopics, ...pmTopics];
+
 export const topicBySlug = (slug: string) =>
   topics.find((t) => t.slug === slug);
 
@@ -413,11 +417,35 @@ export const stateBySlug = (slug: string) =>
 export const homeFaqs: Faq[] = [
   {
     q: "What is WHSCOMPLY?",
-    a: "WHSCOMPLY is WHS compliance software for Australian builders. It manages SWMS, site inductions, white cards and licences, subcontractor prequalification, inspections and incidents in one place, and produces an audit pack on demand.",
+    a: "WHSCOMPLY is construction management and WHS compliance software for Australian builders. It runs the programme, site diary, drawings, RFIs, submittals, defects, forms, photos and timesheets, manages subcontractors and their crews, and keeps SWMS, inductions, tickets, inspections, permits, plant, chemicals and incidents on the same site record, with an audit pack on demand.",
+  },
+  {
+    q: "Is it project management software or safety software?",
+    a: "Both, on one record. Most builders run the job in one tool and the safety paperwork in another. WHSCOMPLY keeps them together, so a programme task shows whether its SWMS is signed, a drawing mark can raise an RFI or a defect, and the site gate feeds the diary and the timesheets.",
   },
   {
     q: "Who is WHSCOMPLY for?",
-    a: "Builders, principal contractors and subcontractors who need to show they meet their work health and safety duties on construction sites.",
+    a: "Builders, principal contractors and subcontractors in Australia, from a sole trader with a few workers to a business running many live projects. Project managers, site managers, foremen, WHS coordinators, subcontractors and workers each see what they need.",
+  },
+  {
+    q: "What does the programme and Gantt chart do?",
+    a: "It is a live construction programme. Drag a bar to move a task, link tasks so the ones that follow move with it, see the critical path, zoom between week, month and year, and colour the bars by who is doing the work. High risk tasks show whether their SWMS is signed.",
+  },
+  {
+    q: "Can I mark up drawings and raise RFIs from them?",
+    a: "Yes. Every revision of every drawing is kept and older ones are marked superseded. Open a sheet to pin, box, draw, add text and measure, raise an RFI, defect or action from any mark, and compare two revisions side by side or overlaid.",
+  },
+  {
+    q: "Can I build my own inspection forms and checklists?",
+    a: "Yes. Build forms with pass or fail checks, required photos, signatures, numbers, dates and lists. Failed items raise corrective actions with an owner and a due date, and each completed form keeps the questions as they were when it was filled in.",
+  },
+  {
+    q: "How do subcontractors use it?",
+    a: "Subcontractors get a free portal. They manage their crew and compliance documents, sign SWMS, and see everything assigned to them by name: programme tasks, defects, actions, RFIs and submittals, with buttons to answer, send, mark fixed and report progress.",
+  },
+  {
+    q: "Do timesheets come from site sign-on?",
+    a: "Yes. Hours are calculated from who signed on and off the site gate, with a 30 minute unpaid break on shifts over five hours and overtime after 38 hours. You check, adjust, approve and export a CSV for payroll. Check the rules against your award before paying.",
   },
   {
     q: "Does WHSCOMPLY work in every Australian state?",
@@ -425,11 +453,11 @@ export const homeFaqs: Faq[] = [
   },
   {
     q: "Can workers use it on their phones?",
-    a: "Yes. Workers sign on, sign SWMS and report incidents from a phone or a gate tablet, with no paper.",
+    a: "Yes. Workers sign on and off, sign SWMS, take photos, fill in forms, report incidents and see their own work from a phone or a gate tablet, with no paper.",
   },
   {
     q: "Does it replace legal advice?",
-    a: "No. WHSCOMPLY helps you keep and show records. It is not legal advice, so check your obligations with your regulator or a WHS adviser.",
+    a: "No. WHSCOMPLY helps you keep and show records. It is not legal advice, so check your obligations with your regulator or a WHS adviser. Anything the AI assistant drafts is a draft for a person to check.",
   },
   {
     q: "How is WHSCOMPLY priced?",

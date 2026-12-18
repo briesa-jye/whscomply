@@ -4,13 +4,15 @@ import { Icon } from "@/components/Icons";
 import { CtaBand, Eyebrow, PageHeader } from "@/components/Sections";
 import { IncidentMock, SwmsMock, TicketsMock } from "@/components/WhsMocks";
 import { topics } from "@/lib/content";
+import { topicGroups } from "@/lib/content-pm";
+import Link2 from "next/link";
 import { breadcrumbs, JsonLd } from "@/lib/jsonld";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Solutions for Builders and Subcontractors",
+  title: "Construction Management and WHS Solutions for Builders",
   description:
-    "WHSCOMPLY solutions for builders: SWMS, site inductions, white cards and licences, subcontractors, inspections and incidents, sized for a subbie, a builder or a group.",
+    "Everything WHSCOMPLY covers: programme, drawings, RFIs, submittals, defects, forms, site diary, timesheets, subcontractor portal, SWMS, inductions, permits, plant, chemicals and an audit pack.",
   alternates: { canonical: "/solutions" },
 };
 
@@ -49,16 +51,16 @@ const audiences = [
 
 const modules = [
   [
-    "Sites",
-    "One record per project, with its SWMS, inductions, tickets, inspections and incidents on it.",
+    "Projects",
+    "One record per project, with its programme, drawings, RFIs, submittals, defects, diary and safety records on it.",
   ],
   [
     "People",
-    "Workers and subcontractors with their cards, licences and insurances, and the dates that matter.",
+    "Staff, workers and subcontractors with their cards, licences, insurances and the dates that matter, and the work assigned to them by name.",
   ],
   [
     "Safety",
-    "SWMS, toolbox talks, inspection checklists and incident reports, filled in as the work happens.",
+    "SWMS, inductions, toolbox talks, inspections, permits, plant, chemicals and incident reports, filled in as the work happens.",
   ],
   [
     "Audit",
@@ -146,9 +148,33 @@ export default function Solutions() {
           </>
         }
       >
-        The same system for every business. What changes is how many sites you
-        run and how many people sign in.
+        The same system for every business, from the programme and drawings to
+        SWMS and the audit pack. What changes is how many sites you run and how
+        many people sign in.
       </PageHeader>
+
+      <section className="mx-auto mt-16 max-w-6xl px-5 sm:px-8">
+        <div className="grid gap-x-10 gap-y-12 border-t border-ink pt-8 md:grid-cols-2">
+          {topicGroups.map((g) => (
+            <div key={g.label}>
+              <h2 className="font-display text-2xl font-extrabold">{g.label}</h2>
+              <ul className="mt-4 divide-y divide-line border-y border-line">
+                {g.slugs
+                  .map((s) => topics.find((x) => x.slug === s))
+                  .filter((x): x is NonNullable<typeof x> => !!x)
+                  .map((tp) => (
+                    <li key={tp.slug}>
+                      <Link2 href={`/solutions/${tp.slug}`} className="row-hover block py-3">
+                        <span className="block font-semibold">{tp.nav}</span>
+                        <span className="line-clamp-2 block text-sm text-ink-soft">{tp.description}</span>
+                      </Link2>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="mx-auto mt-16 max-w-6xl border-t border-ink px-5 sm:px-8">
         {audiences.map((a, i) => (
@@ -178,7 +204,7 @@ export default function Solutions() {
       <section className="mt-24 bg-tint py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div data-reveal>
-            <Eyebrow>Four modules, one record</Eyebrow>
+            <Eyebrow>Four layers, one record</Eyebrow>
             <h2 className="mt-5 max-w-xl font-display text-[clamp(2rem,4vw,3.2rem)] font-extrabold leading-[1.02] tracking-tight">
               Every module reads and writes the same site record.
             </h2>

@@ -9,7 +9,7 @@ import { SITE_URL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "WHS Resources and Guides for Builders",
   description:
-    "Guides and checklists for builders and safety managers: SWMS, site inductions, subcontractor tickets, incident reports and audit packs. General information, not legal advice.",
+    "Guides and checklists for builders and safety managers: programmes, drawings, RFIs, SWMS, site inductions, subcontractor tickets, incident reports and audit packs. General information, not legal advice.",
   alternates: { canonical: "/resources" },
 };
 

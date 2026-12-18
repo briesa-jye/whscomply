@@ -12,7 +12,7 @@ const links = [
   { href: "/resources", label: "Resources" },
 ];
 
-type Solution = { slug: string; label: string; line: string };
+type Solution = { slug: string; label: string; line: string; group: string };
 
 export function Navbar({ solutions }: { solutions: Solution[] }) {
   const pathname = usePathname();
@@ -127,26 +127,37 @@ export function Navbar({ solutions }: { solutions: Solution[] }) {
 
       <div
         inert={!menu}
-        className={`absolute inset-x-0 top-full mx-auto hidden w-[min(46rem,calc(100vw-2.5rem))] pt-2 text-ink transition-all duration-200 md:block ${menu ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`}
+        className={`absolute inset-x-0 top-full mx-auto hidden w-[min(62rem,calc(100vw-2.5rem))] pt-2 text-ink transition-all duration-200 md:block ${menu ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`}
       >
         <div className="rounded-3xl border border-line bg-surface p-6 shadow-[0_40px_80px_-24px_rgb(0_0_0/0.35)]">
-          <p className="eyebrow">Solutions</p>
-          <ul className="mt-3 grid grid-cols-2 gap-x-6">
-            {solutions.map((s) => (
-              <li key={s.slug}>
-                <Link
-                  href={`/solutions/${s.slug}`}
-                  onClick={() => setMenu(false)}
-                  className="-mx-3 block rounded-xl px-3 py-2.5 transition-colors hover:bg-tint"
-                >
-                  <span className="block text-sm font-bold">{s.label}</span>
-                  <span className="block text-[13px] leading-snug text-ink-soft">
-                    {s.line}
-                  </span>
-                </Link>
-              </li>
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="eyebrow">Solutions</p>
+            <Link href="/solutions" onClick={() => setMenu(false)} className="text-sm font-semibold underline">
+              See all {solutions.length}
+            </Link>
+          </div>
+          <div className="mt-4 grid grid-cols-4 gap-x-5">
+            {[...new Set(solutions.map((s) => s.group))].map((g) => (
+              <div key={g}>
+                <p className="px-3 pb-1 font-mono text-[11px] uppercase tracking-widest text-ink-soft">{g}</p>
+                <ul>
+                  {solutions
+                    .filter((s) => s.group === g)
+                    .map((s) => (
+                      <li key={s.slug}>
+                        <Link
+                          href={`/solutions/${s.slug}`}
+                          onClick={() => setMenu(false)}
+                          className="block rounded-xl px-3 py-1.5 text-[13px] font-semibold leading-snug transition-colors hover:bg-tint"
+                        >
+                          {s.label}
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       </div>
 

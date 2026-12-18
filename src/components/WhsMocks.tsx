@@ -713,3 +713,242 @@ export function SiteTrailMock() {
     </AppWindow>
   );
 }
+
+/* ---------- project management screens ---------- */
+
+export function ProgrammeMock() {
+  const rows: { name: string; who: string; from: number; len: number; done: number; crit?: boolean }[] = [
+    { name: "Stormwater trenching", who: "Sandstone Earthworks", from: 0, len: 22, done: 100 },
+    { name: "Level 3 slab reinforcement", who: "Reo Direct", from: 14, len: 26, done: 64, crit: true },
+    { name: "Level 3 slab pour", who: "Northgate Builders", from: 38, len: 10, done: 0, crit: true },
+    { name: "Services rough-in", who: "Voltline Electrical", from: 46, len: 30, done: 0 },
+    { name: "Scaffold alteration", who: "Apex Scaffolding", from: 30, len: 18, done: 20 },
+  ];
+  return (
+    <AppWindow url="app.whscomply.com/programme" tab="Programme · WHSCOMPLY" active="sites">
+      <PageTitle
+        title="Programme"
+        sub="Drag a bar to move it. Linked tasks follow."
+        right={<Pill tone="neutral">Month</Pill>}
+      />
+      <div className="relative mx-4 mb-4 mt-4 overflow-hidden rounded-xl border border-line">
+        <div className="grid grid-cols-[7.5rem_1fr] border-b border-line bg-bg text-[10px] font-semibold uppercase tracking-wider text-ink-soft sm:grid-cols-[10rem_1fr]">
+          <span className="px-3 py-2">Task</span>
+          <span className="grid grid-cols-4 px-2 py-2">
+            {["Nov", "Dec", "Jan", "Feb"].map((m) => (
+              <span key={m}>{m}</span>
+            ))}
+          </span>
+        </div>
+        {rows.map((r) => (
+          <div key={r.name} className="grid grid-cols-[7.5rem_1fr] items-center border-b border-line last:border-b-0 sm:grid-cols-[10rem_1fr]">
+            <span className="min-w-0 px-3 py-2.5">
+              <span className="block truncate text-[12px] font-semibold">{r.name}</span>
+              <span className="block truncate text-[10px] text-ink-soft">{r.who}</span>
+            </span>
+            <span className="relative block h-9 px-2">
+              <span
+                className={`absolute top-2 flex h-5 items-center overflow-hidden rounded-md ${r.crit ? "ring-2 ring-ink" : ""} bg-accent/30`}
+                style={{ left: `${r.from}%`, width: `${r.len}%` }}
+              >
+                <span className="h-full bg-accent" style={{ width: `${r.done}%` }} />
+              </span>
+            </span>
+          </div>
+        ))}
+        <span aria-hidden="true" className="absolute bottom-0 top-8 w-px bg-ink/60" style={{ left: "calc(7.5rem + 34%)" }} />
+      </div>
+      <p className="px-5 pb-5 text-[12px] text-ink-soft">Critical path outlined. Today marked. Every bar is coloured by who is doing it.</p>
+    </AppWindow>
+  );
+}
+
+export function DrawingsMock() {
+  return (
+    <AppWindow url="app.whscomply.com/drawings/S-203" tab="S-203 · WHSCOMPLY" active="swms">
+      <PageTitle
+        title="S-203 Level 3 slab reinforcement"
+        sub="Rev C, current · compared with Rev B"
+        right={<Pill tone="solid">Rev C</Pill>}
+      />
+      <div className="mx-4 mb-4 mt-4 grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+        <div className="relative overflow-hidden rounded-xl border border-line bg-white">
+          <svg viewBox="0 0 320 200" className="block w-full" role="img" aria-label="A structural plan with two marks">
+            <rect x="14" y="14" width="292" height="172" fill="none" stroke="#161616" strokeWidth="1.5" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <g key={i}>
+                <line x1={50 + i * 55} y1="26" x2={50 + i * 55} y2="174" stroke="#999" strokeDasharray="8 2 1 2" strokeWidth="0.7" />
+                <circle cx={50 + i * 55} cy="22" r="6" fill="#fff" stroke="#161616" strokeWidth="0.8" />
+              </g>
+            ))}
+            {[0, 1, 2].map((j) => (
+              <line key={j} x1="30" y1={60 + j * 48} x2="290" y2={60 + j * 48} stroke="#999" strokeDasharray="8 2 1 2" strokeWidth="0.7" />
+            ))}
+            {[0, 1, 2, 3, 4].flatMap((i) => [0, 1, 2].map((j) => <rect key={`${i}${j}`} x={46 + i * 55} y={56 + j * 48} width="8" height="8" fill="#161616" />))}
+            <rect x="105" y="70" width="46" height="34" fill="#2b5fa8" fillOpacity="0.15" stroke="#2b5fa8" strokeWidth="0.8" />
+            <path d="M118,108 q4,-9 8,0 q4,-9 8,0 q4,-9 8,0 v20 q-4,9 -8,0 q-4,9 -8,0 q-4,9 -8,0 z" fill="none" stroke="#d6322b" strokeWidth="1.2" />
+            <rect x="210" y="66" width="52" height="34" fill="none" stroke="#d6322b" strokeWidth="1.6" strokeDasharray="5 3" />
+            <circle cx="210" cy="66" r="8" fill="#d6322b" />
+            <text x="210" y="69" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">1</text>
+            <circle cx="160" cy="146" r="8" fill="#1f6fb2" />
+            <text x="160" y="149" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">2</text>
+            <rect x="222" y="150" width="82" height="32" fill="#fff" stroke="#161616" strokeWidth="1" />
+            <text x="228" y="163" fontSize="7" fontWeight="700" fill="#161616">S-203</text>
+            <text x="228" y="175" fontSize="6" fill="#555">Level 3 slab, Rev C</text>
+          </svg>
+        </div>
+        <ul className="space-y-2 text-[12px]">
+          {[
+            ["1", "RFI-014", "Upstand height at stair void", "#d6322b"],
+            ["2", "Defect", "Edge protection gap", "#1f6fb2"],
+          ].map(([n, k, t, c]) => (
+            <li key={n} className="flex items-start gap-2.5 rounded-xl border border-line p-3">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ background: c }}>
+                {n}
+              </span>
+              <span>
+                <span className="block font-semibold">{t}</span>
+                <span className="block text-ink-soft">{k} raised from this mark</span>
+              </span>
+            </li>
+          ))}
+          <li className="rounded-xl bg-tint px-3 py-2.5 text-ink-soft">Unresolved marks carry over to the next revision.</li>
+        </ul>
+      </div>
+    </AppWindow>
+  );
+}
+
+export function RfiMock() {
+  const rows: [string, string, string, string, Tone][] = [
+    ["RFI-014", "Slab edge detail at stair void", "Structural engineer", "2 days late", "owed"],
+    ["SUB-002", "Window sample and colour", "Architect", "Due in 5 days", "neutral"],
+    ["SUB-001", "Reinforcement shop drawings", "Structural engineer", "In review", "neutral"],
+    ["RFI-012", "Fire collar at riser", "Fire engineer", "Answered", "ok"],
+  ];
+  return (
+    <AppWindow url="app.whscomply.com/rfis" tab="RFIs and submittals · WHSCOMPLY" active="swms">
+      <PageTitle title="RFIs and submittals" sub="Who has the ball, and for how long" />
+      <div className="mx-4 mt-4 grid grid-cols-3 gap-2 text-center">
+        {[["With them", "5"], ["With us", "2"], ["Overdue", "1"]].map(([l, n]) => (
+          <div key={l} className="rounded-xl bg-bg px-2 py-3">
+            <p className="font-display text-2xl font-extrabold tabular-nums">{n}</p>
+            <p className="text-[11px] text-ink-soft">{l}</p>
+          </div>
+        ))}
+      </div>
+      <ul className="mt-3 pb-3">
+        {rows.map(([no, t, who, st, tone], i) => (
+          <li key={no} className="flex items-center gap-3 border-t border-line px-5 py-3">
+            <Avatar initials={no.slice(0, 1) === "R" ? "RF" : "SB"} tone={(i % 3) as 0 | 1 | 2} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{no} · {t}</p>
+              <p className="truncate text-xs text-ink-soft">Ball in court: {who}</p>
+            </div>
+            <Pill tone={tone}>{st}</Pill>
+          </li>
+        ))}
+      </ul>
+    </AppWindow>
+  );
+}
+
+export function FormsMock() {
+  const items: [string, "pass" | "fail" | "na", boolean][] = [
+    ["Edge protection fitted to all open edges", "pass", false],
+    ["Scaffold tagged and inspected this week", "pass", false],
+    ["Site entry is signed and gates secure", "fail", true],
+    ["Walkways clear of materials", "pass", false],
+  ];
+  return (
+    <AppWindow url="app.whscomply.com/forms" tab="Site safety walk · WHSCOMPLY" active="incidents">
+      <PageTitle title="Site safety walk" sub="14 Marsh Ave · Level 3" right={<Pill tone="neutral">Draft</Pill>} />
+      <ul className="mt-3">
+        {items.map(([t, r, photo]) => (
+          <li key={t} className="border-t border-line px-5 py-3">
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm font-semibold">{t}</p>
+              <span className="flex gap-1 text-[11px] font-bold">
+                {(["pass", "fail", "na"] as const).map((x) => (
+                  <span key={x} className={`rounded-full px-2.5 py-1 ${r === x ? (x === "fail" ? "bg-accent text-ink" : "bg-ink text-bg") : "bg-tint text-ink-soft"}`}>
+                    {x === "na" ? "N/A" : x === "pass" ? "Pass" : "Fail"}
+                  </span>
+                ))}
+              </span>
+            </div>
+            {photo && (
+              <p className="mt-2 flex items-center gap-2 rounded-lg bg-accent/15 px-3 py-2 text-[12px] font-semibold">
+                <Icon name="camera" className="h-3.5 w-3.5" /> Photo of the fail needed, then an action is raised to the owner
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3.5">
+        <span className="text-xs text-ink-soft">Signature required to complete</span>
+        <span className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-bg">Complete</span>
+      </div>
+    </AppWindow>
+  );
+}
+
+export function TimesheetsMock() {
+  const rows: [string, string, string[], string, string][] = [
+    ["Ana Reyes", "AR", ["8.5", "8.5", "8.5", "8.5", "7"], "41.5", "3.5 overtime"],
+    ["Ryan Dunn", "RD", ["8.5", "8.5", "8.5", "8", "8.5"], "42", "4 overtime"],
+    ["Priya Shah", "PS", ["8", "8.5", "", "8.5", "8"], "33", "To approve"],
+  ];
+  return (
+    <AppWindow url="app.whscomply.com/timesheets" tab="Timesheets · WHSCOMPLY" active="people">
+      <PageTitle title="Timesheets" sub="Week of 14 Dec, from the site gate" right={<Pill tone="solid">CSV for payroll</Pill>} />
+      <div className="mx-4 my-4 overflow-hidden rounded-xl border border-line text-[12px]">
+        <div className="grid grid-cols-[1fr_repeat(5,1.5rem)_3rem] items-center gap-1 bg-bg px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-ink-soft sm:grid-cols-[1fr_repeat(5,2rem)_3.5rem_6.5rem]">
+          <span>Worker</span>
+          {["M", "T", "W", "T", "F"].map((d, i) => (
+            <span key={i} className="text-right">{d}</span>
+          ))}
+          <span className="text-right">Hrs</span>
+          <span className="hidden sm:block" />
+        </div>
+        {rows.map(([n, i, days, total, st]) => (
+          <div key={n} className="grid grid-cols-[1fr_repeat(5,1.5rem)_3rem] items-center gap-1 border-t border-line px-3 py-2.5 sm:grid-cols-[1fr_repeat(5,2rem)_3.5rem_6.5rem]">
+            <span className="flex min-w-0 items-center gap-2">
+              <Avatar initials={i} />
+              <span className="truncate font-semibold">{n}</span>
+            </span>
+            {days.map((d, k) => (
+              <span key={k} className="text-right tabular-nums text-ink-soft">{d || "·"}</span>
+            ))}
+            <span className="text-right font-bold tabular-nums">{total}</span>
+            <span className="hidden sm:block">
+              <Pill tone={st === "To approve" ? "neutral" : "ok"}>{st}</Pill>
+            </span>
+          </div>
+        ))}
+      </div>
+    </AppWindow>
+  );
+}
+
+export function PortalMock() {
+  return (
+    <AppWindow url="app.whscomply.com/portal" tab="Subcontractor portal · WHSCOMPLY" active="people">
+      <PageTitle title="Apex Scaffolding" sub="Subcontractor portal · free account" right={<Pill tone="ok">Approved</Pill>} />
+      <ul className="mt-3 pb-3">
+        {[
+          ["RFI", "Slab edge detail at stair void", "Send answer"],
+          ["Defect", "Edge protection gap at stair void", "Mark fixed"],
+          ["Task", "Erect scaffold, Level 4", "20% done"],
+          ["Submittal", "Scaffold design certificate", "Send for review"],
+          ["SWMS", "Scaffold alteration, 3 crew unsigned", "Sign"],
+        ].map(([k, t, a]) => (
+          <li key={t} className="flex items-center gap-3 border-t border-line px-5 py-3">
+            <span className="w-16 shrink-0"><Pill tone="neutral">{k}</Pill></span>
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold">{t}</p>
+            <span className="rounded-full bg-ink px-3 py-1 text-[11px] font-semibold text-bg">{a}</span>
+          </li>
+        ))}
+      </ul>
+    </AppWindow>
+  );
+}

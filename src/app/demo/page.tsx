@@ -9,7 +9,7 @@ import { DemoForm } from "./DemoForm";
 export const metadata: Metadata = {
   title: "Book a Demo",
   description:
-    "Book a 30-minute WHSCOMPLY demo. See SWMS, inductions, tickets, incidents and the audit pack on your own sites.",
+    "Book a 30-minute WHSCOMPLY demo. See the programme, drawings, RFIs, forms, timesheets, subcontractor portal, SWMS and audit pack on your own projects.",
   alternates: { canonical: "/demo" },
 };
 
