@@ -257,9 +257,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       </ul>
                     </div>
                   </nav>
-                  <div className="h-14" />
+                  <div className="h-10" />
                 </div>
-                <div className="border-t border-bg/15 py-5 text-center font-mono text-xs uppercase tracking-widest text-bg/60">
+                <div className="relative border-t border-bg/15 py-5 text-center font-mono text-xs uppercase tracking-widest text-bg/60">
                   © 2026 WHSCOMPLY. Powered by{" "}
                   <a
                     href="https://briesa.com"
@@ -271,6 +271,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   </a>
                   .
                 </div>
+                <div className="h-28 sm:h-52" />
               </footer>
             }
           >
