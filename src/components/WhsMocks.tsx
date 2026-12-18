@@ -23,13 +23,13 @@ function AppWindow({
   children: ReactNode;
 }) {
   return (
-    <div className="lift relative overflow-hidden rounded-3xl bg-[linear-gradient(140deg,oklch(0.19_0.02_255),oklch(0.32_0.04_255))] p-2 shadow-[0_40px_90px_-40px_oklch(0.23_0.02_255/0.7)] sm:p-2.5">
+    <div className="lift relative h-full overflow-hidden rounded-3xl bg-[linear-gradient(140deg,oklch(0.19_0.02_255),oklch(0.32_0.04_255))] p-2 shadow-[0_40px_90px_-40px_oklch(0.23_0.02_255/0.7)] sm:p-2.5">
       {/* light spilling in from the left edge */}
       <div
         aria-hidden="true"
         className="glow pointer-events-none absolute h-56 w-56 rounded-full bg-accent/80 blur-3xl"
       />
-      <div className="relative overflow-hidden rounded-xl bg-surface text-left text-ink ring-1 ring-white/20">
+      <div className="relative flex h-full flex-col overflow-hidden rounded-xl bg-surface text-left text-ink ring-1 ring-white/20">
         {/* browser chrome */}
         <div className="bg-[oklch(0.94_0.01_85)] px-3 pt-2.5">
           <div className="flex items-end gap-3">
@@ -74,7 +74,7 @@ function AppWindow({
           </span>
         </div>
 
-        <div className="flex">
+        <div className="flex min-h-0 flex-1">
           <nav
             aria-hidden="true"
             className="hidden w-12 shrink-0 flex-col items-center gap-1 border-r border-line bg-bg py-3 sm:flex"
@@ -90,7 +90,7 @@ function AppWindow({
               </span>
             ))}
           </nav>
-          <div className="min-w-0 flex-1">{children}</div>
+          <div className="min-w-0 flex-1 overflow-hidden">{children}</div>
         </div>
       </div>
     </div>

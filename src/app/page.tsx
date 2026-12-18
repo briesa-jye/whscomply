@@ -70,11 +70,12 @@ const scattered: [string, string, string][] = [
   ["Ute glovebox", "three white cards, no idea whose", ""],
 ];
 
-const areas: { title: string; tag: string; line: string; slugs: string[] }[] = [
+const areas: { title: string; tag: string; line: string; cta: string; slugs: string[] }[] = [
   {
     title: "Run",
     tag: "the job",
-    line: "Programme, drawings and every question on the job, in one place.",
+    cta: "WHSCOMPLY Site management",
+    line: "Programme, drawings, RFIs and defects, on the same companies, workers and documents.",
     slugs: [
       "construction-programme-software",
       "site-diary-software",
@@ -89,7 +90,8 @@ const areas: { title: string; tag: string; line: string; slugs: string[] }[] = [
   {
     title: "Safety",
     tag: "and compliance",
-    line: "SWMS, inductions and incidents, signed and kept.",
+    cta: "WHSCOMPLY Health and safety",
+    line: "SWMS, inductions, licences and incidents, signed, tracked and kept for audit.",
     slugs: [
       "swms-software",
       "site-induction-software",
@@ -104,7 +106,8 @@ const areas: { title: string; tag: string; line: string; slugs: string[] }[] = [
   {
     title: "People",
     tag: "and subbies",
-    line: "Everyone on site, signed on, paid right and accounted for.",
+    cta: "WHSCOMPLY Subcontractor portal",
+    line: "Subcontractors, sign-on and timesheets, so everyone is accounted for.",
     slugs: [
       "subcontractor-portal",
       "subcontractor-prequalification",
@@ -115,7 +118,8 @@ const areas: { title: string; tag: string; line: string; slugs: string[] }[] = [
   {
     title: "Plant",
     tag: "and AI",
-    line: "Equipment, chemicals, waste and an assistant for the paperwork.",
+    cta: "WHSCOMPLY Plant and AI",
+    line: "Equipment, chemicals and waste, plus an assistant for the paperwork.",
     slugs: [
       "plant-and-equipment-register-software",
       "chemical-register-sds-software",
@@ -375,15 +379,16 @@ export default function WhsHome() {
       </section>
 
       {/* everything it covers */}
-      <section id="covers" className="mt-28 scroll-mt-24 bg-tint py-20">
+      <section id="covers" className="mt-28 scroll-mt-24 bg-[oklch(0.975_0.014_80)] py-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div data-reveal>
             <Eyebrow>One platform, end to end</Eyebrow>
-            <h2 className={`${h2} mt-5 max-w-xl`}>
-              From first drawing to audit pack.
+            <h2 className={`${h2} mt-5`}>
+              Site management is just one part of WHSCOMPLY
             </h2>
-            <p className="mt-4 max-w-xl text-ink-soft">
-              Run the job, keep it safe, manage your people and prove it all.
+            <p className="mt-5 max-w-xl text-lg text-ink-soft">
+              Run the job, keep it safe and manage your people, with the same
+              companies, workers and documents on every project.
             </p>
           </div>
           <div data-stagger className="mt-12 grid gap-5 md:grid-cols-2">
@@ -394,34 +399,41 @@ export default function WhsHome() {
               return (
                 <article
                   key={a.title}
-                  className="flex flex-col rounded-2xl border border-line bg-surface p-7"
+                  className="relative flex flex-col rounded-2xl border border-line bg-surface p-8 shadow-[0_28px_50px_-34px_rgb(0_0_0/0.22)]"
                 >
                   <span
                     aria-hidden="true"
-                    className={`-mx-7 -mt-7 mb-6 h-1 rounded-t-2xl ${["bg-accent", "bg-ink", "bg-accent/60", "bg-ink/60"][i]}`}
+                    className={`absolute inset-x-8 -top-px h-[3px] rounded-b-full ${["bg-accent", "bg-ink", "bg-accent/55", "bg-ink/55"][i]}`}
                   />
-                  <h3 className="font-display text-3xl">
+                  <h3 className="mt-2 font-display text-3xl" style={{ fontWeight: 500 }}>
                     {a.title}{" "}
-                    <span className="eyebrow align-middle">{a.tag}</span>
+                    <span className="eyebrow ml-1 align-middle text-[0.7rem]" style={{ fontWeight: 400 }}>
+                      {a.tag}
+                    </span>
                   </h3>
-                  <p className="mt-3 text-ink-soft">{a.line}</p>
-                  <ul className="mt-5 flex flex-wrap gap-2">
-                    {items.map((tp) => (
+                  <p className="mt-4 max-w-md text-ink-soft">{a.line}</p>
+                  <ul className="mt-6 flex flex-wrap gap-2">
+                    {items.slice(0, 4).map((tp) => (
                       <li key={tp.slug}>
                         <Link
                           href={`/solutions/${tp.slug}`}
-                          className="inline-block rounded-full border border-line px-3.5 py-1.5 text-sm transition-colors hover:border-ink hover:bg-tint"
+                          className="inline-block rounded-full border border-line bg-bg px-3.5 py-1.5 text-sm text-ink-soft transition-colors hover:border-ink hover:text-ink"
                         >
                           {tp.nav}
                         </Link>
                       </li>
                     ))}
+                    {items.length > 4 && (
+                      <li className="px-1 py-1.5 text-sm text-ink-soft">
+                        +{items.length - 4} more
+                      </li>
+                    )}
                   </ul>
                   <Link
                     href={`/solutions/${items[0].slug}`}
                     className="mt-auto flex items-center gap-2 pt-7 text-sm font-semibold"
                   >
-                    Explore {a.title.toLowerCase()}{" "}
+                    {a.cta}{" "}
                     <Icon name="arrow" className="h-4 w-4" />
                   </Link>
                 </article>

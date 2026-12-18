@@ -27,7 +27,11 @@ export function ScreenTabs({ screens }: { screens: Screen[] }) {
           </button>
         ))}
       </div>
-      <div key={active} role="tabpanel" className="pop mx-auto mt-8 max-w-4xl">
+      <div
+        key={active}
+        role="tabpanel"
+        className="pop mx-auto mt-8 h-[40rem] max-w-4xl"
+      >
         {screens[active].panel}
       </div>
     </div>
