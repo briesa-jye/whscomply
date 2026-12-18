@@ -256,12 +256,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       </ul>
                     </div>
                   </nav>
-                  <p
-                    aria-hidden="true"
-                    className="mt-14 select-none font-display text-[clamp(3rem,14vw,12rem)] font-extrabold leading-[0.8] tracking-tighter text-bg/10"
-                  >
-                    WHSCOMPLY
-                  </p>
+                  <div className="h-14" />
                 </div>
                 <div className="border-t border-bg/15 py-5 text-center font-mono text-xs uppercase tracking-widest text-bg/60">
                   © 2026 WHSCOMPLY. Powered by Briesa.

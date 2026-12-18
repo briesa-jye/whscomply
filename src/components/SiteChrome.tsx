@@ -23,10 +23,10 @@ export function SiteChrome({
   if (auth) return <main className="flex-1">{children}</main>;
   if (inApp) return <main className="flex-1">{children}</main>;
   return (
-    <>
+    <div className="site flex flex-1 flex-col">
       {nav}
       <main className="flex-1 pt-20 sm:pt-24">{children}</main>
       {footer}
-    </>
+    </div>
   );
 }

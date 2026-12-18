@@ -86,9 +86,9 @@ const jobs: Job[] = [
 
 /** The paperwork as it usually is, fanned out on the first dark card. */
 const scattered: [string, string, string][] = [
-  ["Sign-in sheet, clipboard", "water damage, page 2 missing", "-rotate-3"],
-  ["SWMS_final_v7_USE THIS.docx", "which one did the crew sign?", "rotate-2"],
-  ["Ute glovebox", "three white cards, no idea whose", "-rotate-1"],
+  ["Sign-in sheet, clipboard", "water damage, page 2 missing", ""],
+  ["SWMS_final_v7_USE THIS.docx", "which one did the crew sign?", ""],
+  ["Ute glovebox", "three white cards, no idea whose", ""],
 ];
 
 const steps: [string, string, string, string, string][] = [
@@ -97,21 +97,21 @@ const steps: [string, string, string, string, string][] = [
     "Add it once.",
     "Add your projects, crew and subcontractors, load the programme and drawings, and bring your existing SWMS and tickets across.",
     "Projects, people and records in one place",
-    "bg-[linear-gradient(165deg,oklch(0.93_0.07_85),oklch(0.82_0.13_60)_55%,#ff804a)]",
+    "bg-tint",
   ],
   [
     "Sign on",
     "At the gate.",
     "Workers sign on and sign SWMS from their phone or a gate tablet. Hours, the diary and anything owed build up from that one record.",
     "Owed items flagged",
-    "bg-[linear-gradient(165deg,oklch(0.95_0.05_95),oklch(0.88_0.11_80)_50%,oklch(0.78_0.15_55))]",
+    "bg-tint",
   ],
   [
     "Prove",
     "Export the pack.",
     "Export the audit pack for any site and date range, or give an inspector or client read-only access.",
     "Audit pack ready",
-    "bg-[linear-gradient(165deg,oklch(0.92_0.03_250),oklch(0.88_0.06_60)_55%,oklch(0.76_0.15_40))]",
+    "bg-tint",
   ],
 ];
 
@@ -153,7 +153,7 @@ export default function WhsHome() {
       <section className="on-night relative -mt-20 flex min-h-[min(100svh,54rem)] items-center overflow-hidden bg-night sm:-mt-24">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden lg:left-[40%]"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
         >
           <div className="hero-light" />
         </div>
@@ -479,7 +479,7 @@ export default function WhsHome() {
           {steps.map(([title, lead, body, chip, tone], i) => (
             <li
               key={title}
-              className={`lift relative flex min-h-[27rem] flex-col overflow-hidden rounded-3xl p-7 text-ink ${tone}`}
+              className={`lift relative flex min-h-[22rem] flex-col overflow-hidden rounded-2xl border border-line p-7 text-ink ${tone}`}
             >
               <span className="font-mono text-xs uppercase tracking-widest">
                 Step {i + 1}
@@ -491,11 +491,7 @@ export default function WhsHome() {
                 <span className="mb-1 block font-bold">{lead}</span>
                 {body}
               </p>
-              <span
-                aria-hidden="true"
-                className="absolute -bottom-24 left-1/2 aspect-square w-[95%] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_35%_28%,rgb(255_255_255/0.95),rgb(255_255_255/0.35)_35%,transparent_70%)]"
-              />
-              <p className="relative mt-auto flex items-center gap-3 rounded-xl bg-white p-4 text-sm font-bold shadow-xl">
+              <p className="relative mt-auto flex items-center gap-3 rounded-xl bg-white p-4 text-sm font-semibold ring-1 ring-line">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent">
                   <Icon name="check" className="h-3.5 w-3.5" />
                 </span>

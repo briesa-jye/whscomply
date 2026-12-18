@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "./Icons";
-import { Magnetic } from "./Magnetic";
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="eyebrow">{children}</p>;
@@ -64,21 +63,24 @@ export function CtaBand() {
     <section className="mx-auto mt-28 max-w-6xl px-5 sm:px-8">
       <div
         data-reveal
-        className="relative overflow-hidden rounded-[2rem] bg-accent text-ink px-7 py-16 sm:px-14 sm:py-20"
+        className="on-night relative overflow-hidden rounded-3xl bg-night px-7 py-16 sm:px-14 sm:py-20"
       >
         <h2 className="max-w-3xl font-display text-[clamp(2.2rem,5vw,4.2rem)] font-bold leading-[1] tracking-tight">
           Find the gaps before an inspector does.
         </h2>
-        <p className="mt-5 max-w-lg text-lg">
+        <p className="mt-5 max-w-lg text-lg text-white/75">
           Thirty minutes, your SWMS and your site setup. Bring one messy project
           and we will clear it live.
         </p>
         <div className="mt-9">
-          <Magnetic>
-            <ButtonLink href="/demo">Book a demo</ButtonLink>
-          </Magnetic>
+          <Link
+            href="/demo"
+            className="inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3.5 font-semibold text-ink transition-colors hover:bg-accent/90"
+          >
+            Book a demo <Icon name="arrow" className="h-4 w-4" />
+          </Link>
         </div>
-        <p className="mt-10 font-mono text-xs uppercase tracking-widest">
+        <p className="mt-10 font-mono text-xs uppercase tracking-widest text-white/50">
           Powered by Briesa
         </p>
       </div>
