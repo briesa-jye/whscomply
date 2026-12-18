@@ -79,6 +79,12 @@ export function CtaBand() {
           >
             Book a demo <Icon name="arrow" className="h-4 w-4" />
           </Link>
+          <Link
+            href="/dashboard"
+            className="ml-3 inline-flex items-center gap-2 rounded-full border border-white/40 px-7 py-3.5 font-semibold transition-colors hover:bg-white hover:text-ink"
+          >
+            Try the demo dashboard
+          </Link>
         </div>
         <p className="mt-10 font-mono text-xs uppercase tracking-widest text-white/50">
           Powered by Briesa

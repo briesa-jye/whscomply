@@ -184,12 +184,19 @@ export default function WhsHome() {
                 </a>
               </Magnetic>
               <a
-                href="#covers"
+                href="/dashboard"
                 className={`${cta} border border-white/50 hover:bg-white hover:text-ink`}
               >
-                See what it covers
+                Try the demo dashboard
               </a>
             </div>
+            <p data-load className="mt-4 text-sm text-white/60">
+              Sample data, no signup. Or{" "}
+              <a href="#covers" className="underline underline-offset-2 hover:text-white">
+                see what it covers
+              </a>
+              .
+            </p>
           </div>
           <div data-load className="relative">
             <Photo
