@@ -433,12 +433,19 @@ export default function WhsHome() {
 
       {/* a real site */}
       <section className="mx-auto mt-20 max-w-6xl px-5 sm:px-8">
-        <Photo
-          name="band-site"
-          alt="A live Australian construction site with a crane and a crew at work"
-          sizes="(min-width: 1152px) 1152px, 100vw"
-          className="aspect-[16/9] rounded-3xl sm:aspect-[21/9]"
-        />
+        <div className="relative aspect-[16/9] overflow-hidden rounded-3xl bg-night sm:aspect-[21/9]">
+          <video
+            className="absolute inset-0 h-full w-full object-cover"
+            src="/video/site-band.mp4"
+            poster="/video/site-band.jpg"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-label="A crew at work on a live construction site"
+          />
+        </div>
       </section>
 
       {/* the people on site */}
