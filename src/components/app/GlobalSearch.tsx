@@ -1,5 +1,6 @@
 "use client";
 
+import { submittalCourt } from "@/lib/submittals";
 import { useRouter } from "next/navigation";
 import {
   Fragment,
@@ -83,6 +84,10 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       icon: "file",
       words: "revisions plans sheets",
     },
+    { title: "My work", href: "/dashboard/my-work", icon: "check", words: "assigned to me tasks to do mine" },
+    { title: "Submittals", href: "/dashboard/submittals", icon: "clipboard", words: "shop drawings samples product data approval review" },
+    { title: "Forms and inspections", href: "/dashboard/forms", icon: "check", words: "checklist builder template pass fail photo signature" },
+    { title: "Timesheets", href: "/dashboard/timesheets", icon: "clock", words: "hours payroll approve gate overtime" },
     {
       title: "RFIs",
       href: "/dashboard/rfis",
@@ -284,6 +289,9 @@ const ORDER = [
   "Plant",
   "Chemicals",
   "RFIs",
+  "Submittals",
+  "Forms",
+  "Timesheets",
   "Meetings",
   "Diary",
   "Programme",
@@ -510,6 +518,22 @@ export function GlobalSearch({
         href: "/dashboard/documents",
         text: `${d.title} ${d.category} ${d.owner} ${pn(d.projectId)}`,
       });
+
+    for (const x of store.submittals)
+      hits.push({
+        id: `sb-${x.id}`,
+        group: "Submittals",
+        icon: "clipboard",
+        title: `${x.number} ${x.title}`,
+        sub: `${x.status} · with ${submittalCourt(x).who} · ${pn(x.projectId)}`,
+        href: "/dashboard/submittals",
+        text: `${x.number} ${x.title} ${x.spec} ${x.from} ${x.reviewer} ${x.status} ${pn(x.projectId)}`,
+      });
+
+    for (const f of store.forms)
+      hits.push({ id: `fo-${f.id}`, group: "Forms", icon: "check", title: f.name, sub: "Form template", href: "/dashboard/forms", text: `${f.name} ${f.description ?? ""}` });
+    for (const f of store.formRuns)
+      hits.push({ id: `fr-${f.id}`, group: "Forms", icon: "check", title: f.title, sub: `${f.status} · ${f.by} · ${pn(f.projectId)}`, href: "/dashboard/forms", text: `${f.title} ${f.by} ${f.location} ${pn(f.projectId)}` });
 
     for (const d of store.drawings)
       hits.push({

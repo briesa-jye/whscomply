@@ -3,7 +3,23 @@
 import { useMemo } from "react";
 import { attentionFor, type Attention } from "@/lib/attention";
 import { envAttention } from "@/lib/env/attention";
+import { addDay, shiftsFrom, sheetsFor, weekStart } from "@/lib/timesheets";
+import { todayISO } from "@/lib/format";
 import { useScope, type Scope } from "./DemoStore";
+
+/** earlier weeks with every shift closed that nobody has approved yet */
+function pendingTimesheets(s: Scope): { week: string; count: number }[] {
+  const shifts = shiftsFrom(s.gateLog);
+  const thisWeek = weekStart(todayISO());
+  const out: { week: string; count: number }[] = [];
+  for (let k = 1; k <= 4; k++) {
+    const week = addDay(thisWeek, -7 * k);
+    const rows = sheetsFor(shifts, week, s.timesheets, undefined, s.all ? undefined : s.scopeId);
+    const count = rows.filter((r) => !r.approval && r.open === 0).length;
+    if (count) out.push({ week, count });
+  }
+  return out;
+}
 
 /** What needs action in one scope (a project, or all of them). Empty until the browser has loaded. */
 export function attentionOfScope(s: Scope): Attention[] {
@@ -32,6 +48,10 @@ export function attentionOfScope(s: Scope): Attention[] {
       visitors: s.visitorsIn,
       defects: s.defectsIn,
       rfis: s.rfisIn,
+      tasks: s.tasksIn,
+      submittals: s.submittalsIn,
+      formRuns: s.formRunsIn,
+      timesheetsToApprove: pendingTimesheets(s),
       schedules: s.schedulesIn,
       inspections: s.inspections,
       onboardings: s.all

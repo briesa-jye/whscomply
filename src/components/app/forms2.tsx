@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "./AssigneeField";
 import { LocationField } from "@/components/app/LocationField";
 import type { Attachment } from "@/lib/files";
 import { AttachField } from "@/components/app/Attachments";
@@ -128,12 +129,7 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
           />
         </Field>
         <Field label="Issued to">
-          <input
-            name="issuedTo"
-            required
-            className={field}
-            placeholder="Person doing the work"
-          />
+          <AssigneeField name="issuedTo" required placeholder="Person doing the work, or search" />
         </Field>
         <Field label="Valid from">
           <input
@@ -212,12 +208,7 @@ export function DrillForm({ onClose }: { onClose: () => void }) {
           />
         </Field>
         <Field label="Run by" className="sm:col-span-2">
-          <input
-            name="by"
-            required
-            defaultValue={me.name}
-            className={field}
-          />
+          <AssigneeField name="by" required defaultValue={me.name} />
         </Field>
         <Field label="What was found" hint="optional" className="sm:col-span-2">
           <textarea name="notes" rows={3} className={field} />
@@ -278,12 +269,7 @@ export function VisitorForm({
           <input name="purpose" required className={field} />
         </Field>
         <Field label="Host on site">
-          <input
-            name="host"
-            required
-            defaultValue={me.name}
-            className={field}
-          />
+          <AssigneeField name="host" required defaultValue={me.name} />
         </Field>
         <Field label="Visitor induction given?">
           <Select name="inducted" defaultValue="yes" className={field}>
@@ -346,12 +332,7 @@ export function DocumentForm({ onClose }: { onClose: () => void }) {
           <input name="version" required defaultValue="1.0" className={field} />
         </Field>
         <Field label="Owner">
-          <input
-            name="owner"
-            required
-            defaultValue={me.name}
-            className={field}
-          />
+          <AssigneeField name="owner" required defaultValue={me.name} />
         </Field>
         <Field label="Next review" className="sm:col-span-2">
           <input

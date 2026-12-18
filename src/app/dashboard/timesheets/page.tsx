@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
+import { Select } from "@/components/app/Select";
 import { useScope } from "@/components/app/DemoStore";
 import { btnDark, btnLight, Card, EmptyState, Field, field, PageHeading, Pill } from "@/components/app/ui";
 import { me, SELF_ID } from "@/lib/data";
@@ -10,6 +11,34 @@ import { fmtDate, todayISO } from "@/lib/format";
 import { addDay, hoursText, shiftsFrom, sheetsFor, timesheetCsv, weekStart, type Sheet } from "@/lib/timesheets";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function AddShift({ week, workerId, projects, s }: { week: string; workerId: string; projects: string[]; s: ReturnType<typeof useScope> }) {
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(week);
+  const [from, setFrom] = useState("07:00");
+  const [to, setTo] = useState("15:30");
+  const [why, setWhy] = useState("");
+  const [pid, setPid] = useState(projects[0] ?? (s.all ? s.projects[0]?.id : s.scopeId) ?? "");
+  const bad = !date || date < week || date > addDay(week, 6) || to <= from || !why.trim() || !pid;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold underline">Add a missed shift</button>;
+  return (
+    <div className="grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-2">
+      <Field label="Day"><input type="date" min={week} max={addDay(week, 6)} className={field} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+      <Field label="Project">
+        <Select aria-label="Project" value={pid} onChange={(e) => setPid(e.target.value)} className={field}>
+          {s.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </Select>
+      </Field>
+      <Field label="On site from"><input type="time" className={field} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+      <Field label="Until"><input type="time" className={field} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      <div className="sm:col-span-2"><Field label="Why"><input className={field} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Forgot to sign on, phone flat" /></Field></div>
+      <div className="flex gap-2 sm:col-span-2">
+        <button type="button" disabled={bad} className={`${btnDark} disabled:opacity-50`} onClick={() => { s.addShift(pid, workerId, date, from, to, why.trim()); setOpen(false); setWhy(""); }}>Add shift</button>
+        <button type="button" className={btnLight} onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </div>
+  );
+}
 
 export default function TimesheetsPage() {
   const s = useScope();
@@ -116,6 +145,7 @@ export default function TimesheetsPage() {
                                     <b className="tabular-nums">{x.end ? `${hoursText(x.hours)} h` : "open"}</b>
                                   </li>
                                 ))}
+                                {!r.approval && <li className="list-none"><AddShift week={week} workerId={r.workerId} projects={r.projects} s={s} /></li>}
                               </ul>
                               {r.approval ? (
                                 <div className="space-y-2 text-sm">

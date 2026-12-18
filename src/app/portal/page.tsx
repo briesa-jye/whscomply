@@ -1,5 +1,6 @@
 "use client";
 
+import { MyWork } from "@/components/app/MyWork";
 import Link from "next/link";
 import { Invites } from "@/components/portal/Invites";
 import { usePortal } from "@/components/portal/usePortal";
@@ -108,6 +109,7 @@ export default function PortalOverview() {
         </Card>
 
         <div className="space-y-6">
+          <MyWork names={p.names} title="Assigned to you" plain />
           <Card>
             <CardHead title="My projects" />
             {p.myProjects.length ? (

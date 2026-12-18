@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "./AssigneeField";
 import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -173,12 +174,7 @@ export function MeetingNew({
                 </Select>
               </Field>
               <Field label={kind === "Toolbox talk" || kind === "Pre-start meeting" ? "Presenter" : "Chair"}>
-                <input
-                  required
-                  value={presenter}
-                  onChange={(e) => setPresenter(e.target.value)}
-                  className={field}
-                />
+                <AssigneeField required value={presenter} onChange={setPresenter} />
               </Field>
               {!now && (
                 <>

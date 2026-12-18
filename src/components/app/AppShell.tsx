@@ -24,6 +24,7 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
   {
     items: [
       { href: "/dashboard", label: "Dashboard", icon: "grid" },
+      { href: "/dashboard/my-work", label: "My work", icon: "check" },
     ],
   },
   {

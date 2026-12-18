@@ -30,8 +30,12 @@ import {
   type Swms,
   type Talk,
   type Worker,
+  type ProgTask,
+  type Submittal,
+  type FormRun,
 } from "./data";
 import { nextToDo } from "./incidents";
+import { submittalCourt } from "./submittals";
 
 export type Attention = {
   id: string;
@@ -54,7 +58,11 @@ export type Attention = {
     | "inspection"
     | "invite"
     | "request"
-    | "environment";
+    | "environment"
+    | "task"
+    | "submittal"
+    | "form"
+    | "timesheet";
   title: string;
   where: string;
   due: string;
@@ -92,6 +100,11 @@ type Input = {
   visitors: Visitor[];
   defects: Defect[];
   rfis: Rfi[];
+  /** the programme, submittals, forms in progress and timesheets to approve. Optional so older callers still work. */
+  tasks?: ProgTask[];
+  submittals?: Submittal[];
+  formRuns?: FormRun[];
+  timesheetsToApprove?: { week: string; count: number; projectId?: string }[];
   schedules: InspectionSchedule[];
   inspections: Inspection[];
   requests: SiteRequest[];
@@ -630,6 +643,74 @@ export function attentionFor(i: Input): Attention[] {
       projectId: r.projectId,
     });
   }
+
+  for (const t of i.tasks ?? []) {
+    if (t.progress >= 100) continue;
+    const n = daysUntil(t.end);
+    if (n >= 0) continue;
+    out.push({
+      id: `tk-${t.id}`,
+      kind: "task",
+      title: `Programme task overdue: ${t.name}`,
+      where: `${t.assignee || t.trade} · ${i.projectName(t.projectId)}`,
+      due: dueText(n),
+      href: "/dashboard/programme",
+      tone: "owed",
+      rank: n,
+      who: ini(t.assignee || t.trade || "Task"),
+      projectId: t.projectId,
+    });
+  }
+
+  for (const s of i.submittals ?? []) {
+    const c = submittalCourt(s);
+    if (c.side === "none") continue;
+    const n = daysUntil(s.due);
+    if (c.side === "reviewer" && n > 2) continue;
+    out.push({
+      id: `sb-${s.id}`,
+      kind: "submittal",
+      title: c.side === "reviewer" ? `${s.number} waiting for review: ${s.title}` : `${s.number} to ${s.status === "Draft" ? "send" : "fix and resend"}: ${s.title}`,
+      where: `${c.who} · ${i.projectName(s.projectId)}`,
+      due: c.side === "reviewer" ? dueText(n) : s.status === "Draft" ? "Draft" : "Asked to revise",
+      href: "/dashboard/submittals",
+      tone: c.side === "reviewer" && n < 0 ? "owed" : "neutral",
+      rank: c.side === "reviewer" ? n : 3,
+      who: ini(c.who || "Submittal"),
+      projectId: s.projectId,
+    });
+  }
+
+  for (const f of i.formRuns ?? []) {
+    if (f.status !== "In progress") continue;
+    const age = -daysUntil(f.date);
+    out.push({
+      id: `fm-${f.id}`,
+      kind: "form",
+      title: `Form not finished: ${f.title}`,
+      where: `${f.by} · ${i.projectName(f.projectId)}`,
+      due: age <= 0 ? "Started today" : `Started ${age} day${age === 1 ? "" : "s"} ago`,
+      href: "/dashboard/forms",
+      tone: age >= 2 ? "owed" : "neutral",
+      rank: age >= 2 ? -age : 2,
+      who: ini(f.by || "Form"),
+      projectId: f.projectId,
+    });
+  }
+
+  for (const w of i.timesheetsToApprove ?? [])
+    out.push({
+      id: `ts-${w.week}-${w.projectId ?? "all"}`,
+      kind: "timesheet",
+      title: `${w.count} timesheet${w.count === 1 ? "" : "s"} to approve`,
+      where: `Week of ${w.week}${w.projectId ? ` · ${i.projectName(w.projectId)}` : ""}`,
+      due: "Waiting for you",
+      href: "/dashboard/timesheets",
+      tone: "owed",
+      rank: -1,
+      who: "TS",
+      projectId: w.projectId,
+    });
 
   for (const sc of i.schedules) {
     const last = i.inspections

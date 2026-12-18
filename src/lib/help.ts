@@ -679,6 +679,12 @@ Defects move **Open**, **In progress**, **Ready to inspect**, **Closed**. Critic
     body: `## Assigning to people
 Wherever you choose who owns something (a programme task, defect, action or meeting action), start typing and pick from the list of your staff, subcontractor companies and the people who work for them. Picking from the list is what lets a subcontractor see it in their portal under My jobs. A name typed that is not in the list is kept as typed, but no one sees it in a portal.
 
+## My work
+Open **My work** in the menu to see everything given to you by name across every project: tasks, defects, actions, RFIs to answer and submittals to review or send. Workers see theirs on their profile. A subcontractor sees theirs on the portal overview, and under **My jobs** on each project they can answer RFIs, send or decide submittals, start and mark defects fixed, and report how far along a task is.
+
+## Changing a record
+RFIs, submittals, defects, notices and diary entries each have an **Edit** link beside Delete. Edits are kept on the audit log.
+
 ## Drawings
 Add a drawing and upload the sheet: the AI reads the number, title and revision. If the number already exists it is filed as a **new revision** and the old one is marked superseded, so nobody builds from an out-of-date sheet.
 

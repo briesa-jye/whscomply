@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "./AssigneeField";
 import { Select } from "@/components/app/Select";
 import type { ReactNode } from "react";
 import type { Attachment } from "@/lib/files";
@@ -217,12 +218,7 @@ export function ObservationFields({
             />
           </Field>
           <Field label="Reported by" className="sm:col-span-2">
-            <input
-              required
-              value={v.reporter}
-              onChange={text("reporter")}
-              className={field}
-            />
+            <AssigneeField required value={v.reporter} onChange={(x) => text("reporter")({ target: { value: x } })} />
           </Field>
           <div className="sm:col-span-2">
             <Field label={hazard ? "What did you see?" : "What happened?"}>

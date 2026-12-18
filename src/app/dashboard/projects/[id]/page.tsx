@@ -89,6 +89,11 @@ export default function ProjectDetail() {
     ["Subcontractors", s.subs.filter((x) => x.projects.includes(p.id)).length, "/dashboard/subcontractors"],
     ["Actions", s.actions.filter((x) => x.projectId === p.id).length, "/dashboard/actions"],
     ["Site diary", s.diaries.filter((x) => x.projectId === p.id).length, "/dashboard/diary"],
+    ["RFIs", s.rfis.filter((x) => x.projectId === p.id).length, "/dashboard/rfis"],
+    ["Submittals", s.submittals.filter((x) => x.projectId === p.id).length, "/dashboard/submittals"],
+    ["Drawings", s.drawings.filter((x) => x.projectId === p.id).length, "/dashboard/drawings"],
+    ["Forms completed", s.formRuns.filter((x) => x.projectId === p.id && x.status === "Complete").length, "/dashboard/forms"],
+    ["Programme tasks", s.tasks.filter((x) => x.projectId === p.id).length, "/dashboard/programme"],
   ];
   const sub = [
     fullAddress(p),

@@ -686,12 +686,7 @@ export function InspectionStartForm({
           </Select>
         </Field>
         <Field label="Inspector">
-          <input
-            name="inspector"
-            required
-            defaultValue={me.name}
-            className={field}
-          />
+          <AssigneeField name="inspector" required defaultValue={me.name} />
         </Field>
         <Actions onClose={onClose} submit="Start inspection" />
       </form>

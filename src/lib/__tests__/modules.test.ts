@@ -101,3 +101,23 @@ describe("timesheets", () => {
     expect(csv.split("\n")[0]).toContain("Payable");
   });
 });
+
+import { workFor } from "../mywork";
+
+describe("my work", () => {
+  const base = { tasks: [], defects: [], actions: [], rfis: [], submittals: [], today: "2026-12-18", project: () => "Site" };
+  it("finds what is given to a person or their company, and ignores finished work", () => {
+    const items = workFor(["Apex Scaffolding", "Jo Lee"], {
+      ...base,
+      tasks: [
+        { id: "1", projectId: "p", name: "Scaffold L3", trade: "x", start: "2026-12-01", end: "2026-12-10", progress: 40, needsSwms: false, assignee: "apex scaffolding" },
+        { id: "2", projectId: "p", name: "Done job", trade: "x", start: "2026-12-01", end: "2026-12-10", progress: 100, needsSwms: false, assignee: "Apex Scaffolding" },
+        { id: "3", projectId: "p", name: "Not theirs", trade: "x", start: "2026-12-01", end: "2026-12-10", progress: 0, needsSwms: false, assignee: "Other Co" },
+      ],
+      rfis: [{ id: "r", projectId: "p", number: "RFI-001", subject: "Q", question: "", raisedBy: "", to: "Jo Lee", due: "2026-12-30", status: "Open", answer: "" }],
+    } as never);
+    expect(items.map((i) => i.title)).toEqual(["Scaffold L3", "RFI-001: Q"]);
+    expect(items[0].late).toBe(true);
+    expect(items[1].late).toBe(false);
+  });
+});

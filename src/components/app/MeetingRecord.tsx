@@ -381,13 +381,7 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
                 </label>
                 <label className="block text-sm font-medium">
                   {kind === "Toolbox talk" || kind === "Pre-start meeting" ? "Presenter" : "Chair"}
-                  <input
-                    value={t.presenter}
-                    onChange={(e) =>
-                      s.updateTalk(t.id, { presenter: e.target.value })
-                    }
-                    className={field}
-                  />
+                  <AssigneeField value={t.presenter} onChange={(v) => s.updateTalk(t.id, { presenter: v })} />
                 </label>
                 <label className="block text-sm font-medium">
                   Date

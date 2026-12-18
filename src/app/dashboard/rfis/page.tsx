@@ -1,5 +1,6 @@
 "use client";
 
+import { EditButton } from "@/components/app/EditRecord";
 import { AssigneeField } from "@/components/app/AssigneeField";
 import type { Attachment } from "@/lib/files";
 import { AttachField } from "@/components/app/Attachments";
@@ -239,7 +240,8 @@ export default function RfisPage() {
                         ) : (
                           <span />
                         )}
-                        <button
+                        <EditButton coll="rfis" record={r as never} area="RFIs" what={`RFI ${r.number}`} fields={[{ key: "subject", label: "Subject", type: "text", required: true, wide: true }, { key: "to", label: "Directed to", type: "person", required: true }, { key: "raisedBy", label: "Raised by", type: "person", required: true }, { key: "due", label: "Answer needed by", type: "date", required: true }, { key: "question", label: "Question", type: "area", required: true }]} />
+<button
                           type="button"
                           onClick={() =>
                             window.confirm("Delete this RFI?") &&
@@ -299,12 +301,7 @@ export default function RfisPage() {
               <AssigneeField name="to" required placeholder="Structural engineer, or search" />
             </Field>
             <Field label="Raised by">
-              <input
-                name="raisedBy"
-                required
-                defaultValue={me.name}
-                className={field}
-              />
+              <AssigneeField name="raisedBy" required defaultValue={me.name} />
             </Field>
             <Field label="Answer needed by">
               <input

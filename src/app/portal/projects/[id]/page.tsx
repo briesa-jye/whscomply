@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { AttachmentStrip } from "@/components/app/Attachments";
+import { PortalWork } from "@/components/portal/PortalWork";
 import { Invites } from "@/components/portal/Invites";
 import { usePortal } from "@/components/portal/usePortal";
 import { btnLight, Card, CardHead, EmptyState, PageHeading, Pill, RiskPill, TabBar } from "@/components/app/ui";
@@ -247,21 +248,7 @@ export default function PortalProject() {
 
       {tab === "My jobs" && (
         <>
-          <List
-            title="Defects given to you"
-            empty="No defects are assigned to you."
-            items={here(p.defects)
-              .filter((d) => names.has(d.assignee))
-              .map((d) => ({ key: d.id, node: <Row title={d.title} detail={`${d.location} · due ${fmtDate(d.due)}`} right={<Pill tone={d.status === "Closed" ? "ok" : "owed"}>{d.status}</Pill>} /> }))}
-          />
-          <List
-            title="Programme tasks for you"
-            empty="No programme tasks are assigned to you."
-            items={here(p.tasks)
-              .filter((t) => !!t.assignee && names.has(t.assignee))
-              .sort((x, y) => x.start.localeCompare(y.start))
-              .map((t) => ({ key: t.id, node: <Row title={t.name} detail={`${fmtDate(t.start)} to ${fmtDate(t.end)}`} right={<span className="text-xs font-semibold tabular-nums">{t.progress}%</span>} /> }))}
-          />
+          <PortalWork names={names} projectId={pr.id} who={p.sub?.contact || p.sub?.name || "Subcontractor"} />
           <List
             title="Actions for you"
             sub="Mark them done under Actions"

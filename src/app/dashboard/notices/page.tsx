@@ -1,5 +1,6 @@
 "use client";
 
+import { EditButton } from "@/components/app/EditRecord";
 import { me } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
 import { AttachField, AttachmentStrip } from "@/components/app/Attachments";
@@ -140,7 +141,8 @@ export default function NoticesPage() {
                     >
                       {isOpen ? "Hide readers" : "Who has read it"}
                     </button>
-                    <button
+                    <EditButton coll="notices" record={n as never} area="Notices" what={`notice ${n.title}`} fields={[{ key: "title", label: "Title", type: "text", required: true, wide: true }, { key: "priority", label: "Priority", type: "select", options: ["Info", "Important", "Safety alert"] }, { key: "body", label: "Message", type: "area", required: true }]} />
+<button
                       type="button"
                       onClick={() =>
                         window.confirm("Delete this notice?") &&

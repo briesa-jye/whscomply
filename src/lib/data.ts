@@ -1263,6 +1263,8 @@ export type GateEvent = {
   by?: "location";
   /** metres outside the boundary at the time, when they checked out after leaving */
   outside?: number;
+  /** added by hand to cover a missed sign on or off */
+  manual?: boolean;
 };
 
 /** The person using the builder's app, who is not one of the workers on the register. */

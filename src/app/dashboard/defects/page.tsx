@@ -1,5 +1,6 @@
 "use client";
 
+import { EditButton } from "@/components/app/EditRecord";
 import { AssigneeField } from "@/components/app/AssigneeField";
 import { LocationField } from "@/components/app/LocationField";
 import { Select } from "@/components/app/Select";
@@ -341,7 +342,8 @@ export default function DefectsPage() {
                           Reopen
                         </button>
                       )}
-                      <button
+                      <EditButton coll="defects" record={d as never} area="Defects" what={`defect ${d.title}`} fields={[{ key: "title", label: "Title", type: "text", required: true, wide: true }, { key: "location", label: "Where", type: "text", required: true }, { key: "priority", label: "Priority", type: "select", options: ["Low", "Medium", "High", "Critical"] }, { key: "assignee", label: "Assigned to", type: "person", required: true }, { key: "due", label: "Due", type: "date", required: true }, { key: "description", label: "Description", type: "area" }]} />
+<button
                         type="button"
                         onClick={() =>
                           window.confirm("Delete this defect?") &&

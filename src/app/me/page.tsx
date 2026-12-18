@@ -1,5 +1,6 @@
 "use client";
 
+import { MyWork } from "@/components/app/MyWork";
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -74,6 +75,8 @@ export default function MyProfile() {
         <SiteUpdates notes={s.siteNotes.filter((n) => n.by === me.name)} />
         {writing && <NoteModal onClose={() => setWriting(false)} />}
       </div>
+
+      <MyWork names={[me.name]} title="Assigned to you" plain />
 
       <Card>
         <CardHead

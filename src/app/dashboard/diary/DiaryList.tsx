@@ -1,5 +1,6 @@
 "use client";
 
+import { EditButton } from "@/components/app/EditRecord";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { AttachmentStrip, Thumb } from "@/components/app/Attachments";
@@ -53,7 +54,8 @@ function Detail({ d }: { d: DiaryEntry }) {
           {d.workers.length === 0 && <span className="text-ink-soft">Nobody was signed on.</span>}
         </div>
       </div>
-      <button
+      <EditButton coll="diaries" record={d as never} area="Diary" what="diary entry" fields={[{ key: "summary", label: "Summary", type: "area", required: true }, { key: "workDone", label: "Work done", type: "area" }, { key: "delays", label: "Delays", type: "area" }, { key: "safety", label: "Safety", type: "area" }]} />
+<button
         type="button"
         onClick={() => window.confirm("Delete this diary entry?") && s.remove("diaries", d.id)}
         className="text-xs font-semibold text-ink-soft underline hover:text-ink"

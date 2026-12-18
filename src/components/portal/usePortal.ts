@@ -80,6 +80,7 @@ export function usePortal() {
       myInvites,
       mySwms,
       unsigned,
+      names: [...names],
       myActions,
       openActions: myActions.filter((a) => a.status === "Open"),
       myNotices,

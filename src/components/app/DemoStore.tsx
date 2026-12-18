@@ -648,6 +648,8 @@ type Store = Saved & {
   /** `via` is set when the person checked themselves in or out by location. */
   signOn: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
   signOff: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
+  /** a shift someone forgot to sign for: the day and the times they were on site, entered by hand and kept on the audit log */
+  addShift: (projectId: string, workerId: string, date: string, from: string, to: string, why: string) => void;
   addSiteNote: (projectId: string, text: string, files?: Attachment[]) => void;
   /** replace the photos kept on an action, permit or emergency check */
   setEvidence: (list: "actions" | "permits" | "drills", id: string, files: Attachment[]) => void;
@@ -912,7 +914,7 @@ type Store = Saved & {
   resetDemo: () => void;
 };
 
-type Coll =
+export type Coll =
   | "diaries"
   | "inductions"
   | "defects"
@@ -1070,6 +1072,20 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         "Off site",
         "On site",
       ),
+    );
+  },
+  addShift: (projectId, workerId, date, from, to, why) => {
+    const s0 = current();
+    act(
+      (s) => ({
+        ...s,
+        gateLog: [
+          { id: `g-${uid()}`, projectId, workerId, kind: "off" as const, at: `${date} ${to}`, manual: true },
+          { id: `g-${uid()}`, projectId, workerId, kind: "on" as const, at: `${date} ${from}`, manual: true },
+          ...s.gateLog,
+        ],
+      }),
+      ev("People", projectId, `added a shift for ${workerName(s0, workerId)} on ${date}, ${from} to ${to}: ${why}`, "No shift", "Added by hand"),
     );
   },
   signOff: (projectId, workerId, via) => {

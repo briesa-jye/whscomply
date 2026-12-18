@@ -1,5 +1,6 @@
 "use client";
 
+import { EditButton } from "@/components/app/EditRecord";
 import { Fragment, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { AttachField, AttachmentStrip } from "@/components/app/Attachments";
@@ -87,7 +88,8 @@ function Row({ r }: { r: Submittal }) {
                 ) : (
                   <p className="rounded-xl bg-surface px-3.5 py-3 text-sm text-ink-soft">This one is decided: {r.status.toLowerCase()}.</p>
                 )}
-                <button type="button" onClick={() => window.confirm("Delete this submittal and its history?") && s.remove("submittals", r.id)} className="text-xs font-semibold text-ink-soft underline hover:text-ink">Delete submittal</button>
+                <EditButton coll="submittals" record={r as never} area="Submittals" what={`submittal ${r.number}`} fields={[{ key: "title", label: "Title", type: "text", required: true, wide: true }, { key: "spec", label: "Specification section", type: "text" }, { key: "from", label: "Prepared by", type: "person", required: true }, { key: "reviewer", label: "Reviewer", type: "person", required: true }, { key: "due", label: "Review by", type: "date", required: true }]} />
+<button type="button" onClick={() => window.confirm("Delete this submittal and its history?") && s.remove("submittals", r.id)} className="text-xs font-semibold text-ink-soft underline hover:text-ink">Delete submittal</button>
               </div>
             </div>
           </td>

@@ -8,6 +8,10 @@ import type {
   Action,
   Defect,
   DiaryEntry,
+  Drawing,
+  FormRun,
+  Rfi,
+  Submittal,
   InductionRecord,
   Incident,
   Inspection,
@@ -19,6 +23,8 @@ import type {
   Worker,
 } from "./data";
 import { fmtDate } from "./format";
+import { failedFields } from "./forms";
+import { submittalCourt } from "./submittals";
 import { isRecordable } from "./incidents";
 
 /* ---------- periods ---------- */
@@ -137,6 +143,10 @@ export type SectionId =
   | "visitors"
   | "diary"
   | "defects"
+  | "rfis"
+  | "submittals"
+  | "forms"
+  | "drawings"
   | "tickets";
 
 export const SECTIONS: { id: SectionId; label: string; note: string; on: boolean }[] = [
@@ -151,6 +161,10 @@ export const SECTIONS: { id: SectionId; label: string; note: string; on: boolean
   { id: "visitors", label: "Visitors", note: "Signed in during the period", on: false },
   { id: "diary", label: "Site diary", note: "Entries for the period", on: false },
   { id: "defects", label: "Defects", note: "Raised in the period", on: false },
+  { id: "rfis", label: "RFIs", note: "Raised in the period, with answers and who is waiting", on: false },
+  { id: "submittals", label: "Submittals", note: "Raised in the period, plus any still with a reviewer", on: false },
+  { id: "forms", label: "Forms and inspections", note: "Forms completed in the period, with failed items", on: false },
+  { id: "drawings", label: "Drawings issued", note: "Revisions issued in the period", on: false },
   { id: "tickets", label: "Tickets and licences", note: "Expired by the end of the period, or expiring within 30 days after", on: true },
 ];
 
@@ -175,6 +189,11 @@ export type ReportData = {
   diaries: DiaryEntry[];
   defects: Defect[];
   workers: Worker[];
+  /** optional so a report can be built without them */
+  rfis?: Rfi[];
+  submittals?: Submittal[];
+  formRuns?: FormRun[];
+  drawings?: Drawing[];
 };
 
 export type ReportOptions = {
@@ -392,6 +411,41 @@ export function buildReport(data: ReportData, o: ReportOptions): Report {
       list.map((d) => row(d.projectId, fmtDate(d.raised), d.title, d.priority, d.assignee, fmtDate(d.due), d.status)),
       "none raised in this period.",
     );
+  }
+
+  if (want("rfis")) {
+    const list = (data.rfis ?? []).filter((x) => inRange(x.raisedOn ?? x.due, r)).sort((a, b) => a.number.localeCompare(b.number));
+    table(
+      "RFIs",
+      ["No.", "Subject", "Raised by", "Directed to", "Due", "Status"],
+      list.map((x) => row(x.projectId, x.number, x.subject, x.raisedBy, x.to, fmtDate(x.due), x.status)),
+      "none raised in this period.",
+    );
+  }
+
+  if (want("submittals")) {
+    const list = (data.submittals ?? []).filter((x) => inRange(x.raisedOn, r) || submittalCourt(x).side === "reviewer").sort((a, b) => a.number.localeCompare(b.number));
+    table(
+      "Submittals",
+      ["No.", "Title", "Spec", "Status", "With", "Rev", "Review by"],
+      list.map((x) => row(x.projectId, x.number, x.title, x.spec, x.status, submittalCourt(x).who, String(x.revision), fmtDate(x.due))),
+      "none raised in this period.",
+    );
+  }
+
+  if (want("forms")) {
+    const list = (data.formRuns ?? []).filter((x) => x.status === "Complete" && inRange(x.date, r)).sort((a, b) => a.date.localeCompare(b.date));
+    table(
+      "Forms and inspections",
+      ["Date", "Form", "By", "Where", "Failed items", "Actions raised"],
+      list.map((x) => row(x.projectId, fmtDate(x.date), x.title, x.by, x.location || "Not set", String(failedFields(x.snapshot, x.answers).length), String(x.raised ?? 0))),
+      "none completed in this period.",
+    );
+  }
+
+  if (want("drawings")) {
+    const rows = (data.drawings ?? []).flatMap((d) => d.revisions.filter((v) => inRange(v.date, r)).map((v) => row(d.projectId, fmtDate(v.date), d.number, d.title, `Rev ${v.rev}`, v.note)));
+    table("Drawings issued", ["Date", "Number", "Title", "Revision", "Note"], rows, "none issued in this period.");
   }
 
   if (want("tickets")) {
