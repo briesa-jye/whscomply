@@ -3,9 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaqList } from "@/components/Faq";
 import { CtaBand, PageHeader } from "@/components/Sections";
+import { Photo } from "@/components/Photo";
+import { topicGroups } from "@/lib/content-pm";
 import { breadcrumbs, faqPage, JsonLd } from "@/lib/jsonld";
 import { topicBySlug, topics } from "@/lib/content";
 import { LAST_UPDATED, SITE_NAME, SITE_URL } from "@/lib/site";
+
+const PHOTO_BY_GROUP: Record<string, string> = {
+  "Run the job": "solution-run",
+  "Safety and compliance": "solution-safety",
+  "People and subcontractors": "solution-people",
+  "Plant, materials and AI": "solution-plant",
+};
+const photoFor = (slug: string) =>
+  PHOTO_BY_GROUP[topicGroups.find((g) => g.slugs.includes(slug))?.label ?? ""] ??
+  "solution-run";
 
 export function generateStaticParams() {
   return topics.map((t) => ({ slug: t.slug }));
@@ -86,6 +98,16 @@ export default async function Topic({
       <PageHeader eyebrow="Solutions" title={t.h1}>
         {t.intro}
       </PageHeader>
+
+      <section className="mx-auto mt-12 max-w-6xl px-5 sm:px-8">
+        <Photo
+          name={photoFor(t.slug)}
+          alt={`${t.nav}: a crew at work on an Australian building site`}
+          priority
+          sizes="(min-width: 1152px) 1152px, 100vw"
+          className="aspect-[16/9] rounded-3xl sm:aspect-[21/9]"
+        />
+      </section>
 
       <section className="mx-auto mt-16 max-w-6xl px-5 sm:px-8">
         <ul

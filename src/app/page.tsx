@@ -1,16 +1,9 @@
 import Link from "next/link";
 import {
   DrawingsMock,
-  FormsMock,
-  IncidentMock,
   PortalMock,
   ProgrammeMock,
-  RfiMock,
   SiteBoardMock,
-  SiteTrailMock,
-  SwmsMock,
-  TicketsMock,
-  TimesheetsMock,
 } from "@/components/WhsMocks";
 import { CtaBand, Eyebrow } from "@/components/Sections";
 import { HeroDemo } from "@/components/home/HeroDemo";
@@ -24,6 +17,7 @@ import { faqPage, JsonLd } from "@/lib/jsonld";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import { Magnetic } from "@/components/Magnetic";
 import { Reviews } from "@/components/Reviews";
+import { Photo } from "@/components/Photo";
 
 const cta =
   "inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0";
@@ -73,32 +67,8 @@ const jobs: Job[] = [
   {
     label: "Mark up a drawing",
     icon: "pin",
-    line: "Pin, draw and measure on the current revision, then raise an RFI or defect from the mark.",
+    line: "Raise an RFI or defect straight from a mark on the current revision.",
     panel: <DrawingsMock />,
-  },
-  {
-    label: "Chase RFIs and submittals",
-    icon: "clipboard",
-    line: "See who has the ball and how long it has sat there.",
-    panel: <RfiMock />,
-  },
-  {
-    label: "Run a site inspection",
-    icon: "list",
-    line: "Your own forms, with photos, signatures and actions for every fail.",
-    panel: <FormsMock />,
-  },
-  {
-    label: "Give work to a subbie",
-    icon: "users",
-    line: "A free portal where they see and do what you assign.",
-    panel: <PortalMock />,
-  },
-  {
-    label: "Approve timesheets",
-    icon: "clock",
-    line: "Hours worked out from the site gate, ready for payroll.",
-    panel: <TimesheetsMock />,
   },
   {
     label: "Clear a site to start",
@@ -107,28 +77,10 @@ const jobs: Job[] = [
     panel: <SiteBoardMock />,
   },
   {
-    label: "Get a SWMS signed",
-    icon: "file",
-    line: "Every name against the version they actually read.",
-    panel: <SwmsMock />,
-  },
-  {
-    label: "Track tickets and licences",
-    icon: "id",
-    line: "Warnings before anything lapses.",
-    panel: <TicketsMock />,
-  },
-  {
-    label: "Close out an incident",
-    icon: "shield",
-    line: "The same steps every time, with photos and owners.",
-    panel: <IncidentMock />,
-  },
-  {
-    label: "Show an inspector",
-    icon: "eye",
-    line: "A time-stamped trail you can export.",
-    panel: <SiteTrailMock />,
+    label: "Give work to a subbie",
+    icon: "users",
+    line: "A free portal where they see and do what you assign.",
+    panel: <PortalMock />,
   },
 ];
 
@@ -239,8 +191,17 @@ export default function WhsHome() {
               </a>
             </div>
           </div>
-          <div data-load>
-            <HeroDemo />
+          <div data-load className="relative">
+            <Photo
+              name="hero-site"
+              alt="A builder on an active Australian building site checking the job on a phone"
+              priority
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="aspect-[4/5] rounded-3xl ring-1 ring-white/15 sm:aspect-[5/4] lg:aspect-[4/5]"
+            />
+            <div className="relative -mt-24 px-3 sm:-mt-28 sm:px-8 lg:-ml-14 lg:mr-2">
+              <HeroDemo />
+            </div>
           </div>
         </div>
       </section>
@@ -362,10 +323,10 @@ export default function WhsHome() {
       >
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div data-reveal className="grid gap-6 lg:grid-cols-2 lg:items-end">
-            <h2 className={`${h2} max-w-md`}>Pick the job you need done.</h2>
+            <h2 className={`${h2} max-w-md`}>See it do the job.</h2>
             <p className="max-w-md text-ink-soft lg:ml-auto">
               A foreman at 6am and a director before an audit need different
-              views of the same records. Each job has its own screen.
+              views of the same records. Here are four of the jobs it does.
             </p>
           </div>
           <JobPicker jobs={jobs} />
@@ -413,6 +374,61 @@ export default function WhsHome() {
                   ))}
               </ul>
             </div>
+          ))}
+        </div>
+      </section>
+
+      {/* a real site */}
+      <section className="mx-auto mt-20 max-w-6xl px-5 sm:px-8">
+        <Photo
+          name="band-site"
+          alt="A live Australian construction site with a crane and a crew at work"
+          sizes="(min-width: 1152px) 1152px, 100vw"
+          className="aspect-[16/9] rounded-3xl sm:aspect-[21/9]"
+        />
+      </section>
+
+      {/* the people on site */}
+      <section className="mx-auto mt-28 max-w-6xl px-5 sm:px-8">
+        <div data-reveal>
+          <Eyebrow>Built for the people on site</Eyebrow>
+          <h2 className={`${h2} mt-5 max-w-2xl`}>
+            Made for the foreman at 6am, not just the office.
+          </h2>
+        </div>
+        <div data-stagger className="mt-12 grid gap-6 md:grid-cols-3">
+          {(
+            [
+              [
+                "team-foreman",
+                "A foreman briefing a crew at the start of the day on an Australian building site",
+                "Foremen and site managers",
+                "Clear the crew, check the SWMS and see what is still owed before work starts.",
+              ],
+              [
+                "team-subbie",
+                "A tradesperson on site using a phone",
+                "Subcontractors and workers",
+                "Sign on, sign SWMS and see the work given to them. Free for subcontractors.",
+              ],
+              [
+                "team-office",
+                "A project manager reviewing plans and the programme",
+                "Project managers and directors",
+                "The programme, drawings, RFIs and the audit pack, without chasing anyone.",
+              ],
+            ] as const
+          ).map(([name, alt, title, line]) => (
+            <article key={name}>
+              <Photo
+                name={name}
+                alt={alt}
+                sizes="(min-width: 768px) 33vw, 100vw"
+                className="aspect-[4/5] rounded-3xl"
+              />
+              <h3 className="mt-5 font-display text-xl font-extrabold">{title}</h3>
+              <p className="mt-2 text-ink-soft">{line}</p>
+            </article>
           ))}
         </div>
       </section>
