@@ -11,7 +11,7 @@ import {
   Sparkle,
   useAi,
 } from "@/components/app/ai";
-import { AttachmentStrip } from "@/components/app/Attachments";
+import { AttachField, AttachmentStrip } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
 import { Actions, Shell } from "@/components/app/forms";
 import {
@@ -29,6 +29,10 @@ import type { AiFile, DrawingRead } from "@/lib/ai-types";
 import { DISCIPLINES, type Drawing } from "@/lib/data";
 import { saveAttachment, type Attachment } from "@/lib/files";
 import { fmtDate, todayISO } from "@/lib/format";
+import { Viewer } from "./Viewer";
+
+/** marks that are still open come across to the next revision */
+const carry = (d: Drawing) => (d.revisions[0]?.markups ?? []).filter((m) => !m.done);
 
 const nextRev = (r: string) => {
   if (/^[A-Y]$/i.test(r))
@@ -99,6 +103,7 @@ function DrawingForm({ onClose }: { onClose: () => void }) {
             date: todayISO(),
             note: v.note,
             file: file ?? undefined,
+            markups: existing ? carry(existing) : undefined,
           };
           if (existing) {
             s.patch(
@@ -248,6 +253,7 @@ export default function DrawingsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [revFor, setRevFor] = useState<Drawing | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
 
   const list = s.drawingsIn.filter(
     (d) =>
@@ -321,6 +327,9 @@ export default function DrawingsPage() {
                     </span>
                     <span className="flex gap-2">
                       <Pill tone="ok">Current: Rev {cur.rev}</Pill>
+                      {(cur.markups ?? []).some((m) => !m.done) && (
+                        <Pill tone="owed">{(cur.markups ?? []).filter((m) => !m.done).length} open marks</Pill>
+                      )}
                       {d.revisions.length > 1 && (
                         <Pill tone="neutral">
                           {d.revisions.length} revisions
@@ -356,7 +365,10 @@ export default function DrawingsPage() {
                           </li>
                         ))}
                       </ol>
-                      <div className="mt-3 flex items-center justify-between">
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={() => setViewing(d.id)} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
+                          Open sheet
+                        </button>
                         <button
                           type="button"
                           onClick={() => setRevFor(d)}
@@ -372,7 +384,7 @@ export default function DrawingsPage() {
                               "Delete this drawing and its history?",
                             ) && s.remove("drawings", d.id)
                           }
-                          className="text-xs font-semibold text-ink-soft underline hover:text-ink"
+                          className="ml-auto text-xs font-semibold text-ink-soft underline hover:text-ink"
                         >
                           Delete drawing
                         </button>
@@ -385,6 +397,7 @@ export default function DrawingsPage() {
           </ul>
         )}
       </Card>
+      {viewing && s.drawings.find((x) => x.id === viewing) && <Viewer drawing={s.drawings.find((x) => x.id === viewing)!} onClose={() => setViewing(null)} />}
       {adding && <DrawingForm onClose={() => setAdding(false)} />}
       {revFor && <RevisionModal d={revFor} onClose={() => setRevFor(null)} />}
     </>
@@ -393,6 +406,7 @@ export default function DrawingsPage() {
 
 function RevisionModal({ d, onClose }: { d: Drawing; onClose: () => void }) {
   const s = useScope();
+  const [sheet, setSheet] = useState<Attachment[]>([]);
   return (
     <Shell
       title={`New revision of ${d.number}`}
@@ -409,7 +423,7 @@ function RevisionModal({ d, onClose }: { d: Drawing; onClose: () => void }) {
             d.id,
             {
               revisions: [
-                { rev, date: todayISO(), note: String(g.get("note")) },
+                { rev, date: todayISO(), note: String(g.get("note")), file: sheet[0], markups: carry(d) },
                 ...d.revisions,
               ],
             },
@@ -436,6 +450,11 @@ function RevisionModal({ d, onClose }: { d: Drawing; onClose: () => void }) {
         <Field label="What changed">
           <input name="note" required className={field} />
         </Field>
+        <div>
+          <p className="mb-1 text-sm font-medium">Picture of the sheet</p>
+          <p className="mb-2 text-xs text-ink-soft">A PNG or JPG lets people mark it and lay it over the last revision.</p>
+          <AttachField label="Add the sheet" files={sheet} onChange={(f) => setSheet(f.slice(-1))} />
+        </div>
         <Actions onClose={onClose} submit="Issue revision" />
       </form>
     </Shell>

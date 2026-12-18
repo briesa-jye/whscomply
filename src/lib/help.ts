@@ -676,6 +676,10 @@ Defects move **Open**, **In progress**, **Ready to inspect**, **Closed**. Critic
     body: `## Drawings
 Add a drawing and upload the sheet: the AI reads the number, title and revision. If the number already exists it is filed as a **new revision** and the old one is marked superseded, so nobody builds from an out-of-date sheet.
 
+Open a drawing and press **Open sheet** to view it full screen. Choose **Pin** and press the sheet where something needs attention, or **Box** and drag around an area. Each mark can be a plain note, or it can raise an **RFI, a defect or an action** for the project, with the drawing and revision named in it. Marks are numbered and listed beside the sheet, and you tick them off as they are resolved. Marks that are not resolved carry over when you issue the next revision. Marking needs a PNG or JPG of the sheet. A PDF can be read but not marked, and a drawing with no picture shows a blank sheet you can still mark.
+
+**Compare** puts two revisions together: the notes of everything that changed between them, and, when both have a picture, the sheets side by side or laid over each other with a slider that fades from one to the other.
+
 ## RFIs
 **Raise RFI** numbers the request, records who it is to and when you need an answer. Open the RFI to record the reply, then close it. Unanswered RFIs that are due soon appear in your needs-attention list.
 

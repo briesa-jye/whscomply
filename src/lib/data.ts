@@ -3863,11 +3863,28 @@ export type Notice = {
   files?: Attachment[];
 };
 
+/** A pin or a box drawn on a sheet. Positions are fractions of the sheet, so they hold at any zoom. */
+export type Markup = {
+  id: string;
+  kind: "pin" | "box";
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  text: string;
+  /** an RFI, defect or action raised from this mark */
+  link?: { type: "rfi" | "defect" | "action"; label: string };
+  by: string;
+  on: string;
+  done?: boolean;
+};
+
 export type DrawingRev = {
   rev: string;
   date: string;
   note: string;
   file?: Attachment;
+  markups?: Markup[];
 };
 
 export type Drawing = {
