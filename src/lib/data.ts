@@ -3887,14 +3887,21 @@ export type Notice = {
   files?: Attachment[];
 };
 
-/** A pin or a box drawn on a sheet. Positions are fractions of the sheet, so they hold at any zoom. */
+/** A mark on a sheet. Positions are fractions of the sheet, so they hold at any zoom. */
 export type Markup = {
   id: string;
-  kind: "pin" | "box";
+  kind: "pin" | "box" | "arrow" | "pen" | "text" | "measure";
   x: number;
   y: number;
+  /** a box: its size */
   w?: number;
   h?: number;
+  /** an arrow or a measurement: where it ends */
+  x2?: number;
+  y2?: number;
+  /** a freehand line: x and y pairs one after another */
+  pts?: number[];
+  color?: string;
   text: string;
   /** an RFI, defect or action raised from this mark */
   link?: { type: "rfi" | "defect" | "action"; label: string };
@@ -3909,6 +3916,8 @@ export type DrawingRev = {
   note: string;
   file?: Attachment;
   markups?: Markup[];
+  /** how much of the sheet's width is one metre, once someone has set the scale */
+  scale?: number;
 };
 
 export type Drawing = {
