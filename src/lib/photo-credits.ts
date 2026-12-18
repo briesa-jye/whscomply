@@ -1,6 +1,5 @@
 /** Stand-in photos from Wikimedia Commons, to be replaced with the company's own. [slot, title, author, licence, source] */
 export const PHOTO_CREDITS: [string, string, string, string, string][] = [
-  ["hero-site", "A worker wears a helmet and visor at a Hong Kong construction site during a heatwave.jpg", "Hong Kong Free Press", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:A_worker_wears_a_helmet_and_visor_at_a_Hong_Kong_construction_site_during_a_heatwave.jpg"],
   ["band-site", "Arden Station construction site for the Metro Tunnel, North Melbourne.jpg", "Philip Mallis", "CC BY-SA 2.0", "https://commons.wikimedia.org/wiki/File:Arden_Station_construction_site_for_the_Metro_Tunnel,_North_Melbourne.jpg"],
   ["team-foreman", "Construction Photography of Workers on Site by Construction Photographer Daniel Mekis.jpg", "Boudoirphotographyguide", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Construction_Photography_of_Workers_on_Site_by_Construction_Photographer_Daniel_Mekis.jpg"],
   ["team-subbie", "Construction Worker - Flickr - Saad.Akhtar.jpg", "Saad Akhtar from New Delhi, India", "CC BY 2.0", "https://commons.wikimedia.org/wiki/File:Construction_Worker_-_Flickr_-_Saad.Akhtar.jpg"],

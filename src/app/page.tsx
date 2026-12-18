@@ -8,13 +8,12 @@ import {
 import { CtaBand, Eyebrow } from "@/components/Sections";
 import { HeroDemo } from "@/components/home/HeroDemo";
 import { RoleBand } from "@/components/home/RoleBand";
-import { JobPicker, type Job } from "@/components/home/JobPicker";
+import { ScreenTabs, type Screen } from "@/components/home/ScreenTabs";
 import { Icon } from "@/components/Icons";
 import { FaqList } from "@/components/Faq";
 import { homeFaqs, topics } from "@/lib/content";
-import { topicGroups } from "@/lib/content-pm";
 import { faqPage, JsonLd } from "@/lib/jsonld";
-import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { Magnetic } from "@/components/Magnetic";
 import { Reviews } from "@/components/Reviews";
 import { Photo } from "@/components/Photo";
@@ -57,31 +56,11 @@ const pains: [string, string][] = [
   ],
 ];
 
-const jobs: Job[] = [
-  {
-    label: "Run the programme",
-    icon: "calendar",
-    line: "Drag, link and assign tasks on a live Gantt with the critical path.",
-    panel: <ProgrammeMock />,
-  },
-  {
-    label: "Mark up a drawing",
-    icon: "pin",
-    line: "Raise an RFI or defect straight from a mark on the current revision.",
-    panel: <DrawingsMock />,
-  },
-  {
-    label: "Clear a site to start",
-    icon: "home",
-    line: "See what is signed, checked and still owed on each site.",
-    panel: <SiteBoardMock />,
-  },
-  {
-    label: "Give work to a subbie",
-    icon: "users",
-    line: "A free portal where they see and do what you assign.",
-    panel: <PortalMock />,
-  },
+const screens: Screen[] = [
+  { label: "Programme", panel: <ProgrammeMock /> },
+  { label: "Drawings", panel: <DrawingsMock /> },
+  { label: "Site safety", panel: <SiteBoardMock /> },
+  { label: "Subcontractors", panel: <PortalMock /> },
 ];
 
 /** The paperwork as it usually is, fanned out on the first dark card. */
@@ -89,6 +68,61 @@ const scattered: [string, string, string][] = [
   ["Sign-in sheet, clipboard", "water damage, page 2 missing", ""],
   ["SWMS_final_v7_USE THIS.docx", "which one did the crew sign?", ""],
   ["Ute glovebox", "three white cards, no idea whose", ""],
+];
+
+const areas: { title: string; tag: string; line: string; slugs: string[] }[] = [
+  {
+    title: "Run",
+    tag: "the job",
+    line: "Programme, drawings and every question on the job, in one place.",
+    slugs: [
+      "construction-programme-software",
+      "site-diary-software",
+      "drawing-management-software",
+      "rfi-software",
+      "submittal-management-software",
+      "defect-management-software",
+      "construction-forms-and-inspections-app",
+      "construction-photo-documentation",
+    ],
+  },
+  {
+    title: "Safety",
+    tag: "and compliance",
+    line: "SWMS, inductions and incidents, signed and kept.",
+    slugs: [
+      "swms-software",
+      "site-induction-software",
+      "white-card-licence-tracking",
+      "incident-reporting-software",
+      "site-inspection-checklists",
+      "toolbox-talk-software",
+      "permit-to-work-software",
+      "audit-pack",
+    ],
+  },
+  {
+    title: "People",
+    tag: "and subbies",
+    line: "Everyone on site, signed on, paid right and accounted for.",
+    slugs: [
+      "subcontractor-portal",
+      "subcontractor-prequalification",
+      "site-sign-in-app",
+      "timesheet-software-construction",
+    ],
+  },
+  {
+    title: "Plant",
+    tag: "and AI",
+    line: "Equipment, chemicals, waste and an assistant for the paperwork.",
+    slugs: [
+      "plant-and-equipment-register-software",
+      "chemical-register-sds-software",
+      "environment-and-waste-tracking",
+      "ai-whs-assistant",
+    ],
+  },
 ];
 
 const steps: [string, string, string, string, string][] = [
@@ -201,7 +235,8 @@ export default function WhsHome() {
           <div data-load className="relative">
             <Photo
               name="hero-site"
-              alt="A builder on an active Australian building site checking the job on a phone"
+              alt="A smiling builder in a hard hat and hi-vis vest, arms crossed"
+              position="72% center"
               priority
               sizes="(min-width: 1024px) 40vw, 100vw"
               className="aspect-[4/5] rounded-3xl ring-1 ring-white/15 sm:aspect-[5/4] lg:aspect-[4/5]"
@@ -323,65 +358,76 @@ export default function WhsHome() {
         </div>
       </section>
 
-      {/* pick a job */}
+      {/* one screen, four tabs */}
       <section
         id="features"
         className="relative z-30 -mt-7 scroll-mt-20 rounded-t-[1.75rem] bg-bg pt-24"
       >
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div data-reveal className="grid gap-6 lg:grid-cols-2 lg:items-end">
-            <h2 className={`${h2} max-w-md`}>See it do the job.</h2>
-            <p className="max-w-md text-ink-soft lg:ml-auto">
-              A foreman at 6am and a director before an audit need different
-              views of the same records. Here are four of the jobs it does.
-            </p>
+        <div className="mx-auto max-w-6xl px-5 text-center sm:px-8">
+          <div data-reveal>
+            <Eyebrow>The platform</Eyebrow>
+            <h2 className={`${h2} mx-auto mt-5 max-w-2xl`}>
+              Built for how a site actually runs.
+            </h2>
           </div>
-          <JobPicker jobs={jobs} />
+          <ScreenTabs screens={screens} />
         </div>
       </section>
 
       {/* everything it covers */}
-      <section
-        id="covers"
-        className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-5 sm:px-8"
-      >
-        <div data-reveal className="grid gap-6 lg:grid-cols-2 lg:items-end">
-          <h2 className={`${h2} max-w-lg`}>
-            {topics.length} areas of the build, one record.
-          </h2>
-          <p className="max-w-md text-ink-soft lg:ml-auto">
-            {TAGLINE} Each area reads and writes the same project, so an RFI
-            raised from a drawing, a defect given to a subcontractor and a SWMS
-            signed at the gate all land on one job and one audit log.
-          </p>
-        </div>
-        <div
-          data-stagger
-          className="mt-12 grid gap-x-10 gap-y-12 border-t border-ink pt-8 md:grid-cols-2"
-        >
-          {topicGroups.map((g) => (
-            <div key={g.label}>
-              <h3 className="font-display text-2xl font-extrabold">{g.label}</h3>
-              <ul className="mt-4 divide-y divide-line border-y border-line">
-                {g.slugs
-                  .map((s) => topics.find((x) => x.slug === s))
-                  .filter((x): x is NonNullable<typeof x> => !!x)
-                  .map((tp) => (
-                    <li key={tp.slug}>
-                      <Link
-                        href={`/solutions/${tp.slug}`}
-                        className="row-hover block py-3"
-                      >
-                        <span className="block font-semibold">{tp.nav}</span>
-                        <span className="line-clamp-2 block text-sm text-ink-soft">
-                          {tp.description}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          ))}
+      <section id="covers" className="mt-28 scroll-mt-24 bg-tint py-20">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div data-reveal>
+            <Eyebrow>One platform, end to end</Eyebrow>
+            <h2 className={`${h2} mt-5 max-w-xl`}>
+              From first drawing to audit pack.
+            </h2>
+            <p className="mt-4 max-w-xl text-ink-soft">
+              Run the job, keep it safe, manage your people and prove it all.
+            </p>
+          </div>
+          <div data-stagger className="mt-12 grid gap-5 md:grid-cols-2">
+            {areas.map((a, i) => {
+              const items = a.slugs
+                .map((s) => topics.find((x) => x.slug === s))
+                .filter((x): x is NonNullable<typeof x> => !!x);
+              return (
+                <article
+                  key={a.title}
+                  className="flex flex-col rounded-2xl border border-line bg-surface p-7"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`-mx-7 -mt-7 mb-6 h-1 rounded-t-2xl ${["bg-accent", "bg-ink", "bg-accent/60", "bg-ink/60"][i]}`}
+                  />
+                  <h3 className="font-display text-3xl">
+                    {a.title}{" "}
+                    <span className="eyebrow align-middle">{a.tag}</span>
+                  </h3>
+                  <p className="mt-3 text-ink-soft">{a.line}</p>
+                  <ul className="mt-5 flex flex-wrap gap-2">
+                    {items.map((tp) => (
+                      <li key={tp.slug}>
+                        <Link
+                          href={`/solutions/${tp.slug}`}
+                          className="inline-block rounded-full border border-line px-3.5 py-1.5 text-sm transition-colors hover:border-ink hover:bg-tint"
+                        >
+                          {tp.nav}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href={`/solutions/${items[0].slug}`}
+                    className="mt-auto flex items-center gap-2 pt-7 text-sm font-semibold"
+                  >
+                    Explore {a.title.toLowerCase()}{" "}
+                    <Icon name="arrow" className="h-4 w-4" />
+                  </Link>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 

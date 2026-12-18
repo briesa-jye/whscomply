@@ -25,12 +25,14 @@ export function Photo({
   className = "",
   priority = false,
   sizes = "(min-width: 1024px) 50vw, 100vw",
+  position = "center",
 }: {
   name: string;
   alt: string;
   className?: string;
   priority?: boolean;
   sizes?: string;
+  position?: string;
 }) {
   const src = find(name);
   return (
@@ -45,6 +47,7 @@ export function Photo({
           priority={priority}
           sizes={sizes}
           className="object-cover"
+          style={{ objectPosition: position }}
         />
       ) : (
         process.env.NODE_ENV !== "production" && (
