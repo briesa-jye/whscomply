@@ -33,7 +33,7 @@ export function Navbar({ solutions }: { solutions: Solution[] }) {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[padding] duration-500 ease-out ${scrolled ? "px-3" : "px-0"} ${night ? "text-white" : ""}`}
+      className={`fixed inset-x-0 top-0 z-50 transition-[padding,color] duration-500 ease-out ${scrolled ? "px-3" : "px-0"} ${night ? "text-white" : ""}`}
       onMouseLeave={() => setMenu(false)}
       onKeyDown={(e) => e.key === "Escape" && setMenu(false)}
       onBlur={(e) => {
@@ -85,7 +85,7 @@ export function Navbar({ solutions }: { solutions: Solution[] }) {
                     onFocus={() => setMenu(l.href === "/solutions")}
                     aria-expanded={l.href === "/solutions" ? menu : undefined}
                     aria-current={active ? "page" : undefined}
-                    className={`relative py-1 font-medium transition-all duration-500 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-accent after:transition-transform after:duration-200 ${
+                    className={`relative py-1 font-medium after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-accent after:transition-transform after:duration-200 ${
                       active
                         ? "after:scale-x-100"
                         : "after:scale-x-0 hover:after:scale-x-100"
@@ -101,13 +101,13 @@ export function Navbar({ solutions }: { solutions: Solution[] }) {
           <div className="flex items-center gap-2">
             <Link
               href="/login"
-              className={`whitespace-nowrap rounded-full border font-semibold transition-all duration-500 ${night ? "border-white/40 hover:bg-white/10" : "border-line hover:bg-tint"} ${pill ? "px-5 py-2 text-sm" : "px-6 py-2.5 text-base"}`}
+              className={`whitespace-nowrap rounded-full border font-semibold transition-[background-color,border-color,padding,font-size] duration-500 ease-out ${night ? "border-white/40 hover:bg-white/10" : "border-line hover:bg-tint"} ${pill ? "px-5 py-2 text-sm" : "px-6 py-2.5 text-base"}`}
             >
               Login
             </Link>
             <Link
               href="/signup"
-              className={`hidden whitespace-nowrap rounded-full font-semibold transition-all duration-500 sm:inline-block ${night ? "bg-accent text-ink hover:bg-accent/85" : "bg-ink text-bg hover:bg-ink/85"} ${pill ? "px-5 py-2 text-sm" : "px-6 py-2.5 text-base"}`}
+              className={`hidden whitespace-nowrap rounded-full font-semibold transition-[background-color,color,padding,font-size] duration-500 ease-out sm:inline-block ${night ? "bg-accent text-ink hover:bg-accent/85" : "bg-ink text-bg hover:bg-ink/85"} ${pill ? "px-5 py-2 text-sm" : "px-6 py-2.5 text-base"}`}
             >
               Sign up
             </Link>

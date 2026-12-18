@@ -3,13 +3,52 @@ import { Icon, type IconName } from "./Icons";
 
 /* ---------- stage + browser window (the screenshot treatment) ---------- */
 
-const NAV: { icon: IconName; id: string }[] = [
-  { icon: "home", id: "sites" },
-  { icon: "file", id: "swms" },
-  { icon: "id", id: "people" },
-  { icon: "shield", id: "incidents" },
-  { icon: "clock", id: "audit" },
+/** The dashboard's own menu, shortened. Labels match the real app. */
+const MENU: { label?: string; items: [string, IconName][] }[] = [
+  {
+    items: [
+      ["Dashboard", "grid"],
+      ["My work", "check"],
+    ],
+  },
+  {
+    label: "Project management",
+    items: [
+      ["Projects", "building"],
+      ["Programme", "calendar"],
+      ["Site diary", "book"],
+      ["Drawings", "file"],
+      ["RFIs", "list"],
+      ["Submittals", "clipboard"],
+      ["Forms", "check"],
+      ["Defects", "pencil"],
+    ],
+  },
+  {
+    label: "Personnel",
+    items: [
+      ["Workers and tickets", "id"],
+      ["Timesheets", "clock"],
+      ["Subcontractors", "store"],
+    ],
+  },
+  {
+    label: "Site safety",
+    items: [
+      ["SWMS", "file"],
+      ["Incidents", "shield"],
+    ],
+  },
 ];
+
+/** The older mocks name their screen by a short id. */
+const ACTIVE: Record<string, string> = {
+  sites: "Dashboard",
+  swms: "SWMS",
+  people: "Workers and tickets",
+  incidents: "Incidents",
+  audit: "Dashboard",
+};
 
 function AppWindow({
   url,
@@ -22,6 +61,7 @@ function AppWindow({
   active: string;
   children: ReactNode;
 }) {
+  const current = ACTIVE[active] ?? active;
   return (
     <div className="lift relative h-full overflow-hidden rounded-3xl bg-[linear-gradient(140deg,oklch(0.19_0.02_255),oklch(0.32_0.04_255))] p-2 shadow-[0_40px_90px_-40px_oklch(0.23_0.02_255/0.7)] sm:p-2.5">
       {/* light spilling in from the left edge */}
@@ -29,7 +69,7 @@ function AppWindow({
         aria-hidden="true"
         className="glow pointer-events-none absolute h-56 w-56 rounded-full bg-accent/80 blur-3xl"
       />
-      <div className="relative flex h-full flex-col overflow-hidden rounded-xl bg-surface text-left text-ink ring-1 ring-white/20">
+      <div className="relative flex h-full flex-col overflow-hidden rounded-xl bg-bg text-left text-ink ring-1 ring-white/20">
         {/* browser chrome */}
         <div className="bg-[oklch(0.94_0.01_85)] px-3 pt-2.5">
           <div className="flex items-end gap-3">
@@ -38,7 +78,7 @@ function AppWindow({
               <span className="h-2.5 w-2.5 rounded-full bg-[oklch(0.82_0.15_85)]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[oklch(0.75_0.16_150)]" />
             </span>
-            <span className="flex min-w-0 items-center gap-2 rounded-t-lg bg-surface px-3 py-1.5 text-[11px] font-medium">
+            <span className="flex min-w-0 items-center gap-2 rounded-t-lg bg-bg px-3 py-1.5 text-[11px] font-medium">
               <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] bg-accent text-[8px] font-bold text-ink">
                 W
               </span>
@@ -47,50 +87,75 @@ function AppWindow({
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2.5 border-b border-line bg-surface px-3 py-2 text-ink-soft">
+        <div className="flex items-center gap-2.5 border-b border-line bg-bg px-3 py-2 text-ink-soft">
           <Icon name="arrow" className="h-3.5 w-3.5 rotate-180" />
           <Icon name="arrow" className="h-3.5 w-3.5" />
-          <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-bg px-3 py-1 text-[11px]">
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-tint/60 px-3 py-1 text-[11px]">
             <Icon name="lock" className="h-3 w-3 shrink-0" />
             <span className="truncate">{url}</span>
           </span>
         </div>
 
-        {/* app header */}
-        <div className="flex items-center gap-3 border-b border-line px-4 py-2.5">
+        {/* the app's top bar: logo, project switcher, search, bell, avatar */}
+        <div className="flex items-center gap-2.5 px-3 py-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo.svg"
             alt=""
             width={427}
             height={63}
-            className="h-3.5 w-auto"
+            className="h-3 w-auto shrink-0 sm:h-3.5"
           />
-          <span className="ml-auto hidden items-center gap-1.5 rounded-full bg-bg px-3 py-1 text-[11px] text-ink-soft sm:flex">
-            <Icon name="search" className="h-3 w-3" /> Search
+          <span className="ml-2 hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11px] font-medium sm:flex">
+            <Icon name="building" className="h-3 w-3" /> All projects
           </span>
-          <span className="rounded-full bg-tint px-2.5 py-1 text-[10px] font-semibold text-ink-soft">
-            Sample data
+          <span className="ml-auto hidden items-center gap-1.5 text-[11px] text-ink-soft md:flex">
+            <Icon name="search" className="h-3 w-3" /> Search SWMS, risks, people
+          </span>
+          <span className="ml-auto flex items-center gap-2 md:ml-4">
+            <span className="relative">
+              <Icon name="bell" className="h-3.5 w-3.5 text-ink-soft" />
+              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-accent px-1 text-[8px] font-bold leading-3 text-ink">
+                4
+              </span>
+            </span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/25 text-[9px] font-bold">
+              SK
+            </span>
           </span>
         </div>
 
-        <div className="flex min-h-0 flex-1">
-          <nav
+        <div className="flex min-h-0 flex-1 gap-2.5 px-2.5 pb-2.5">
+          <aside
             aria-hidden="true"
-            className="hidden w-12 shrink-0 flex-col items-center gap-1 border-r border-line bg-bg py-3 sm:flex"
+            className="hidden w-40 shrink-0 flex-col overflow-hidden sm:flex"
           >
-            {NAV.map((n) => (
-              <span
-                key={n.id}
-                className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-                  n.id === active ? "bg-accent/25 text-ink" : "text-ink-soft"
-                }`}
-              >
-                <Icon name={n.icon} className="h-4 w-4" />
-              </span>
+            <div className="rounded-xl border border-line px-2.5 py-1.5">
+              <p className="text-[11px] font-bold leading-tight">Northgate Builders</p>
+              <p className="text-[10px] text-ink-soft">Demo workspace</p>
+            </div>
+            {MENU.map((g, i) => (
+              <div key={i} className="mt-1.5">
+                {g.label && (
+                  <p className="px-2 pb-0.5 pt-1 font-mono text-[8px] uppercase tracking-widest text-ink-soft">
+                    {g.label}
+                  </p>
+                )}
+                {g.items.map(([label, icon]) => (
+                  <p
+                    key={label}
+                    className={`flex items-center gap-2 rounded-lg px-2 py-[5px] text-[11px] ${label === current ? "bg-accent/20 font-semibold" : "text-ink"}`}
+                  >
+                    <Icon name={icon} className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </p>
+                ))}
+              </div>
             ))}
-          </nav>
-          <div className="min-w-0 flex-1 overflow-hidden">{children}</div>
+          </aside>
+          <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-surface">
+            {children}
+          </div>
         </div>
       </div>
     </div>
@@ -107,14 +172,28 @@ function PageTitle({
   right?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 px-5 pt-5">
+    <div className="flex items-start justify-between gap-3 px-5 pt-4">
       <div className="min-w-0">
-        <h3 className="font-display text-lg font-extrabold leading-tight tracking-tight">
+        <h3 className="font-display text-xl leading-tight" style={{ fontWeight: 600 }}>
           {title}
         </h3>
-        {sub && <p className="mt-0.5 text-[13px] text-ink-soft">{sub}</p>}
+        {sub && <p className="mt-1 text-[12px] text-ink-soft">{sub}</p>}
       </div>
       {right}
+    </div>
+  );
+}
+
+/** The row of buttons under a page title, as in the app. */
+function Actions({ dark }: { dark: string }) {
+  return (
+    <div className="flex flex-wrap gap-2 px-5 pt-3 text-[11px] font-semibold">
+      {["CSV", "PDF"].map((b) => (
+        <span key={b} className="rounded-full border border-line px-3 py-1.5">
+          {b}
+        </span>
+      ))}
+      <span className="rounded-full bg-ink px-3.5 py-1.5 text-bg">+ {dark}</span>
     </div>
   );
 }
@@ -717,55 +796,90 @@ export function SiteTrailMock() {
 /* ---------- project management screens ---------- */
 
 export function ProgrammeMock() {
-  const rows: { name: string; who: string; from: number; len: number; done: number; crit?: boolean }[] = [
-    { name: "Stormwater trenching", who: "Sandstone Earthworks", from: 0, len: 22, done: 100 },
-    { name: "Level 3 slab reinforcement", who: "Reo Direct", from: 14, len: 26, done: 64, crit: true },
-    { name: "Level 3 slab pour", who: "Northgate Builders", from: 38, len: 10, done: 0, crit: true },
-    { name: "Services rough-in", who: "Voltline Electrical", from: 46, len: 30, done: 0 },
-    { name: "Scaffold alteration", who: "Apex Scaffolding", from: 30, len: 18, done: 20 },
+  type Row = { name: string; who?: string; ini?: string; site?: string; from: number; len: number; done?: number; tone?: string; phase?: boolean };
+  const rows: Row[] = [
+    { name: "Civil works", site: "8 Quarry Rd", from: 0, len: 36, phase: true },
+    { name: "Stormwater trenching", who: "Sandstone Earthworks", ini: "SE", from: 0, len: 36, done: 100, tone: "bg-[oklch(0.72_0.07_85)]" },
+    { name: "Structure, Level 3", site: "14 Marsh Ave", from: 22, len: 52, phase: true },
+    { name: "Slab reinforcement", who: "Ridgeway Concreting", ini: "RC", from: 22, len: 28, done: 100, tone: "bg-[oklch(0.72_0.1_165)]" },
+    { name: "Level 3 slab pour", who: "Ridgeway Concreting", ini: "RC", from: 50, len: 24, done: 15, tone: "bg-[oklch(0.72_0.1_165)]" },
+    { name: "Scaffolding", site: "14 Marsh Ave", from: 40, len: 44, phase: true },
+    { name: "Erect scaffold L4", who: "Apex Scaffolding", ini: "AS", from: 40, len: 44, done: 20, tone: "bg-[oklch(0.7_0.07_330)]" },
   ];
+  const days = ["14 Dec", "21 Dec", "28 Dec"];
   return (
-    <AppWindow url="app.whscomply.com/programme" tab="Programme · WHSCOMPLY" active="sites">
+    <AppWindow url="app.whscomply.com/dashboard/programme" tab="Programme · WHSCOMPLY" active="Programme">
       <PageTitle
         title="Programme"
-        sub="Drag a bar to move it. Linked tasks follow."
-        right={<Pill tone="neutral">Month</Pill>}
+        sub="A live programme the site runs on. High risk tasks show whether their SWMS is signed."
       />
-      <div className="relative mx-4 mb-4 mt-4 overflow-hidden rounded-xl border border-line">
-        <div className="grid grid-cols-[7.5rem_1fr] border-b border-line bg-bg text-[10px] font-semibold uppercase tracking-wider text-ink-soft sm:grid-cols-[10rem_1fr]">
-          <span className="px-3 py-2">Task</span>
-          <span className="grid grid-cols-4 px-2 py-2">
-            {["Nov", "Dec", "Jan", "Feb"].map((m) => (
-              <span key={m}>{m}</span>
+      <Actions dark="Add task" />
+      <div className="mx-4 mb-3 mt-3 overflow-hidden rounded-xl border border-line text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+          <span className="flex rounded-full bg-tint p-0.5 font-semibold">
+            <span className="rounded-full bg-bg px-2.5 py-1">Timeline</span>
+            <span className="px-2.5 py-1 text-ink-soft">Table</span>
+          </span>
+          <span className="flex rounded-full bg-tint p-0.5 font-semibold">
+            <span className="rounded-full bg-bg px-2.5 py-1">Week</span>
+            <span className="px-2.5 py-1 text-ink-soft">Month</span>
+            <span className="px-2.5 py-1 text-ink-soft">Year</span>
+          </span>
+          <span className="ml-auto rounded-full border border-line px-3 py-1 font-semibold">Today</span>
+        </div>
+        <div className="grid grid-cols-[8.5rem_1fr] border-y border-line text-[10px] font-semibold text-ink-soft sm:grid-cols-[11rem_1fr]">
+          <span className="px-3 py-2">Phase</span>
+          <span className="grid grid-cols-3 py-2">
+            {days.map((d) => (
+              <span key={d} className="border-l border-line pl-2">{d}</span>
             ))}
           </span>
         </div>
-        {rows.map((r) => (
-          <div key={r.name} className="grid grid-cols-[7.5rem_1fr] items-center border-b border-line last:border-b-0 sm:grid-cols-[10rem_1fr]">
-            <span className="min-w-0 px-3 py-2.5">
-              <span className="block truncate text-[12px] font-semibold">{r.name}</span>
-              <span className="block truncate text-[10px] text-ink-soft">{r.who}</span>
-            </span>
-            <span className="relative block h-9 px-2">
-              <span
-                className={`absolute top-2 flex h-5 items-center overflow-hidden rounded-md ${r.crit ? "ring-2 ring-ink" : ""} bg-accent/30`}
-                style={{ left: `${r.from}%`, width: `${r.len}%` }}
-              >
-                <span className="h-full bg-accent" style={{ width: `${r.done}%` }} />
+        <div className="relative">
+          {rows.map((r) => (
+            <div key={r.name} className="grid grid-cols-[8.5rem_1fr] items-center border-b border-line last:border-b-0 sm:grid-cols-[11rem_1fr]">
+              <span className="flex min-w-0 items-center gap-1.5 px-3 py-1.5">
+                {r.phase ? (
+                  <span className="truncate font-bold">
+                    {r.name} <span className="font-normal text-ink-soft">{r.site}</span>
+                  </span>
+                ) : (
+                  <>
+                    <span className="min-w-0 flex-1 truncate pl-2">{r.name}</span>
+                    <span className="hidden h-5 w-5 shrink-0 items-center justify-center rounded-full bg-tint text-[8px] font-bold sm:flex">
+                      {r.ini}
+                    </span>
+                  </>
+                )}
               </span>
-            </span>
-          </div>
-        ))}
-        <span aria-hidden="true" className="absolute bottom-0 top-8 w-px bg-ink/60" style={{ left: "calc(7.5rem + 34%)" }} />
+              <span className="relative block h-8">
+                {r.phase ? (
+                  <span className="absolute top-3 h-1.5 rounded-full bg-ink" style={{ left: `${r.from}%`, width: `${r.len}%` }} />
+                ) : (
+                  <span
+                    className="absolute top-2 flex h-4 items-center overflow-hidden rounded bg-ink/10"
+                    style={{ left: `${r.from}%`, width: `${r.len}%` }}
+                  >
+                    <span className={`h-full ${r.tone}`} style={{ width: `${r.done}%` }} />
+                  </span>
+                )}
+              </span>
+            </div>
+          ))}
+          <span
+            aria-hidden="true"
+            className="absolute bottom-0 top-0 w-0.5 bg-accent"
+            style={{ left: "calc(11rem + 33%)" }}
+          />
+        </div>
       </div>
-      <p className="px-5 pb-5 text-[12px] text-ink-soft">Critical path outlined. Today marked. Every bar is coloured by who is doing it.</p>
     </AppWindow>
   );
 }
 
 export function DrawingsMock() {
   return (
-    <AppWindow url="app.whscomply.com/drawings/S-203" tab="S-203 · WHSCOMPLY" active="swms">
+    <AppWindow url="app.whscomply.com/drawings/S-203" tab="S-203 · WHSCOMPLY" active="Drawings">
       <PageTitle
         title="S-203 Level 3 slab reinforcement"
         sub="Rev C, current · compared with Rev B"
@@ -820,35 +934,56 @@ export function DrawingsMock() {
 }
 
 export function RfiMock() {
-  const rows: [string, string, string, string, Tone][] = [
-    ["RFI-014", "Slab edge detail at stair void", "Structural engineer", "2 days late", "owed"],
-    ["SUB-002", "Window sample and colour", "Architect", "Due in 5 days", "neutral"],
-    ["SUB-001", "Reinforcement shop drawings", "Structural engineer", "In review", "neutral"],
-    ["RFI-012", "Fire collar at riser", "Fire engineer", "Answered", "ok"],
+  const rows: [string, string, string, string, string, string][] = [
+    ["RFI-006", "Stormwater pit depth and fall", "8 Quarry Rd · To Civil engineer", "Civil engineer", "1 day open", "Due in 5d"],
+    ["RFI-005", "Slab edge detail at stair void", "14 Marsh Ave · To Structural engineer", "Structural engineer", "4 days open", "2 days late"],
+    ["RFI-004", "Fire collar at riser", "14 Marsh Ave · To Fire engineer", "Us", "Answered", "Ready to close"],
   ];
   return (
-    <AppWindow url="app.whscomply.com/rfis" tab="RFIs and submittals · WHSCOMPLY" active="swms">
-      <PageTitle title="RFIs and submittals" sub="Who has the ball, and for how long" />
-      <div className="mx-4 mt-4 grid grid-cols-3 gap-2 text-center">
-        {[["With them", "5"], ["With us", "2"], ["Overdue", "1"]].map(([l, n]) => (
-          <div key={l} className="rounded-xl bg-bg px-2 py-3">
-            <p className="font-display text-2xl font-extrabold tabular-nums">{n}</p>
-            <p className="text-[11px] text-ink-soft">{l}</p>
+    <AppWindow url="app.whscomply.com/dashboard/rfis" tab="RFIs · WHSCOMPLY" active="RFIs">
+      <PageTitle
+        title="RFIs"
+        sub="Raise a request for information, chase it to an answer and keep the reply on the record."
+      />
+      <Actions dark="Raise RFI" />
+      <div className="mx-4 mt-3 grid grid-cols-3 gap-2">
+        {[
+          ["Waiting on others", "1", "Sent and not yet answered"],
+          ["Waiting on us", "2", "Answered, ready to review"],
+          ["Overdue", "1", "Past the answer-by date"],
+        ].map(([l, n, s]) => (
+          <div key={l} className="rounded-xl border border-line p-2.5">
+            <p className="text-[10px] text-ink-soft">{l}</p>
+            <p className="font-display text-lg font-semibold leading-tight">{n}</p>
+            <p className="text-[10px] leading-tight text-ink-soft">{s}</p>
           </div>
         ))}
       </div>
-      <ul className="mt-3 pb-3">
-        {rows.map(([no, t, who, st, tone], i) => (
-          <li key={no} className="flex items-center gap-3 border-t border-line px-5 py-3">
-            <Avatar initials={no.slice(0, 1) === "R" ? "RF" : "SB"} tone={(i % 3) as 0 | 1 | 2} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{no} · {t}</p>
-              <p className="truncate text-xs text-ink-soft">Ball in court: {who}</p>
-            </div>
-            <Pill tone={tone}>{st}</Pill>
-          </li>
+      <div className="mx-4 mb-3 mt-3 overflow-hidden rounded-xl border border-line text-[11px]">
+        <div className="flex items-center gap-1.5 px-3 py-2 font-semibold">
+          <span className="rounded-full bg-ink px-2.5 py-1 text-bg">Open</span>
+          {["Answered", "Closed", "All"].map((f) => (
+            <span key={f} className="rounded-full bg-tint px-2.5 py-1">{f}</span>
+          ))}
+          <span className="ml-auto font-normal text-ink-soft">3 RFIs</span>
+        </div>
+        {rows.map(([no, t, sub, who, age, st]) => (
+          <div key={no} className="flex items-center gap-3 border-t border-line px-3 py-2.5">
+            <span className="w-14 shrink-0 font-mono text-[11px] font-bold">{no}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[12px] font-semibold">{t}</span>
+              <span className="block truncate text-[10px] text-ink-soft">{sub}</span>
+            </span>
+            <span className="hidden w-28 shrink-0 text-[10px] text-ink-soft sm:block">
+              With<span className="block text-[11px] font-semibold text-ink">{who}</span>
+              {age}
+            </span>
+            <span className="shrink-0">
+              <Pill tone={st.includes("late") ? "owed" : "neutral"}>{st}</Pill>
+            </span>
+          </div>
         ))}
-      </ul>
+      </div>
     </AppWindow>
   );
 }
@@ -861,7 +996,7 @@ export function FormsMock() {
     ["Walkways clear of materials", "pass", false],
   ];
   return (
-    <AppWindow url="app.whscomply.com/forms" tab="Site safety walk · WHSCOMPLY" active="incidents">
+    <AppWindow url="app.whscomply.com/forms" tab="Forms · WHSCOMPLY" active="Forms">
       <PageTitle title="Site safety walk" sub="14 Marsh Ave · Level 3" right={<Pill tone="neutral">Draft</Pill>} />
       <ul className="mt-3">
         {items.map(([t, r, photo]) => (
@@ -899,7 +1034,7 @@ export function TimesheetsMock() {
     ["Priya Shah", "PS", ["8", "8.5", "", "8.5", "8"], "33", "To approve"],
   ];
   return (
-    <AppWindow url="app.whscomply.com/timesheets" tab="Timesheets · WHSCOMPLY" active="people">
+    <AppWindow url="app.whscomply.com/timesheets" tab="Timesheets · WHSCOMPLY" active="Timesheets">
       <PageTitle title="Timesheets" sub="Week of 14 Dec, from the site gate" right={<Pill tone="solid">CSV for payroll</Pill>} />
       <div className="mx-4 my-4 overflow-hidden rounded-xl border border-line text-[12px]">
         <div className="grid grid-cols-[1fr_repeat(5,1.5rem)_3rem] items-center gap-1 bg-bg px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-ink-soft sm:grid-cols-[1fr_repeat(5,2rem)_3.5rem_6.5rem]">
@@ -932,7 +1067,7 @@ export function TimesheetsMock() {
 
 export function PortalMock() {
   return (
-    <AppWindow url="app.whscomply.com/portal" tab="Subcontractor portal · WHSCOMPLY" active="people">
+    <AppWindow url="app.whscomply.com/portal" tab="Subcontractor portal · WHSCOMPLY" active="Subcontractors">
       <PageTitle title="Apex Scaffolding" sub="Subcontractor portal · free account" right={<Pill tone="ok">Approved</Pill>} />
       <ul className="mt-3 pb-3">
         {[
