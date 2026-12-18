@@ -30,6 +30,22 @@ import { fmtDate, todayISO } from "@/lib/format";
 import type { Report } from "@/lib/reports";
 import { cascade, criticalIds, LINK_TYPES, linkText, lookahead, moveProblem, wouldLoop } from "@/lib/schedule";
 
+type Scope = ReturnType<typeof useScope>;
+
+/** Checks a changed task against its links, saves it, and moves whatever follows it. Returns why not, if it cannot be done. */
+function applyTask(s: Scope, task: ProgTask, draft: ProgTask): string | null {
+  for (const l of draft.after ?? []) if (wouldLoop(s.tasks.map((x) => (x.id === task.id ? { ...x, after: [] } : x)), task.id, l.id)) return "Those links go in a circle. A task cannot end up following itself.";
+  const problem = moveProblem(draft, draft.start, draft.end, s.tasks.map((x) => (x.id === task.id ? draft : x)));
+  if (problem) return problem;
+  const { tasks: settled, moved } = cascade(s.tasks.map((x) => (x.id === task.id ? draft : x)));
+  s.patch("tasks", task.id, { name: draft.name, trade: draft.trade, start: draft.start, end: draft.end, needsSwms: draft.needsSwms, phase: draft.phase, assignee: draft.assignee, after: draft.after }, { area: "Programme", projectId: task.projectId, act: `changed the task ${draft.name}`, to: `${fmtDate(draft.start)} to ${fmtDate(draft.end)}` });
+  for (const id of moved) {
+    const m = settled.find((x) => x.id === id)!;
+    s.patch("tasks", id, { start: m.start, end: m.end }, { area: "Programme", projectId: m.projectId, act: `moved ${m.name} because ${draft.name} changed`, to: `${fmtDate(m.start)} to ${fmtDate(m.end)}` });
+  }
+  return null;
+}
+
 /** Change a task's dates, what it follows and whether it needs a SWMS. Moving a task later moves what follows it. */
 function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) {
   const s = useScope();
@@ -49,16 +65,8 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
   const save = () => {
     if (!name.trim()) return setError("Give the task a name.");
     const draft = { ...task, name: name.trim(), trade, start, end, needsSwms: swms, phase: phase.trim() || undefined, assignee: assignee.trim() || undefined, after: after.filter((l) => l.id) };
-    for (const l of draft.after) if (wouldLoop(s.tasks.map((x) => (x.id === task.id ? { ...x, after: [] } : x)), task.id, l.id)) return setError("Those links go in a circle. A task cannot end up following itself.");
-    const problem = moveProblem(draft, start, end, s.tasks.map((x) => (x.id === task.id ? draft : x)));
+    const problem = applyTask(s, task, draft);
     if (problem) return setError(problem);
-    const next = s.tasks.map((x) => (x.id === task.id ? draft : x));
-    const { tasks: settled, moved } = cascade(next);
-    s.patch("tasks", task.id, { name: draft.name, trade, start, end, needsSwms: swms, phase: draft.phase, assignee: draft.assignee, after: draft.after }, { area: "Programme", projectId: task.projectId, act: `changed the task ${draft.name}`, to: `${fmtDate(start)} to ${fmtDate(end)}` });
-    for (const id of moved) {
-      const m = settled.find((x) => x.id === id)!;
-      s.patch("tasks", id, { start: m.start, end: m.end }, { area: "Programme", projectId: m.projectId, act: `moved ${m.name} because ${draft.name} changed`, to: `${fmtDate(m.start)} to ${fmtDate(m.end)}` });
-    }
     onClose();
   };
 
@@ -181,16 +189,41 @@ export default function ProgrammePage() {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [focus, setFocus] = useState(0);
 
-  const tasks = useMemo(
-    () => [...s.tasksIn].sort((a, b) => a.start.localeCompare(b.start)),
-    [s.tasksIn],
-  );
+  const [fAssignee, setFAssignee] = useState("All");
+  const [fPhase, setFPhase] = useState("All");
+  const [fCritical, setFCritical] = useState(false);
+  const [fHideDone, setFHideDone] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  const [notice, setNotice] = useState("");
+  const everyone = useMemo(() => [...s.tasksIn].sort((a, b) => a.start.localeCompare(b.start)), [s.tasksIn]);
   // each project has its own critical chain
   const critical = useMemo(() => {
     const out = new Set<string>();
     for (const p of s.projects) for (const id of criticalIds(s.tasks.filter((x) => x.projectId === p.id))) out.add(id);
     return out;
   }, [s.tasks, s.projects]);
+  const assignees = [...new Set(everyone.map((t) => t.assignee || t.trade))].sort();
+  const phases = [...new Set(everyone.map((t) => t.phase?.trim() || t.trade))].sort();
+  const tasks = everyone.filter(
+    (t) =>
+      (fAssignee === "All" || (t.assignee || t.trade) === fAssignee) &&
+      (fPhase === "All" || (t.phase?.trim() || t.trade) === fPhase) &&
+      (!fCritical || critical.has(t.id)) &&
+      (!fHideDone || t.progress < 100),
+  );
+  const activeFilters = (fAssignee !== "All" ? 1 : 0) + (fPhase !== "All" ? 1 : 0) + (fCritical ? 1 : 0) + (fHideDone ? 1 : 0);
+  const clearFilters = () => {
+    setFAssignee("All");
+    setFPhase("All");
+    setFCritical(false);
+    setFHideDone(false);
+  };
+  /** a bar was dragged or resized */
+  const moveTask = (id: string, start: string, end: string) => {
+    const task = s.tasks.find((x) => x.id === id);
+    if (!task) return;
+    setNotice(applyTask(s, task, { ...task, start, end }) ?? "");
+  };
   const swmsState = (t: ProgTask) => {
     const sw = t.needsSwms && t.progress < 100 ? swmsFor(t, s.swms) : undefined;
     const unsigned = sw ? sw.required.filter((w) => !sw.signed.includes(w)).length : 0;
@@ -224,7 +257,7 @@ export default function ProgrammePage() {
         sub="A live programme the site runs on. High risk tasks show whether their SWMS is signed before the start date."
         actions={
           <>
-            <ExportButtons build={lookaheadReport} name="two-week-lookahead" disabled={!tasks.length} />
+            <ExportButtons build={lookaheadReport} name="two-week-lookahead" disabled={!everyone.length} />
             <button
               type="button"
               onClick={() => setAdding(true)}
@@ -236,7 +269,7 @@ export default function ProgrammePage() {
         }
       />
       <Card>
-        {tasks.length === 0 ? (
+        {everyone.length === 0 ? (
           <EmptyState
             title="No tasks yet."
             body="Add the main tasks so the crew and safety team see what is coming."
@@ -251,6 +284,10 @@ export default function ProgrammePage() {
                   </button>
                 ))}
               </div>
+              <button type="button" aria-expanded={filtering} onClick={() => setFiltering((x) => !x)} className={`${btnLight} max-sm:!px-3.5 max-sm:!py-2`}>
+                <Icon name="list" className="h-4 w-4" /> Filters
+                {activeFilters > 0 && <span className="ml-1 rounded-full bg-ink px-1.5 text-[11px] text-surface">{activeFilters}</span>}
+              </button>
               {view === "Timeline" && (
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                   <div role="group" aria-label="Zoom" className="flex rounded-full bg-tint p-1">
@@ -260,17 +297,56 @@ export default function ProgrammePage() {
                       </button>
                     ))}
                   </div>
-                  <button type="button" onClick={() => setFocus((n) => n + 1)} className={btnLight}>
+                  <button type="button" onClick={() => setFocus((n) => n + 1)} className={`${btnLight} max-sm:!px-3.5 max-sm:!py-2`}>
                     <Icon name="calendar" className="h-4 w-4" /> Today
                   </button>
-                  <button type="button" onClick={() => setCollapsed(collapsed.size ? new Set() : new Set(groups.map((g) => g.key)))} className={btnLight}>
+                  <button type="button" onClick={() => setCollapsed(collapsed.size ? new Set() : new Set(groups.map((g) => g.key)))} className={`${btnLight} max-sm:!px-3.5 max-sm:!py-2`}>
                     {collapsed.size ? "Expand all" : "Collapse all"}
                   </button>
                 </div>
               )}
             </div>
-            {view === "Timeline" ? (
-              <Gantt groups={groups} zoom={zoom} critical={critical} warn={warnIds} collapsed={collapsed} onToggle={toggleGroup} onOpen={setEditing} focus={focus} />
+            {filtering && (
+              <div className="flex flex-wrap items-end gap-4 border-b border-line bg-bg px-4 py-3 sm:px-5">
+                <Field label="Assigned to">
+                  <Select aria-label="Filter by assignee" value={fAssignee} onChange={(e) => setFAssignee(e.target.value)} className={field}>
+                    {["All", ...assignees].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Phase">
+                  <Select aria-label="Filter by phase" value={fPhase} onChange={(e) => setFPhase(e.target.value)} className={field}>
+                    {["All", ...phases].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <label className="flex cursor-pointer items-center gap-2 pb-2.5 text-sm">
+                  <input type="checkbox" checked={fCritical} onChange={(e) => setFCritical(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+                  Critical path only
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 pb-2.5 text-sm">
+                  <input type="checkbox" checked={fHideDone} onChange={(e) => setFHideDone(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+                  Hide finished
+                </label>
+                {activeFilters > 0 && (
+                  <button type="button" onClick={clearFilters} className="pb-2.5 text-sm font-semibold underline">
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            )}
+            {notice && (
+              <div role="alert" className="flex items-start justify-between gap-3 border-b border-line bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700 sm:px-5 dark:text-red-300">
+                <span>{notice} The task was not moved.</span>
+                <button type="button" aria-label="Dismiss" onClick={() => setNotice("")} className="shrink-0 underline">Dismiss</button>
+              </div>
+            )}
+            {tasks.length === 0 ? (
+              <EmptyState title="No tasks match these filters." body="Clear a filter to see them again." />
+            ) : view === "Timeline" ? (
+              <Gantt groups={groups} zoom={zoom} critical={critical} warn={warnIds} collapsed={collapsed} onToggle={toggleGroup} onOpen={setEditing} onMove={moveTask} focus={focus} />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">

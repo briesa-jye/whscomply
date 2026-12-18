@@ -1,8 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icons";
-import { Avatar } from "@/components/app/ui";
 import { addDays, daysUntil, type ProgTask } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 
@@ -36,6 +35,15 @@ export function groupTasks(tasks: ProgTask[], all: boolean, project: (id: string
     .map((g) => ({ ...g, tasks: [...g.tasks].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end)) }))
     .sort((a, b) => a.tasks[0].start.localeCompare(b.tasks[0].start));
 }
+
+const HUES = [16, 36, 92, 158, 196, 222, 330];
+/** each company keeps one colour, so its bars and avatar always match */
+export const hueOf = (name: string) => {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % HUES.length;
+  return HUES[h];
+};
+const tint = (h: number, l: number, a = 1) => `hsl(${h} 40% ${l}% / ${a})`;
 
 const initials = (n: string) =>
   n
@@ -79,6 +87,7 @@ export function Gantt({
   collapsed,
   onToggle,
   onOpen,
+  onMove,
   focus,
 }: {
   groups: Group[];
@@ -89,12 +98,17 @@ export function Gantt({
   collapsed: Set<string>;
   onToggle: (key: string) => void;
   onOpen: (id: string) => void;
+  /** a bar was dragged or resized to these dates */
+  onMove: (id: string, start: string, end: string) => void;
   /** change this to scroll back to today */
   focus: number;
 }) {
   const dw = DAY_W[zoom];
   const scroller = useRef<HTMLDivElement>(null);
   const all = useMemo(() => groups.flatMap((g) => g.tasks), [groups]);
+  // a bar being dragged: how many days it has moved, and how
+  const [drag, setDrag] = useState<{ id: string; mode: "move" | "start" | "end"; delta: number } | null>(null);
+  const grab = useRef({ x: 0, moved: false, handled: false });
 
   // the dates shown run from the Monday before the first task to a few weeks past the last
   const { min, max } = useMemo(() => {
@@ -125,6 +139,45 @@ export function Gantt({
     scroller.current?.scrollTo({ left: Math.max(0, x(0) - 120), behavior: "auto" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom, focus, min]);
+
+  const shift = (t: ProgTask, d: { mode: "move" | "start" | "end"; delta: number }) => {
+    const n = d.mode === "start" ? Math.min(d.delta, daysUntil(t.end) - daysUntil(t.start)) : d.mode === "end" ? Math.max(d.delta, daysUntil(t.start) - daysUntil(t.end)) : d.delta;
+    return { start: d.mode === "end" ? t.start : addDays(n, t.start), end: d.mode === "start" ? t.end : addDays(n, t.end) };
+  };
+  /** pointer handlers that turn a drag on a bar or its edge into a date change. Touch only taps, so the page can still scroll. */
+  const pointer = (t: ProgTask, mode: "move" | "start" | "end") => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.button !== 0 || e.pointerType === "touch") return;
+      e.stopPropagation();
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      grab.current = { x: e.clientX, moved: false, handled: false };
+      setDrag({ id: t.id, mode, delta: 0 });
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (!drag || drag.id !== t.id || drag.mode !== mode) return;
+      const d = Math.round((e.clientX - grab.current.x) / dw);
+      if (Math.abs(e.clientX - grab.current.x) > 4) grab.current.moved = true;
+      if (d !== drag.delta) setDrag({ ...drag, delta: d });
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      if (!drag || drag.id !== t.id || drag.mode !== mode) return;
+      e.stopPropagation();
+      const done = drag;
+      setDrag(null);
+      grab.current.handled = true;
+      if (!grab.current.moved) return onOpen(t.id);
+      if (done.delta === 0) return;
+      const n = shift(t, done);
+      onMove(t.id, n.start, n.end);
+    },
+    onPointerCancel: () => setDrag(null),
+    // a tap on a touch screen arrives as a click only. A mouse press was already dealt with on release.
+    onClick: (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (grab.current.handled) grab.current.handled = false;
+      else onOpen(t.id);
+    },
+  });
 
   const top = segments(min, max, zoom === "Week" ? "week" : zoom === "Month" ? "month" : "year");
   const bottom = zoom === "Week" ? null : segments(min, max, zoom === "Month" ? "week" : "month");
@@ -173,7 +226,7 @@ export function Gantt({
               <button key={r.t.id} type="button" onClick={() => onOpen(r.t.id)} aria-label={`Open ${r.t.name}`} className="flex w-full items-center border-b border-line pl-9 pr-4 text-left text-sm hover:bg-tint/60" style={{ height: ROW }}>
                 <span className="min-w-0 flex-1 truncate">{r.t.name}</span>
                 <span className="hidden w-36 items-center gap-2 md:flex">
-                  <Avatar initials={initials(r.t.assignee || r.t.trade)} tone={(r.t.trade.length % 3) as 0 | 1 | 2} />
+                  <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-ink" style={{ background: tint(hueOf(r.t.assignee || r.t.trade), 56, 0.35) }}>{initials(r.t.assignee || r.t.trade)}</span>
                   <span className="truncate text-xs">{r.t.assignee || r.t.trade}</span>
                 </span>
               </button>
@@ -232,26 +285,41 @@ export function Gantt({
                   <span key={r.g.key} className="absolute z-[1] h-2.5 rounded-sm bg-ink" style={{ top: i * ROW + (ROW - 10) / 2, left: x(r.lo), width: Math.max(dw, (r.hi - r.lo + 1) * dw) }} title={`${r.g.label}: ${short(r.lo)} to ${short(r.hi)}`} />
                 );
               const t = r.t;
-              const a = daysUntil(t.start);
-              const b = daysUntil(t.end);
+              const shown = drag?.id === t.id ? shift(t, drag) : t;
+              const a = daysUntil(shown.start);
+              const b = daysUntil(shown.end);
+              const left = x(a);
               const w = Math.max(dw, (b - a + 1) * dw);
               const done = t.progress >= 100;
+              const hue = hueOf(t.assignee || t.trade);
               return (
                 <div key={t.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpen(t.id)}
-                    aria-label={`${t.name}, ${fmtDate(t.start)} to ${fmtDate(t.end)}, ${t.progress}% complete`}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${t.name}, ${fmtDate(t.start)} to ${fmtDate(t.end)}, ${t.progress}% complete. Enter to edit, left and right arrows to move a day.`}
                     title={`${t.name}\n${fmtDate(t.start)} to ${fmtDate(t.end)}, ${t.progress}% complete${critical.has(t.id) ? "\nOn the critical path" : ""}${warn.has(t.id) ? "\nSWMS not signed" : ""}`}
-                    className={`absolute z-[2] overflow-hidden rounded-md text-left transition-shadow hover:shadow-md ${done ? "bg-accent" : t.progress > 0 ? "bg-accent/25" : "bg-ink/10"} ${critical.has(t.id) ? "ring-2 ring-red-500/70" : "ring-1 ring-line"}`}
-                    style={{ top: i * ROW + 8, height: ROW - 16, left: x(a), width: w }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") onOpen(t.id);
+                      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        const n = e.key === "ArrowLeft" ? -1 : 1;
+                        onMove(t.id, e.shiftKey ? t.start : addDays(n, t.start), addDays(n, t.end));
+                      }
+                    }}
+                    {...pointer(t, "move")}
+                    className={`group absolute z-[2] select-none overflow-hidden rounded-md text-left outline-none transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ink ${drag?.id === t.id ? "cursor-grabbing shadow-lg" : "cursor-grab"} ${critical.has(t.id) ? "ring-2 ring-red-500/70" : "ring-1 ring-black/10"}`}
+                    style={{ top: i * ROW + 7, height: ROW - 14, left, width: w, background: tint(hue, 56, done ? 1 : 0.22) }}
                   >
-                    {!done && t.progress > 0 && <span className="absolute inset-y-0 left-0 bg-accent" style={{ width: `${t.progress}%` }} />}
-                  </button>
-                  <span className="pointer-events-none absolute z-[2] flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ink-soft" style={{ top: i * ROW, height: ROW, left: x(a) + w + 8 }}>
+                    {!done && t.progress > 0 && <span className="absolute inset-y-0 left-0" style={{ width: `${t.progress}%`, background: tint(hue, 56) }} />}
+                    {w > 70 && <span className="pointer-events-none absolute inset-0 flex items-center truncate px-2.5 text-[11px] font-semibold text-ink mix-blend-normal [text-shadow:0_0_3px_var(--surface)]">{t.name}</span>}
+                    <span {...pointer(t, "start")} aria-hidden="true" className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-ink/0 hover:bg-ink/30 group-hover:bg-ink/15" />
+                    <span {...pointer(t, "end")} aria-hidden="true" className="absolute inset-y-0 right-0 w-2 cursor-ew-resize bg-ink/0 hover:bg-ink/30 group-hover:bg-ink/15" />
+                  </div>
+                  <span className="pointer-events-none absolute z-[2] flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ink-soft" style={{ top: i * ROW, height: ROW, left: left + w + 8 }}>
                     {warn.has(t.id) && <Icon name="alert" className="h-3.5 w-3.5 text-red-600" />}
-                    {zoom !== "Year" && (t.assignee || t.trade)}
-                    {zoom === "Week" && <span className="text-ink-soft/70">· {t.progress}%</span>}
+                    {drag?.id === t.id ? <b className="text-ink">{short(daysUntil(shown.start))} to {short(daysUntil(shown.end))}</b> : zoom !== "Year" && (t.assignee || t.trade)}
+                    {drag?.id !== t.id && zoom === "Week" && <span className="text-ink-soft/70">· {t.progress}%</span>}
                   </span>
                 </div>
               );
