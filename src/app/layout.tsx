@@ -271,7 +271,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   </a>
                   .
                 </div>
-                <div className="h-28 sm:h-52" />
               </footer>
             }
           >

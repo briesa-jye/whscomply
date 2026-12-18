@@ -12,7 +12,7 @@ export function FooterBackdrop() {
       width={2000}
       height={667}
       loading="lazy"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-auto w-full opacity-80 mix-blend-screen"
+      className="pointer-events-none absolute bottom-[3.6rem] right-0 hidden h-auto w-[62%] opacity-75 mix-blend-screen [mask-image:linear-gradient(to_right,transparent,#000_30%)] md:block"
     />
   );
 }
