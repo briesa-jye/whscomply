@@ -259,7 +259,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <div className="h-14" />
                 </div>
                 <div className="border-t border-bg/15 py-5 text-center font-mono text-xs uppercase tracking-widest text-bg/60">
-                  © 2026 WHSCOMPLY. Powered by Briesa.
+                  © 2026 WHSCOMPLY. Powered by Briesa. <Link href="/photo-credits" className="ml-3 underline-offset-2 hover:underline">Photo credits</Link>
                 </div>
               </footer>
             }
