@@ -34,6 +34,8 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
       { href: "/dashboard/diary", label: "Site diary", icon: "book" },
       { href: "/dashboard/drawings", label: "Drawings", icon: "file" },
       { href: "/dashboard/rfis", label: "RFIs", icon: "list" },
+      { href: "/dashboard/submittals", label: "Submittals", icon: "clipboard" },
+      { href: "/dashboard/forms", label: "Forms", icon: "check" },
       { href: "/dashboard/defects", label: "Defects", icon: "pencil" },
       { href: "/dashboard/locations", label: "Locations", icon: "pin" },
       { href: "/dashboard/photos", label: "Photos", icon: "clip" },
@@ -45,6 +47,7 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
     items: [
       { href: "/dashboard/people", label: "Workers and tickets", icon: "id" },
       { href: "/dashboard/training", label: "Training matrix", icon: "list" },
+      { href: "/dashboard/timesheets", label: "Timesheets", icon: "clock" },
       {
         href: "/dashboard/subcontractors",
         label: "Subcontractors",

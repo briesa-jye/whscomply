@@ -522,7 +522,10 @@ Everyone assigned to the project is on the list, and you can add anyone else fro
 Choose **Customise template** to decide what is recorded. Add sections and items, mark items required, add several templates and pick a default. A record keeps the template as it was when it started, so changing a template never rewrites past records.
 
 ## Other meetings
-**Pre-start** holds the daily briefing before work starts. **WHS Meetings** holds WHS committee and coordination meetings. Both work the same way as toolbox talks.`,
+**Pre-start** holds the daily briefing before work starts. **WHS Meetings** holds WHS committee and coordination meetings. Both work the same way as toolbox talks.
+
+## Minutes and actions
+Once a meeting is completed, **Actions arising** lists what was agreed. Write the action, who owns it and when it is due, and press **Add**. It also appears under Corrective actions, and ticking it done in either place closes it in both.`,
   },
   {
     id: "inspections",
@@ -728,6 +731,58 @@ Have the list already? Paste it into **Paste a list**, one place per line. Inden
 
 ## Where it is used
 Defects, actions and permits ask for the place from this list, so every record points at the exact spot. Next to each place you can see how many defects, actions and permits are still open there and inside it. If you rename a place, its defects and actions follow. Permits keep the name they were issued under.`,
+  },
+
+  {
+    id: "forms",
+    title: "Building your own forms",
+    category: "Site management",
+    icon: "check",
+    summary: "Make checklists with pass or fail checks, required photos and signatures.",
+    open: { href: "/dashboard/forms", label: "Open forms" },
+    body: `## Fill in a form
+Open **Forms** and press **Fill in** on one of the forms. Choose the project and where on site, then answer. A pass or fail question can need a photo when it fails. A required question must be answered before you can **Complete** the form. **Save and finish later** keeps it part done under **Completed**, where you can press **Continue**.
+
+## Failed items become actions
+When you complete a form with failed items, you can raise an action for each one, with the photo you took and the place on site. Tick **Raise an action for each failed item** and say who owns them.
+
+## Build your own
+Press **Build a form**. Give it a name, then add sections and questions. Each question can be a pass, fail or N/A check, yes or no, a tick box, written answer, number, date, a pick from a list, a photo or a signature. Mark questions as required, and choose **Photo needed if it fails** on a check. Use the arrows to reorder and **Copy** on a form to start from it. Changing a form never changes forms already filled in.
+
+## The record
+**Completed** lists every form that was filled in. Press one to read the answers, or use **PDF** and **CSV** to print or keep it.`,
+  },
+  {
+    id: "submittals",
+    title: "Submittals",
+    category: "Site management",
+    icon: "clipboard",
+    summary: "Send products, samples and shop drawings for approval and see whose turn it is.",
+    open: { href: "/dashboard/submittals", label: "Open submittals" },
+    body: `## Raise one
+Press **New submittal**. Say what it is, the specification section, who prepared it, who has to approve it and when they should respond by. Attach the drawings or product data and send it for review, or keep it as a draft.
+
+## Whose turn it is
+Each submittal shows who has it. While it is **Submitted** or **In review** it is with the reviewer. As a **Draft**, or when the reviewer says **Revise and resubmit**, it is back with whoever prepared it. The boxes at the top count what is with reviewers, what you need to send or fix, and what is overdue.
+
+## Decisions
+Open a submittal and choose the reviewer's decision: **Approved**, **Approved as noted**, **Revise and resubmit** or **Rejected**, with a note and a file if there is one. Sending it again after a revise request counts as a new revision. Every step is kept in its history. **CSV** and **PDF** export the register.`,
+  },
+  {
+    id: "timesheets",
+    title: "Timesheets",
+    category: "People",
+    icon: "clock",
+    summary: "Hours added up from the site gate, ready to approve and send to payroll.",
+    open: { href: "/dashboard/timesheets", label: "Open timesheets" },
+    body: `## Where the hours come from
+Timesheets add up from who signed on and off the site gate. Each shift is the time between signing on and signing off. A shift over five hours loses a 30 minute unpaid break. The week runs Monday to Sunday, and anything over 38 hours is overtime.
+
+## Check and approve
+Use the arrows to move between weeks. Press a person to see their shifts. If someone forgot to sign off the gate, they show as **Still signed on** and the week cannot be approved until they are signed off. To correct hours, add or take off time with a reason, then **Approve week**. **Approve all** approves every complete week at once, and **Reopen this week** undoes an approval.
+
+## Payroll
+**CSV for payroll** gives the week with each day's hours, adjustments, overtime and who approved it. Pick one project in the top bar to see just its hours.`,
   },
 
   /* ---------- plant and materials ---------- */

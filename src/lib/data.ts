@@ -485,6 +485,9 @@ export type AuditArea =
   | "Programme"
   | "Notices"
   | "Drawings"
+  | "Forms"
+  | "Submittals"
+  | "Timesheets"
   | "Environment"
   | "Photos"
   | "Settings";
@@ -3402,6 +3405,26 @@ export const seedDrills: Drill[] = [
   },
 ];
 
+/** The last few weeks of gate activity, newest first, so timesheets have something to add up. */
+function pastGateLog(): GateEvent[] {
+  const crew: [string, string][] = [["w-dunn", "p-marsh"], ["w-nguyen", "p-marsh"], ["w-okafor", "p-marsh"], ["w-kim", "p-marsh"], ["w-silva", "p-marsh"], ["w-becker", "p-quarry"], ["w-reyes", "p-quarry"]];
+  const out: GateEvent[] = [];
+  for (let d = -1; d >= -21; d--) {
+    const iso = addDays(d);
+    const dow = new Date(`${iso}T00:00:00`).getDay();
+    if (dow === 0 || dow === 6) continue;
+    crew.forEach(([workerId, projectId], i) => {
+      if ((i + d) % 7 === 0) return; // a day off
+      const on = 390 + ((i * 7 + d * 3 + 100) % 40);
+      const off = 900 + ((i * 13 + d * 5 + 200) % 70);
+      const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      out.push({ id: `gh-${d}-${i}-off`, projectId, workerId, kind: "off", at: `${iso} ${hm(off)}` });
+      out.push({ id: `gh-${d}-${i}-on`, projectId, workerId, kind: "on", at: `${iso} ${hm(on)}` });
+    });
+  }
+  return out;
+}
+
 /** Today's gate activity for the workers already on site in the seed data. */
 export const seedGateLog: GateEvent[] = [
   { id: "g1", projectId: "p-marsh", workerId: "w-dunn", kind: "on", at: `${T} 06:32` },
@@ -3411,6 +3434,7 @@ export const seedGateLog: GateEvent[] = [
   { id: "g5", projectId: "p-marsh", workerId: "w-silva", kind: "on", at: `${T} 07:12` },
   { id: "g6", projectId: "p-quarry", workerId: "w-becker", kind: "on", at: `${T} 06:50` },
   { id: "g7", projectId: "p-quarry", workerId: "w-reyes", kind: "on", at: `${T} 07:20` },
+  ...pastGateLog(),
 ];
 
 /** A subcontractor request waiting for the builder to approve. */
@@ -3896,6 +3920,147 @@ export type Drawing = {
   /** newest first */
   revisions: DrawingRev[];
 };
+
+/* ---------- forms ---------- */
+
+export type FormFieldType = "passfail" | "yesno" | "tick" | "text" | "number" | "date" | "choice" | "photo" | "signature";
+
+export type FormField = {
+  id: string;
+  label: string;
+  type: FormFieldType;
+  required: boolean;
+  /** the answers offered by a choice field */
+  options?: string[];
+  /** on a pass or fail field: a failed answer needs a photo */
+  photoOnFail?: boolean;
+};
+
+export type FormSection = { id: string; title: string; fields: FormField[] };
+
+export type FormTemplate = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  sections: FormSection[];
+};
+
+export type FormAnswer = {
+  value: string;
+  note?: string;
+  files?: Attachment[];
+  /** a drawn signature as SVG path data */
+  signature?: string;
+};
+
+export type FormRun = {
+  id: string;
+  projectId: string;
+  templateId: string;
+  title: string;
+  /** the form as it was when this one was started, so editing a form never rewrites old records */
+  snapshot: FormSection[];
+  location: string;
+  by: string;
+  date: string;
+  status: "In progress" | "Complete";
+  answers: Record<string, FormAnswer>;
+  completedAt?: string;
+  /** how many failed items were raised as actions */
+  raised?: number;
+};
+
+const ff = (id: string, label: string, type: FormFieldType = "passfail", extra: Partial<FormField> = {}): FormField => ({ id, label, type, required: true, ...extra });
+
+export const seedForms: FormTemplate[] = [
+  {
+    id: "ft-walk",
+    name: "Site safety walk",
+    category: "Safety",
+    description: "A weekly walk of the site, with a photo for anything that fails.",
+    sections: [
+      { id: "s1", title: "Access and housekeeping", fields: [ff("a", "Site entry is signed and gates secure", "passfail", { photoOnFail: true }), ff("b", "Walkways clear of materials and cables", "passfail", { photoOnFail: true }), ff("c", "Waste and skip bins are not overflowing", "passfail")] },
+      { id: "s2", title: "Working at heights", fields: [ff("d", "Edge protection in place and tagged", "passfail", { photoOnFail: true }), ff("e", "Penetrations covered and marked", "passfail", { photoOnFail: true }), ff("f", "Ladders in good condition and secured", "passfail")] },
+      { id: "s3", title: "Sign off", fields: [ff("g", "Anything else to report?", "text", { required: false }), ff("h", "Inspector signature", "signature")] },
+    ],
+  },
+  {
+    id: "ft-pour",
+    name: "Pre-pour concrete checklist",
+    category: "Quality",
+    description: "Checked before concrete is ordered to the slab.",
+    sections: [
+      { id: "s1", title: "Before the pour", fields: [ff("a", "Reinforcement inspected and signed off by the engineer", "passfail", { photoOnFail: true }), ff("b", "Formwork braced and clean", "passfail"), ff("c", "Cover to reinforcement checked", "passfail", { photoOnFail: true }), ff("d", "Penetrations and cast-ins in place", "passfail"), ff("e", "Slab thickness check", "number", { required: false }), ff("f", "Pump and truck access confirmed", "yesno")] },
+      { id: "s2", title: "Record", fields: [ff("g", "Photo of the reinforcement", "photo"), ff("h", "Mix specified", "choice", { options: ["N25", "N32", "N40", "Other"] }), ff("i", "Signed by", "signature")] },
+    ],
+  },
+  {
+    id: "ft-scaffold",
+    name: "Scaffold inspection",
+    category: "Safety",
+    description: "A scaffold is inspected before use and after any change or bad weather.",
+    sections: [
+      { id: "s1", title: "Scaffold", fields: [ff("a", "Scaffold tag is current", "passfail", { photoOnFail: true }), ff("b", "Base plates and sole boards sound", "passfail"), ff("c", "Ties and bracing complete", "passfail", { photoOnFail: true }), ff("d", "Guardrails, midrails and toeboards fitted", "passfail", { photoOnFail: true }), ff("e", "Platforms fully decked, no gaps", "passfail"), ff("f", "Safe access (stair or ladder) provided", "passfail")] },
+      { id: "s2", title: "Sign off", fields: [ff("g", "Date inspected", "date"), ff("h", "Scaffolder signature", "signature")] },
+    ],
+  },
+  {
+    id: "ft-excav",
+    name: "Excavation inspection",
+    category: "Safety",
+    description: "Before anyone enters a trench deeper than 1.5 metres.",
+    sections: [
+      { id: "s1", title: "Excavation", fields: [ff("a", "Services located and marked (Before You Dig)", "passfail", { photoOnFail: true }), ff("b", "Batters or shoring suit the soil", "passfail", { photoOnFail: true }), ff("c", "Spoil kept back from the edge", "passfail"), ff("d", "Safe way in and out within 8 metres", "passfail"), ff("e", "Barriers and signs around the edge", "passfail", { photoOnFail: true }), ff("f", "Depth in metres", "number"), ff("g", "Signed by", "signature")] },
+    ],
+  },
+];
+
+export type SubmittalStatus = "Draft" | "Submitted" | "In review" | "Approved" | "Approved as noted" | "Revise and resubmit" | "Rejected";
+
+export type SubmittalStep = { at: string; by: string; status: SubmittalStatus; note: string };
+
+/** A product, sample or shop drawing sent to the designer for approval before it is ordered or built. */
+export type Submittal = {
+  id: string;
+  projectId: string;
+  number: string;
+  title: string;
+  /** the specification section it answers, such as 03 30 00 Concrete */
+  spec: string;
+  /** who prepared and sent it */
+  from: string;
+  /** who has to approve it */
+  reviewer: string;
+  /** when the reviewer has to respond by */
+  due: string;
+  status: SubmittalStatus;
+  raisedOn: string;
+  /** goes up each time it is sent again */
+  revision: number;
+  history: SubmittalStep[];
+  files?: Attachment[];
+  responseFiles?: Attachment[];
+};
+
+export type TimesheetApproval = {
+  id: string;
+  projectId: string;
+  workerId: string;
+  /** the Monday of the week, yyyy-mm-dd */
+  week: string;
+  /** hours added or taken off by the approver */
+  adjust: number;
+  note: string;
+  approvedBy: string;
+  approvedOn: string;
+};
+
+export const seedSubmittals: Submittal[] = [
+  { id: "sb1", projectId: "p-marsh", number: "SUB-001", title: "Reinforcement shop drawings, Level 3 slab", spec: "03 20 00 Reinforcement", from: "Ridgeway Concreting", reviewer: "Structural engineer", due: addDays(4), status: "In review", raisedOn: addDays(-6), revision: 1, history: [{ at: addDays(-6), by: "Ridgeway Concreting", status: "Submitted", note: "Issued for review." }, { at: addDays(-5), by: "Structural engineer", status: "In review", note: "Received." }] },
+  { id: "sb2", projectId: "p-marsh", number: "SUB-002", title: "Window sample and colour, east elevation", spec: "08 50 00 Windows", from: "Meridian Joinery", reviewer: "Architect", due: addDays(-2), status: "Revise and resubmit", raisedOn: addDays(-16), revision: 1, history: [{ at: addDays(-16), by: "Meridian Joinery", status: "Submitted", note: "Sample and data sheet." }, { at: addDays(-3), by: "Architect", status: "Revise and resubmit", note: "Frame colour does not match the schedule. Resubmit with the specified finish." }] },
+  { id: "sb3", projectId: "p-quarry", number: "SUB-001", title: "Stormwater pipe and pit product data", spec: "02 60 00 Drainage", from: "Sandstone Earthworks", reviewer: "Civil engineer", due: addDays(-10), status: "Approved", raisedOn: addDays(-20), revision: 1, history: [{ at: addDays(-20), by: "Sandstone Earthworks", status: "Submitted", note: "Product data." }, { at: addDays(-11), by: "Civil engineer", status: "Approved", note: "Approved." }] },
+];
 
 export type InspectionSchedule = {
   id: string;

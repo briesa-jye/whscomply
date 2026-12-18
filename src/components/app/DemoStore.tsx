@@ -23,6 +23,12 @@ import {
   seedDefects,
   seedDiaries,
   seedDrawings,
+  seedForms,
+  seedSubmittals,
+  type FormRun,
+  type FormTemplate,
+  type Submittal,
+  type TimesheetApproval,
   seedInductions,
   seedNotices,
   seedRfis,
@@ -175,6 +181,11 @@ type Saved = {
   tasks: ProgTask[];
   notices: Notice[];
   drawings: Drawing[];
+  /** forms people build themselves, and the forms filled in from them */
+  forms: FormTemplate[];
+  formRuns: FormRun[];
+  submittals: Submittal[];
+  timesheets: TimesheetApproval[];
   schedules: InspectionSchedule[];
   invites: Invite[];
   /** who signed on and off each project gate, with the time */
@@ -228,6 +239,10 @@ const SEED: Saved = {
   tasks: seedTasks,
   notices: seedNotices,
   drawings: seedDrawings,
+  forms: seedForms,
+  formRuns: [],
+  submittals: seedSubmittals,
+  timesheets: [],
   schedules: seedSchedules,
   invites: seedInvites,
   gateLog: seedGateLog,
@@ -318,6 +333,10 @@ function migrate(p: Saved): Saved {
       ? p.members
       : p.members.map((m) => (m.name === me.name && m.role === "Site manager" ? { ...m, role: "Admin" as const } : m)),
     adminSeeded: true,
+    forms: p.forms ?? seedForms,
+    formRuns: p.formRuns ?? [],
+    submittals: p.submittals ?? seedSubmittals,
+    timesheets: p.timesheets ?? [],
     gateLog: p.gateLog ?? [],
     siteRequests: p.siteRequests ?? [],
     meetingTemplates: p.meetingTemplates ?? seedMeetingTemplates,
@@ -901,6 +920,10 @@ type Coll =
   | "tasks"
   | "notices"
   | "drawings"
+  | "forms"
+  | "formRuns"
+  | "submittals"
+  | "timesheets"
   | "schedules";
 type Rec<K extends Coll> = Saved[K][number];
 /** the audit line written with a change to one of the simple record lists */
@@ -4055,6 +4078,9 @@ export function scopeOf(s: StoreValue, projectId: string) {
       rfisIn: inP(s.rfis),
       tasksIn: inP(s.tasks),
       drawingsIn: inP(s.drawings),
+      formRunsIn: inP(s.formRuns),
+      submittalsIn: inP(s.submittals),
+      timesheetsIn: inP(s.timesheets),
       schedulesIn: inP(s.schedules),
       noticesIn: all
         ? s.notices

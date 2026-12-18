@@ -20,6 +20,7 @@ import {
   Pill,
 } from "@/components/app/ui";
 import {
+  addDays,
   meetingDue,
   meetingStatus,
   type TemplateItem,
@@ -32,6 +33,42 @@ const initials = (name: string) =>
     .split(" ")
     .map((n) => n[0])
     .join("");
+
+/** The actions that came out of a meeting: written as minutes, tracked with the other actions. */
+function MeetingActions({ projectId, label }: { projectId: string; label: string }) {
+  const s = useScope();
+  const list = s.actions.filter((a) => a.projectId === projectId && a.sourceLabel === label);
+  const [title, setTitle] = useState("");
+  const [owner, setOwner] = useState("");
+  const [due, setDue] = useState(addDays(7));
+  const add = () => {
+    if (!title.trim() || !owner.trim()) return;
+    s.addAction({ projectId, title: title.trim(), source: "Manual", sourceLabel: label, owner: owner.trim(), due });
+    setTitle("");
+  };
+  return (
+    <Card>
+      <CardHead title="Actions arising" sub="What was agreed, who owns it and by when. They also appear under Corrective actions." right={<Pill tone={list.some((a) => a.status === "Open") ? "owed" : "ok"}>{list.filter((a) => a.status === "Open").length} open</Pill>} />
+      {list.length > 0 && (
+        <ul>
+          {list.map((a) => (
+            <li key={a.id} className="flex items-center gap-3 border-b border-line px-5 py-3 text-sm">
+              <input type="checkbox" aria-label={`Mark ${a.title} done`} checked={a.status === "Done"} onChange={() => s.toggleAction(a.id)} className="h-4 w-4 accent-[var(--accent)]" />
+              <span className={`min-w-0 flex-1 ${a.status === "Done" ? "text-ink-soft line-through" : "font-semibold"}`}>{a.title}</span>
+              <span className="text-xs text-ink-soft">{a.owner} · {fmtDate(a.due)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="grid gap-3 p-5 sm:grid-cols-[1.6fr_1fr_9rem_auto]">
+        <input aria-label="Action" className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Agreed action" />
+        <input aria-label="Owner" className={field} value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="Owner" />
+        <input aria-label="Due" type="date" className={field} value={due} onChange={(e) => setDue(e.target.value)} />
+        <button type="button" onClick={add} disabled={!title.trim() || !owner.trim()} className={`${btnDark} disabled:opacity-50`}>Add</button>
+      </div>
+    </Card>
+  );
+}
 
 const hhmm = () => {
   const d = new Date();
@@ -549,6 +586,8 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
               <p className="whitespace-pre-wrap p-5 text-sm">{t.notes}</p>
             </Card>
           )}
+
+          <MeetingActions projectId={t.projectId} label={`Meeting: ${t.topic}`} />
 
           {sections.map((sec) => (
             <Card key={sec.id}>
