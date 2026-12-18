@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "@/components/app/AssigneeField";
 import type { Attachment } from "@/lib/files";
 import { AttachField } from "@/components/app/Attachments";
 import { useState } from "react";
@@ -295,12 +296,7 @@ export default function RfisPage() {
             </Field>
             <ProjectField />
             <Field label="Directed to">
-              <input
-                name="to"
-                required
-                className={field}
-                placeholder="Structural engineer"
-              />
+              <AssigneeField name="to" required placeholder="Structural engineer, or search" />
             </Field>
             <Field label="Raised by">
               <input

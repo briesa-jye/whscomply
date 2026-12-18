@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "@/components/app/AssigneeField";
 import { useState } from "react";
 import { AttachField } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
@@ -156,7 +157,7 @@ export function Fill({ template, run, onClose }: { template?: FormTemplate; run?
         <Card className="mt-4">
           <div className="space-y-3 p-5">
             <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold"><input type="checkbox" checked={raise} onChange={(e) => setRaise(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" /> Raise an action for each failed item ({fails})</label>
-            {raise && <Field label="Owner of the actions"><input className={field} value={owner} onChange={(e) => setOwner(e.target.value)} /></Field>}
+            {raise && <Field label="Owner of the actions"><AssigneeField value={owner} onChange={setOwner} /></Field>}
           </div>
         </Card>
       )}

@@ -255,6 +255,14 @@ export default function PortalProject() {
               .map((d) => ({ key: d.id, node: <Row title={d.title} detail={`${d.location} · due ${fmtDate(d.due)}`} right={<Pill tone={d.status === "Closed" ? "ok" : "owed"}>{d.status}</Pill>} /> }))}
           />
           <List
+            title="Programme tasks for you"
+            empty="No programme tasks are assigned to you."
+            items={here(p.tasks)
+              .filter((t) => !!t.assignee && names.has(t.assignee))
+              .sort((x, y) => x.start.localeCompare(y.start))
+              .map((t) => ({ key: t.id, node: <Row title={t.name} detail={`${fmtDate(t.start)} to ${fmtDate(t.end)}`} right={<span className="text-xs font-semibold tabular-nums">{t.progress}%</span>} /> }))}
+          />
+          <List
             title="Actions for you"
             sub="Mark them done under Actions"
             empty="No actions are assigned to you."

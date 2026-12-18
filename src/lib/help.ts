@@ -676,7 +676,10 @@ Defects move **Open**, **In progress**, **Ready to inspect**, **Closed**. Critic
     icon: "file",
     summary: "Keep the current set, chase answers and plan the work.",
     open: { href: "/dashboard/drawings", label: "Open drawings" },
-    body: `## Drawings
+    body: `## Assigning to people
+Wherever you choose who owns something (a programme task, defect, action or meeting action), start typing and pick from the list of your staff, subcontractor companies and the people who work for them. Picking from the list is what lets a subcontractor see it in their portal under My jobs. A name typed that is not in the list is kept as typed, but no one sees it in a portal.
+
+## Drawings
 Add a drawing and upload the sheet: the AI reads the number, title and revision. If the number already exists it is filed as a **new revision** and the old one is marked superseded, so nobody builds from an out-of-date sheet.
 
 Open a drawing and press **Open sheet** to view it full screen. Drag the sheet to move around it, and use **Ctrl and scroll**, a trackpad pinch or the plus and minus buttons to zoom. Choose **Pin**, **Box**, **Arrow**, **Pen** or **Text** to mark the sheet, and pick a colour for each. **Measure** reads a distance in metres: drawings with no stored picture are drawn to scale, and for an uploaded picture use **Scale** once, dragging along a length you know. Each pin or box can be a plain note, or it can raise an **RFI, a defect or an action** for the project, with the drawing and revision named in it. Marks are numbered and listed beside the sheet, and you tick them off as they are resolved. Marks that are not resolved carry over when you issue the next revision. Marking needs a PNG or JPG of the sheet. A PDF can be read but not marked, and a drawing with no picture shows a drawn sheet you can still mark.

@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "@/components/app/AssigneeField";
 import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import Link from "next/link";
@@ -62,7 +63,7 @@ function MeetingActions({ projectId, label }: { projectId: string; label: string
       )}
       <div className="grid gap-3 p-5 sm:grid-cols-[1.6fr_1fr_9rem_auto]">
         <input aria-label="Action" className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Agreed action" />
-        <input aria-label="Owner" className={field} value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="Owner" />
+        <AssigneeField label="Owner" value={owner} onChange={setOwner} placeholder="Owner" />
         <input aria-label="Due" type="date" className={field} value={due} onChange={(e) => setDue(e.target.value)} />
         <button type="button" onClick={add} disabled={!title.trim() || !owner.trim()} className={`${btnDark} disabled:opacity-50`}>Add</button>
       </div>

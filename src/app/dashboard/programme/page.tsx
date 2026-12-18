@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "@/components/app/AssigneeField";
 import { Select } from "@/components/app/Select";
 import { Fragment, useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -85,7 +86,7 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
           </datalist>
         </Field>
         <Field label="Assigned to">
-          <input className={field} value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Company or person" />
+          <AssigneeField value={assignee} onChange={setAssignee} />
         </Field>
         <Field label="Trade">
           <Select value={trade} onChange={(e) => setTrade(e.target.value)} className={field}>
@@ -455,7 +456,7 @@ export default function ProgrammePage() {
               <input name="phase" className={field} placeholder="For example Structure, Level 3" />
             </Field>
             <Field label="Assigned to">
-              <input name="assignee" className={field} placeholder="Company or person" />
+              <AssigneeField name="assignee" />
             </Field>
             <Field label="Trade">
               <Select name="trade" className={field}>

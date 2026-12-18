@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "@/components/app/AssigneeField";
 import { prepareImage } from "@/lib/files";
 import { saveAttachment } from "@/lib/files";
 import type { Attachment } from "@/lib/files";
@@ -305,12 +306,7 @@ export function SwmsForm({
           </Select>
         </Field>
         <Field label="Owner">
-          <input
-            name="owner"
-            required
-            defaultValue={me.name}
-            className={field}
-          />
+          <AssigneeField name="owner" required defaultValue={me.name} />
         </Field>
         <Field
           label="Is this high risk construction work?"
@@ -620,12 +616,7 @@ export function RiskForm({
         </div>
 
         <Field label="Owner">
-          <input
-            name="owner"
-            required
-            defaultValue={initial?.owner ?? me.name}
-            className={field}
-          />
+          <AssigneeField name="owner" required defaultValue={initial?.owner ?? me.name} />
         </Field>
         <Field label="Next review">
           <input
@@ -1003,14 +994,9 @@ export function ActionForm({
   };
   onSave?: (a: NewAction) => void;
 }) {
-  const { addAction, members, workers, subs, all, scopeId } = useScope();
+  const { addAction, all, scopeId } = useScope();
   const [photos, setPhotos] = useState<Attachment[]>([]);
   const [pid, setPid] = useState(fixed?.projectId ?? (all ? "" : scopeId));
-  const owners = [
-    ...members.map((m) => m.name),
-    ...workers.map((w) => w.name),
-    ...subs.map((x) => x.contact).filter(Boolean),
-  ];
   return (
     <Shell title="New corrective action" onClose={onClose}>
       <form
@@ -1058,18 +1044,7 @@ export function ActionForm({
         )}
         {!fixed && <ProjectField onChange={setPid} />}
         <Field label="Owner">
-          <input
-            name="owner"
-            required
-            list="action-owners"
-            defaultValue={me.name}
-            className={field}
-          />
-          <datalist id="action-owners">
-            {[...new Set(owners)].map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
+          <AssigneeField name="owner" required defaultValue={me.name} />
         </Field>
         <Field label="Due">
           <input

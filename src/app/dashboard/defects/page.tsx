@@ -1,5 +1,6 @@
 "use client";
 
+import { AssigneeField } from "@/components/app/AssigneeField";
 import { LocationField } from "@/components/app/LocationField";
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
@@ -190,18 +191,7 @@ function DefectForm({ onClose }: { onClose: () => void }) {
           </Select>
         </Field>
         <Field label="Assigned to">
-          <input
-            required
-            list="defect-assignees"
-            value={v.assignee}
-            onChange={set("assignee")}
-            className={field}
-          />
-          <datalist id="defect-assignees">
-            {assignees.map((a) => (
-              <option key={a} value={a} />
-            ))}
-          </datalist>
+          <AssigneeField required value={v.assignee} onChange={(x) => setV((p) => ({ ...p, assignee: x }))} />
         </Field>
         <Field label="Due">
           <input
