@@ -8,6 +8,7 @@ import { Navbar } from "@/components/Navbar";
 import Link from "next/link";
 import { states, topics } from "@/lib/content";
 import { topicGroups } from "@/lib/content-pm";
+import { FooterBackdrop } from "@/components/FooterBackdrop";
 import { JsonLd } from "@/lib/jsonld";
 import { CONTACT_EMAIL, DEFAULT_DESCRIPTION, KEYWORDS, PLANS, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import "./globals.css";
@@ -92,7 +93,6 @@ const links = [
   ["Pricing", "/pricing"],
   ["About", "/about"],
   ["Resources", "/resources"],
-  ["Demo dashboard", "/dashboard"],
   ["Login", "/login"],
   ["Sign up", "/signup"],
   ["Support", "/support"],
@@ -189,8 +189,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               />
             }
             footer={
-              <footer className="mt-28 overflow-hidden bg-ink text-bg">
-                <div className="mx-auto max-w-6xl px-5 pt-16 sm:px-8">
+              <footer className="relative mt-28 overflow-hidden bg-ink text-bg">
+                <FooterBackdrop />
+                <div className="relative mx-auto max-w-6xl px-5 pt-16 sm:px-8">
                   <div className="flex flex-col justify-between gap-10 md:flex-row">
                     <p className="max-w-sm font-display text-2xl font-semibold leading-snug">
                       Run the whole build. Prove the safety.
