@@ -1,43 +1,37 @@
-/** Soft contour lines in light orange, like a survey map of the land. Pure shapes, nothing culturally borrowed. */
-function ring(cx: number, cy: number, r: number, seed: number) {
-  const pts: string[] = [];
-  const n = 72;
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const wob =
-      1 +
-      0.09 * Math.sin(a * 3 + seed) +
-      0.05 * Math.sin(a * 5 + seed * 2.3) +
-      0.03 * Math.sin(a * 8 + seed * 0.7);
-    const x = cx + Math.cos(a) * r * wob * 1.35;
-    const y = cy + Math.sin(a) * r * wob * 0.7;
-    pts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`);
-  }
-  return pts.join(" ") + "Z";
-}
+/**
+ * A halftone dot field in light orange: dots on a plain grid that swell and
+ * shrink in slow diagonal waves. A print-style gradient, deliberately not
+ * borrowed from any cultural art.
+ */
+const STEP = 26;
+const COLS = 56;
+const ROWS = 22;
 
 export function FooterBackdrop() {
-  const centres: [number, number, number][] = [
-    [260, 330, 1.2],
-    [1050, 260, 4.1],
-  ];
+  const dots: { x: number; y: number; r: number }[] = [];
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const x = col * STEP + (row % 2 ? STEP / 2 : 0);
+      const y = row * STEP;
+      const wave =
+        0.5 +
+        0.5 * Math.sin(x * 0.011 + y * 0.016) * Math.cos(x * 0.006 - y * 0.012);
+      const fade = Math.min(1, row / 8); // clearer towards the top
+      const r = 1 + wave * 5.2 * fade;
+      if (r > 1.2) dots.push({ x, y, r: Math.round(r * 10) / 10 });
+    }
+  }
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 1400 520"
-      preserveAspectRatio="xMidYMid slice"
-      className="pointer-events-none absolute inset-0 h-full w-full [mask-image:linear-gradient(to_bottom,transparent,#000_35%)]"
+      viewBox={`0 0 ${COLS * STEP} ${ROWS * STEP}`}
+      preserveAspectRatio="xMidYMax slice"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.28] [mask-image:linear-gradient(to_bottom,transparent,#000_45%)]"
     >
-      <g fill="none" stroke="var(--accent)" strokeWidth="1.1">
-        {centres.map(([cx, cy, seed]) =>
-          Array.from({ length: 16 }, (_, i) => (
-            <path
-              key={`${cx}-${i}`}
-              d={ring(cx, cy, 26 + i * 30, seed + i * 0.12)}
-              opacity={0.34 - i * 0.015}
-            />
-          )),
-        )}
+      <g fill="var(--accent)">
+        {dots.map((d, i) => (
+          <circle key={i} cx={d.x} cy={d.y} r={d.r} />
+        ))}
       </g>
     </svg>
   );
