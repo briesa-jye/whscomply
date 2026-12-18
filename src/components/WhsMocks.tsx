@@ -23,13 +23,13 @@ function AppWindow({
   children: ReactNode;
 }) {
   return (
-    <div className="lift relative overflow-hidden rounded-[1.75rem] bg-[linear-gradient(140deg,oklch(0.19_0.02_255),oklch(0.32_0.04_255))] pl-4 pt-5 shadow-[0_40px_90px_-40px_oklch(0.23_0.02_255/0.7)] sm:pl-8 sm:pt-8">
+    <div className="lift relative overflow-hidden rounded-3xl bg-[linear-gradient(140deg,oklch(0.19_0.02_255),oklch(0.32_0.04_255))] p-2 shadow-[0_40px_90px_-40px_oklch(0.23_0.02_255/0.7)] sm:p-2.5">
       {/* light spilling in from the left edge */}
       <div
         aria-hidden="true"
         className="glow pointer-events-none absolute h-56 w-56 rounded-full bg-accent/80 blur-3xl"
       />
-      <div className="relative -mr-4 overflow-hidden rounded-tl-2xl bg-surface text-ink ring-1 ring-white/20">
+      <div className="relative overflow-hidden rounded-xl bg-surface text-left text-ink ring-1 ring-white/20">
         {/* browser chrome */}
         <div className="bg-[oklch(0.94_0.01_85)] px-3 pt-2.5">
           <div className="flex items-end gap-3">
