@@ -1,5 +1,6 @@
 "use client";
 
+import { MultiSelect } from "@/components/app/MultiSelect";
 import { useState } from "react";
 import { Actions, fd, Shell, TicketForm } from "@/components/app/forms";
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
@@ -179,21 +180,8 @@ export default function PortalCrew() {
                   The builder approves each worker for each site before their
                   induction.
                 </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {p.myProjects.map((pr) => (
-                    <label
-                      key={pr.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm has-[:checked]:border-ink has-[:checked]:bg-tint"
-                    >
-                      <input
-                        type="checkbox"
-                        name={`p-${pr.id}`}
-                        defaultChecked
-                        className="accent-[var(--ink)]"
-                      />
-                      {pr.name}
-                    </label>
-                  ))}
+                <div className="mt-2">
+                  <MultiSelect label="Request site access for" noun="project" prefix="p-" placeholder="Search projects" options={p.myProjects.map((pr) => ({ id: pr.id, label: pr.name }))} defaultSelected={p.myProjects.map((pr) => pr.id)} />
                 </div>
               </fieldset>
             )}

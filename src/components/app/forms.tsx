@@ -1,5 +1,6 @@
 "use client";
 
+import { MultiSelect } from "@/components/app/MultiSelect";
 import { AssigneeField } from "@/components/app/AssigneeField";
 import { prepareImage } from "@/lib/files";
 import { saveAttachment } from "@/lib/files";
@@ -1129,21 +1130,8 @@ export function WorkerForm({ onClose }: { onClose: () => void }) {
         </Field>
         <fieldset className="sm:col-span-2">
           <legend className="text-sm font-medium">Assigned projects</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {projects.map((p) => (
-              <label
-                key={p.id}
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm has-[:checked]:border-ink has-[:checked]:bg-tint"
-              >
-                <input
-                  type="checkbox"
-                  name={`p-${p.id}`}
-                  defaultChecked={all ? false : p.id === scopeId}
-                  className="accent-[var(--ink)]"
-                />
-                {p.name}
-              </label>
-            ))}
+          <div className="mt-2">
+            <MultiSelect label="Assigned projects" noun="project" prefix="p-" placeholder="Search projects" options={projects.map((p) => ({ id: p.id, label: p.name }))} defaultSelected={all ? [] : [scopeId]} />
           </div>
         </fieldset>
         <div className="sm:col-span-2">
@@ -1328,21 +1316,8 @@ export function SubForm({ onClose }: { onClose: () => void }) {
         </Field>
         <fieldset className="sm:col-span-2">
           <legend className="text-sm font-medium">Invite to</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {projects.map((p) => (
-              <label
-                key={p.id}
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm has-[:checked]:border-ink has-[:checked]:bg-tint"
-              >
-                <input
-                  type="checkbox"
-                  name={`p-${p.id}`}
-                  defaultChecked={all ? false : p.id === scopeId}
-                  className="accent-[var(--ink)]"
-                />
-                {p.name}
-              </label>
-            ))}
+          <div className="mt-2">
+            <MultiSelect label="Invite to projects" noun="project" prefix="p-" placeholder="Search projects" options={projects.map((p) => ({ id: p.id, label: p.name }))} defaultSelected={all ? [] : [scopeId]} />
           </div>
         </fieldset>
         <div className="sm:col-span-2">

@@ -99,7 +99,11 @@ export function Select({
   const [active, setActive] = useState(0);
   const [pos, setPos] = useState({ left: 0, top: 0, minWidth: 0, up: false });
   const btn = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLUListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const [q, setQ] = useState("");
+  const searchable = opts.length > 7;
+  const needle = q.trim().toLowerCase();
+  const matches = (o: Opt) => !needle || o.label.toLowerCase().includes(needle);
   const native = useRef<HTMLSelectElement>(null);
   const uid = useId();
   const typed = useRef({ text: "", t: 0 });
@@ -133,6 +137,7 @@ export function Select({
   const openList = () => {
     if (disabled || !opts.length) return;
     place();
+    setQ("");
     const i = opts.findIndex((o) => o.value === current);
     setActive(i >= 0 ? i : Math.max(0, opts.findIndex((o) => !o.disabled)));
     setOpen(true);
@@ -149,7 +154,7 @@ export function Select({
   // close on an outside click, on scroll elsewhere and on resize
   useEffect(() => {
     if (!open) return;
-    list.current?.focus({ preventScroll: true });
+    (list.current?.querySelector<HTMLElement>("input") ?? list.current)?.focus({ preventScroll: true });
     const down = (e: MouseEvent) => {
       const t = e.target as Node;
       if (btn.current?.contains(t) || list.current?.contains(t)) return;
@@ -177,12 +182,14 @@ export function Select({
   const step = (from: number, dir: 1 | -1) => {
     for (let n = 1; n <= opts.length; n++) {
       const i = (from + dir * n + opts.length * 2) % opts.length;
-      if (!opts[i].disabled) return i;
+      if (!opts[i].disabled && matches(opts[i])) return i;
     }
     return from;
   };
 
   const onListKey = (e: ReactKeyboardEvent) => {
+    const inSearch = (e.target as HTMLElement).tagName === "INPUT";
+    if (inSearch && (e.key === " " || e.key === "Home" || e.key === "End" || (e.key.length === 1 && !e.metaKey && !e.ctrlKey))) return;
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -204,9 +211,9 @@ export function Select({
       choose(active);
     } else if (e.key === "Tab") {
       setOpen(false);
-    } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+    } else if (!searchable && e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
       // typing a few letters jumps to the matching choice
-      const now = Date.now();
+      const now = e.timeStamp;
       typed.current.text = now - typed.current.t > 700 ? e.key.toLowerCase() : typed.current.text + e.key.toLowerCase();
       typed.current.t = now;
       const i = opts.findIndex((o) => !o.disabled && o.label.toLowerCase().startsWith(typed.current.text));
@@ -278,25 +285,46 @@ export function Select({
 
       {open &&
         createPortal(
-          <ul
+          <div
             ref={list}
-            id={`${uid}-list`}
-            role="listbox"
             tabIndex={-1}
-            aria-activedescendant={`${uid}-o${active}`}
-            aria-label={aria["aria-label"]}
             onKeyDown={onListKey}
             style={{
               position: "fixed",
               left: pos.left,
               top: pos.up ? undefined : pos.top,
               bottom: pos.up ? window.innerHeight - pos.top : undefined,
-              minWidth: pos.minWidth,
+              minWidth: Math.max(pos.minWidth, searchable ? 240 : 0),
               maxWidth: "min(28rem, calc(100vw - 1rem))",
             }}
-            className="z-[90] max-h-72 w-max overflow-y-auto rounded-2xl border border-line bg-surface py-1 shadow-2xl outline-none"
+            className="z-[90] w-max overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl outline-none"
+          >
+          {searchable && (
+            <div className="border-b border-line p-2">
+              <input
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  const n = e.target.value.trim().toLowerCase();
+                  const f = opts.findIndex((o) => !o.disabled && (!n || o.label.toLowerCase().includes(n)));
+                  if (f >= 0) setActive(f);
+                }}
+                placeholder="Search"
+                aria-label="Search the list"
+                autoComplete="off"
+                className="w-full rounded-lg bg-tint px-3 py-2 text-sm outline-none placeholder:text-ink-soft"
+              />
+            </div>
+          )}
+          <ul
+            id={`${uid}-list`}
+            role="listbox"
+            aria-activedescendant={`${uid}-o${active}`}
+            aria-label={aria["aria-label"]}
+            className="max-h-64 overflow-y-auto py-1"
           >
             {opts.map((o, i) => {
+              if (!matches(o)) return null;
               const header = o.group !== undefined && o.group !== lastGroup ? o.group : null;
               lastGroup = o.group;
               return (
@@ -325,7 +353,9 @@ export function Select({
                 </Fragment>
               );
             })}
-          </ul>,
+            {needle && !opts.some(matches) && <li role="presentation" className="px-4 py-3 text-sm text-ink-soft">Nothing matches.</li>}
+          </ul>
+          </div>,
           document.body,
         )}
     </div>
