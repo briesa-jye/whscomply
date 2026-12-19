@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { CloseProjectModal } from "@/components/app/CloseProjectModal";
 import { ALL, useStore } from "@/components/app/DemoStore";
 import { Modal } from "@/components/app/Modal";
+import { ClientUpdate } from "@/components/app/ClientUpdate";
 import { ProjectDashboard } from "@/components/app/ProjectDashboard";
 import { SectionFields } from "@/components/app/ProjectFields";
 import { SectionView } from "@/components/app/ProjectView";
@@ -37,7 +38,7 @@ import {
   type SectionId,
 } from "@/lib/projects";
 
-const TABS = ["Dashboard", "Team", "Site access", "Details"] as const;
+const TABS = ["Dashboard", "Team", "Site access", "Client update", "Details"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function ProjectDetail() {
@@ -201,6 +202,8 @@ export default function ProjectDetail() {
         </>
       ) : tab === "Team" ? (
         <ProjectTeam project={p} readOnly={closed} />
+      ) : tab === "Client update" ? (
+        <ClientUpdate projectId={p.id} />
       ) : tab === "Site access" ? (
         <SiteAccess project={p} readOnly={closed} />
       ) : (

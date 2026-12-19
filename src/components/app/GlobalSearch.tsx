@@ -85,7 +85,6 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       words: "revisions plans sheets",
     },
     { title: "Clear to start", href: "/dashboard/clearance", icon: "check", words: "clearance ready start swms tickets induction permit plant blocked foreman morning" },
-    { title: "Client update", href: "/dashboard/client-update", icon: "file", words: "client owner progress report update email pdf" },
     { title: "My work", href: "/dashboard/my-work", icon: "check", words: "assigned to me tasks to do mine" },
     { title: "Submittals", href: "/dashboard/submittals", icon: "clipboard", words: "shop drawings samples product data approval review" },
     { title: "Forms and inspections", href: "/dashboard/forms", icon: "check", words: "checklist builder template pass fail photo signature" },

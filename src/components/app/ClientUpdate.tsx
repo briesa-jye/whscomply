@@ -2,18 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
-import { Select } from "@/components/app/Select";
 import { Thumb } from "@/components/app/Attachments";
 import { ClientReportPanel } from "@/components/app/ai-drafts";
-import { useScope } from "@/components/app/DemoStore";
-import { btnLight, Card, EmptyState, Field, field, PageHeading } from "@/components/app/ui";
+import { useStore } from "@/components/app/DemoStore";
+import { btnLight, Card, EmptyState, Field, field } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
 import { addDaysTo } from "@/lib/reports";
 
-export default function ClientUpdatePage() {
-  const s = useScope();
-  const [pick, setPick] = useState("");
-  const projectId = s.all ? pick : s.scopeId;
+export function ClientUpdate({ projectId }: { projectId: string }) {
+  const s = useStore();
   const [from, setFrom] = useState(() => addDaysTo(todayISO(), -6));
   const [to, setTo] = useState(todayISO());
   const p = s.projects.find((x) => x.id === projectId);
@@ -33,32 +30,19 @@ export default function ClientUpdatePage() {
 
   return (
     <>
-      <PageHeading
-        title="Client update"
-        sub="A plain progress update for the owner: where the job is, what finished, what is next and what you need from them. Write it with AI, check it, print it or save it as a PDF."
-        actions={
-          <button type="button" disabled={!p} onClick={() => window.print()} className={`${btnLight} disabled:opacity-50`}>
-            <Icon name="download" className="h-4 w-4" /> Print or save as PDF
-          </button>
-        }
-      />
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        {s.all && (
-          <Field label="Project">
-            <Select value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
-              <option value="">Choose a project</option>
-              {s.projects.map((x) => (
-                <option key={x.id} value={x.id}>{x.name}</option>
-              ))}
-            </Select>
-          </Field>
-        )}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-xl text-sm text-ink-soft">A plain progress update for the owner: where the job is, what finished, what is next and what you need from them. Write it with AI, check it, then print it or save it as a PDF.</p>
+        <button type="button" onClick={() => window.print()} className={btnLight}>
+          <Icon name="download" className="h-4 w-4" /> Print or save as PDF
+        </button>
+      </div>
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 sm:max-w-md">
         <Field label="From"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className={field} /></Field>
         <Field label="To"><input type="date" value={to} min={from} max={todayISO()} onChange={(e) => setTo(e.target.value)} className={field} /></Field>
       </div>
 
       {!p ? (
-        <EmptyState title="Choose a project" body="The update is written from one project's records." />
+        <EmptyState title="Project not found" />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
           <div className="space-y-4 print:hidden">
