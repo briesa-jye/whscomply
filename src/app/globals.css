@@ -696,3 +696,37 @@ main .grid > * {
 .site .motion .hero-light {
   animation: none;
 }
+
+/*
+ * The product (dashboard, portal, dialogs) uses squarer shapes than the marketing site: buttons, chips, tabs
+ * and fields have a small corner radius, cards a slightly larger one. Circles stay circles, so only
+ * pill-shaped controls (a rounded-full element with horizontal padding) and segmented groups are changed.
+ * Anything inside .site keeps its own softer shapes.
+ */
+.rounded-full:where([class*="px-"]):not(.site *) {
+  border-radius: 0.5rem;
+}
+.rounded-full:where([class*="px-"][class*="text-[11px]"], [class*="px-"][class*="text-[10px]"], [class*="px-1.5"], [class*="px-2 "]):not(.site *) {
+  border-radius: 0.375rem;
+}
+.rounded-full.bg-tint:where([class*="p-1"]):not(.site *) {
+  border-radius: 0.75rem;
+}
+.rounded-2xl:not(.site *) {
+  border-radius: 0.75rem;
+}
+.rounded-xl:not(.site *) {
+  border-radius: 0.5rem;
+}
+.rounded-\[10px\]:not(.site *) {
+  border-radius: 0.5rem;
+}
+.rounded-full:where([class*="pl-"][class*="pr-"]):not(.site *) {
+  border-radius: 0.5rem;
+}
+button.rounded-full:where([class*="w-9"], [class*="w-10"], [class*="w-11"]):not(.site *) {
+  border-radius: 0.5rem;
+}
+.lg\:rounded-2xl:not(.site *) {
+  border-radius: 0.75rem;
+}
