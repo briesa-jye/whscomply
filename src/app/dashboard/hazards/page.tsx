@@ -1,5 +1,6 @@
 "use client";
 
+import { actionFrom } from "@/lib/links";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -69,12 +70,7 @@ export default function HazardsPage() {
   const maxWorst = Math.max(1, ...worst.map((w) => w.n));
 
   const actionsFor = (i: Incident) =>
-    s.actionsIn.filter(
-      (a) =>
-        a.source === "Incident" &&
-        a.sourceLabel === i.title &&
-        a.projectId === i.projectId,
-    );
+    s.actionsIn.filter((a) => actionFrom(a, "Incident", i));
 
   const list = all
     .filter(

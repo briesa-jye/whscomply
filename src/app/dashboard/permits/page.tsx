@@ -4,7 +4,8 @@ import { AttachField } from "@/components/app/Attachments";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
-import { PermitForm } from "@/components/app/forms2";
+import Link from "next/link";
+import { PermitForm, PermitCloseForm } from "@/components/app/forms2";
 import {
   btnDark,
   btnLight,
@@ -25,6 +26,7 @@ export default function PermitsPage() {
   const [f, setF] = useState<(typeof FILTERS)[number]>("Active");
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [closing, setClosing] = useState<string | null>(null);
 
   const list = s.permitsIn
     .filter((p) =>
@@ -131,6 +133,26 @@ export default function PermitsPage() {
                         {p.until !== p.from && ` to ${fmtDate(p.until)}`}
                         {p.approver && ` · approved by ${p.approver}`}
                       </p>
+                      {(() => {
+                        const task = s.tasks.find((t) => t.id === p.taskId);
+                        const sw = s.swms.find((w) => w.id === p.swmsId);
+                        return (
+                          <p className="mb-3 text-xs text-ink-soft">
+                            {task ? `Task: ${task.name}` : "No programme task linked"}
+                            {" · "}
+                            {sw ? (
+                              <>
+                                SWMS:{" "}
+                                <Link href={`/dashboard/swms/${sw.id}`} className="font-semibold text-ink underline">{sw.title}</Link>
+                                {sw.status !== "Active" && ` (${sw.status.toLowerCase()}, so the permit cannot be approved)`}
+                              </>
+                            ) : (
+                              "No SWMS linked"
+                            )}
+                            {p.approvedAt && ` · approved ${p.approvedAt}`}
+                          </p>
+                        );
+                      })()}
                       <ul className="grid gap-2 sm:grid-cols-2">
                         {p.checks.map((c) => (
                           <li key={c.id}>
@@ -156,6 +178,12 @@ export default function PermitsPage() {
                       <div className="mt-4">
                         <AttachField compact label="Add photo evidence" files={p.files ?? []} onChange={(f) => s.setEvidence("permits", p.id, f)} />
                       </div>
+                      {p.closeOut && (
+                        <p className="mt-4 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink-soft">
+                          Closed out by {p.closeOut.by} at {p.closeOut.at}. Work finished, area safe and isolations removed.
+                          {p.closeOut.note && ` Note: ${p.closeOut.note}`}
+                        </p>
+                      )}
                       <div className="mt-4 flex flex-wrap justify-end gap-2">
                         {p.status === "Requested" && (
                           <>
@@ -170,8 +198,8 @@ export default function PermitsPage() {
                             </button>
                             <button
                               type="button"
-                              disabled={!ready}
-                              title={!ready ? "Tick every check first" : ""}
+                              disabled={!ready || (!!p.swmsId && s.swms.find((w) => w.id === p.swmsId)?.status !== "Active")}
+                              title={!ready ? "Tick every check first" : p.swmsId && s.swms.find((w) => w.id === p.swmsId)?.status !== "Active" ? "The linked SWMS is not active" : ""}
                               onClick={() =>
                                 s.setPermitStatus(p.id, "Approved")
                               }
@@ -185,7 +213,7 @@ export default function PermitsPage() {
                         {p.status === "Approved" && (
                           <button
                             type="button"
-                            onClick={() => s.setPermitStatus(p.id, "Closed")}
+                            onClick={() => setClosing(p.id)}
                             className={btnDark}
                           >
                             Close out permit
@@ -200,6 +228,13 @@ export default function PermitsPage() {
           </ul>
         )}
       </Card>
+      {closing && (
+        <PermitCloseForm
+          title={s.permits.find((x) => x.id === closing)?.title ?? ""}
+          onClose={() => setClosing(null)}
+          onSave={(c) => s.closePermit(closing, c)}
+        />
+      )}
       {adding && <PermitForm onClose={() => setAdding(false)} />}
     </>
   );

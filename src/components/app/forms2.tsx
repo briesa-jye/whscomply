@@ -14,7 +14,7 @@ import {
 } from "@/lib/data";
 import { addDays, type Doc } from "@/lib/data";
 import { todayISO } from "@/lib/format";
-import { useScope } from "./DemoStore";
+import { useScope, useStore } from "./DemoStore";
 import { Actions, fd, ProjectField, Shell } from "./forms";
 import { Field, field } from "./ui";
 
@@ -65,6 +65,9 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
   const [photos, setPhotos] = useState<Attachment[]>([]);
   const [pid, setPid] = useState(all ? "" : scopeId);
   const [kind, setKind] = useState<PermitKind>("Hot work");
+  const st = useStore();
+  const tasksHere = st.tasks.filter((t) => t.projectId === pid);
+  const swmsHere = st.swms.filter((w) => w.projectId === pid && w.status !== "Superseded");
   return (
     <Shell
       title="Request a permit to work"
@@ -84,6 +87,8 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
             issuedTo: g("issuedTo"),
             from: g("from"),
             until: g("until"),
+            taskId: g("taskId") || undefined,
+            swmsId: g("swmsId") || undefined,
             files: photos,
           });
           onClose();
@@ -148,6 +153,22 @@ export function PermitForm({ onClose }: { onClose: () => void }) {
             defaultValue={todayISO()}
             className={field}
           />
+        </Field>
+        <Field label="Programme task" hint="so the permit shows against the work">
+          <Select name="taskId" defaultValue="" className={field} disabled={!pid}>
+            <option value="">{pid ? "Not linked" : "Choose the project first"}</option>
+            {tasksHere.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="SWMS that covers it" hint="the permit does not replace the SWMS">
+          <Select name="swmsId" defaultValue="" className={field} disabled={!pid}>
+            <option value="">{pid ? "Not linked" : "Choose the project first"}</option>
+            {swmsHere.map((w) => (
+              <option key={w.id} value={w.id}>{w.title}{w.status === "Draft" ? " (draft)" : ""}</option>
+            ))}
+          </Select>
         </Field>
         <div className="sm:col-span-2">
           <AttachField files={photos} onChange={setPhotos} />
@@ -346,6 +367,48 @@ export function DocumentForm({ onClose }: { onClose: () => void }) {
         <div className="sm:col-span-2">
           <Actions onClose={onClose} submit="Add document" />
         </div>
+      </form>
+    </Shell>
+  );
+}
+
+/** The handback: the person who did the work confirms it is finished and the area is safe, then the permit closes. */
+export function PermitCloseForm({
+  title,
+  onClose,
+  onSave,
+}: {
+  title: string;
+  onClose: () => void;
+  onSave: (c: { complete: boolean; safe: boolean; isolations: boolean; note: string }) => void;
+}) {
+  const [c, setC] = useState({ complete: false, safe: false, isolations: false });
+  const ready = c.complete && c.safe && c.isolations;
+  const tick = (k: keyof typeof c, label: string) => (
+    <label className="flex items-start gap-3 text-sm">
+      <input type="checkbox" checked={c[k]} onChange={(e) => setC({ ...c, [k]: e.target.checked })} className="mt-0.5 h-4 w-4" />
+      {label}
+    </label>
+  );
+  return (
+    <Shell title="Close out the permit" sub={title} onClose={onClose}>
+      <form
+        onSubmit={(e) => {
+          const g = fd(e);
+          if (!ready) return;
+          onSave({ ...c, note: g("note") });
+          onClose();
+        }}
+        className="space-y-4"
+      >
+        {tick("complete", "The work is finished, or has been stopped")}
+        {tick("safe", "The area is safe: tools and materials removed, guards back, nothing left hot or open")}
+        {tick("isolations", "Isolations, barriers and signs have been removed or handed back")}
+        <Field label="Note" hint="anything left to do, or anything the next shift should know">
+          <textarea name="note" rows={3} className={field} />
+        </Field>
+        <p className="text-xs text-ink-soft">Your name and the time are recorded with this.</p>
+        <Actions onClose={onClose} submit="Close out permit" disabled={!ready} />
       </form>
     </Shell>
   );

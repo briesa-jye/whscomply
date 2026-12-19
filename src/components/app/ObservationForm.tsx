@@ -1,8 +1,9 @@
 "use client";
 
+import { dueByRisk } from "@/lib/actions";
 import { useState } from "react";
 import type { IncidentDraft, ScanNotes } from "@/lib/ai-types";
-import { me, addDays, type RiskLevel } from "@/lib/data";
+import { me, type RiskLevel } from "@/lib/data";
 import { todayISO, fmtDate } from "@/lib/format";
 import { isObservationType } from "@/lib/incidents";
 import { aiBtn, AiPanel, AiProblem, Busy, FileButton, Sparkle, TextTools, useAi, AiFilled, filledItems, useAiFill } from "./ai";
@@ -97,8 +98,9 @@ export function ObservationForm({
               title: a.t,
               source: "Incident",
               sourceLabel: v.title,
+              sourceId: id,
               owner: v.reporter,
-              due: addDays(3),
+              due: dueByRisk(v.potential as RiskLevel),
             });
           onReported?.(id);
           onClose();

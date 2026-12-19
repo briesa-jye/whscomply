@@ -265,6 +265,18 @@ export function SiteAccess({
               Sign on
             </button>
           ))}
+        {!readOnly && !on && why.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              const reason = window.prompt(`Sign ${w.name} on although: ${why.join(", ").toLowerCase()}.\n\nWhy is this allowed? Your reason is kept in the record.`);
+              if (reason && reason.trim().length >= 5) s.signOn(project.id, w.id, { override: reason.trim() });
+            }}
+            className="text-xs font-semibold underline"
+          >
+            Sign on anyway
+          </button>
+        )}
       </li>
     );
   };

@@ -17,7 +17,8 @@ import {
 import { ExportButtons } from "@/components/app/ExportButtons";
 import { daysUntil } from "@/lib/data";
 import { fmtDate, todayISO } from "@/lib/format";
-import { actionsReport, closeProblem } from "@/lib/registers";
+import { actionsReport } from "@/lib/registers";
+import { useActionClose } from "@/components/app/ActionClose";
 
 const FILTERS = ["Open", "Overdue", "Done", "All"] as const;
 
@@ -25,7 +26,7 @@ export default function ActionsPage() {
   const s = useScope();
   const [f, setF] = useState<(typeof FILTERS)[number]>("Open");
   const [adding, setAdding] = useState(false);
-  const [blocked, setBlocked] = useState<string | null>(null);
+  const close = useActionClose();
 
   const list = s.actionsIn
     .filter((a) =>
@@ -58,9 +59,9 @@ export default function ActionsPage() {
           </>
         }
       />
-      {blocked && (
+      {close.blocked && (
         <p role="alert" className="mb-4 flex items-center gap-2 rounded-xl bg-accent/15 px-4 py-3 text-sm font-semibold">
-          <Icon name="camera" className="h-4 w-4 shrink-0" /> {blocked}
+          <Icon name="camera" className="h-4 w-4 shrink-0" /> {close.blocked}
         </p>
       )}
       <Card>
@@ -88,11 +89,7 @@ export default function ActionsPage() {
                   <button
                     type="button"
                     aria-label={done ? "Reopen action" : "Mark action done"}
-                    onClick={() => {
-                      const problem = done ? null : closeProblem(a);
-                      setBlocked(problem ? `${a.title}: ${problem}` : null);
-                      if (!problem) s.toggleAction(a.id);
-                    }}
+                    onClick={() => close.request(a)}
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-[1.5px] ${done ? "border-ink bg-ink text-bg" : "border-ink-soft/50 hover:border-ink"}`}
                   >
                     {done && <Icon name="check" className="h-3 w-3" />}
@@ -109,6 +106,11 @@ export default function ActionsPage() {
                       {a.source}: {a.sourceLabel}
                       {a.location && ` · ${a.location}`}
                     </span>
+                    {done && a.closeNote && (
+                      <span className="block text-xs text-ink-soft">
+                        Done: {a.closeNote}{a.closedBy && ` (${a.closedBy}${a.closedAt ? `, ${a.closedAt}` : ""})`}
+                      </span>
+                    )}
                     {a.requirePhoto && !done && (
                       <span className="mt-1 inline-block">
                         <Pill tone={a.files?.length ? "neutral" : "owed"}>{a.files?.length ? "Photo attached" : "Photo needed to close"}</Pill>
@@ -151,6 +153,7 @@ export default function ActionsPage() {
           </ul>
         )}
       </Card>
+      {close.dialog}
       {adding && <ActionForm onClose={() => setAdding(false)} />}
     </>
   );

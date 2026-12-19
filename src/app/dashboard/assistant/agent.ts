@@ -1,3 +1,4 @@
+import { actionFrom } from "@/lib/links";
 import type { useStore } from "@/components/app/DemoStore";
 import { subCapReason, workerCapReason } from "@/lib/usage";
 import { toolByName } from "@/lib/agent-tools";
@@ -547,20 +548,10 @@ export async function executeTool(
                 nextToDo:
                   nextToDo(
                     i,
-                    store.actions.filter(
-                      (a) =>
-                        a.source === "Incident" &&
-                        a.sourceLabel === i.title &&
-                        a.projectId === i.projectId,
-                    ),
+                    store.actions.filter((a) => actionFrom(a, "Incident", i)),
                   ) || null,
                 cause: i.cause || null,
-                openActions: store.actions.filter(
-                  (a) =>
-                    a.source === "Incident" &&
-                    a.sourceLabel === i.title &&
-                    a.status === "Open",
-                ).length,
+                openActions: store.actions.filter((a) => actionFrom(a, "Incident", i) && a.status === "Open").length,
                 path: `/dashboard/incidents/${i.id}`,
               })),
           ),

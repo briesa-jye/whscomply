@@ -48,6 +48,7 @@ import {
   siteOnboardingBlockers,
   siteOnboardingProblems,
   siteOnboardingOk,
+  signOnBlockers,
   plantApproval,
   onRegister,
   seedSiteRequests,
@@ -76,7 +77,9 @@ import {
   type Doc,
   type Drill,
   type MeetingKind,
+  addDays,
   type Permit,
+  type PermitCloseOut,
   type Plant,
   type Visitor,
   type GateEvent,
@@ -108,7 +111,7 @@ import {
   type Ticket,
   type Worker,
 } from "@/lib/data";
-import { canCreateProjects } from "@/lib/roles";
+import { canCreateProjects, canDo, NOT_ALLOWED, type Ability } from "@/lib/roles";
 import {
   operatorCheck,
   plantCommissioned,
@@ -403,6 +406,13 @@ const localNow = () => {
 };
 
 /** "yyyy-mm-dd hh:mm" for now, the format used for gate and visitor times. */
+/** Whether the signed-in person's role allows a step. Tells them when it does not. */
+function allowed(ability: Ability): boolean {
+  if (canDo(current().members, ability)) return true;
+  if (typeof window !== "undefined") window.alert(NOT_ALLOWED);
+  return false;
+}
+
 const stamp = () => {
   const d = new Date();
   return `${todayISO()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -566,6 +576,8 @@ export type NewPermit = Pick<
   | "issuedTo"
   | "from"
   | "until"
+  | "taskId"
+  | "swmsId"
 >;
 export type NewPlant = Pick<
   Plant,
@@ -651,7 +663,7 @@ type Store = Saved & {
   /** `what` names the change in the audit log, for example "the approvals and insurance". */
   updateProject: (id: string, patch: Partial<Project>, what?: string) => void;
   /** `via` is set when the person checked themselves in or out by location. */
-  signOn: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
+  signOn: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside" | "override">) => void;
   signOff: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
   /** a shift someone forgot to sign for: the day and the times they were on site, entered by hand and kept on the audit log */
   addShift: (projectId: string, workerId: string, date: string, from: string, to: string, why: string) => void;
@@ -699,6 +711,8 @@ type Store = Saved & {
   addPermit: (i: NewPermit) => string;
   toggleCheck: (id: string, checkId: string) => void;
   setPermitStatus: (id: string, status: Permit["status"]) => void;
+  /** the handback: closes the permit and records who confirmed what */
+  closePermit: (id: string, c: Omit<PermitCloseOut, "at" | "by">) => void;
 
   addPlant: (i: NewPlant) => void;
   submitPlant: (i: NewPlantSubmission) => string;
@@ -878,6 +892,8 @@ type Store = Saved & {
 
   addAction: (i: NewAction) => void;
   toggleAction: (id: string) => void;
+  /** closes an action with a note of what was done, who did it and when */
+  completeAction: (id: string, note: string) => void;
   updateAction: (id: string, patch: Partial<Action>) => void;
   removeAction: (id: string) => void;
 
@@ -1051,6 +1067,18 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     ),
   signOn: (projectId, workerId, via) => {
     const s0 = current();
+    // the rules are held here as well as on the buttons, so no route can sign someone on past a failed check
+    const w = s0.workers.find((x) => x.id === workerId);
+    if (w && !via?.override) {
+      const own = w.company === "own";
+      const why = signOnBlockers(
+        w,
+        projectId,
+        own ? undefined : s0.subs.find((x) => x.id === w.company),
+        own || siteOnboardingOk(s0.siteOnboardings, w.company, projectId),
+      );
+      if (why.length) return;
+    }
     act(
       (s) => ({
         ...s,
@@ -1078,7 +1106,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ev(
         "People",
         projectId,
-        `signed ${workerName(s0, workerId)} on at ${projectName(s0, projectId)}`,
+        `signed ${workerName(s0, workerId)} on at ${projectName(s0, projectId)}${via?.override ? ` despite a failed check: ${via.override}` : ""}`,
         "Off site",
         "On site",
       ),
@@ -1602,6 +1630,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
   },
   removeRisk: (id) => {
+    if (!allowed("delete")) return;
     const r = current().risks.find((x) => x.id === id);
     act(
       (s) => ({ ...s, risks: s.risks.filter((x) => x.id !== id) }),
@@ -1928,7 +1957,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         const exists = next.actions.some(
           (a) =>
             a.title === title &&
-            a.sourceLabel === insp.title &&
+            (a.sourceId ? a.sourceId === insp.id : a.sourceLabel === insp.title) &&
             a.status === "Open",
         );
         if (!exists)
@@ -1941,8 +1970,9 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
                 title,
                 source: "Inspection",
                 sourceLabel: insp.title,
+                sourceId: insp.id,
                 owner: insp.inspector,
-                due: todayISO(),
+                due: addDays(7),
                 status: "Open",
               },
               ...next.actions,
@@ -2071,6 +2101,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     else update(fn);
   },
   advanceIncident: (id, to) => {
+    if (to === "Closed" && !allowed("close")) return;
     const inc = current().incidents.find((x) => x.id === id);
     act(
       (s) => ({
@@ -2120,6 +2151,9 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         actions: patchIn(s.actions, id, (x) => ({
           ...x,
           status: done ? "Open" : "Done",
+          ...(done
+            ? { closeNote: undefined, closedBy: undefined, closedAt: undefined }
+            : { closedBy: me.name, closedAt: stamp() }),
         })),
       }),
       ev(
@@ -2131,12 +2165,35 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
   },
+  completeAction: (id, note) => {
+    const a = current().actions.find((x) => x.id === id);
+    if (!a || a.status === "Done") return;
+    const problem = closeProblem(a);
+    if (problem) {
+      if (typeof window !== "undefined") window.alert(problem);
+      return;
+    }
+    act(
+      (s) => ({
+        ...s,
+        actions: patchIn(s.actions, id, (x) => ({
+          ...x,
+          status: "Done",
+          closeNote: note.trim(),
+          closedBy: me.name,
+          closedAt: stamp(),
+        })),
+      }),
+      ev("Incidents", a.projectId, `completed the action ${a.title}`, "Open", "Done"),
+    );
+  },
   updateAction: (id, patch) =>
     update((s) => ({
       ...s,
       actions: patchIn(s.actions, id, (x) => ({ ...x, ...patch })),
     })),
   removeAction: (id) =>
+    allowed("delete") &&
     update((s) => ({ ...s, actions: s.actions.filter((x) => x.id !== id) })),
 
   inviteMember: (m) =>
@@ -2245,6 +2302,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       })),
     })),
   setPermitStatus: (id, status) => {
+    if ((status === "Approved" || status === "Closed") && !allowed("approve")) return;
     const x = current().permits.find((p) => p.id === id);
     act(
       (s) => ({
@@ -2253,6 +2311,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           ...p,
           status,
           approver: status === "Approved" ? me.name : p.approver,
+          approvedAt: status === "Approved" ? stamp() : p.approvedAt,
         })),
       }),
       ev(
@@ -2262,6 +2321,22 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         x?.status ?? "",
         status,
       ),
+    );
+  },
+
+  closePermit: (id, c) => {
+    if (!allowed("approve")) return;
+    const x = current().permits.find((p) => p.id === id);
+    act(
+      (s) => ({
+        ...s,
+        permits: patchIn(s.permits, id, (p) => ({
+          ...p,
+          status: "Closed",
+          closeOut: { ...c, at: stamp(), by: me.name },
+        })),
+      }),
+      ev("Permits", x?.projectId ?? ALL, `closed out the permit ${x?.title ?? ""}`.trim(), x?.status ?? "", "Closed"),
     );
   },
 

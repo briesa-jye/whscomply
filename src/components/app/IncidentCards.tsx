@@ -1,6 +1,8 @@
 "use client";
 
 import { Select } from "@/components/app/Select";
+import { MultiSelect } from "@/components/app/MultiSelect";
+import { useActionClose } from "@/components/app/ActionClose";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icons";
@@ -1044,6 +1046,7 @@ export function ActionsCard({
   onAdd: () => void;
 }) {
   const s = useStore();
+  const close = useActionClose();
   const open = related.filter((a) => a.status === "Open").length;
   return (
     <Box
@@ -1081,7 +1084,7 @@ export function ActionsCard({
                   aria-label={
                     a.status === "Done" ? "Reopen action" : "Mark action done"
                   }
-                  onClick={() => s.toggleAction(a.id)}
+                  onClick={() => close.request(a)}
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-[1.5px] ${a.status === "Done" ? "border-ink bg-ink text-bg" : "border-ink-soft/50"}`}
                 >
                   {a.status === "Done" && (
@@ -1134,6 +1137,8 @@ export function ActionsCard({
           removed, swapped for something safer, or kept away from people?
         </p>
       )}
+      {close.blocked && <p role="alert" className="border-t border-line px-5 py-3 text-xs font-semibold">{close.blocked}</p>}
+      {close.dialog}
     </Box>
   );
 }
@@ -1201,6 +1206,26 @@ export function ReviewCard({
               : "Update them if the controls were not enough."
           }
         />
+        {r.riskReviewed && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <MultiSelect
+              label="Risks checked"
+              noun="risk"
+              placeholder="Choose from the register"
+              options={s.risks.filter((k) => k.projectId === x.projectId).map((k) => ({ id: k.id, label: k.hazard }))}
+              value={r.riskIds ?? []}
+              onChange={(ids) => !off && save({ riskIds: ids })}
+            />
+            <MultiSelect
+              label="SWMS checked"
+              noun="SWMS"
+              placeholder="Choose the SWMS"
+              options={s.swms.filter((k) => k.projectId === x.projectId && k.status !== "Superseded").map((k) => ({ id: k.id, label: k.title }))}
+              value={r.swmsIds ?? []}
+              onChange={(ids) => !off && save({ swmsIds: ids })}
+            />
+          </div>
+        )}
       </div>
     </Box>
   );

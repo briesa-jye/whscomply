@@ -167,6 +167,8 @@ export type SwmsStep = {
   responsible?: string;
   /** how the controls are checked while the work goes on, and how often */
   monitoring?: string;
+  /** the risk in the register that this step's controls deal with */
+  riskId?: string;
 };
 
 /**
@@ -530,6 +532,9 @@ export type IncidentReview = {
   shared: boolean;
   /** the risk register and SWMS were checked against it */
   riskReviewed: boolean;
+  /** which risks in the register were checked, and which SWMS */
+  riskIds?: string[];
+  swmsIds?: string[];
   by: string;
 };
 
@@ -539,6 +544,8 @@ export type Action = {
   title: string;
   source: "Incident" | "Inspection" | "Risk" | "Audit" | "Manual" | "Environment";
   sourceLabel: string;
+  /** the id of the record it came from, so the link survives a rename */
+  sourceId?: string;
   owner: string;
   due: string;
   status: "Open" | "Done";
@@ -550,6 +557,10 @@ export type Action = {
   control?: ControlLevel;
   /** photos and files kept as evidence */
   files?: Attachment[];
+  /** what was done, who closed it and when */
+  closeNote?: string;
+  closedBy?: string;
+  closedAt?: string;
 };
 
 export type AuditArea =
@@ -719,8 +730,27 @@ export type Permit = {
   status: "Requested" | "Approved" | "Closed" | "Cancelled";
   checks: { id: string; text: string; done: boolean }[];
   approver: string;
+  /** when it was approved, "yyyy-mm-dd hh:mm" */
+  approvedAt?: string;
+  /** the programme task and the SWMS this permit is for */
+  taskId?: string;
+  swmsId?: string;
+  /** the handback: who closed it, when, and what they confirmed */
+  closeOut?: PermitCloseOut;
   /** photos and files kept as evidence */
   files?: Attachment[];
+};
+
+export type PermitCloseOut = {
+  at: string;
+  by: string;
+  /** the work is finished or has been stopped */
+  complete: boolean;
+  /** the area is safe: tools and materials removed, guards back, nothing left hot or open */
+  safe: boolean;
+  /** isolations, barriers and signs removed or handed back */
+  isolations: boolean;
+  note: string;
 };
 
 export type Plant = {
@@ -1359,6 +1389,8 @@ export type GateEvent = {
   outside?: number;
   /** added by hand to cover a missed sign on or off */
   manual?: boolean;
+  /** signed on although a check failed. The reason a manager gave. */
+  override?: string;
 };
 
 /** The person using the builder's app, who is not one of the workers on the register. */
@@ -1467,7 +1499,7 @@ export const hasWhiteCard = (w: Pick<Worker, "tickets">) =>
  * and the assistant, so every route applies the same rules.
  */
 export function approvalBlockers(
-  w: Pick<Worker, "tickets">,
+  w: Pick<Worker, "tickets"> & Partial<Pick<Worker, "role">>,
   sub?: Pick<Subcontractor, "approved">,
   /** false when the subcontractor's SWMS and SDS onboarding for this site is not approved */
   siteOk = true,
@@ -1478,12 +1510,38 @@ export function approvalBlockers(
   if (!hasWhiteCard(w)) out.push("No white card on file");
   const lapsed = w.tickets.filter((t) => expiryOf(t.expires, 0) === "expired");
   if (lapsed.length) out.push(lapsed.length === 1 ? "Expired ticket" : "Expired tickets");
+  out.push(...roleBlockers(w));
+  return out;
+}
+
+/** The licence a job title needs before the person does that work. Matched on the words in the role. */
+export const ROLE_TICKETS: { match: RegExp; kind: string; label: string }[] = [
+  { match: /scaffold/i, kind: "High risk work licence, scaffolding", label: "scaffolding licence" },
+  { match: /dogg?man|dogger/i, kind: "High risk work licence, dogging", label: "dogging licence" },
+  { match: /rigger/i, kind: "High risk work licence, rigging", label: "rigging licence" },
+  { match: /crane/i, kind: "High risk work licence, crane", label: "crane licence" },
+  { match: /ewp|elevated work platform/i, kind: "High risk work licence, EWP", label: "EWP licence" },
+  { match: /forklift/i, kind: "High risk work licence, forklift", label: "forklift licence" },
+  { match: /electrician/i, kind: "Electrical licence", label: "electrical licence" },
+  { match: /plumber/i, kind: "Plumbing licence", label: "plumbing licence" },
+];
+
+/** Licences the person's role needs that they do not hold, or that have expired. Empty when they are covered. */
+export function roleBlockers(w: Partial<Pick<Worker, "role">> & Pick<Worker, "tickets">): string[] {
+  if (!w.role) return [];
+  const out: string[] = [];
+  for (const r of ROLE_TICKETS) {
+    if (!r.match.test(w.role)) continue;
+    const held = w.tickets.filter((t) => t.kind === r.kind);
+    if (held.length === 0) out.push(`No ${r.label} on file`);
+    else if (held.every((t) => expiryOf(t.expires, 0) === "expired")) out.push(`${r.label[0].toUpperCase()}${r.label.slice(1)} expired`);
+  }
   return out;
 }
 
 /** Everything that stops a worker signing on: the approval blockers plus the site induction. */
 export function signOnBlockers(
-  w: Pick<Worker, "tickets" | "inducted">,
+  w: Pick<Worker, "tickets" | "inducted"> & Partial<Pick<Worker, "role">>,
   projectId: string,
   sub?: Pick<Subcontractor, "approved">,
   siteOk = true,
@@ -2051,6 +2109,7 @@ export const seedSwms: Swms[] = [
         controls:
           "Edge protection and scaffold platform; harness where edge protection is not practicable; exclusion zone below.",
         risk: "High",
+        riskId: "r1",
       },
       {
         id: "st2",
@@ -3178,6 +3237,7 @@ export const seedPermits: Permit[] = [
     kind: "Crane lift",
     title: "Lift of Level 4 formwork table",
     location: "Street frontage",
+    swmsId: "sw-formwork",
     requestedBy: "Ryan Dunn",
     issuedTo: "Tran Nguyen",
     from: addDays(1),

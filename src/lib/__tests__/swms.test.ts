@@ -41,7 +41,7 @@ describe("advice", () => {
   });
   it("is quiet when everything is recorded", () => {
     const full = swms({
-      steps: [step({ residual: "Low", monitoring: "Foreman checks each shift", responsible: "Foreman" })],
+      steps: [step({ residual: "Low", monitoring: "Foreman checks each shift", responsible: "Foreman", riskId: "r1" })],
       requirements: { plant: "a", tickets: "b", permits: "c", materials: "d", ppe: "e", emergency: "f" },
       reviewDue: "2026-09-01",
     });
@@ -70,5 +70,14 @@ describe("reviewOverdue", () => {
     expect(reviewOverdue({ status: "Active", reviewDue: "2026-06-01" }, "2026-06-15")).toBe(true);
     expect(reviewOverdue({ status: "Active", reviewDue: "2026-07-01" }, "2026-06-15")).toBe(false);
     expect(reviewOverdue({ status: "Draft", reviewDue: "2026-06-01" }, "2026-06-15")).toBe(false);
+  });
+});
+
+describe("steps linked to the risk register", () => {
+  it("points out steps that are not linked to a risk", () => {
+    expect(advice(swms()).some((a) => /not linked to a risk/.test(a))).toBe(true);
+  });
+  it("is quiet once every step is linked", () => {
+    expect(advice(swms({ steps: [step({ riskId: "r1" })] })).some((a) => /not linked to a risk/.test(a))).toBe(false);
   });
 });

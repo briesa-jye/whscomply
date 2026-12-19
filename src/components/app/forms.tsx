@@ -68,16 +68,18 @@ export const fd = (e: FormEvent<HTMLFormElement>) => {
 export function Actions({
   onClose,
   submit,
+  disabled,
 }: {
   onClose: () => void;
   submit: string;
+  disabled?: boolean;
 }) {
   return (
     <div className="mt-6 flex justify-end gap-2">
       <button type="button" onClick={onClose} className={btnLight}>
         Cancel
       </button>
-      <button type="submit" className={btnDark}>
+      <button type="submit" disabled={disabled} className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}>
         {submit}
       </button>
     </div>
@@ -381,6 +383,7 @@ export type StepDraft = {
   residual?: RiskLevel;
   responsible?: string;
   monitoring?: string;
+  riskId?: string;
 };
 
 /** Adds a step, or changes one when `initial` is given. */
@@ -388,10 +391,13 @@ export function StepForm({
   onClose,
   onSave,
   initial,
+  risks = [],
 }: {
   onClose: () => void;
   onSave: (s: StepDraft) => void;
   initial?: StepDraft;
+  /** the project's register, so a step can point at the risk it controls */
+  risks?: { id: string; label: string }[];
 }) {
   return (
     <Shell
@@ -411,6 +417,7 @@ export function StepForm({
             residual: (g("residual") || undefined) as RiskLevel | undefined,
             responsible: g("responsible") || undefined,
             monitoring: g("monitoring") || undefined,
+            riskId: g("riskId") || undefined,
           });
           onClose();
         }}
@@ -446,6 +453,16 @@ export function StepForm({
         <Field label="How the controls are checked while work goes on" className="sm:col-span-2 lg:col-span-4">
           <input name="monitoring" defaultValue={initial?.monitoring} placeholder="Foreman inspects edge protection at the start of each shift and after wind" className={field} />
         </Field>
+        {risks.length > 0 && (
+          <Field label="Risk it controls" hint="from the risk register, so a change to one shows in the other" className="sm:col-span-2 lg:col-span-6">
+            <Select name="riskId" defaultValue={initial?.riskId ?? ""} className={field}>
+              <option value="">Not linked</option>
+              {risks.map((r) => (
+                <option key={r.id} value={r.id}>{r.label}</option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <div className="sm:col-span-2 lg:col-span-6">
           <Actions onClose={onClose} submit={initial ? "Save step" : "Add step"} />
         </div>
@@ -1155,6 +1172,7 @@ export function ActionForm({
     projectId: string;
     source: NewAction["source"];
     sourceLabel: string;
+    sourceId?: string;
   };
   onSave?: (a: NewAction) => void;
 }) {
@@ -1171,6 +1189,7 @@ export function ActionForm({
             title: g("title"),
             source: fixed?.source ?? "Manual",
             sourceLabel: fixed?.sourceLabel ?? "Raised manually",
+            sourceId: fixed?.sourceId,
             owner: g("owner"),
             due: g("due"),
             files: photos,

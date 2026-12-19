@@ -1,3 +1,4 @@
+import { actionFrom } from "./links";
 import { todayISO } from "./format";
 import { siteS11 } from "./schedule11";
 import { plantLaterDocs, readingLeft, readingTone } from "./plant-types";
@@ -234,12 +235,7 @@ export function attentionFor(i: Input): Attention[] {
       if (n.status === "Closed") continue;
       const todo = nextToDo(
         n,
-        i.actions.filter(
-          (a) =>
-            a.source === "Incident" &&
-            a.sourceLabel === n.title &&
-            a.projectId === n.projectId,
-        ),
+        i.actions.filter((a) => actionFrom(a, "Incident", n)),
       );
       out.push({
         id: `i-${n.id}`,

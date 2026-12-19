@@ -12,7 +12,7 @@ import {
   EmptyState,
   PageHeading,
 } from "@/components/app/ui";
-import { expiryOf, type Expiry, type Worker } from "@/lib/data";
+import { expiryOf, roleBlockers, type Expiry, type Worker } from "@/lib/data";
 
 type Comp = { label: string; match: (kind: string) => boolean };
 
@@ -114,6 +114,11 @@ export default function TrainingPage() {
                           <span className="block truncate text-xs text-ink-soft">
                             {w.role}
                           </span>
+                          {roleBlockers(w).map((b) => (
+                            <span key={b} className="block truncate text-xs font-semibold text-ink">
+                              Needs attention: {b.toLowerCase()}
+                            </span>
+                          ))}
                         </span>
                       </span>
                     </td>

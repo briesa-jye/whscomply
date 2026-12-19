@@ -4,7 +4,8 @@ import { AttachField } from "@/components/app/Attachments";
 import { Select } from "@/components/app/Select";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
-import { useScope } from "@/components/app/DemoStore";
+import Link from "next/link";
+import { useScope, useStore } from "@/components/app/DemoStore";
 import { RiskForm } from "@/components/app/forms";
 import { PhotoHazardsModal } from "@/components/app/ai-tools";
 import { aiBtnLight, Sparkle } from "@/components/app/ai";
@@ -190,6 +191,7 @@ export default function RisksPage() {
                       </div>
                     </div>
                     <p className="mt-2 text-sm text-ink-soft">{r.controls}</p>
+                    <RiskLinks riskId={r.id} />
                     <div className="mt-2">
                       <AttachField compact label="Photo" files={r.files ?? []} onChange={(files) => s.updateRisk(r.id, { files })} />
                     </div>
@@ -256,5 +258,33 @@ export default function RisksPage() {
         />
       )}
     </>
+  );
+}
+
+/** What deals with a risk: the SWMS steps that point at it and the incidents that were checked against it. */
+function RiskLinks({ riskId }: { riskId: string }) {
+  const s = useStore();
+  const steps = s.swms.flatMap((w) =>
+    w.status === "Superseded" ? [] : w.steps.filter((st) => st.riskId === riskId).map((st) => ({ w, st })),
+  );
+  const incidents = s.incidents.filter((i) => i.review?.riskIds?.includes(riskId));
+  if (!steps.length && !incidents.length)
+    return <p className="mt-2 text-xs text-ink-soft">No SWMS step is linked to this risk yet.</p>;
+  return (
+    <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+      {steps.map(({ w, st }) => (
+        <li key={`${w.id}-${st.id}`}>
+          Controlled in SWMS{" "}
+          <Link href={`/dashboard/swms/${w.id}`} className="font-semibold text-ink underline">{w.title}</Link>
+          {" "}step &ldquo;{st.task}&rdquo; (version {w.version}, {w.status.toLowerCase()})
+        </li>
+      ))}
+      {incidents.map((i) => (
+        <li key={i.id}>
+          Checked after the incident{" "}
+          <Link href={`/dashboard/incidents/${i.id}`} className="font-semibold text-ink underline">{i.title}</Link>
+        </li>
+      ))}
+    </ul>
   );
 }

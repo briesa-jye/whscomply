@@ -35,6 +35,8 @@ export function advice(sw: Swms): string[] {
   if (high) out.push(`${high} step${high === 1 ? "" : "s"} still rated High or Extreme after the controls. Look for a higher control.`);
   const worse = sw.steps.filter((s) => s.residual && RANK[s.residual] > RANK[s.risk]).length;
   if (worse) out.push(`${worse} step${worse === 1 ? "" : "s"} rated higher after the controls than before. Check the ratings.`);
+  const unlinked = sw.steps.filter((s) => !s.riskId).length;
+  if (unlinked) out.push(`${unlinked} of ${sw.steps.length} steps are not linked to a risk in the register, so a change to the risk will not show here.`);
   const r = sw.requirements;
   if (!r || !Object.values(r).some(filled)) out.push("Record the plant, tickets, permits, materials, PPE and emergency steps the work needs.");
   else if (!filled(r.emergency)) out.push("Say what happens in an emergency.");

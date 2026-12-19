@@ -84,8 +84,13 @@ export function Fill({ template, run, onClose }: { template?: FormTemplate; run?
 
   const write = (status: "In progress" | "Complete", raised?: number) => {
     const rec = { projectId, templateId: template?.id ?? run!.templateId, title: title.trim() || name, snapshot: sections, location, by: run?.by ?? me.name, date: run?.date ?? todayISO(), status, answers, ...(status === "Complete" ? { completedAt: new Date().toISOString().slice(0, 16).replace("T", " "), raised } : {}) };
-    if (runId) s.patch("formRuns", runId, rec, { area: "Forms", projectId, act: `${status === "Complete" ? "completed" : "saved"} ${rec.title}`, to: status });
-    else setRunId(s.add("formRuns", rec, { area: "Forms", projectId, act: `${status === "Complete" ? "completed" : "started"} ${rec.title}`, to: status }));
+    if (runId) {
+      s.patch("formRuns", runId, rec, { area: "Forms", projectId, act: `${status === "Complete" ? "completed" : "saved"} ${rec.title}`, to: status });
+      return runId;
+    }
+    const made = s.add("formRuns", rec, { area: "Forms", projectId, act: `${status === "Complete" ? "completed" : "started"} ${rec.title}`, to: status });
+    setRunId(made);
+    return made;
   };
 
   const saveDraft = () => {
@@ -104,10 +109,10 @@ export function Fill({ template, run, onClose }: { template?: FormTemplate; run?
     const fails = failedFields(sections, answers);
     const raised = raise ? fails.length : 0;
     if (raise && fails.length && !owner.trim()) return setError("Say who owns the actions for the failed items.");
+    const doneId = write("Complete", raised);
     if (raise)
       for (const f of fails)
-        s.addAction({ projectId, title: `${title.trim() || name}: ${f.label}`, source: "Inspection", sourceLabel: name, owner: owner.trim(), due: addDays(7), location: location || undefined, files: answers[f.id]?.files });
-    write("Complete", raised);
+        s.addAction({ projectId, title: `${title.trim() || name}: ${f.label}`, source: "Inspection", sourceLabel: name, sourceId: doneId, owner: owner.trim(), due: addDays(7), location: location || undefined, files: answers[f.id]?.files });
     onClose();
   };
 

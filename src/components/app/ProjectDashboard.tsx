@@ -1,5 +1,7 @@
 "use client";
 
+import { actionFrom } from "@/lib/links";
+import { useActionClose } from "@/components/app/ActionClose";
 import Link from "next/link";
 import { useMemo } from "react";
 import { useScope } from "./DemoStore";
@@ -65,6 +67,7 @@ export function ProjectDashboard({
   onTab: (tab: "Site access" | "Details") => void;
 }) {
   const s = useScope(p.id);
+  const close = useActionClose();
   const attention = useAttention(p.id);
   const sum = useMemo(() => projectSummary(s, p), [s, p]);
   const charts = useMemo(() => projectCharts(s), [s]);
@@ -87,12 +90,7 @@ export function ProjectDashboard({
     .filter((i) => i.status !== "Closed")
     .sort((x, y) => `${y.date} ${y.time}`.localeCompare(`${x.date} ${x.time}`));
   const incActions = (i: (typeof inc)[number]) =>
-    s.actionsIn.filter(
-      (a) =>
-        a.source === "Incident" &&
-        a.sourceLabel === i.title &&
-        a.projectId === i.projectId,
-    );
+    s.actionsIn.filter((a) => actionFrom(a, "Incident", i));
   const openActions = s.actionsIn
     .filter((a) => a.status === "Open")
     .sort((a, b) => a.due.localeCompare(b.due));
@@ -110,6 +108,7 @@ export function ProjectDashboard({
 
   return (
     <div className="space-y-6">
+      {close.dialog}
       <div>
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="font-mono text-[11px] uppercase tracking-widest text-ink-soft">
@@ -373,7 +372,7 @@ export function ProjectDashboard({
                     {!p.closedAt && (
                       <button
                         type="button"
-                        onClick={() => s.toggleAction(a.id)}
+                        onClick={() => close.request(a)}
                         aria-label={`Mark done: ${a.title}`}
                         className={`${btnLight} !px-3 !py-1.5 text-xs`}
                       >

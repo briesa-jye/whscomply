@@ -55,6 +55,9 @@ export default function SwmsDetail() {
     );
 
   const project = s.projects.find((p) => p.id === x.projectId);
+  const riskOptions = s.risks
+    .filter((r) => r.projectId === x.projectId && r.status !== "Closed")
+    .map((r) => ({ id: r.id, label: r.hazard }));
   const crew = x.required
     .map((wid) => s.workers.find((w) => w.id === wid))
     .filter((w): w is NonNullable<typeof w> => !!w);
@@ -214,6 +217,14 @@ export default function SwmsDetail() {
                       Controls
                     </p>
                     <p className="text-sm text-ink-soft">{st.controls}</p>
+                    {st.riskId && (() => {
+                      const rk = s.risks.find((r) => r.id === st.riskId);
+                      return rk ? (
+                        <p className="mt-2 text-xs text-ink-soft">
+                          Controls the risk <Link href="/dashboard/risks" className="font-semibold underline">{rk.hazard}</Link> in the register
+                        </p>
+                      ) : null;
+                    })()}
                     {(st.residual || st.responsible || st.monitoring) && (
                       <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                         {st.residual && (
@@ -411,17 +422,54 @@ export default function SwmsDetail() {
         </Card>
       </div>
 
+      <Card className="mt-6">
+        <CardHead title="Related" sub="What uses this SWMS, and what it controls" />
+        <ul className="divide-y divide-line text-sm">
+          {(() => {
+            const rows: { k: string; label: string; href: string }[] = [];
+            for (const p of s.permits.filter((q) => q.swmsId === x.id))
+              rows.push({ k: "Permit", label: `${p.title} (${p.status.toLowerCase()})`, href: "/dashboard/permits" });
+            for (const tk of s.tasks.filter((q) => q.swmsId === x.id))
+              rows.push({ k: "Programme task", label: tk.name, href: "/dashboard/programme" });
+            const seen = new Set<string>();
+            for (const st of x.steps)
+              if (st.riskId && !seen.has(st.riskId)) {
+                seen.add(st.riskId);
+                const rk = s.risks.find((q) => q.id === st.riskId);
+                if (rk) rows.push({ k: "Risk", label: rk.hazard, href: "/dashboard/risks" });
+              }
+            for (const i of s.incidents.filter((q) => q.review?.swmsIds?.includes(x.id)))
+              rows.push({ k: "Incident checked against it", label: i.title, href: `/dashboard/incidents/${i.id}` });
+            return rows.length === 0 ? (
+              <li className="px-5 py-4 text-ink-soft">Nothing is linked yet. Link it from a programme task, a permit or a risk.</li>
+            ) : (
+              rows.map((r, n) => (
+                <li key={n} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <span className="min-w-0">
+                    <span className="block text-xs text-ink-soft">{r.k}</span>
+                    <span className="block truncate font-medium">{r.label}</span>
+                  </span>
+                  <Link href={r.href} className="text-xs font-semibold underline">Open</Link>
+                </li>
+              ))
+            );
+          })()}
+        </ul>
+      </Card>
+
       {adding && (
         <StepForm
+          risks={riskOptions}
           onClose={() => setAdding(false)}
           onSave={(st) => s.addStep(x.id, st)}
         />
       )}
       {editStep && (
         <StepForm
+          risks={riskOptions}
           initial={editStep}
           onClose={() => setEditStep(null)}
-          onSave={(st: StepDraft) => s.updateStep(x.id, editStep.id, { ...st, residual: st.residual, responsible: st.responsible, monitoring: st.monitoring })}
+          onSave={(st: StepDraft) => s.updateStep(x.id, editStep.id, { ...st, residual: st.residual, responsible: st.responsible, monitoring: st.monitoring, riskId: st.riskId })}
         />
       )}
       {details && <SwmsDetailsForm swms={x} onClose={() => setDetails(false)} onSave={(patch) => s.updateSwms(x.id, patch)} />}

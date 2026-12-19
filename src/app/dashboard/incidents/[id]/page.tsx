@@ -1,5 +1,6 @@
 "use client";
 
+import { actionFrom } from "@/lib/links";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -61,12 +62,7 @@ export default function IncidentDetail() {
   const project = s.projects.find((p) => p.id === x.projectId);
   const step = INCIDENT_FLOW.indexOf(x.status);
   const next = INCIDENT_FLOW[step + 1];
-  const related = s.actions.filter(
-    (a) =>
-      a.source === "Incident" &&
-      a.sourceLabel === x.title &&
-      a.projectId === x.projectId,
-  );
+  const related = s.actions.filter((a) => actionFrom(a, "Incident", x));
   const closed = x.status === "Closed";
   const depth = depthOf(x);
   const todo = incidentSteps(x, related)[x.status];
@@ -259,6 +255,7 @@ export default function IncidentDetail() {
             projectId: x.projectId,
             source: "Incident",
             sourceLabel: x.title,
+            sourceId: x.id,
           }}
           onSave={s.addAction}
         />
