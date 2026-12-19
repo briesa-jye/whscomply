@@ -67,6 +67,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       icon: "shield",
       badge: p.docsDue.length,
     },
+    { href: "/portal/passport", label: "My passport", icon: "id" },
     {
       href: "/portal/crew",
       label: "My crew",

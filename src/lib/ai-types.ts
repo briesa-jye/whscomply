@@ -17,7 +17,9 @@ export type AiTask =
   | "scanNotes"
   | "defect"
   | "drawing"
-  | "sds";
+  | "sds"
+  | "diaryDraft"
+  | "clientReport";
 
 export type IncidentDraft = {
   title: string;
@@ -70,6 +72,10 @@ export type HazardPhoto = {
 export type TalkDraft = { topic: string; notes: string };
 
 export type SummaryDraft = { text: string };
+
+export type DiaryDraft = { summary: string; workDone: string; delays: string; safety: string };
+
+export type ClientReportDraft = { text: string };
 
 export type Investigation = {
   summary: string;

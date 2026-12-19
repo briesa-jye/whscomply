@@ -131,3 +131,29 @@ export function timesheetCsv(rows: Sheet[], name: (id: string) => string, projec
   const lines = rows.map((r) => [name(r.workerId), r.projects.map(project).join("; "), fmtDate(r.week), ...r.days.map((d) => String(d)), String(r.total), String(r.approval?.adjust ?? 0), String(r.payable), String(r.overtime), r.approval?.approvedBy ?? ""]);
   return [head, ...lines].map((l) => l.map(q).join(",")).join("\n");
 }
+
+/**
+ * One line per person per day worked, split into ordinary and overtime hours. Overtime is taken from the
+ * latest days of the week first, once the week passes the overtime threshold. Payroll systems read this
+ * layout with a column mapping, which is how most of them import timesheets.
+ */
+export function dailyLinesCsv(rows: Sheet[], name: (id: string) => string, project: (id: string) => string, rules: Rules = DEFAULT_RULES): string {
+  const head = ["Employee", "Date", "Day", "Ordinary hours", "Overtime hours", "Total hours", "Project", "Approved by"];
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const lines: string[][] = [];
+  for (const r of rows) {
+    let ot = Math.max(0, Math.round((r.payable - rules.weekHours) * 100) / 100);
+    const split = r.days.map(() => ({ ord: 0, ot: 0 }));
+    for (let i = r.days.length - 1; i >= 0; i--) {
+      const h = r.days[i];
+      const take = Math.min(h, ot);
+      split[i] = { ord: Math.round((h - take) * 100) / 100, ot: Math.round(take * 100) / 100 };
+      ot = Math.round((ot - take) * 100) / 100;
+    }
+    r.days.forEach((h, i) => {
+      if (h <= 0) return;
+      lines.push([name(r.workerId), addDay(r.week, i), DAYS[i], String(split[i].ord), String(split[i].ot), String(h), r.projects.map(project).join("; "), r.approval?.approvedBy ?? ""]);
+    });
+  }
+  return [head, ...lines].map((l) => l.map(q).join(",")).join("\n");
+}

@@ -1,11 +1,12 @@
 "use client";
 
 import { Select } from "@/components/app/Select";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { SummaryPanel } from "@/components/app/ai-tools";
 import { TextTools } from "@/components/app/ai";
+import { DiaryDraftBar } from "@/components/app/ai-drafts";
 import { AttachField } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
 import { Actions, fd, Shell } from "@/components/app/forms";
@@ -31,6 +32,7 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
   const [workDone, setWorkDone] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
   const onSite = s.projects.find((p) => p.id === projectId)?.onSite ?? [];
+  const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <Shell
@@ -40,6 +42,7 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
       wide
     >
       <form
+        ref={formRef}
         onSubmit={(e) => {
           const g = fd(e);
           s.add(
@@ -68,6 +71,23 @@ function DiaryForm({ onClose }: { onClose: () => void }) {
         }}
         className="grid gap-4 sm:grid-cols-2"
       >
+        <div className="sm:col-span-2">
+          <DiaryDraftBar
+            projectId={projectId}
+            read={() => {
+              const el = formRef.current?.elements;
+              return { date: (el?.namedItem("date") as HTMLInputElement | null)?.value || todayISO(), weather: (el?.namedItem("weather") as HTMLSelectElement | null)?.value || "Fine" };
+            }}
+            onDraft={(d) => {
+              const el = formRef.current?.elements;
+              const set = (n: string, v: string) => { const x = el?.namedItem(n) as HTMLInputElement | HTMLTextAreaElement | null; if (x) x.value = v; };
+              set("summary", d.summary);
+              set("delays", d.delays);
+              set("safety", d.safety);
+              setWorkDone(d.workDone);
+            }}
+          />
+        </div>
         <Field label="Project">
           <Select
             required

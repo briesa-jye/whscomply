@@ -3,8 +3,10 @@
 import { AssigneeField } from "@/components/app/AssigneeField";
 import { Select } from "@/components/app/Select";
 import { Fragment, useMemo, useState } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { Gantt, groupTasks, ZOOMS, type Zoom } from "./Gantt";
+import { clearanceFor, swmsFor } from "@/lib/clearance";
 import { useScope } from "@/components/app/DemoStore";
 import { Actions, fd, ProjectField, Shell } from "@/components/app/forms";
 import { ExportButtons } from "@/components/app/ExportButtons";
@@ -24,7 +26,6 @@ import {
   TRADES,
   type LinkType,
   type ProgTask,
-  type Swms,
   type TaskLink,
 } from "@/lib/data";
 import { fmtDate, todayISO } from "@/lib/format";
@@ -167,20 +168,6 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
 
 const dayIndex = (iso: string) => daysUntil(iso);
 
-/** Finds a SWMS for the task by shared words, since a task and its SWMS are named by people. */
-function swmsFor(task: ProgTask, all: Swms[]) {
-  const words = task.name
-    .toLowerCase()
-    .split(/[^a-z]+/)
-    .filter((w) => w.length > 4);
-  return all.find(
-    (w) =>
-      w.projectId === task.projectId &&
-      w.status === "Active" &&
-      words.some((x) => w.title.toLowerCase().includes(x)),
-  );
-}
-
 export default function ProgrammePage() {
   const s = useScope();
   const [adding, setAdding] = useState(false);
@@ -231,6 +218,10 @@ export default function ProgrammePage() {
     const warn = t.needsSwms && t.progress < 100 && dayIndex(t.start) <= 7 && (!sw || unsigned > 0);
     return { sw, unsigned, warn };
   };
+  const readiness = (t: ProgTask) =>
+    t.progress < 100 && dayIndex(t.start) <= 14
+      ? clearanceFor(t, { swms: s.swms, workers: s.workers, subs: s.subs, permits: s.permits, plant: s.plant, warn: s.settings.warnDays || 30 })
+      : null;
   const warnIds = new Set(tasks.filter((t) => swmsState(t).warn).map((t) => t.id));
   const groups = useMemo(() => groupTasks(tasks, s.all, (id) => s.projects.find((p) => p.id === id)?.name ?? ""), [tasks, s.all, s.projects]);
   const toggleGroup = (k: string) => setCollapsed((c) => { const n = new Set(c); if (n.has(k)) n.delete(k); else n.add(k); return n; });
@@ -379,6 +370,7 @@ export default function ProgrammePage() {
                                 <span className="mt-1 flex flex-wrap gap-1.5">
                                   {critical.has(t.id) && <Pill tone="owed">Critical</Pill>}
                                   {t.needsSwms && t.progress < 100 && <Pill tone={warn ? "owed" : "neutral"}>{sw ? (unsigned ? `SWMS: ${unsigned} unsigned` : "SWMS signed") : "No matching SWMS"}</Pill>}
+                                  {(() => { const c = readiness(t); if (!c) return null; const n = c.checks.filter((x) => x.state === "blocked").length; return <Link href="/dashboard/clearance"><Pill tone={c.status === "clear" ? "green" : c.status === "watch" ? "amber" : "red"}>{c.status === "blocked" ? `Not clear: ${n}` : c.status === "watch" ? "Clear, watch" : "Clear to start"}</Pill></Link>; })()}
                                 </span>
                               </td>
                               <td className="px-3 py-3 max-md:hidden">{t.assignee || t.trade}</td>

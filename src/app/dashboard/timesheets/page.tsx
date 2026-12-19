@@ -8,7 +8,7 @@ import { btnDark, btnLight, Card, EmptyState, Field, field, PageHeading, Pill } 
 import { me, SELF_ID } from "@/lib/data";
 import { download, fileSafe } from "@/lib/iso/markdown";
 import { fmtDate, todayISO } from "@/lib/format";
-import { addDay, hoursText, shiftsFrom, sheetsFor, timesheetCsv, weekStart, type Sheet } from "@/lib/timesheets";
+import { addDay, dailyLinesCsv, hoursText, shiftsFrom, sheetsFor, timesheetCsv, weekStart, type Sheet } from "@/lib/timesheets";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -68,6 +68,7 @@ export default function TimesheetsPage() {
   };
   const approveAll = () => rows.filter((r) => !r.approval && r.open === 0).forEach((r) => s.add("timesheets", { projectId: r.projects[0], workerId: r.workerId, week: r.week, adjust: 0, note: "", approvedBy: me.name, approvedOn: todayISO() }, { area: "Timesheets", projectId: r.projects[0], act: `approved the timesheet for ${nameOf(r.workerId)}`, to: `${hoursText(r.total)} hours` }));
   const csv = () => download(`timesheets-${fileSafe(week)}.csv`, "text/csv", timesheetCsv(rows, nameOf, project));
+  const daily = () => download(`timesheets-daily-${fileSafe(week)}.csv`, "text/csv", dailyLinesCsv(rows, nameOf, project));
 
   return (
     <>
@@ -78,6 +79,9 @@ export default function TimesheetsPage() {
           <>
             <button type="button" onClick={csv} disabled={!rows.length} className={`${btnLight} disabled:opacity-50`}>
               <Icon name="download" className="h-4 w-4" /> CSV for payroll
+            </button>
+            <button type="button" onClick={daily} disabled={!rows.length} title="One line per person per day, ordinary and overtime split, for payroll imports that map columns" className={`${btnLight} disabled:opacity-50`}>
+              <Icon name="download" className="h-4 w-4" /> Daily lines
             </button>
             <button type="button" onClick={approveAll} disabled={!toApprove} className={`${btnDark} disabled:opacity-50`}>
               <Icon name="check" className="h-4 w-4" /> Approve all ({toApprove})

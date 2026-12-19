@@ -250,6 +250,31 @@ Task: write a weekly WHS summary for a builder from the site data given. Use onl
     shape: (r) => ({ text: str(r.text, 5000) }),
   },
 
+  diaryDraft: {
+    system: `${BASE}
+
+Task: write one day's site diary entry for a builder from the facts given: who was on site, what tasks were running, photos taken, anything recorded that day, and the foreman's own notes. Use only those facts. Never invent quantities, names, times, deliveries or causes. If something is not in the facts, leave it out. If there were no delays or safety matters in the facts, say "None recorded." Write in plain past tense the way a site manager would, short sentences.`,
+    prompt: (i) =>
+      `Return JSON: {"summary": one line on the day, "workDone": 2 to 6 short sentences or lines on the work completed, grouped by trade or area, "delays": delays or interruptions, or "None recorded.", "safety": safety matters, inspections, incidents or near misses that day, or "None recorded."}\n\nFACTS\n${j(i.facts, 9000)}`,
+    maxTokens: 1500,
+    shape: (r) => ({
+      summary: str(r.summary, 200),
+      workDone: str(r.workDone, 1800),
+      delays: str(r.delays, 600),
+      safety: str(r.safety, 800),
+    }),
+  },
+
+  clientReport: {
+    system: `${BASE}
+
+Task: write a progress update from a builder to the owner or client of a project, from the facts given. The reader is not a builder: use plain words, no jargon, no WHS terms they would not know. Be honest. If work is late or an incident happened, say so calmly and say what is being done only if the facts say so. Never invent dates, costs, causes, percentages or promises. Under 300 words.`,
+    prompt: (i) =>
+      `Return JSON: {"text": the update as plain text with short headed sections (Where we are, Finished this period, Coming up, Things we need from you, Safety and quality), no markdown symbols. Leave out a section with nothing in it.}\n\nFACTS\n${j(i.facts, 12000)}`,
+    maxTokens: 1800,
+    shape: (r) => ({ text: str(r.text, 4500) }),
+  },
+
   investigate: {
     system: `${BASE}
 

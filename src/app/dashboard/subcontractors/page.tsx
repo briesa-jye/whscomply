@@ -1,5 +1,6 @@
 "use client";
 
+import { passportFor } from "@/lib/passport";
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
 import { CopyInvite } from "@/components/app/CopyInvite";
@@ -77,6 +78,8 @@ export default function SubsPage() {
                       worker{crew === 1 ? "" : "s"}
                     </p>
                   </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  {(() => { const pp = passportFor(x, s.workers.filter((w) => w.company === x.id), s.settings.warnDays); return <Pill tone={pp.level === "ready" ? "green" : pp.level === "nearly" ? "amber" : "red"}>Passport {pp.score}%</Pill>; })()}
                   <Pill tone={x.approved && !lapsed ? "ok" : "owed"}>
                     {lapsed
                       ? "Paperwork lapsed"
@@ -84,6 +87,7 @@ export default function SubsPage() {
                         ? "Approved"
                         : "Pending"}
                   </Pill>
+                  </div>
                 </div>
                 <ul>
                   {x.docs.length === 0 && (
