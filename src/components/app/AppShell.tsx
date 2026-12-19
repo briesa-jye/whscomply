@@ -237,7 +237,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     aria-current={active ? "page" : undefined}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
                       active
-                        ? "bg-accent/20 text-ink"
+                        ? "bg-tint text-ink shadow-[inset_2px_0_0_var(--accent)]"
                         : "text-ink-soft hover:bg-tint hover:text-ink"
                     }`}
                   >

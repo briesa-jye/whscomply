@@ -21,7 +21,7 @@ export function Pill({
 }) {
   const styles: Record<Tone, string> = {
     ok: "bg-ink/[0.06] text-ink",
-    owed: "bg-accent/15 text-ink",
+    owed: "bg-tint text-ink",
     neutral: "bg-tint text-ink-soft",
     solid: "bg-ink text-bg",
     green: "bg-green-100 text-green-900",
@@ -144,9 +144,9 @@ export function Stat({
   tone?: "owed";
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 max-lg:p-3.5">
+    <div className="rounded-2xl border border-line bg-surface p-4 max-lg:p-3.5">
       <p className="text-xs font-medium text-ink-soft">{label}</p>
-      <p className="mt-2 max-lg:mt-0.5 font-display text-2xl font-extrabold tabular-nums tracking-tight xl:text-3xl">
+      <p className="mt-1.5 max-lg:mt-0.5 font-display text-2xl font-semibold tabular-nums tracking-tight">
         {value}
       </p>
       {note && (
@@ -174,12 +174,12 @@ export function PageHeading({
   compact?: boolean;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 max-lg:mb-4 max-lg:gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-4 max-lg:mb-4 max-lg:gap-3">
       <div className="min-w-0">
         {compact ? (
           <p className="sr-only">{title}</p>
         ) : (
-          <h1 className="font-display text-2xl font-extrabold tracking-tight max-lg:text-[1.9rem] max-lg:leading-tight sm:text-3xl">
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] max-lg:text-[1.75rem] max-lg:leading-tight">
             {title}
           </h1>
         )}

@@ -730,3 +730,17 @@ button.rounded-full:where([class*="w-9"], [class*="w-10"], [class*="w-11"]):not(
 .lg\:rounded-2xl:not(.site *) {
   border-radius: 0.75rem;
 }
+
+/* product type: lighter weights so headings and numbers read as set type rather than shouted */
+.font-extrabold:not(.site *) {
+  font-weight: 650;
+}
+.font-bold:not(.site *) {
+  font-weight: 600;
+}
+/* the orange is kept for what needs you, so its washed backgrounds are quieter */
+.bg-accent\/10:not(.site *) { background-color: color-mix(in srgb, var(--accent) 6%, transparent); }
+.bg-accent\/15:not(.site *) { background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
+.bg-accent\/20:not(.site *) { background-color: color-mix(in srgb, var(--accent) 10%, transparent); }
+.bg-accent\/25:not(.site *) { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+.hover\:bg-accent\/25:hover:not(.site *) { background-color: color-mix(in srgb, var(--accent) 14%, transparent); }
