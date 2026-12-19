@@ -1,12 +1,15 @@
 "use client";
 
+import { useState } from "react";
+import { SwmsSign } from "@/components/app/SwmsSign";
 import { usePortal } from "@/components/portal/usePortal";
 import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill, RiskPill } from "@/components/app/ui";
 import { fmtDate } from "@/lib/format";
-import type { Swms } from "@/lib/data";
+import type { Swms, Worker } from "@/lib/data";
 
 export default function PortalSwms() {
   const p = usePortal();
+  const [signing, setSigning] = useState<{ swms: Swms; worker: Worker } | null>(null);
   const crewIds = new Set(p.crew.map((w) => w.id));
   const isRequired = (x: Swms) => x.required.some((w) => crewIds.has(w));
   const required = p.mySwms.filter(isRequired);
@@ -61,6 +64,11 @@ export default function PortalSwms() {
                     <span className="font-semibold text-ink">Controls:</span>{" "}
                     {st.controls}
                   </p>
+                  {st.monitoring && (
+                    <p className="mt-1 text-ink-soft">
+                      <span className="font-semibold text-ink">How it is checked:</span> {st.monitoring}
+                    </p>
+                  )}
                 </li>
               ))}
             </ol>
@@ -81,7 +89,7 @@ export default function PortalSwms() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => p.signSwms(x.id, w.id)}
+                        onClick={() => setSigning({ swms: x, worker: w })}
                         className={req ? btnDark : btnLight}
                       >
                         {req ? "Read and sign" : "Sign on"}
@@ -129,6 +137,14 @@ export default function PortalSwms() {
             body="SWMS on your projects appear here once you have accepted an invitation and added workers to the project."
           />
         </Card>
+      )}
+      {signing && (
+        <SwmsSign
+          swms={signing.swms}
+          worker={signing.worker}
+          onClose={() => setSigning(null)}
+          onSign={(path) => p.signSwms(signing.swms.id, signing.worker.id, path, p.sub?.contact || p.sub?.name)}
+        />
       )}
     </>
   );

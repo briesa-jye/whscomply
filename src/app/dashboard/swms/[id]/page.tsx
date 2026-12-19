@@ -6,7 +6,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
-import { StepForm } from "@/components/app/forms";
+import { StepForm, SwmsDetailsForm, SwmsReviewForm, type StepDraft } from "@/components/app/forms";
+import { SwmsSign } from "@/components/app/SwmsSign";
+import { SignatureView } from "@/components/app/SignaturePad";
 import { SwmsReviewPanel } from "@/components/app/ai-tools";
 import {
   Avatar,
@@ -19,14 +21,19 @@ import {
   Progress,
   RiskPill,
 } from "@/components/app/ui";
-import { expiryOf } from "@/lib/data";
-import { fmtDate } from "@/lib/format";
+import { expiryOf, me, type SwmsStep } from "@/lib/data";
+import { activationBlockers, advice, reviewOverdue, signatureOf } from "@/lib/swms";
+import { fmtDate, todayISO } from "@/lib/format";
 
 export default function SwmsDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const s = useStore();
   const [adding, setAdding] = useState(false);
+  const [editStep, setEditStep] = useState<SwmsStep | null>(null);
+  const [details, setDetails] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [signing, setSigning] = useState<string | null>(null);
   const x = s.swms.find((w) => w.id === id);
 
   if (!s.ready)
@@ -57,6 +64,11 @@ export default function SwmsDetail() {
   const done = crew.filter((w) => x.signed.includes(w.id)).length;
   const editable = x.status !== "Superseded";
   const allSigned = crew.length > 0 && done === crew.length;
+  const blockers = activationBlockers(x);
+  const tips = advice(x);
+  const overdue = reviewOverdue(x, todayISO());
+  const signer = signing ? s.workers.find((w) => w.id === signing) : undefined;
+  const req = x.requirements;
 
   return (
     <>
@@ -96,12 +108,22 @@ export default function SwmsDetail() {
             )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <button type="button" onClick={() => window.print()} className={btnLight}>
+            <Icon name="download" className="h-4 w-4" /> Print or save as PDF
+          </button>
+          {x.status !== "Superseded" && (
+            <button type="button" onClick={() => setReviewing(true)} className={btnLight}>
+              Record a review
+            </button>
+          )}
           {x.status === "Draft" && (
             <button
               type="button"
+              disabled={blockers.length > 0}
+              title={blockers.length ? "Fix what is listed below first" : undefined}
               onClick={() => s.updateSwms(x.id, { status: "Active" })}
-              className={btnDark}
+              className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}
             >
               <Icon name="check" className="h-4 w-4" /> Activate
             </button>
@@ -119,6 +141,25 @@ export default function SwmsDetail() {
           )}
         </div>
       </div>
+
+      {overdue && (
+        <p className="mb-6 rounded-xl border border-line bg-tint/60 px-4 py-3 text-sm print:hidden">
+          The review of this SWMS was due {fmtDate(x.reviewDue!)}. Review it and record the result.
+        </p>
+      )}
+
+      {x.status === "Draft" && blockers.length > 0 && (
+        <div className="mb-6 rounded-2xl border border-line bg-surface p-4 print:hidden">
+          <p className="text-sm font-semibold">Before you can activate it</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+        </div>
+      )}
+      {x.status !== "Superseded" && tips.length > 0 && (
+        <div className="mb-6 rounded-2xl border border-line bg-surface p-4 print:hidden">
+          <p className="text-sm font-semibold">Worth fixing</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">{tips.map((b) => <li key={b}>{b}</li>)}</ul>
+        </div>
+      )}
 
       {x.status === "Superseded" && (
         <p className="mb-6 rounded-xl border border-line bg-tint/60 px-4 py-3 text-sm">
@@ -173,7 +214,39 @@ export default function SwmsDetail() {
                       Controls
                     </p>
                     <p className="text-sm text-ink-soft">{st.controls}</p>
+                    {(st.residual || st.responsible || st.monitoring) && (
+                      <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                        {st.residual && (
+                          <div>
+                            <dt className="text-xs font-bold uppercase tracking-wider text-ink-soft">Risk after controls</dt>
+                            <dd><RiskPill level={st.residual} /></dd>
+                          </div>
+                        )}
+                        {st.responsible && (
+                          <div>
+                            <dt className="text-xs font-bold uppercase tracking-wider text-ink-soft">In place by</dt>
+                            <dd className="text-ink-soft">{st.responsible}</dd>
+                          </div>
+                        )}
+                        {st.monitoring && (
+                          <div className="sm:col-span-2">
+                            <dt className="text-xs font-bold uppercase tracking-wider text-ink-soft">How it is checked</dt>
+                            <dd className="text-ink-soft">{st.monitoring}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
                   </div>
+                  {editable && (
+                    <button
+                      type="button"
+                      aria-label={`Change step ${i + 1}`}
+                      onClick={() => setEditStep(st)}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-tint hover:text-ink print:hidden"
+                    >
+                      <Icon name="pencil" className="h-4 w-4" />
+                    </button>
+                  )}
                   {editable && x.steps.length > 1 && (
                     <button
                       type="button"
@@ -190,6 +263,8 @@ export default function SwmsDetail() {
           </ol>
         </Card>
 
+
+        <div className="space-y-6">
         <Card>
           <CardHead
             title="Sign-on"
@@ -238,18 +313,22 @@ export default function SwmsDetail() {
                       <span className="block truncate text-sm font-semibold">
                         {w.name}
                       </span>
-                      <span className="block truncate text-xs text-ink-soft">
+                      <span className="block text-xs text-ink-soft">
                         {w.role}
                         {lapsed && " · expired ticket"}
+                        {signed && (() => { const g = signatureOf(x, w.id); return g ? ` · signed ${fmtDate(g.at.slice(0, 10))} ${g.at.slice(11)}${g.by ? `, entered by ${g.by}` : ""}` : " · signed (earlier record)"; })()}
                       </span>
                     </span>
                     {signed ? (
-                      <Pill tone="ok">Signed</Pill>
+                      <span className="flex items-center gap-2">
+                        {(() => { const g = signatureOf(x, w.id); return g?.path ? <SignatureView path={g.path} className="h-8 w-auto text-ink" /> : null; })()}
+                        <Pill tone="ok">Signed</Pill>
+                      </span>
                     ) : (
                       <button
                         type="button"
                         disabled={x.status !== "Active"}
-                        onClick={() => s.signSwms(x.id, w.id)}
+                        onClick={() => setSigning(w.id)}
                         className={`${btnDark} !px-3 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40`}
                       >
                         Sign
@@ -286,9 +365,49 @@ export default function SwmsDetail() {
           )}
           <p className="flex items-center gap-2 border-t border-line px-5 py-3 text-xs text-ink-soft">
             <Icon name="lock" className="h-3.5 w-3.5" />
-            Changing the steps clears signatures so the crew signs the new
+            Changing, adding or removing a step clears signatures so the crew signs the new
             method.
           </p>
+        </Card>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <Card>
+          <CardHead
+            title="Details"
+            sub="What the work is and what it needs"
+            right={editable && <button type="button" onClick={() => setDetails(true)} className={`${btnLight} !px-3 !py-1.5 text-xs print:hidden`}>Edit</button>}
+          />
+          <dl className="grid gap-x-6 gap-y-3 px-5 py-4 text-sm sm:grid-cols-2">
+            <Row k="High risk work" v={(x.categories ?? []).join("; ") || (x.highRisk ? "" : "Not high risk")} />
+            <Row k="Supervisor" v={x.supervisor} />
+            <Row k="Where" v={x.location} />
+            <Row k="Plant and equipment" v={req?.plant} />
+            <Row k="Licences and tickets" v={req?.tickets} />
+            <Row k="Permits" v={req?.permits} />
+            <Row k="Materials and chemicals" v={req?.materials} />
+            <Row k="PPE" v={req?.ppe} />
+            <Row k="In an emergency" v={req?.emergency} />
+            <Row k="Review by" v={x.reviewDue ? fmtDate(x.reviewDue) : ""} />
+          </dl>
+        </Card>
+
+        <Card>
+          <CardHead title="Reviews" sub="Each time it was checked, and why" />
+          {(x.reviews ?? []).length === 0 ? (
+            <p className="px-5 py-4 text-sm text-ink-soft">No review recorded yet.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {(x.reviews ?? []).map((r) => (
+                <li key={r.id} className="px-5 py-3 text-sm">
+                  <p className="font-semibold">{r.reason}</p>
+                  <p className="text-xs text-ink-soft">{fmtDate(r.at.slice(0, 10))} · {r.by} · {r.outcome}</p>
+                  {r.note && <p className="mt-1 text-ink-soft">{r.note}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
 
@@ -298,6 +417,97 @@ export default function SwmsDetail() {
           onSave={(st) => s.addStep(x.id, st)}
         />
       )}
+      {editStep && (
+        <StepForm
+          initial={editStep}
+          onClose={() => setEditStep(null)}
+          onSave={(st: StepDraft) => s.updateStep(x.id, editStep.id, { ...st, residual: st.residual, responsible: st.responsible, monitoring: st.monitoring })}
+        />
+      )}
+      {details && <SwmsDetailsForm swms={x} onClose={() => setDetails(false)} onSave={(patch) => s.updateSwms(x.id, patch)} />}
+      {reviewing && <SwmsReviewForm onClose={() => setReviewing(false)} onSave={(r) => s.addSwmsReview(x.id, r)} />}
+      {signing && signer && (
+        <SwmsSign
+          swms={x}
+          worker={signer}
+          onClose={() => setSigning(null)}
+          onSign={(path) => s.signSwms(x.id, signer.id, path, me.name)}
+        />
+      )}
+
+      {/* the page as it prints: a document an auditor or principal contractor can read */}
+      <div className="iso-doc hidden print:block">
+        <h1 style={{ fontSize: "20px", fontWeight: 700 }}>Safe work method statement: {x.title}</h1>
+        <p>
+          {project?.name} · version {x.version} · {x.status} · owner {x.owner} · printed {fmtDate(todayISO())}
+        </p>
+        <table>
+          <tbody>
+            <tr><th>High risk work</th><td>{(x.categories ?? []).join("; ") || (x.highRisk ? "Not recorded" : "Not high risk construction work")}</td></tr>
+            <tr><th>Supervisor</th><td>{x.supervisor || "Not recorded"}</td></tr>
+            <tr><th>Where</th><td>{x.location || "Not recorded"}</td></tr>
+            <tr><th>Plant and equipment</th><td>{req?.plant || "None recorded"}</td></tr>
+            <tr><th>Licences and tickets</th><td>{req?.tickets || "None recorded"}</td></tr>
+            <tr><th>Permits</th><td>{req?.permits || "None recorded"}</td></tr>
+            <tr><th>Materials and chemicals</th><td>{req?.materials || "None recorded"}</td></tr>
+            <tr><th>PPE</th><td>{req?.ppe || "None recorded"}</td></tr>
+            <tr><th>In an emergency</th><td>{req?.emergency || "Not recorded"}</td></tr>
+            <tr><th>Review by</th><td>{x.reviewDue ? fmtDate(x.reviewDue) : "Not set"}</td></tr>
+          </tbody>
+        </table>
+        <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "16px 0 6px" }}>Work steps, hazards and controls</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Task</th><th>Hazard</th><th>Risk before</th><th>Controls</th><th>Risk after</th><th>In place by</th><th>How it is checked</th></tr>
+          </thead>
+          <tbody>
+            {x.steps.map((st, i) => (
+              <tr key={st.id}>
+                <td>{i + 1}</td><td>{st.task}</td><td>{st.hazard}</td><td>{st.risk}</td><td>{st.controls}</td><td>{st.residual ?? ""}</td><td>{st.responsible ?? ""}</td><td>{st.monitoring ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "16px 0 6px" }}>Signed by</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Role</th><th>Signed</th><th>Version</th><th>Signature</th></tr></thead>
+          <tbody>
+            {crew.map((w) => {
+              const g = signatureOf(x, w.id);
+              return (
+                <tr key={w.id}>
+                  <td>{w.name}</td><td>{w.role}</td>
+                  <td>{x.signed.includes(w.id) ? (g ? `${fmtDate(g.at.slice(0, 10))} ${g.at.slice(11)}` : "Signed (earlier record)") : "Not signed"}</td>
+                  <td>{g ? g.version : ""}</td>
+                  <td>{g?.path ? <SignatureView path={g.path} className="h-8 w-auto" /> : g ? "Typed" : ""}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {(x.reviews ?? []).length > 0 && (
+          <>
+            <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "16px 0 6px" }}>Reviews</h2>
+            <table>
+              <thead><tr><th>Date</th><th>Reason</th><th>Result</th><th>By</th><th>Notes</th></tr></thead>
+              <tbody>
+                {(x.reviews ?? []).map((r) => (
+                  <tr key={r.id}><td>{fmtDate(r.at.slice(0, 10))}</td><td>{r.reason}</td><td>{r.outcome}</td><td>{r.by}</td><td>{r.note}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </div>
     </>
+  );
+}
+
+function Row({ k, v }: { k: string; v?: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-bold uppercase tracking-wider text-ink-soft">{k}</dt>
+      <dd className={v ? "" : "text-ink-soft"}>{v || "Not recorded"}</dd>
+    </div>
   );
 }

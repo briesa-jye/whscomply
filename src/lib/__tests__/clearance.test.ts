@@ -110,6 +110,13 @@ describe("swmsFor and clearAll", () => {
     expect(swmsFor(task(), [swms({ projectId: "p2", title: "Concrete pour" })])).toBeUndefined();
   });
 
+  it("uses the SWMS a task is linked to, even when the names do not match", () => {
+    const linked = swms({ id: "sw9", title: "Pump and place" });
+    expect(swmsFor(task({ swmsId: "sw9" }), [swms(), linked])?.id).toBe("sw9");
+    const c = clearanceFor(task({ swmsId: "sw9" }), input({ swms: [linked] }));
+    expect(c.checks.find((x) => x.id === "swms")?.state).toBe("ok");
+  });
+
   it("lists tasks that start within a week, not finished ones", () => {
     const rows = clearAll([task({ id: "a", start: day(2) }), task({ id: "b", start: day(20) }), task({ id: "c", progress: 100 })], input());
     expect(rows.map((r) => r.task.id)).toEqual(["a"]);

@@ -52,7 +52,16 @@ export type ClearanceInput = {
 };
 
 /** Finds a SWMS for the task by shared words, since a task and its SWMS are named by people. */
-export function swmsFor(task: Pick<ProgTask, "name" | "projectId">, all: Swms[]): Swms | undefined {
+export function swmsFor(task: Pick<ProgTask, "name" | "projectId" | "swmsId">, all: Swms[]): Swms | undefined {
+  if (task.swmsId) {
+    const linked = all.find((w) => w.id === task.swmsId);
+    if (linked) {
+      // a newer version replaces the one that was linked
+      if (linked.status !== "Superseded") return linked;
+      const root = all.filter((w) => w.projectId === linked.projectId && w.title === linked.title && w.status === "Active");
+      if (root[0]) return root[0];
+    }
+  }
   const words = task.name
     .toLowerCase()
     .split(/[^a-z]+/)

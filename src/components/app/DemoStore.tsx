@@ -1,6 +1,7 @@
 "use client";
 
 import { closeProblem } from "@/lib/registers";
+import { makeSignature } from "@/lib/swms";
 import {
   createContext,
   useContext,
@@ -101,6 +102,7 @@ import {
   SELF_ID,
   type Subcontractor,
   type Swms,
+  type SwmsReview,
   type SwmsStep,
   type Talk,
   type Ticket,
@@ -529,6 +531,9 @@ export type NewSwms = {
   highRisk: boolean;
   owner: string;
   steps: Omit<SwmsStep, "id">[];
+  categories?: string[];
+  supervisor?: string;
+  location?: string;
 };
 export type NewRisk = Omit<Risk, "id">;
 /** Starting or scheduling a pre-start, toolbox talk or meeting from its own page. */
@@ -679,7 +684,10 @@ type Store = Saved & {
   updateSwms: (id: string, patch: Partial<Swms>) => void;
   addStep: (id: string, step: Omit<SwmsStep, "id">) => void;
   removeStep: (id: string, stepId: string) => void;
-  signSwms: (id: string, workerId: string) => void;
+  updateStep: (id: string, stepId: string, patch: Partial<Omit<SwmsStep, "id">>) => void;
+  /** `drawn` is the pen path from the signature pad. Without it the signature is recorded as typed. */
+  signSwms: (id: string, workerId: string, drawn?: string, by?: string) => void;
+  addSwmsReview: (id: string, r: Omit<SwmsReview, "id" | "at">) => void;
   newVersion: (id: string) => string;
 
   addRisk: (i: NewRisk) => void;
@@ -1406,6 +1414,10 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             updated: todayISO(),
             required,
             signed: [],
+            signatures: [],
+            ...(i.categories?.length ? { categories: i.categories } : {}),
+            ...(i.supervisor ? { supervisor: i.supervisor } : {}),
+            ...(i.location ? { location: i.location } : {}),
             steps: i.steps.map((st) => ({ ...st, id: uid() })),
           },
           ...s.swms,
@@ -1449,6 +1461,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         steps: [...x.steps, { ...step, id: uid() }],
         // a changed method means the crew must sign again
         signed: [],
+        signatures: [],
         updated: todayISO(),
       })),
     })),
@@ -1459,12 +1472,31 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         ...x,
         steps: x.steps.filter((st) => st.id !== stepId),
         signed: [],
+        signatures: [],
         updated: todayISO(),
       })),
     })),
-  signSwms: (id, workerId) => {
+  updateStep: (id, stepId, patch) => {
+    const sw = current().swms.find((x) => x.id === id);
+    act(
+      (s) => ({
+        ...s,
+        swms: patchIn(s.swms, id, (x) => ({
+          ...x,
+          steps: x.steps.map((st) => (st.id === stepId ? { ...st, ...patch } : st)),
+          // a changed method means the crew must sign again
+          signed: [],
+          signatures: [],
+          updated: todayISO(),
+        })),
+      }),
+      ev("SWMS", sw?.projectId ?? ALL, `changed a step in ${sw?.title ?? "a SWMS"}, so it must be signed again`, `v${sw?.version ?? 1} signed`, "Signatures cleared"),
+    );
+  },
+  signSwms: (id, workerId, drawn, by) => {
     const s0 = current();
     const sw = s0.swms.find((x) => x.id === id);
+    const worker = s0.workers.find((w) => w.id === workerId);
     act(
       (s) => ({
         ...s,
@@ -1474,6 +1506,10 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             : {
                 ...x,
                 signed: [...x.signed, workerId],
+                signatures: [
+                  ...(x.signatures ?? []).filter((g) => !(g.workerId === workerId && g.version === x.version)),
+                  makeSignature(x, { id: workerId, name: worker?.name ?? workerName(s0, workerId) }, stamp(), drawn, by),
+                ],
                 required: x.required.includes(workerId)
                   ? x.required
                   : [...x.required, workerId],
@@ -1487,6 +1523,19 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         "Unsigned",
         `Signed v${sw?.version ?? 1}`,
       ),
+    );
+  },
+  addSwmsReview: (id, r) => {
+    const sw = current().swms.find((x) => x.id === id);
+    act(
+      (s) => ({
+        ...s,
+        swms: patchIn(s.swms, id, (x) => ({
+          ...x,
+          reviews: [{ ...r, id: uid(), at: stamp() }, ...(x.reviews ?? [])],
+        })),
+      }),
+      ev("SWMS", sw?.projectId ?? ALL, `reviewed ${sw?.title ?? "a SWMS"}: ${r.reason}`, "Reviewed", r.outcome),
     );
   },
   newVersion: (id) => {
@@ -1503,6 +1552,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             version: sw.version + 1,
             status: "Draft",
             signed: [],
+            signatures: [],
             updated: todayISO(),
           },
           ...patchIn(s.swms, id, (x) => ({

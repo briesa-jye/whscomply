@@ -159,8 +159,84 @@ export type SwmsStep = {
   task: string;
   hazard: string;
   controls: string;
+  /** the risk before the controls */
   risk: RiskLevel;
+  /** the risk that is left once the controls are in place */
+  residual?: RiskLevel;
+  /** who makes sure the controls are in place */
+  responsible?: string;
+  /** how the controls are checked while the work goes on, and how often */
+  monitoring?: string;
 };
+
+/**
+ * The kinds of high risk construction work in the model WHS Regulations (regulation 291).
+ * Victoria has its own OHS Regulations, so a Victorian builder should check the list against theirs.
+ */
+export const HRCW_CATEGORIES = [
+  "Risk of a person falling more than 2 metres",
+  "Work on a telecommunication tower",
+  "Demolition of an element that is load bearing or related to the physical integrity of the structure",
+  "Work involving the disturbance of asbestos",
+  "Structural alterations that need temporary support to prevent collapse",
+  "Work in or near a confined space",
+  "Work in or near a shaft or trench deeper than 1.5 metres, or a tunnel",
+  "Work involving the use of explosives",
+  "Work on or near pressurised gas distribution mains or piping",
+  "Work on or near chemical, fuel or refrigerant lines",
+  "Work on or near energised electrical installations or services",
+  "Work in an area that may have a contaminated or flammable atmosphere",
+  "Tilt-up or precast concrete work",
+  "Work on, in or adjacent to a road, railway, shipping lane or other traffic corridor in use",
+  "Work in an area with movement of powered mobile plant",
+  "Work in an area with artificial extremes of temperature",
+  "Work in or near water or other liquid that involves a risk of drowning",
+  "Diving work",
+];
+
+/** One worker's signature on one version of a SWMS. */
+export type SwmsSignature = {
+  workerId: string;
+  name: string;
+  /** "yyyy-mm-dd hh:mm" */
+  at: string;
+  version: number;
+  method: "drawn" | "typed";
+  /** the drawn signature, as SVG path data */
+  path?: string;
+  /** who pressed the button, when it was not the worker */
+  by?: string;
+};
+
+export const SWMS_REVIEW_REASONS = [
+  "Scheduled review",
+  "After an incident or near miss",
+  "Controls are not effective",
+  "Change to the work, plant, materials or site",
+  "Request from a worker or health and safety representative",
+  "Request from the principal contractor or a regulator",
+];
+
+export type SwmsReview = {
+  id: string;
+  at: string;
+  by: string;
+  reason: string;
+  outcome: "No change needed" | "Revised";
+  note: string;
+};
+
+/** What the work needs on site, so it is planned before the crew arrives. */
+export type SwmsRequirements = {
+  plant: string;
+  tickets: string;
+  permits: string;
+  materials: string;
+  ppe: string;
+  emergency: string;
+};
+
+export const EMPTY_REQUIREMENTS: SwmsRequirements = { plant: "", tickets: "", permits: "", materials: "", ppe: "", emergency: "" };
 
 export type Swms = {
   id: string;
@@ -171,9 +247,22 @@ export type Swms = {
   highRisk: boolean;
   steps: SwmsStep[];
   required: string[];
+  /** worker ids who have signed this version. `signatures` has the detail. */
   signed: string[];
   owner: string;
   updated: string;
+  /** a signature for each worker in `signed`. Older records only have `signed`. */
+  signatures?: SwmsSignature[];
+  /** the kinds of high risk work this covers (regulation 291) */
+  categories?: string[];
+  /** the person who supervises the work */
+  supervisor?: string;
+  /** where on site the work is done */
+  location?: string;
+  requirements?: SwmsRequirements;
+  reviews?: SwmsReview[];
+  /** the next day it is reviewed, yyyy-mm-dd */
+  reviewDue?: string;
 };
 
 export type Risk = {
@@ -3862,6 +3951,8 @@ export type ProgTask = {
   progress: number;
   /** a high risk task that needs a signed SWMS before it starts */
   needsSwms: boolean;
+  /** the SWMS that covers it. When missing, one is found by matching words in the names. */
+  swmsId?: string;
   /** tasks this one follows. A task cannot start or finish before its links allow. */
   after?: TaskLink[];
   /** the group it sits under on the timeline. Defaults to its trade. */

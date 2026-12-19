@@ -15,15 +15,19 @@ import {
   addDays,
   CONSEQUENCE,
   DOC_KINDS,
+  EMPTY_REQUIREMENTS,
+  HRCW_CATEGORIES,
   INSPECTION_TEMPLATES,
   LIKELIHOOD,
   RISK_CATEGORIES,
+  SWMS_REVIEW_REASONS,
   TICKET_KINDS,
   rating,
   type ControlLevel,
   type IncidentType,
   type InjuryOutcome,
   type RiskLevel,
+  type Swms,
 } from "@/lib/data";
 import {
   BODY_PARTS,
@@ -146,6 +150,7 @@ export function SwmsForm({
   const [story, setStory] = useState("");
   const [title, setTitle] = useState("");
   const [highRisk, setHighRisk] = useState("yes");
+  const [cats, setCats] = useState<string[]>([]);
   const [projectId, setProjectId] = useState(all ? "" : scopeId);
   const [drafted, setDrafted] = useState<
     { task: string; hazard: string; controls: string; risk: string }[]
@@ -192,6 +197,9 @@ export function SwmsForm({
             highRisk: g("highRisk") === "yes",
             owner: g("owner"),
             steps,
+            categories: g("highRisk") === "yes" ? cats : [],
+            supervisor: g("supervisor"),
+            location: g("location"),
           });
           onCreated?.(id);
           onClose();
@@ -324,6 +332,19 @@ export function SwmsForm({
           </Select>
         </Field>
 
+        {highRisk === "yes" && (
+          <div className="sm:col-span-2 lg:col-span-6">
+            <p className="mb-1 text-sm font-medium">Kind of high risk construction work</p>
+            <MultiSelect label="Kinds of high risk work" noun="kind" placeholder="Choose from the regulation list" options={HRCW_CATEGORIES.map((c) => ({ id: c, label: c }))} value={cats} onChange={setCats} max={2} />
+          </div>
+        )}
+        <Field label="Supervisor" className="lg:col-span-3">
+          <AssigneeField name="supervisor" />
+        </Field>
+        <Field label="Where on site" className="lg:col-span-3">
+          <input name="location" className={field} placeholder="Level 3, east elevation" />
+        </Field>
+
         {drafted.length === 0 && (
           <>
             <Field label="First task" className="sm:col-span-2 lg:col-span-6">
@@ -352,23 +373,32 @@ export function SwmsForm({
   );
 }
 
+export type StepDraft = {
+  task: string;
+  hazard: string;
+  controls: string;
+  risk: RiskLevel;
+  residual?: RiskLevel;
+  responsible?: string;
+  monitoring?: string;
+};
+
+/** Adds a step, or changes one when `initial` is given. */
 export function StepForm({
   onClose,
   onSave,
+  initial,
 }: {
   onClose: () => void;
-  onSave: (s: {
-    task: string;
-    hazard: string;
-    controls: string;
-    risk: RiskLevel;
-  }) => void;
+  onSave: (s: StepDraft) => void;
+  initial?: StepDraft;
 }) {
   return (
     <Shell
-      title="Add a step"
-      sub="Adding or removing a step clears the signatures, so the crew signs the new method."
+      title={initial ? "Change a step" : "Add a step"}
+      sub="Adding, changing or removing a step clears the signatures, so the crew signs the new method."
       onClose={onClose}
+      wide
     >
       <form
         onSubmit={(e) => {
@@ -378,28 +408,166 @@ export function StepForm({
             hazard: g("hazard"),
             controls: g("controls"),
             risk: g("risk") as RiskLevel,
+            residual: (g("residual") || undefined) as RiskLevel | undefined,
+            responsible: g("responsible") || undefined,
+            monitoring: g("monitoring") || undefined,
           });
           onClose();
         }}
-        className="grid gap-4"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
       >
-        <Field label="Task">
-          <input name="task" required className={field} />
+        <Field label="Task" className="sm:col-span-2 lg:col-span-6">
+          <input name="task" required defaultValue={initial?.task} className={field} />
         </Field>
-        <Field label="Hazard">
-          <input name="hazard" required className={field} />
+        <Field label="Hazard and what could happen" className="sm:col-span-2 lg:col-span-4">
+          <input name="hazard" required defaultValue={initial?.hazard} className={field} />
         </Field>
-        <Field label="Risk before controls">
-          <Select name="risk" defaultValue="Medium" className={field}>
+        <Field label="Risk before controls" className="lg:col-span-2">
+          <Select name="risk" defaultValue={initial?.risk ?? "Medium"} className={field}>
             {RISKS.map((r) => (
               <option key={r}>{r}</option>
             ))}
           </Select>
         </Field>
-        <Field label="Controls">
-          <textarea name="controls" required rows={3} className={field} />
+        <Field label="Controls" hint="remove it, change it, guard it, then rules and PPE" className="sm:col-span-2 lg:col-span-4">
+          <textarea name="controls" required rows={3} defaultValue={initial?.controls} className={field} />
         </Field>
-        <Actions onClose={onClose} submit="Add step" />
+        <Field label="Risk after controls" className="lg:col-span-2">
+          <Select name="residual" defaultValue={initial?.residual ?? ""} className={field}>
+            <option value="">Not rated</option>
+            {RISKS.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Who makes sure the controls are in place" className="lg:col-span-2">
+          <input name="responsible" defaultValue={initial?.responsible} placeholder="Foreman, scaffolder in charge" className={field} />
+        </Field>
+        <Field label="How the controls are checked while work goes on" className="sm:col-span-2 lg:col-span-4">
+          <input name="monitoring" defaultValue={initial?.monitoring} placeholder="Foreman inspects edge protection at the start of each shift and after wind" className={field} />
+        </Field>
+        <div className="sm:col-span-2 lg:col-span-6">
+          <Actions onClose={onClose} submit={initial ? "Save step" : "Add step"} />
+        </div>
+      </form>
+    </Shell>
+  );
+}
+
+/** The details a SWMS needs besides its steps: the kind of high risk work, who supervises, where, and what the work needs. */
+export function SwmsDetailsForm({
+  swms,
+  onClose,
+  onSave,
+}: {
+  swms: Swms;
+  onClose: () => void;
+  onSave: (patch: Partial<Swms>) => void;
+}) {
+  const r = swms.requirements ?? EMPTY_REQUIREMENTS;
+  const [cats, setCats] = useState<string[]>(swms.categories ?? []);
+  const text = (name: keyof typeof r, label: string, hint: string) => (
+    <Field label={label} className="lg:col-span-3">
+      <textarea name={name} rows={2} defaultValue={r[name]} placeholder={hint} className={field} />
+    </Field>
+  );
+  return (
+    <Shell title="SWMS details" sub="What kind of work this is, who supervises it, and what it needs on site." onClose={onClose} wide>
+      <form
+        onSubmit={(e) => {
+          const g = fd(e);
+          onSave({
+            categories: cats,
+            supervisor: g("supervisor"),
+            location: g("location"),
+            reviewDue: g("reviewDue") || undefined,
+            requirements: {
+              plant: g("plant"),
+              tickets: g("tickets"),
+              permits: g("permits"),
+              materials: g("materials"),
+              ppe: g("ppe"),
+              emergency: g("emergency"),
+            },
+          });
+          onClose();
+        }}
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
+      >
+        <div className="sm:col-span-2 lg:col-span-6">
+          <p className="mb-1 text-sm font-medium">Kind of high risk construction work</p>
+          <MultiSelect
+            label="Kinds of high risk work"
+            noun="kind"
+            placeholder="Choose from the regulation list"
+            options={HRCW_CATEGORIES.map((c) => ({ id: c, label: c }))}
+            value={cats}
+            onChange={setCats}
+            max={2}
+          />
+        </div>
+        <Field label="Supervisor" hint="the person who supervises the work" className="lg:col-span-2">
+          <AssigneeField name="supervisor" defaultValue={swms.supervisor ?? ""} />
+        </Field>
+        <Field label="Where on site" className="lg:col-span-2">
+          <input name="location" defaultValue={swms.location} placeholder="Level 3, east elevation" className={field} />
+        </Field>
+        <Field label="Review by" className="lg:col-span-2">
+          <input name="reviewDue" type="date" defaultValue={swms.reviewDue} className={field} />
+        </Field>
+        {text("plant", "Plant and equipment", "Scissor lift, telehandler, 2 x 6 m ladders")}
+        {text("tickets", "Licences and tickets needed", "High risk licence: scaffolding basic, white card")}
+        {text("permits", "Permits needed", "Work at height permit, hot work permit")}
+        {text("materials", "Materials and chemicals", "Colorbond sheets, sealant (SDS in the register)")}
+        {text("ppe", "PPE", "Harness, hard hat, gloves, safety boots")}
+        {text("emergency", "In an emergency", "Rescue plan, first aid kit, muster point, who calls 000")}
+        <div className="sm:col-span-2 lg:col-span-6">
+          <Actions onClose={onClose} submit="Save details" />
+        </div>
+      </form>
+    </Shell>
+  );
+}
+
+/** A record that the SWMS was reviewed, and whether the review changed it. */
+export function SwmsReviewForm({
+  onClose,
+  onSave,
+}: {
+  onClose: () => void;
+  onSave: (r: { by: string; reason: string; outcome: "No change needed" | "Revised"; note: string }) => void;
+}) {
+  return (
+    <Shell title="Record a review" sub="Keep a record each time the SWMS is reviewed, and why." onClose={onClose}>
+      <form
+        onSubmit={(e) => {
+          const g = fd(e);
+          onSave({ by: g("by"), reason: g("reason"), outcome: g("outcome") as "No change needed" | "Revised", note: g("note") });
+          onClose();
+        }}
+        className="grid gap-4"
+      >
+        <Field label="Why was it reviewed">
+          <Select name="reason" className={field}>
+            {SWMS_REVIEW_REASONS.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Result">
+          <Select name="outcome" className={field}>
+            <option>No change needed</option>
+            <option>Revised</option>
+          </Select>
+        </Field>
+        <Field label="What was found" hint="optional">
+          <textarea name="note" rows={3} className={field} />
+        </Field>
+        <Field label="Reviewed by">
+          <AssigneeField name="by" required defaultValue={me.name} />
+        </Field>
+        <p className="text-xs text-ink-soft">If the review changed the method, start a new version from the SWMS page so the crew signs it again.</p>
+        <Actions onClose={onClose} submit="Save review" />
       </form>
     </Shell>
   );

@@ -40,7 +40,7 @@ function applyTask(s: Scope, task: ProgTask, draft: ProgTask): string | null {
   const problem = moveProblem(draft, draft.start, draft.end, s.tasks.map((x) => (x.id === task.id ? draft : x)));
   if (problem) return problem;
   const { tasks: settled, moved } = cascade(s.tasks.map((x) => (x.id === task.id ? draft : x)));
-  s.patch("tasks", task.id, { name: draft.name, trade: draft.trade, start: draft.start, end: draft.end, needsSwms: draft.needsSwms, phase: draft.phase, assignee: draft.assignee, after: draft.after }, { area: "Programme", projectId: task.projectId, act: `changed the task ${draft.name}`, to: `${fmtDate(draft.start)} to ${fmtDate(draft.end)}` });
+  s.patch("tasks", task.id, { swmsId: draft.swmsId, name: draft.name, trade: draft.trade, start: draft.start, end: draft.end, needsSwms: draft.needsSwms, phase: draft.phase, assignee: draft.assignee, after: draft.after }, { area: "Programme", projectId: task.projectId, act: `changed the task ${draft.name}`, to: `${fmtDate(draft.start)} to ${fmtDate(draft.end)}` });
   for (const id of moved) {
     const m = settled.find((x) => x.id === id)!;
     s.patch("tasks", id, { start: m.start, end: m.end }, { area: "Programme", projectId: m.projectId, act: `moved ${m.name} because ${draft.name} changed`, to: `${fmtDate(m.start)} to ${fmtDate(m.end)}` });
@@ -57,6 +57,7 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
   const [start, setStart] = useState(task.start);
   const [end, setEnd] = useState(task.end);
   const [swms, setSwms] = useState(task.needsSwms);
+  const [swmsId, setSwmsId] = useState(task.swmsId ?? "");
   const [phase, setPhase] = useState(task.phase ?? "");
   const [assignee, setAssignee] = useState(task.assignee ?? "");
   const [after, setAfter] = useState<TaskLink[]>(task.after ?? []);
@@ -66,7 +67,7 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
 
   const save = () => {
     if (!name.trim()) return setError("Give the task a name.");
-    const draft = { ...task, name: name.trim(), trade, start, end, needsSwms: swms, phase: phase.trim() || undefined, assignee: assignee.trim() || undefined, after: after.filter((l) => l.id) };
+    const draft = { ...task, name: name.trim(), trade, start, end, needsSwms: swms, swmsId: swms && swmsId ? swmsId : undefined, phase: phase.trim() || undefined, assignee: assignee.trim() || undefined, after: after.filter((l) => l.id) };
     const problem = applyTask(s, task, draft);
     if (problem) return setError(problem);
     onClose();
@@ -102,6 +103,16 @@ function TaskDialog({ task, onClose }: { task: ProgTask; onClose: () => void }) 
             <option value="yes">Yes</option>
           </Select>
         </Field>
+        {swms && (
+          <Field label="SWMS that covers it" hint="otherwise matched by name">
+            <Select value={swmsId} onChange={(e) => setSwmsId(e.target.value)} className={field}>
+              <option value="">Match by name</option>
+              {s.swms.filter((w) => w.projectId === task.projectId && w.status !== "Superseded").map((w) => (
+                <option key={w.id} value={w.id}>{w.title}, v{w.version}</option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <Field label="Start">
           <input type="date" className={field} value={start} onChange={(e) => setStart(e.target.value)} />
         </Field>
