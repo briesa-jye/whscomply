@@ -93,7 +93,6 @@ export function PortalShell({ children }: { children: ReactNode }) {
   ];
   const isActive = (href: string) =>
     href === "/portal" ? pathname === href : pathname.startsWith(href);
-  const inSettings = pathname.startsWith("/portal/settings");
   const name = p.sub?.name ?? "Your business";
 
   const sidebar = (
@@ -196,16 +195,6 @@ export function PortalShell({ children }: { children: ReactNode }) {
             <span className="hidden rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft xl:inline">
               Sample data
             </span>
-            <Link
-              href="/portal/settings"
-              aria-label="Settings"
-              aria-current={inSettings ? "page" : undefined}
-              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint ${
-                inSettings ? "bg-accent/20" : ""
-              }`}
-            >
-              <Icon name="settings" className="h-5 w-5" />
-            </Link>
             <AccountMenu
               name={p.sub?.contact || name}
               initials={initials(p.sub?.contact ?? name)}

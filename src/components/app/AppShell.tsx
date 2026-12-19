@@ -181,8 +181,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     .flatMap((g) => g.items)
     .filter((n) => isActive(n.href))
     .sort((a, b) => b.href.length - a.href.length)[0];
-  const inSettings = pathname.startsWith("/dashboard/settings");
-  const inHelp = pathname.startsWith("/dashboard/help");
 
   const navSidebar = (
     <div className="sidebar-swap flex h-full min-h-0 flex-col">
@@ -362,27 +360,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* on a phone this replaces the banner, which took a line of every screen */}
             <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[11px] font-bold lg:hidden">Demo</span>
             <NotificationsBell />
-            <Link
-              href="/dashboard/help"
-              aria-label="Help"
-              title="Help"
-              aria-current={inHelp ? "page" : undefined}
-              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint max-lg:hidden ${
-                inHelp ? "bg-accent/20" : ""
-              }`}
-            >
-              <Icon name="help" className="h-5 w-5" />
-            </Link>
-            <Link
-              href="/dashboard/settings"
-              aria-label="Settings"
-              aria-current={inSettings ? "page" : undefined}
-              className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-tint max-lg:hidden ${
-                inSettings ? "bg-accent/20" : ""
-              }`}
-            >
-              <Icon name="settings" className="h-5 w-5" />
-            </Link>
             <AccountMenu
               name={me.name}
               initials={me.initials}
