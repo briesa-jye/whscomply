@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
+import { SignatureEditor } from "@/components/app/SignatureCapture";
 import { Avatar, btnLight, Card, CardHead } from "@/components/app/ui";
 import { me } from "@/lib/data";
 import { myRole } from "@/lib/roles";
@@ -33,6 +34,11 @@ export function AccountSection() {
             </p>
           </div>
         </div>
+      </Card>
+
+      <Card>
+        <CardHead title="Your signature" sub="Kept in this browser. Wherever you sign, you can adopt it with one press instead of drawing it again." />
+        <SignatureEditor signerKey="user" name={me.name} />
       </Card>
 
       <Card>

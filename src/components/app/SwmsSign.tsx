@@ -1,7 +1,7 @@
 "use client";
 
 import { Shell } from "./forms";
-import { SignaturePad } from "./SignaturePad";
+import { SignatureCapture } from "./SignatureCapture";
 import type { Swms, Worker } from "@/lib/data";
 
 /**
@@ -15,7 +15,7 @@ export function SwmsSign({
   onClose,
 }: {
   swms: Pick<Swms, "title" | "version" | "steps">;
-  worker: Pick<Worker, "name" | "role">;
+  worker: Pick<Worker, "id" | "name" | "role">;
   onSign: (path: string) => void;
   onClose: () => void;
 }) {
@@ -24,11 +24,12 @@ export function SwmsSign({
       <p className="mb-4 text-sm">
         By signing, {worker.name} confirms they have read this method statement ({swms.steps.length} step{swms.steps.length === 1 ? "" : "s"}), understand the hazards and controls, and will follow it. If the work or the conditions change, stop and speak to the supervisor.
       </p>
-      <SignaturePad
+      <SignatureCapture
         name={worker.name}
+        signerKey={worker.id}
         saveLabel="Sign"
         onCancel={onClose}
-        onSave={(path) => {
+        onSign={(path) => {
           onSign(path);
           onClose();
         }}

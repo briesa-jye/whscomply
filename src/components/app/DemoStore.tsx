@@ -889,6 +889,8 @@ type Store = Saved & {
   updateCompany: (patch: Partial<Settings["company"]>) => void;
   setNotify: (patch: Partial<Settings["notify"]>) => void;
   setWarnDays: (n: number) => void;
+  /** keeps a person's signature so they can adopt it next time. `null` removes it. */
+  saveSignature: (key: string, path: string | null) => void;
   /** switch plan during the free trial: nothing is charged */
   setPlan: (plan: BuilderPlan) => void;
   /** upgrade now and record the part-month invoice (none if under the minimum charge) */
@@ -2194,6 +2196,13 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     })),
   setWarnDays: (n) =>
     update((s) => ({ ...s, settings: { ...s.settings, warnDays: n } })),
+  saveSignature: (key, path) =>
+    update((s) => {
+      const next = { ...(s.settings.signatures ?? {}) };
+      if (path) next[key] = path;
+      else delete next[key];
+      return { ...s, settings: { ...s.settings, signatures: next } };
+    }),
 
   addPermit: (i) => {
     const id = `pm-${uid()}`;

@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { signInAsWorker, useScope } from "@/components/app/DemoStore";
-import { SignaturePad, SignatureView } from "@/components/app/SignaturePad";
+import { SignatureView } from "@/components/app/SignaturePad";
+import { SignatureCapture } from "@/components/app/SignatureCapture";
 import {
   Avatar,
   btnDark,
@@ -305,9 +306,10 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
         </div>
         {signing === w.id && !sig && (
           <div className="mt-3 rounded-2xl bg-bg p-4">
-            <SignaturePad
+            <SignatureCapture
               name={w.name}
-              onSave={(path) => {
+              signerKey={w.id}
+              onSign={(path) => {
                 s.signMeeting(t.id, w.id, path, "device");
                 setSigning(null);
               }}

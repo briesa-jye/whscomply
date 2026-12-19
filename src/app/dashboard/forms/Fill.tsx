@@ -6,7 +6,8 @@ import { AttachField } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
 import { LocationField } from "@/components/app/LocationField";
 import { Select } from "@/components/app/Select";
-import { SignaturePad, SignatureView } from "@/components/app/SignaturePad";
+import { SignatureView } from "@/components/app/SignaturePad";
+import { SignatureCapture } from "@/components/app/SignatureCapture";
 import { btnDark, btnLight, Card, field, Field } from "@/components/app/ui";
 import { addDays, me, type FormAnswer, type FormField, type FormRun, type FormTemplate } from "@/lib/data";
 import { failedFields, runProblems } from "@/lib/forms";
@@ -58,7 +59,7 @@ function Input({ f, a, set }: { f: FormField; a: FormAnswer; set: (a: FormAnswer
   return a.signature && !signing ? (
     <div className="flex items-center gap-4"><SignatureView path={a.signature} /><button type="button" onClick={() => setSigning(true)} className="text-sm font-semibold underline">Sign again</button></div>
   ) : (
-    <SignaturePad name={me.name} onSave={(path) => { set({ ...a, signature: path, value: "" }); setSigning(false); }} onCancel={a.signature ? () => setSigning(false) : undefined} />
+    <SignatureCapture name={me.name} signerKey="user" onSign={(path) => { set({ ...a, signature: path, value: "" }); setSigning(false); }} onCancel={a.signature ? () => setSigning(false) : undefined} />
   );
 }
 

@@ -9,6 +9,7 @@ import { takePhoto } from "@/components/app/PhotoCapture";
 import { NoteModal, SiteUpdates } from "@/components/app/SiteNotes";
 import { useStore } from "@/components/app/DemoStore";
 import { SignatureView } from "@/components/app/SignaturePad";
+import { SignatureEditor } from "@/components/app/SignatureCapture";
 import {
   Avatar,
   btnDark,
@@ -168,6 +169,11 @@ export default function MyProfile() {
             ))}
           </ul>
         )}
+      </Card>
+
+      <Card>
+        <CardHead title="Your signature" sub="Draw it once. Wherever you sign after that, you adopt it with one press." />
+        {me && <SignatureEditor signerKey={me.id} name={me.name} />}
       </Card>
 
       <Card>

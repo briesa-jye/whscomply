@@ -642,6 +642,11 @@ export type Settings = {
   invoices?: Invoice[];
   /** optional modules switched on for this workspace. Missing means off. */
   modules?: { environment?: boolean };
+  /**
+   * Saved signatures, as SVG path data, so a person signs once and adopts it afterwards.
+   * The key is a worker id, or "user" for whoever owns the account in the dashboard.
+   */
+  signatures?: Record<string, string>;
 };
 
 /* ---------- permits, plant, chemicals, emergency, visitors, documents ---------- */

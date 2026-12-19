@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStore } from "@/components/app/DemoStore";
-import { SignaturePad, SignatureView } from "@/components/app/SignaturePad";
+import { SignatureView } from "@/components/app/SignaturePad";
+import { SignatureCapture } from "@/components/app/SignatureCapture";
 import {
   Card,
   CardHead,
@@ -88,10 +89,11 @@ export default function SignMeeting() {
               You have not been added to this one. Ask the presenter to add you.
             </p>
           ) : (
-            <SignaturePad
+            <SignatureCapture
               name={me.name}
+              signerKey={me.id}
               saveLabel="Sign and confirm attendance"
-              onSave={(path) => s.signMeeting(t.id, me.id, path, "profile")}
+              onSign={(path) => s.signMeeting(t.id, me.id, path, "profile")}
             />
           )}
         </div>
