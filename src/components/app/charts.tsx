@@ -105,15 +105,18 @@ export function ColumnChart({
                     ))}
                   </div>
                 )}
-                <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs text-bg shadow-lg group-hover:block group-focus-visible:block">
-                  <span className="font-semibold">{total}</span> {c.label}
+                <span
+                  className={`pointer-events-none absolute top-0 z-10 hidden w-max max-w-[14rem] rounded-lg bg-ink px-3 py-2 text-xs leading-5 text-bg shadow-lg group-hover:block group-focus-visible:block ${
+                    i < cols.length / 3 ? "left-0" : i >= (cols.length * 2) / 3 ? "right-0" : "left-1/2 -translate-x-1/2"
+                  }`}
+                >
+                  <span className="block">
+                    <span className="font-semibold">{total}</span> {c.label}
+                  </span>
                   {series.length > 1 &&
                     series.map((s) => (
-                      <span key={s.key} className="ml-2 inline-flex items-center gap-1">
-                        <span
-                          className="h-0.5 w-2.5"
-                          style={{ background: s.color }}
-                        />
+                      <span key={s.key} className="flex items-center gap-1.5">
+                        <span className="h-0.5 w-2.5 shrink-0" style={{ background: s.color }} />
                         {c.values[s.key] ?? 0} {s.name.toLowerCase()}
                       </span>
                     ))}
