@@ -32,7 +32,6 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
     items: [
       { href: "/dashboard/projects", label: "Projects", icon: "building" },
       { href: "/dashboard/programme", label: "Programme", icon: "calendar" },
-      { href: "/dashboard/clearance", label: "Clear to start", icon: "check" },
       { href: "/dashboard/diary", label: "Site diary", icon: "book" },
       { href: "/dashboard/drawings", label: "Drawings", icon: "file" },
       { href: "/dashboard/rfis", label: "RFIs", icon: "list" },

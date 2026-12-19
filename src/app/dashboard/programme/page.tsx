@@ -3,9 +3,9 @@
 import { AssigneeField } from "@/components/app/AssigneeField";
 import { Select } from "@/components/app/Select";
 import { Fragment, useMemo, useState } from "react";
-import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { Gantt, groupTasks, ZOOMS, type Zoom } from "./Gantt";
+import { ClearanceView } from "@/components/app/ClearanceView";
 import { clearanceFor, swmsFor } from "@/lib/clearance";
 import { useScope } from "@/components/app/DemoStore";
 import { Actions, fd, ProjectField, Shell } from "@/components/app/forms";
@@ -172,7 +172,7 @@ export default function ProgrammePage() {
   const s = useScope();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [view, setView] = useState<"Table" | "Timeline">("Timeline");
+  const [view, setView] = useState<"Table" | "Timeline" | "Readiness">("Timeline");
   const [zoom, setZoom] = useState<Zoom>("Week");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [focus, setFocus] = useState(0);
@@ -270,9 +270,9 @@ export default function ProgrammePage() {
           <>
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
               <div role="tablist" aria-label="Programme view" className="flex rounded-full bg-tint p-1">
-                {(["Timeline", "Table"] as const).map((v) => (
+                {(["Timeline", "Table", "Readiness"] as const).map((v) => (
                   <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)} className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ${view === v ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}>
-                    <Icon name={v === "Table" ? "list" : "calendar"} className="h-4 w-4" /> {v}
+                    <Icon name={v === "Table" ? "list" : v === "Readiness" ? "check" : "calendar"} className="h-4 w-4" /> {v}
                   </button>
                 ))}
               </div>
@@ -337,6 +337,8 @@ export default function ProgrammePage() {
             )}
             {tasks.length === 0 ? (
               <EmptyState title="No tasks match these filters." body="Clear a filter to see them again." />
+            ) : view === "Readiness" ? (
+              <ClearanceView tasks={tasks} />
             ) : view === "Timeline" ? (
               <Gantt groups={groups} zoom={zoom} critical={critical} warn={warnIds} collapsed={collapsed} onToggle={toggleGroup} onOpen={setEditing} onMove={moveTask} focus={focus} />
             ) : (
@@ -370,7 +372,7 @@ export default function ProgrammePage() {
                                 <span className="mt-1 flex flex-wrap gap-1.5">
                                   {critical.has(t.id) && <Pill tone="owed">Critical</Pill>}
                                   {t.needsSwms && t.progress < 100 && <Pill tone={warn ? "owed" : "neutral"}>{sw ? (unsigned ? `SWMS: ${unsigned} unsigned` : "SWMS signed") : "No matching SWMS"}</Pill>}
-                                  {(() => { const c = readiness(t); if (!c) return null; const n = c.checks.filter((x) => x.state === "blocked").length; return <Link href="/dashboard/clearance"><Pill tone={c.status === "clear" ? "green" : c.status === "watch" ? "amber" : "red"}>{c.status === "blocked" ? `Not clear: ${n}` : c.status === "watch" ? "Clear, watch" : "Clear to start"}</Pill></Link>; })()}
+                                  {(() => { const c = readiness(t); if (!c) return null; const n = c.checks.filter((x) => x.state === "blocked").length; return <button type="button" onClick={() => setView("Readiness")} title="See what is blocking it"><Pill tone={c.status === "clear" ? "green" : c.status === "watch" ? "amber" : "red"}>{c.status === "blocked" ? `Not clear: ${n}` : c.status === "watch" ? "Clear, watch" : "Clear to start"}</Pill></button>; })()}
                                 </span>
                               </td>
                               <td className="px-3 py-3 max-md:hidden">{t.assignee || t.trade}</td>
@@ -406,7 +408,7 @@ export default function ProgrammePage() {
           </>
         )}
         <p className="border-t border-line bg-bg px-5 py-3 text-xs text-ink-soft">
-          {view === "Timeline" ? "The orange line is today. Arrows join a task to the one it follows. Red outlines are the critical path, the chain that decides the finish date. Press a bar to edit it." : "Critical tasks are the chain that decides the finish date. Edit a task to link it to the ones it follows."}
+          {view === "Readiness" ? "Readiness is checked from your SWMS, subcontractor, worker, permit and plant records. Press Fix on a line to go to where it is sorted." : view === "Timeline" ? "The orange line is today. Arrows join a task to the one it follows. Red outlines are the critical path, the chain that decides the finish date. Press a bar to edit it." : "Critical tasks are the chain that decides the finish date. Edit a task to link it to the ones it follows."}
         </p>
       </Card>
 

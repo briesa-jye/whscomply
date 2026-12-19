@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useScope } from "@/components/app/DemoStore";
-import { EmptyState, PageHeading, Pill } from "@/components/app/ui";
+import { EmptyState, Pill } from "@/components/app/ui";
 import { clearAll, STATUS_TEXT, type Check, type Clearance } from "@/lib/clearance";
 import { fmtDate } from "@/lib/format";
+import type { ProgTask } from "@/lib/data";
 
 const tone = { clear: "green", watch: "amber", blocked: "red" } as const;
 const mark: Record<Check["state"], string> = { ok: "✓", watch: "!", blocked: "✕" };
@@ -17,26 +18,23 @@ const markStyle: Record<Check["state"], string> = {
 
 const when = (n: number) => (n < 0 ? `Started ${-n} day${n === -1 ? "" : "s"} ago` : n === 0 ? "Starts today" : n === 1 ? "Starts tomorrow" : `Starts in ${n} days`);
 
-export default function ClearancePage() {
+export function ClearanceView({ tasks }: { tasks: ProgTask[] }) {
   const s = useScope();
   const [days, setDays] = useState(7);
   const [show, setShow] = useState<"all" | "blocked">("all");
 
   const rows = useMemo(
-    () => clearAll(s.tasksIn, { swms: s.swms, workers: s.workers, subs: s.subs, permits: s.permits, plant: s.plant, warn: s.settings.warnDays || 30 }, days),
-    [s.tasksIn, s.swms, s.workers, s.subs, s.permits, s.plant, s.settings.warnDays, days],
+    () => clearAll(tasks, { swms: s.swms, workers: s.workers, subs: s.subs, permits: s.permits, plant: s.plant, warn: s.settings.warnDays || 30 }, days),
+    [tasks, s.swms, s.workers, s.subs, s.permits, s.plant, s.settings.warnDays, days],
   );
   const count = (k: Clearance["status"]) => rows.filter((r) => r.status === k).length;
   const shown = show === "blocked" ? rows.filter((r) => r.status !== "clear") : rows;
   const name = (id: string) => s.projects.find((p) => p.id === id)?.name ?? "";
 
   return (
-    <>
-      <PageHeading
-        title="Clear to start"
-        sub="Every task on the programme, checked before the crew turns up: SWMS signed, contractor approved, tickets valid, everyone inducted, permit open, plant in service."
-      />
-      <div className="mb-5 grid grid-cols-3 gap-3">
+    <div className="space-y-4 p-4 sm:p-5">
+      <p className="text-sm text-ink-soft sm:px-5">Each task starting soon, checked before the crew turns up: SWMS signed, contractor approved, tickets valid, everyone inducted, permit open, plant in service.</p>
+      <div className="grid grid-cols-3 gap-3">
         {([["blocked", "Not clear", "Fix before the work starts"], ["watch", "Clear, watch", "Can start, needs attention"], ["clear", "Clear to start", "Nothing in the way"]] as const).map(([k, label, note]) => (
           <div key={k} className="rounded-2xl border border-line bg-surface px-4 py-3.5">
             <p className="text-xs font-medium text-ink-soft">{label}</p>
@@ -45,7 +43,7 @@ export default function ClearancePage() {
           </div>
         ))}
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {[["Next 7 days", 7], ["Next 14 days", 14], ["Next 30 days", 30]].map(([l, n]) => (
           <button key={l} type="button" onClick={() => setDays(n as number)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${days === n ? "bg-ink text-bg" : "bg-tint text-ink hover:bg-line"}`}>{l}</button>
         ))}
@@ -92,6 +90,6 @@ export default function ClearancePage() {
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }
