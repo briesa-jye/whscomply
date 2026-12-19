@@ -163,8 +163,8 @@ export function Modal({
         Back
       </button>
       <PageHeading title={title} sub={sub} />
-      <Card className={wide ? "max-w-3xl" : "max-w-2xl"}>
-        <div className="p-6 max-lg:p-4">{children}</div>
+      <Card className={wide ? "max-w-6xl" : "max-w-4xl"}>
+        <div className="p-5 max-lg:p-4">{children}</div>
       </Card>
     </section>
   );

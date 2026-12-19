@@ -196,9 +196,9 @@ export function SwmsForm({
           onCreated?.(id);
           onClose();
         }}
-        className="grid gap-4 sm:grid-cols-2"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
       >
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-6">
           <AiPanel
             title="Draft it with AI"
             hint="Describe the job in your own words. Include the location, equipment and who is involved."
@@ -276,7 +276,7 @@ export function SwmsForm({
           </AiPanel>
         </div>
 
-        <Field label="Title" className="sm:col-span-2">
+        <Field label="Title" className="sm:col-span-2 lg:col-span-6">
           <input
             name="title"
             required
@@ -286,7 +286,7 @@ export function SwmsForm({
             placeholder="Roof sheeting at height"
           />
         </Field>
-        <Field label="Project">
+        <Field label="Project" className="lg:col-span-2">
           <Select
             name="projectId"
             required
@@ -306,12 +306,12 @@ export function SwmsForm({
             ))}
           </Select>
         </Field>
-        <Field label="Owner">
+        <Field label="Owner" className="lg:col-span-2">
           <AssigneeField name="owner" required defaultValue={me.name} />
         </Field>
         <Field
           label="Is this high risk construction work?"
-          className="sm:col-span-2"
+          className="sm:col-span-2 lg:col-span-2"
         >
           <Select
             name="highRisk"
@@ -326,25 +326,25 @@ export function SwmsForm({
 
         {drafted.length === 0 && (
           <>
-            <Field label="First task" className="sm:col-span-2">
+            <Field label="First task" className="sm:col-span-2 lg:col-span-6">
               <input name="task" required className={field} />
             </Field>
-            <Field label="Hazard">
+            <Field label="Hazard" className="lg:col-span-4">
               <input name="hazard" required className={field} />
             </Field>
-            <Field label="Risk before controls">
+            <Field label="Risk before controls" className="lg:col-span-2">
               <Select name="risk" defaultValue="High" className={field}>
                 {RISKS.map((r) => (
                   <option key={r}>{r}</option>
                 ))}
               </Select>
             </Field>
-            <Field label="Controls" className="sm:col-span-2">
+            <Field label="Controls" className="sm:col-span-2 lg:col-span-6">
               <textarea name="controls" required rows={3} className={field} />
             </Field>
           </>
         )}
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-6">
           <Actions onClose={onClose} submit="Create SWMS" />
         </div>
       </form>
