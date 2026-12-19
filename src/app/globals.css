@@ -744,3 +744,17 @@ button.rounded-full:where([class*="w-9"], [class*="w-10"], [class*="w-11"]):not(
 .bg-accent\/20:not(.site *) { background-color: color-mix(in srgb, var(--accent) 10%, transparent); }
 .bg-accent\/25:not(.site *) { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
 .hover\:bg-accent\/25:hover:not(.site *) { background-color: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* anything you can press shows the pointing hand */
+button:not(:disabled),
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+summary,
+select:not(:disabled),
+label[for] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
