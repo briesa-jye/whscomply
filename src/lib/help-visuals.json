@@ -3809,14 +3809,14 @@
  "plant": [
   {
    "title": "Onboard plant",
-   "text": "Go to Plant register and press Onboard plant.",
+   "text": "Go to Plant onboarding and press Onboard plant.",
    "desktop": {
     "src": "/help/plant-1-desktop.webp",
     "width": 1280,
     "height": 800,
     "marks": [
      {
-      "say": "Open Plant register in the menu",
+      "say": "Open Plant onboarding in the menu",
       "box": [
        0.0094,
        0.875,
@@ -3828,7 +3828,7 @@
       "say": "Press Onboard plant",
       "box": [
        0.2258,
-       0.2413,
+       0.2363,
        0.1173,
        0.045
       ]
@@ -3844,7 +3844,7 @@
       "say": "Press Onboard plant",
       "box": [
        0.041,
-       0.1694,
+       0.1653,
        0.9179,
        0.0611
       ]
@@ -3864,7 +3864,7 @@
       "say": "Name or number",
       "box": [
        0.2422,
-       0.3913,
+       0.3813,
        0.7063,
        0.0825
       ]
@@ -3873,7 +3873,7 @@
       "say": "What it is",
       "box": [
        0.2422,
-       0.4938,
+       0.4838,
        0.3469,
        0.0825
       ]
@@ -3882,7 +3882,7 @@
       "say": "Serial number",
       "box": [
        0.6016,
-       0.4938,
+       0.4838,
        0.3469,
        0.0825
       ]
@@ -3898,7 +3898,7 @@
       "say": "Name or number",
       "box": [
        0.0949,
-       0.3572,
+       0.353,
        0.8103,
        0.1012
       ]
@@ -3907,7 +3907,7 @@
       "say": "What it is",
       "box": [
        0.0949,
-       0.4806,
+       0.4764,
        0.8103,
        0.0972
       ]
@@ -3916,7 +3916,7 @@
       "say": "Serial number",
       "box": [
        0.0949,
-       0.6,
+       0.5959,
        0.8103,
        0.1012
       ]
@@ -3970,7 +3970,7 @@
       "say": "Who owns it",
       "box": [
        0.0949,
-       0.304,
+       0.3054,
        0.8103,
        0.0972
       ]
@@ -3979,7 +3979,7 @@
       "say": "Which site",
       "box": [
        0.0949,
-       0.4234,
+       0.4248,
        0.8103,
        0.0972
       ]
@@ -3988,7 +3988,7 @@
       "say": "Who runs it",
       "box": [
        0.0949,
-       0.5429,
+       0.5443,
        0.8103,
        0.1528
       ]

@@ -371,7 +371,7 @@ export const GUIDES = {
     { title: "Plan the work", text: "In Programme press Add task with a start and finish date.", go: "/dashboard/programme", marks: [menu("Programme"), { t: "Add task", say: "Add a task" }] },
   ],
   plant: [
-    { title: "Onboard plant", text: "Go to Plant register and press Onboard plant.", go: "/dashboard/plant", marks: [menu("Plant register"), { t: "Onboard plant", say: "Press Onboard plant" }] },
+    { title: "Onboard plant", text: "Go to Plant onboarding and press Onboard plant.", go: "/dashboard/plant/onboarding", marks: [menu("Plant onboarding"), { t: "Onboard plant", say: "Press Onboard plant" }] },
     { title: "Describe the machine", text: "Its name, type and serial number, with a photo.", click: [{ t: "Onboard plant" }], marks: [{ f: "Name or plant number", say: "Name or number" }, { f: "Type of plant", say: "What it is" }, { f: "Serial or ID", say: "Serial number" }] },
     { title: "Say where it goes", text: "Choose the owner, site and operator. Add service records and documents below.", marks: [{ f: "Owner", say: "Who owns it" }, { f: "Site", say: "Which site" }, { f: "Who will operate it", say: "Who runs it" }] },
   ],

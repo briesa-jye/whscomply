@@ -800,10 +800,10 @@ Use the arrows to move between weeks. Press a person to see their shifts. If som
     title: "Plant and equipment",
     category: "Plant and materials",
     icon: "settings",
-    summary: "Onboard plant, then track pre-starts, services, test and tag, and defects.",
+    summary: "Onboard plant from Plant onboarding, then track pre-starts, services, test and tag, and defects.",
     open: { href: "/dashboard/plant", label: "Open plant" },
     body: `## Onboarding comes first
-Plant is not added straight to the register. Choose **Onboard plant** (or open **Plant onboarding**) and put it forward for a site, whether it is yours or a subcontractor's. You then verify each document, inspect the plant when it arrives, and choose **Approve for site**. You can decline it with a reason. Plant that is not approved cannot be used and does not appear in the register.
+Plant is not added straight to the register. Open **Plant onboarding**, choose **Onboard plant** and put it forward for a site, whether it is yours or a subcontractor's. You then verify each document, inspect the plant when it arrives, and choose **Approve for site**. You can decline it with a reason. Plant that is not approved cannot be used and does not appear in the register.
 
 Subcontractors put their own plant forward from their portal under **My plant**. They can only choose a site they have been allocated to, and they see why anything is declined, so they can correct it and send it again.
 

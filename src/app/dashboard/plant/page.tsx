@@ -295,11 +295,6 @@ export default function PlantPage() {
       <PageHeading
         title="Plant and equipment"
         sub="Approved plant on each site, company plant and contractor plant shown separately. Daily pre-starts, services, maintenance, test and tag, and defects that take plant out of service."
-        actions={
-          <Link href="/dashboard/plant/onboarding/new" className={btnDark}>
-            <Icon name="plus" className="h-4 w-4" /> Onboard plant
-          </Link>
-        }
       />
       {waiting > 0 && (
         <Link
@@ -329,7 +324,7 @@ export default function PlantPage() {
         <Card>
           <EmptyState
             title="No plant here."
-            body="Plant appears once it has been approved for a site. Onboard plant to put it forward."
+            body="Plant appears once it has been approved for a site. Put plant forward from Plant onboarding."
           />
         </Card>
       ) : (
