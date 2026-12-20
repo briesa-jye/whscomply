@@ -102,7 +102,7 @@ export default async function Topic({
       <section className="mx-auto mt-12 max-w-6xl px-5 sm:px-8">
         <Photo
           name={photoFor(t.slug)}
-          alt={`${t.nav}: a crew at work on an Australian building site`}
+          alt={`${t.nav}: ${photoFor(t.slug) === "solution-safety" ? "a multi-storey apartment building" : "a crew at work on an Australian building site"}`}
           priority
           sizes="(min-width: 1152px) 1152px, 100vw"
           className="aspect-[16/9] rounded-3xl sm:aspect-[21/9]"
