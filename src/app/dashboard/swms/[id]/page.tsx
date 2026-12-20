@@ -72,8 +72,8 @@ export default function SwmsDetail() {
   const fixBlocker = (text: string) => {
     const go = (id: string) => {
       const el = document.getElementById(id);
-      // nobody on the project is left to add, so the fix is to put people on the project first
-      if (!el && id === "swms-workers") return router.push(`/dashboard/projects/${x.projectId}`);
+      // no worker is on this project yet, so they are added under Workers and tickets
+      if (!el && id === "swms-workers") return router.push("/dashboard/people");
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.classList.add("ring-2", "ring-accent");
       window.setTimeout(() => el?.classList.remove("ring-2", "ring-accent"), 1800);
@@ -322,7 +322,18 @@ export default function SwmsDetail() {
           {crew.length === 0 ? (
             <EmptyState
               title="Nobody is assigned."
-              body="Add workers from the project below."
+              body={
+                candidates.length > 0
+                  ? "Add workers from the project below."
+                  : "The people who sign a SWMS are workers, which is a different list from your staff team. Add them under Workers and tickets and put them on this project."
+              }
+              action={
+                candidates.length === 0 ? (
+                  <Link href="/dashboard/people" className={btnDark}>
+                    Go to Workers and tickets
+                  </Link>
+                ) : undefined
+              }
             />
           ) : (
             <ul>
