@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="incident"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut"
+        android:shortcutShortLabel="@string/shortcut_incident">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.whscomply.app"
+            android:targetClass="com.whscomply.app.MainActivity">
+            <extra android:name="path" android:value="/dashboard/incidents?new=1" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="diary"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut"
+        android:shortcutShortLabel="@string/shortcut_diary">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.whscomply.app"
+            android:targetClass="com.whscomply.app.MainActivity">
+            <extra android:name="path" android:value="/dashboard/diary?new=1" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="photos"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut"
+        android:shortcutShortLabel="@string/shortcut_photos">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.whscomply.app"
+            android:targetClass="com.whscomply.app.MainActivity">
+            <extra android:name="path" android:value="/dashboard/photos" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut"
+        android:shortcutShortLabel="@string/shortcut_settings">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.whscomply.app"
+            android:targetClass="com.whscomply.app.SettingsActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WHSCOMPLY</string>
+    <string name="settings_title">WHSCOMPLY settings</string>
+    <string name="shortcut_incident">Report an incident</string>
+    <string name="shortcut_diary">Site diary entry</string>
+    <string name="shortcut_photos">Site photos</string>
+    <string name="shortcut_settings">App settings</string>
+</resources>
