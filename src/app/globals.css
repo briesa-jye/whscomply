@@ -128,9 +128,9 @@ body { -webkit-tap-highlight-color: transparent; }
 }
 
 /* ---------- the dashboard on a phone behaves like an app, not a web page ---------- */
+/* the frame of the product (side menu and top bar) is a soft grey, and the page inside it is white */
+html:not([data-theme="dark"]):has(.framed) { --bg: oklch(0.962 0.004 90); }
 @media (max-width: 1023px) {
-  /* a soft grey page with white cards floating on it */
-  html:not([data-theme="dark"]):has(.app-shell) { --bg: oklch(0.962 0.004 90); }
   html:has(.app-shell) body::after { display: none; }
   .app-shell .app-content .rounded-2xl.border.border-line:is(.bg-surface, .bg-bg) {
     border-color: transparent;

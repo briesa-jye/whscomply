@@ -152,7 +152,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-bg text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+    <div className="framed min-h-screen bg-bg text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
       <aside className="sticky top-0 z-40 hidden h-dvh bg-bg lg:block">
         {sidebar}
       </aside>

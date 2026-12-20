@@ -291,7 +291,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div
       // the Assistant is a fixed screen: only its messages scroll, so the typing bar never moves
-      className={`app-shell ${inAssistant ? "h-dvh overflow-hidden" : "min-h-screen"} bg-bg text-ink lg:grid lg:grid-rows-[minmax(0,1fr)] ${
+      className={`app-shell framed ${inAssistant ? "h-dvh overflow-hidden" : "min-h-screen"} bg-bg text-ink lg:grid lg:grid-rows-[minmax(0,1fr)] ${
         collapsed ? "lg:grid-cols-[minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"
       }`}
     >
