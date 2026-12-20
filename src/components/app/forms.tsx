@@ -1261,7 +1261,17 @@ export function ActionForm({
 
 /* ---------- people ---------- */
 
-export function WorkerForm({ onClose }: { onClose: () => void }) {
+export function WorkerForm({
+  onClose,
+  projectId,
+  onAdded,
+}: {
+  onClose: () => void;
+  /** the project to tick on the form, when it is opened from a record that belongs to one */
+  projectId?: string;
+  /** called with the new worker's id, so the record that asked for them can use them straight away */
+  onAdded?: (id: string) => void;
+}) {
   const store = useScope();
   const { addWorker, subs, scopeId, all, projects: every } = store;
   const [full, setFull] = useState<string | null>(null);
@@ -1280,13 +1290,14 @@ export function WorkerForm({ onClose }: { onClose: () => void }) {
             .map((p) => p.id);
           const reason = workerCapReason(store, g("company"), picked);
           if (reason) return setFull(reason);
-          addWorker({
+          const id = addWorker({
             name: g("name"),
             role: g("role"),
             company: g("company"),
             phone: g("phone"),
             projects: picked,
           });
+          onAdded?.(id);
           onClose();
         }}
         className="grid gap-4 sm:grid-cols-2"
@@ -1318,7 +1329,7 @@ export function WorkerForm({ onClose }: { onClose: () => void }) {
         <fieldset className="sm:col-span-2">
           <legend className="text-sm font-medium">Assigned projects</legend>
           <div className="mt-2">
-            <MultiSelect label="Assigned projects" noun="project" prefix="p-" placeholder="Search projects" options={projects.map((p) => ({ id: p.id, label: p.name }))} defaultSelected={all ? [] : [scopeId]} />
+            <MultiSelect label="Assigned projects" noun="project" prefix="p-" placeholder="Search projects" options={projects.map((p) => ({ id: p.id, label: p.name }))} defaultSelected={projectId ? [projectId] : all ? [] : [scopeId]} />
           </div>
         </fieldset>
         <div className="sm:col-span-2">

@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
-import { StepForm, SwmsDetailsForm, SwmsReviewForm, type StepDraft } from "@/components/app/forms";
+import { StepForm, SwmsDetailsForm, SwmsReviewForm, WorkerForm, type StepDraft } from "@/components/app/forms";
 import { SwmsSign } from "@/components/app/SwmsSign";
 import { SignatureView } from "@/components/app/SignaturePad";
 import { SwmsReviewPanel } from "@/components/app/ai-tools";
@@ -32,6 +32,7 @@ export default function SwmsDetail() {
   const [adding, setAdding] = useState(false);
   const [editStep, setEditStep] = useState<SwmsStep | null>(null);
   const [details, setDetails] = useState(false);
+  const [newWorker, setNewWorker] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [signing, setSigning] = useState<string | null>(null);
   const x = s.swms.find((w) => w.id === id);
@@ -72,8 +73,8 @@ export default function SwmsDetail() {
   const fixBlocker = (text: string) => {
     const go = (id: string) => {
       const el = document.getElementById(id);
-      // no worker is on this project yet, so they are added under Workers and tickets
-      if (!el && id === "swms-workers") return router.push("/dashboard/people");
+      // no worker is on this project yet, so the form to add one opens right here
+      if (!el && id === "swms-workers") return setNewWorker(true);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.classList.add("ring-2", "ring-accent");
       window.setTimeout(() => el?.classList.remove("ring-2", "ring-accent"), 1800);
@@ -325,13 +326,13 @@ export default function SwmsDetail() {
               body={
                 candidates.length > 0
                   ? "Add workers from the project below."
-                  : "The people who sign a SWMS are workers, which is a different list from your staff team. Add them under Workers and tickets and put them on this project."
+                  : "The people who sign a SWMS are workers, which is a different list from your staff team. Add one here and they go on this project and this SWMS."
               }
               action={
                 candidates.length === 0 ? (
-                  <Link href="/dashboard/people" className={btnDark}>
-                    Go to Workers and tickets
-                  </Link>
+                  <button type="button" onClick={() => setNewWorker(true)} className={btnDark}>
+                    Add a worker
+                  </button>
                 ) : undefined
               }
             />
@@ -406,6 +407,9 @@ export default function SwmsDetail() {
                   ))}
                 </Select>
               </label>
+              <button type="button" onClick={() => setNewWorker(true)} className="mt-2 text-xs font-semibold underline">
+                Or add a new worker
+              </button>
             </div>
           )}
           <p className="flex items-center gap-2 border-t border-line px-5 py-3 text-xs text-ink-soft">
@@ -504,6 +508,13 @@ export default function SwmsDetail() {
           initial={editStep}
           onClose={() => setEditStep(null)}
           onSave={(st: StepDraft) => s.updateStep(x.id, editStep.id, { ...st, residual: st.residual, responsible: st.responsible, monitoring: st.monitoring, riskId: st.riskId })}
+        />
+      )}
+      {newWorker && (
+        <WorkerForm
+          projectId={x.projectId}
+          onClose={() => setNewWorker(false)}
+          onAdded={(wid) => s.updateSwms(x.id, { required: [...x.required, wid] })}
         />
       )}
       {details && <SwmsDetailsForm swms={x} onClose={() => setDetails(false)} onSave={(patch) => s.updateSwms(x.id, patch)} />}
