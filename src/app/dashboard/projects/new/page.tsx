@@ -95,26 +95,29 @@ export default function NewProjectPage() {
         Set the job up properly now and the rest of WHSCOMPLY, from SWMS to inductions, has what it needs. Only the fields marked required must be filled in. You can come back to anything later from the project page.
       </p>
 
-      <ol className="my-6 flex gap-1 overflow-x-auto max-lg:flex-wrap max-lg:overflow-visible" aria-label="Steps">
+      <ol className="my-6 flex items-center overflow-x-auto pb-1 max-lg:flex-wrap max-lg:gap-y-2 max-lg:overflow-visible" aria-label="Steps">
         {STEPS.map((x, i) => {
           const state = i === step ? "now" : i < reached || i < step ? "done" : "next";
           const can = i <= reached;
           return (
-            <li key={x.id} className="shrink-0">
+            <li key={x.id} className="flex shrink-0 items-center">
               <button
                 type="button"
                 disabled={!can}
                 onClick={() => can && go(i)}
                 aria-current={i === step ? "step" : undefined}
-                className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold ${
-                  state === "now" ? "bg-ink text-bg" : state === "done" ? "bg-accent/20 text-ink" : "bg-tint text-ink-soft"
-                } ${can ? "" : "cursor-default"}`}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-medium ${
+                  state === "now" ? "bg-ink text-bg" : state === "done" ? "bg-tint text-ink" : "text-ink-soft"
+                } ${can ? "hover:text-ink" : "cursor-default"}`}
               >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-bg/20 text-[11px]">
-                  {state === "done" ? <Icon name="check" className="h-3 w-3" /> : i + 1}
-                </span>
+                {state === "done" ? (
+                  <Icon name="check" className="h-3.5 w-3.5" />
+                ) : (
+                  <span className="text-[12px] tabular-nums">{i + 1}</span>
+                )}
                 {x.label}
               </button>
+              {i < STEPS.length - 1 && <span aria-hidden className="mx-2 h-px w-8 bg-line max-lg:hidden xl:w-12" />}
             </li>
           );
         })}
