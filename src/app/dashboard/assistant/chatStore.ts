@@ -20,6 +20,10 @@ export type ToolPart = {
   /** Plain outcome shown after it ran. */
   outcome?: string;
   link?: { path: string; label: string };
+  /** a real screen shown inside the chat */
+  screen?: { path: string; title: string };
+  /** questions put to the user, and their answers once given */
+  ask?: { questions: { question: string; options?: string[] }[]; answers?: string[] };
 };
 
 export type Part = { type: "text"; text: string } | ToolPart;
@@ -319,3 +323,20 @@ export function setRunning(on: boolean, chatId?: string) {
   runningIn = on ? (chatId ?? null) : null;
   listeners.forEach((l) => l());
 }
+
+/** questions the assistant has put to the person, waiting for their answers */
+export const answerWaits = new Map<string, (answers: string[] | null) => void>();
+
+/** Called by the question card when the person answers. */
+export function answerQuestions(id: string, answers: string[]) {
+  const fn = answerWaits.get(id);
+  if (!fn) return;
+  answerWaits.delete(id);
+  patchToolPart(id, { status: "done", outcome: "Answered", ask: undefined });
+  fn(answers);
+}
+
+/** screens opened in this visit stay live; ones from an earlier visit start folded away */
+const fresh = new Set<string>();
+export const markFresh = (id: string) => void fresh.add(id);
+export const isFresh = (id: string) => fresh.has(id);

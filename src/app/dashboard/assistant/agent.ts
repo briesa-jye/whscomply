@@ -50,6 +50,8 @@ export type Outcome = {
   /** Short plain sentence for the person. */
   outcome?: string;
   link?: { path: string; label: string };
+  /** a real screen to show inside the chat */
+  screen?: { path: string; title: string };
 };
 
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -128,6 +130,10 @@ export function describeTool(
       return { title: "Reading the audit log" };
     case "open_page":
       return { title: "Linking a page", detail: s(input.label) };
+    case "show_screen":
+      return { title: "Opening a screen", detail: s(input.title) };
+    case "ask_user":
+      return { title: "Asking you" };
 
     case "create_action":
       return {
@@ -834,6 +840,18 @@ export async function executeTool(
                 area: e.area,
               })),
           ),
+        };
+      }
+      case "show_screen": {
+        const path = s(input.path);
+        if (!/^\/dashboard(\/[a-z0-9._~-]+)*\/?$/i.test(path))
+          return fail("The path must be a WHSCOMPLY page starting with /dashboard/.");
+        const title = s(input.title) || "Screen";
+        return {
+          ok: true,
+          text: `The screen "${title}" (${path}) is now open in the chat and the user can see and use it. Say in one line what it is for, then stop and wait for them to say they are done. Do not claim anything was saved until you have looked it up.`,
+          outcome: title,
+          screen: { path, title },
         };
       }
       case "open_page": {

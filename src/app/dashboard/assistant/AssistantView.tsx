@@ -1,5 +1,7 @@
 "use client";
 
+import { AskCard, ScreenFrame } from "@/components/app/AssistantScreens";
+import { answerWaits, markFresh } from "./chatStore";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icons";
@@ -140,6 +142,14 @@ export function AssistantView() {
     follow.current = true;
   }, [activeId]);
 
+  // a screen shown in the chat can tell the assistant the person has finished
+  const sayRef = useRef<(t: string) => void>(() => {});
+  useEffect(() => {
+    const on = (e: Event) => sayRef.current(String((e as CustomEvent).detail ?? ""));
+    window.addEventListener("assistant-say", on);
+    return () => window.removeEventListener("assistant-say", on);
+  }, []);
+
   useEffect(() => {
     const el = scroller.current;
     if (el && messages.length && follow.current) el.scrollTop = el.scrollHeight;
@@ -196,7 +206,7 @@ export function AssistantView() {
       for (let step = 0; step < MAX_STEPS; step++) {
         let events: AsyncGenerator<StreamEvent> | AsyncIterable<StreamEvent>;
         if (useDemo) {
-          events = demoEvents(step, latestStore!, ctrl.signal);
+          events = demoEvents(step, latestStore!, ctrl.signal, q);
         } else {
           const res = await fetch("/api/ai/chat", {
             method: "POST",
@@ -255,6 +265,28 @@ export function AssistantView() {
         const toolParts: ToolPart[] = uses.map((u) => {
           const d = describeTool(u.name, u.input, latestStore!);
           const write = !!toolByName(u.name)?.write;
+          if (u.name === "ask_user") {
+            const qs = (Array.isArray(u.input.questions) ? u.input.questions : [])
+              .slice(0, 4)
+              .map((q: unknown) => {
+                const o = q as { question?: unknown; options?: unknown };
+                return {
+                  question: typeof o.question === "string" ? o.question : "",
+                  options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === "string").slice(0, 6) : undefined,
+                };
+              })
+              .filter((q: { question: string }) => q.question);
+            return {
+              type: "tool" as const,
+              id: u.id,
+              name: u.name,
+              input: u.input,
+              write: false,
+              status: "pending" as const,
+              title: d.title,
+              ask: { questions: qs },
+            };
+          }
           return {
             type: "tool",
             id: u.id,
@@ -270,8 +302,21 @@ export function AssistantView() {
 
         // every change in the batch can be approved or skipped straight away, in any order
         const decisions = new Map<string, Promise<boolean>>();
+        const answers = new Map<string, Promise<string[] | null>>();
         for (const part of toolParts)
-          if (part.status === "pending")
+          if (part.name === "ask_user")
+            answers.set(
+              part.id,
+              new Promise<string[] | null>((resolve) => {
+                answerWaits.set(part.id, resolve);
+                ctrl.signal.addEventListener("abort", () => {
+                  answerWaits.delete(part.id);
+                  resolve(null);
+                });
+              }),
+            );
+        for (const part of toolParts)
+          if (part.status === "pending" && part.name !== "ask_user")
             decisions.set(
               part.id,
               new Promise<boolean>((resolve) => {
@@ -292,6 +337,21 @@ export function AssistantView() {
               tool_use_id: part.id,
               content: "Cancelled by the user.",
               is_error: true,
+            });
+            continue;
+          }
+          if (part.name === "ask_user") {
+            const got = await answers.get(part.id)!;
+            if (!got) {
+              patchToolPart(part.id, { status: "cancelled" });
+              results.push({ type: "tool_result", tool_use_id: part.id, content: "Cancelled by the user.", is_error: true });
+              continue;
+            }
+            const qs = (part.ask?.questions ?? []) as { question: string }[];
+            results.push({
+              type: "tool_result",
+              tool_use_id: part.id,
+              content: qs.map((q, i) => `Q: ${q.question}\nA: ${got[i] || "(no answer)"}`).join("\n\n"),
             });
             continue;
           }
@@ -323,7 +383,9 @@ export function AssistantView() {
             status: out.ok ? "done" : "error",
             outcome: out.outcome ?? (out.ok ? undefined : out.text),
             link: out.link,
+            screen: out.screen,
           });
+          if (out.screen) markFresh(part.id);
           results.push({
             type: "tool_result",
             tool_use_id: part.id,
@@ -368,6 +430,9 @@ export function AssistantView() {
     }
   };
 
+  useEffect(() => {
+    sayRef.current = (t) => void send(t);
+  });
   const stop = () => abortRun();
   const toggleAsk = () => {
     writeAskFirst(!askFirst);
@@ -378,7 +443,7 @@ export function AssistantView() {
   const waiting =
     last?.role === "assistant"
       ? last.parts.filter(
-          (p): p is ToolPart => p.type === "tool" && p.status === "pending",
+          (p): p is ToolPart => p.type === "tool" && p.status === "pending" && p.name !== "ask_user",
         )
       : [];
 
@@ -659,6 +724,8 @@ const STATUS_LABEL: Record<ToolPart["status"], string> = {
 };
 
 function Step({ part }: { part: ToolPart }) {
+  if (part.name === "ask_user") return <AskCard part={part} />;
+  if (part.name === "show_screen" && part.screen) return <ScreenFrame part={part} />;
   // looking something up: a quiet one-line step
   if (!part.write)
     return (

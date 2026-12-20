@@ -264,6 +264,49 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
 
+  {
+    name: "show_screen",
+    write: false,
+    description:
+      "Open a real WHSCOMPLY screen inside this chat, so the user sees it and can use it right there: the new project form (/dashboard/projects/new), a project, an incident, a SWMS, a register or any other /dashboard page. Use it whenever the user wants to add or create something that has a form, to review or edit a record, or to see a list. The user can type in the screen, press its buttons and save, just as on the full page. Say in one line what the screen is for and what you need from them, then stop and wait; they tell you when they are done. After they save, look the record up to confirm.",
+    input_schema: {
+      type: "object",
+      properties: {
+        path: str("Path starting with /dashboard/, for example /dashboard/projects/new or /dashboard/swms/<id>."),
+        title: str("Short title shown above the screen, for example 'New project'."),
+      },
+      required: ["path", "title"],
+    },
+  },
+  {
+    name: "ask_user",
+    write: false,
+    description:
+      "Ask the user one to four short questions in the chat, as cards with buttons to tap, and wait for the answers. Use it when you need details to do the job (what kind of project, which site, who it is for) and cannot look them up. Give 2 to 5 options for each question where the answer is a choice; the user can always type their own answer too. Ask everything you need in one call, not one question at a time.",
+    input_schema: {
+      type: "object",
+      properties: {
+        questions: {
+          type: "array",
+          description: "One to four questions.",
+          items: {
+            type: "object",
+            properties: {
+              question: str("The question, in one short sentence."),
+              options: {
+                type: "array",
+                items: { type: "string" },
+                description: "Suggested answers to tap. Leave out for a free-text answer.",
+              },
+            },
+            required: ["question"],
+          },
+        },
+      },
+      required: ["questions"],
+    },
+  },
+
   /* ---------- changes ---------- */
   {
     name: "create_action",

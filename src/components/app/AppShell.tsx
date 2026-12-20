@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { me } from "@/lib/data";
 import { myRole } from "@/lib/roles";
 import { ISO_VAULT_LIVE } from "@/lib/modules";
@@ -135,6 +135,15 @@ export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = GROUPS.flatMap
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const embedded = useSyncExternalStore(
+    () => () => {},
+    () => window.self !== window.top,
+    () => false,
+  );
+  // when shown inside the Assistant's chat, tell it which page this has moved to
+  useEffect(() => {
+    if (embedded) window.parent.postMessage({ type: "assistant-screen", id: window.name, path: pathname }, window.location.origin);
+  }, [embedded, pathname]);
   // the page scrolls inside its panel on a large screen, so a new page starts at the top by hand
   useEffect(() => {
     document.getElementById("page-scroll")?.scrollTo(0, 0);
@@ -291,6 +300,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // In assistant mode the navigation gives way to the history of chats, with a button to leave.
   const sidebar = inAssistant ? <AssistantSidebar onNavigate={() => setOpen(false)} /> : navSidebar;
+
+  if (embedded)
+    // shown inside the Assistant's chat: just the page, none of the menus
+    return (
+      <div className="bg-bg p-4 text-ink">
+        <div id="page-body" ref={page}>
+          {children}
+        </div>
+        <div id="flow-host" />
+        <PhotoCaptureHost />
+      </div>
+    );
 
   return (
     <div

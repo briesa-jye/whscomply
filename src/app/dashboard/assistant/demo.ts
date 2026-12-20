@@ -32,9 +32,61 @@ export async function* demoEvents(
   step: number,
   store: AppStore,
   signal: AbortSignal,
+  question = "",
 ): AsyncGenerator<StreamEvent> {
   const today = todayISO();
   await wait(700, signal);
+
+  // asked to start a project: ask a question in the chat, then open the real new project screen
+  if (/\b(add|new|create|start|set up|setup)\b.*\bproject\b/i.test(question)) {
+    if (step === 0) {
+      const text = "Happy to set that up. First, a quick question so I open the right thing.\n\n";
+      yield* say(text, signal);
+      yield {
+        t: "final",
+        stop: "tool_use",
+        content: [
+          { type: "text", text },
+          {
+            type: "tool_use",
+            id: "demo-p-ask",
+            name: "ask_user",
+            input: {
+              questions: [
+                {
+                  question: "What kind of project is it?",
+                  options: ["New house", "Multi-unit build", "Commercial fit-out", "Renovation"],
+                },
+              ],
+            },
+          },
+        ],
+      };
+      return;
+    }
+    if (step === 1) {
+      const text = "Here is the new project screen. Fill it in right here: the project name, address and client are the main things. Press Done when you have saved it and I will check it.\n\n";
+      yield* say(text, signal);
+      yield {
+        t: "final",
+        stop: "tool_use",
+        content: [
+          { type: "text", text },
+          {
+            type: "tool_use",
+            id: "demo-p-screen",
+            name: "show_screen",
+            input: { path: "/dashboard/projects/new", title: "New project" },
+          },
+        ],
+      };
+      return;
+    }
+    const text = "The screen is open above. Tell me when you are done and I will look the project up to confirm it saved.";
+    yield* say(text, signal);
+    yield { t: "final", stop: "end_turn", content: [{ type: "text", text }] };
+    return;
+  }
 
   if (step === 0) {
     const text =
