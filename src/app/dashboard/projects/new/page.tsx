@@ -3,7 +3,7 @@
 import { pageScrollTo } from "@/lib/scroll";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
 import { SectionFields } from "@/components/app/ProjectFields";
@@ -100,7 +100,8 @@ export default function NewProjectPage() {
           const state = i === step ? "now" : i < reached || i < step ? "done" : "next";
           const can = i <= reached;
           return (
-            <li key={x.id} className={`flex items-center ${i < STEPS.length - 1 ? "min-w-0 lg:flex-1" : "shrink-0"}`}>
+            <Fragment key={x.id}>
+            <li className="flex shrink-0 items-center">
               <button
                 type="button"
                 disabled={!can}
@@ -117,8 +118,9 @@ export default function NewProjectPage() {
                 )}
                 <span className={state === "now" ? "" : "lg:max-[1400px]:hidden"}>{x.label}</span>
               </button>
-              {i < STEPS.length - 1 && <span aria-hidden className="mx-1 h-px min-w-2 flex-1 bg-line max-lg:hidden" />}
             </li>
+            {i < STEPS.length - 1 && <li aria-hidden className="mx-1 h-px min-w-2 flex-1 bg-line max-lg:hidden" />}
+            </Fragment>
           );
         })}
       </ol>
