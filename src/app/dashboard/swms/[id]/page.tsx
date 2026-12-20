@@ -68,6 +68,21 @@ export default function SwmsDetail() {
   const editable = x.status !== "Superseded";
   const allSigned = crew.length > 0 && done === crew.length;
   const blockers = activationBlockers(x);
+  /** takes the person to the place that fixes a blocker: a form, or the part of the page */
+  const fixBlocker = (text: string) => {
+    const go = (id: string) => {
+      const el = document.getElementById(id);
+      // nobody on the project is left to add, so the fix is to put people on the project first
+      if (!el && id === "swms-workers") return router.push(`/dashboard/projects/${x.projectId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.classList.add("ring-2", "ring-accent");
+      window.setTimeout(() => el?.classList.remove("ring-2", "ring-accent"), 1800);
+    };
+    if (/at least one work step/.test(text)) setAdding(true);
+    else if (/no hazard or no controls/.test(text)) go("swms-steps");
+    else if (/kind of high risk|supervises/.test(text)) setDetails(true);
+    else if (/Assign the workers/.test(text)) go("swms-workers");
+  };
   const tips = advice(x);
   const overdue = reviewOverdue(x, todayISO());
   const signer = signing ? s.workers.find((w) => w.id === signing) : undefined;
@@ -154,7 +169,15 @@ export default function SwmsDetail() {
       {x.status === "Draft" && blockers.length > 0 && (
         <div className="mb-6 rounded-2xl border border-line bg-surface p-4 print:hidden">
           <p className="text-sm font-semibold">Before you can activate it</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+            {blockers.map((b) => (
+              <li key={b}>
+                <button type="button" onClick={() => fixBlocker(b)} className="text-left underline decoration-ink-soft/50 underline-offset-2 hover:decoration-ink">
+                  {b}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {x.status !== "Superseded" && tips.length > 0 && (
@@ -177,7 +200,7 @@ export default function SwmsDetail() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <div id="swms-steps" className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card>
           <CardHead
             title="Work steps, hazards and controls"
@@ -351,7 +374,7 @@ export default function SwmsDetail() {
             </ul>
           )}
           {editable && candidates.length > 0 && (
-            <div className="border-t border-line bg-bg px-5 py-3">
+            <div id="swms-workers" className="border-t border-line bg-bg px-5 py-3">
               <label className="text-xs font-semibold text-ink-soft">
                 Add a worker to this SWMS
                 <Select
