@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icons";
 import { answerQuestions, isFresh, type ToolPart } from "@/app/dashboard/assistant/chatStore";
-import { btnDark, btnLight } from "./ui";
+import { btnDark } from "./ui";
 
 /** Questions the assistant asks, as cards with options to tap. The person can always type their own answer. */
 export function AskCard({ part }: { part: ToolPart }) {
@@ -62,12 +63,14 @@ export function AskCard({ part }: { part: ToolPart }) {
 }
 
 /**
- * A real WHSCOMPLY screen shown inside the chat. It is the same page the person would open from the menu, with the
- * menus taken away, so everything works: typing, buttons and saving. It tells the chat where it has moved to.
+ * A real WHSCOMPLY screen opened over the chat as a large pop-up, so the whole screen can be seen without scrolling a
+ * small box. It is the same page the person would open from the menu, with the menus taken away, so everything works:
+ * typing, buttons and saving. It stays loaded when closed, so nothing typed is lost.
  */
 export function ScreenFrame({ part }: { part: ToolPart }) {
   const screen = part.screen!;
   const [open, setOpen] = useState(() => isFresh(part.id));
+  const [loaded, setLoaded] = useState(open);
   const [at, setAt] = useState(screen.path);
   const [done, setDone] = useState(false);
 
@@ -81,43 +84,63 @@ export function ScreenFrame({ part }: { part: ToolPart }) {
     return () => window.removeEventListener("message", on);
   }, [part.id]);
 
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
+
+  const show = () => {
+    setLoaded(true);
+    setOpen(true);
+  };
+  const finish = () => {
+    setDone(true);
+    setOpen(false);
+    const moved = at !== screen.path;
+    window.dispatchEvent(
+      new CustomEvent("assistant-say", {
+        detail: `I have finished on the "${screen.title}" screen.${moved ? ` It is now showing ${at}.` : ""} Please check it saved and tell me what you see.`,
+      }),
+    );
+  };
+
   const src = `${screen.path}${screen.path.includes("?") ? "&" : "?"}embed=1`;
-  const moved = at !== screen.path;
   return (
-    <li className="overflow-hidden rounded-2xl border border-line bg-surface">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{screen.title}</p>
-        <Link href={at} className="text-xs font-semibold text-ink-soft underline-offset-2 hover:underline">
-          Open full page
-        </Link>
-        {open ? (
-          <>
-            <button type="button" onClick={() => setOpen(false)} className="text-xs font-semibold text-ink-soft hover:text-ink">
-              Hide
-            </button>
-            <button
-              type="button"
-              disabled={done}
-              onClick={() => {
-                setDone(true);
-                window.dispatchEvent(
-                  new CustomEvent("assistant-say", {
-                    detail: `I have finished on the "${screen.title}" screen.${moved ? ` It is now showing ${at}.` : ""} Please check it saved and tell me what you see.`,
-                  }),
-                );
-              }}
-              className={`${btnLight} !px-3 !py-1.5 text-xs disabled:opacity-50`}
-            >
-              {done ? "Told the assistant" : "Done"}
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold underline">
-            Show screen
-          </button>
+    <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
+      <Icon name="doc" className="h-4 w-4 shrink-0 text-ink-soft" />
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold">{screen.title}</p>
+      <Link href={at} className="text-xs font-semibold text-ink-soft underline-offset-2 hover:underline">
+        Open full page
+      </Link>
+      <button type="button" onClick={show} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
+        {open ? "Screen open" : loaded ? "Back to screen" : "Open screen"}
+      </button>
+      {loaded &&
+        createPortal(
+          <div
+            className={`fixed inset-0 z-[90] items-center justify-center bg-black/55 p-3 sm:p-6 ${open ? "flex" : "hidden"}`}
+            onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
+          >
+            <div role="dialog" aria-label={screen.title} className="flex h-full max-h-[56rem] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-bg text-ink shadow-2xl">
+              <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
+                <p className="min-w-0 flex-1 truncate text-sm font-semibold">{screen.title}</p>
+                <Link href={at} className="text-xs font-semibold text-ink-soft underline-offset-2 hover:underline">
+                  Open full page
+                </Link>
+                <button type="button" onClick={() => setOpen(false)} className="text-xs font-semibold text-ink-soft hover:text-ink">
+                  Close
+                </button>
+                <button type="button" disabled={done} onClick={finish} className={`${btnDark} !px-4 !py-1.5 text-xs disabled:opacity-50`}>
+                  {done ? "Told the assistant" : "Done"}
+                </button>
+              </div>
+              <iframe name={part.id} title={screen.title} src={src} className="block min-h-0 w-full flex-1 border-0 bg-bg" />
+            </div>
+          </div>,
+          document.body,
         )}
-      </div>
-      {open && <iframe name={part.id} title={screen.title} src={src} className="block h-[34rem] w-full border-0 bg-surface" />}
     </li>
   );
 }
