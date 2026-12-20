@@ -391,47 +391,9 @@ export function AssistantView() {
           const el = e.currentTarget;
           follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]"
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] ${empty ? "hidden" : "animate-[assistant-in_0.3s_ease-out]"}`}
       >
-        <div
-          className={`space-y-7 px-0.5 pb-6 pt-1 ${empty ? "flex min-h-full flex-col justify-center" : ""}`}
-        >
-        {empty && (
-          <div>
-            <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Assistance
-            </h1>
-            <p className="mt-3 max-w-xl text-ink-soft">
-              Tell me what you want done, or ask a question. I look across
-              your projects, plan the job and carry it out.{" "}
-              {askFirst
-                ? "You approve each change before it happens."
-                : "I do not stop to ask for approval: every change is shown here and recorded in the audit log as made by the Assistant. People still make the safety sign-offs."}
-            </p>
-            <div className="mt-6 grid gap-2 sm:grid-cols-2">
-              {SUGGESTIONS.map((sg, n) => (
-                <button
-                  key={sg.title}
-                  type="button"
-                  onClick={() => void send(sg.prompt)}
-                  className={`group rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink hover:bg-tint/60 ${n >= 2 ? "max-sm:hidden" : ""}`}
-                >
-                  <span className="flex items-center justify-between gap-2 text-sm font-bold">
-                    {sg.title}
-                    <Icon
-                      name="arrow"
-                      className="h-4 w-4 shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5"
-                    />
-                  </span>
-                  <span className="mt-1 line-clamp-2 block text-[13px] leading-snug text-ink-soft">
-                    {sg.prompt}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
+        <div className="space-y-7 px-0.5 pb-6 pt-1">
         {messages.map((m, i) =>
           m.role === "user" ? (
             <div key={m.id} className="flex justify-end">
@@ -485,7 +447,21 @@ export function AssistantView() {
       </div>
 
       {/* the typing bar sits outside the scrolling area; messages fade out above it */}
-      <div className="relative shrink-0 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
+      <div
+        className={`relative pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 ${
+          empty ? "flex min-h-0 flex-1 flex-col justify-center" : "shrink-0"
+        }`}
+      >
+        {empty && (
+          <div className="mb-6 text-center">
+            <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              Where should we begin?
+            </h1>
+            <p className="mx-auto mt-3 max-w-lg text-sm text-ink-soft">
+              Tell me what you want done, or ask a question. I look across your projects, plan the job and carry it out.
+            </p>
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -564,6 +540,25 @@ export function AssistantView() {
             Can make mistakes. General information, not legal advice.
           </p>
         </div>
+        {empty && (
+          <ul className="mt-8 divide-y divide-line/70">
+            {SUGGESTIONS.slice(0, 4).map((sg, n) => (
+              <li key={sg.title} className={n >= 3 ? "max-sm:hidden" : ""}>
+                <button
+                  type="button"
+                  onClick={() => void send(sg.prompt)}
+                  className="group flex w-full items-center gap-3 px-3 py-3.5 text-left text-[15px] text-ink-soft transition-colors hover:text-ink"
+                >
+                  <Icon name="arrow" className="h-4 w-4 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5" />
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-semibold text-ink">{sg.title}</span>
+                    <span className="ml-2">{sg.prompt}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
