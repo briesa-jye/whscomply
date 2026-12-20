@@ -16,7 +16,9 @@ import {
 } from "@/components/app/ui";
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
 import { usePortal } from "@/components/portal/usePortal";
+import { daysUntil } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
+import { plantTypeOf, readingLeft } from "@/lib/plant-types";
 
 export default function PortalPlantDetail() {
   const { id } = useParams<{ id: string }>();
@@ -115,10 +117,12 @@ export default function PortalPlantDetail() {
               <>
                 <p>
                   Approved by {o.decidedBy}
-                  {o.decidedAt && `, ${fmtDate(o.decidedAt.slice(0, 10))}`}. It
-                  is on the plant register for {site?.name}.
+                  {o.decidedAt && `, ${fmtDate(o.decidedAt.slice(0, 10))}`}.{" "}
+                  {x.status === "Off site"
+                    ? `It is off site, last at ${site?.name}, and is not on any site register until it is assigned to one.`
+                    : `It is on the plant register for ${site?.name}.`}
                 </p>
-                {o.conditions && (
+                {o.conditions && x.status !== "Off site" && (
                   <p className="rounded-xl bg-tint px-4 py-3">
                     <span className="font-semibold">Conditions: </span>
                     {o.conditions}
@@ -126,19 +130,41 @@ export default function PortalPlantDetail() {
                 )}
                 {x.move?.status === "Requested" && (
                   <p className="rounded-xl bg-tint px-4 py-3">
-                    A move to{" "}
+                    {x.status === "Off site" ? "Assignment to" : "A move to"}{" "}
                     {p.projects.find((pr) => pr.id === x.move?.toProjectId)?.name}{" "}
                     is waiting for the site staff.
                   </p>
                 )}
-                <Link
-                  href={`/portal/plant/${x.id}/move`}
-                  className={btnLight}
-                >
-                  {x.move?.status === "Requested"
-                    ? "See the move"
-                    : "Move to another site"}
-                </Link>
+                <p className="text-ink-soft">
+                  You do not upload anything again. Each time it arrives at a
+                  site the site staff inspect it before it is used, because it
+                  may have been damaged somewhere else.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/portal/plant/${x.id}/move`} className={btnLight}>
+                    {x.move?.status === "Requested"
+                      ? "See the request"
+                      : x.status === "Off site"
+                        ? "Assign to a site"
+                        : "Move to another site"}
+                  </Link>
+                  {x.status !== "Off site" && x.move?.status !== "Requested" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Take ${x.name} off site? It leaves ${site?.name}'s register and stays in your plant list until you assign it to a site.`,
+                          )
+                        )
+                          p.setPlantStatus(x.id, "Off site");
+                      }}
+                      className={btnLight}
+                    >
+                      Take off site
+                    </button>
+                  )}
+                </div>
               </>
             )}
             {o.status === "Declined" && (
@@ -170,6 +196,54 @@ export default function PortalPlantDetail() {
             )}
           </div>
         </Card>
+
+        {o.status === "Approved" && (
+          <Card>
+            <CardHead
+              title="On the register"
+              sub="What the site staff see. Services, test and tag and pre-starts are recorded on site."
+            />
+            <dl className="grid gap-x-6 gap-y-3 p-5 sm:grid-cols-3">
+              {(
+                [
+                  ["In use", x.status],
+                  [
+                    "Next service",
+                    readingLeft(x, "service")
+                      ? `${x.serviceReading?.next} ${x.meter?.kind === "km" ? "km" : "h"}`
+                      : fmtDate(x.nextService),
+                  ],
+                  [
+                    "Test and tag",
+                    x.tagDue === null ? "Not required" : fmtDate(x.tagDue),
+                  ],
+                  [
+                    "Last pre-start",
+                    x.lastPrestart ? fmtDate(x.lastPrestart) : "None yet",
+                  ],
+                  ["Type", plantTypeOf(x)?.label ?? x.kind],
+                  ["Operators", `${x.operators?.length ?? 0} chosen`],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs text-ink-soft">{k}</dt>
+                  <dd className="text-sm font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {x.status === "Out of service" && (
+              <p className="border-t border-line px-5 py-3 text-sm">
+                <span className="font-semibold">Out of service: </span>
+                {x.defect || "A defect was reported."}
+              </p>
+            )}
+            {x.status !== "Off site" && daysUntil(x.nextService) < 0 && (
+              <p className="border-t border-line px-5 py-3 text-sm font-semibold">
+                Service overdue by {-daysUntil(x.nextService)} days.
+              </p>
+            )}
+          </Card>
+        )}
 
         {o.status === "Approved" && o.docs.some((d) => d.later) && (
           <Card>

@@ -818,7 +818,7 @@ Pick the type of plant first and the form asks for what that type needs. Every f
 Service is the scheduled check-up, fluid and part changes, or a call-out to fix a fault. Maintenance is routine care. Each has its own due date and, for plant with a meter, its own due reading in hours or kilometres.
 
 ## The register
-Approved plant is grouped by site, with company plant and contractor plant shown separately, the project on every row and the plant's photo. Contractor plant is labelled. Choose **Take off site** when it leaves, and **Return to site** to bring it back.
+Approved plant is grouped by site, with company plant and contractor plant shown separately, the project on every row and the plant's photo. Contractor plant is labelled. Choose **Take off site** when it leaves; it stays on record and is not on any site's register. To bring it back, or to send it to another site, choose **Assign to a site**. Nothing is uploaded again, but the site staff inspect it on arrival and approve it, because it may have been damaged while it was working elsewhere. Subcontractors can do the same from **My plant** in their portal.
 
 ## Operators and the daily pre-start
 Open a piece of plant to choose its operators. They are picked from people inducted to that site, including labour hire, and each needs the right licence or competency for the plant type. Plant cannot be pre-started until it has an operator.

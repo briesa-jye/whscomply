@@ -2727,7 +2727,9 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     const s0 = current();
     const x = s0.plant.find((p) => p.id === id);
     const to = s0.projects.find((p) => p.id === i.toProjectId);
-    if (!x || !to || to.closedAt || x.projectId === to.id || !i.onSiteFrom) return;
+    // off-site plant may come back to the site it left, and is checked on arrival like any other move
+    if (!x || !to || to.closedAt || !i.onSiteFrom) return;
+    if (x.projectId === to.id && x.status !== "Off site") return;
     const sub = s0.subs.find((c) => c.id === x.ownerId);
     if (plantMoveBlockers(x, { pl: contractorPl(sub) }).length) return;
     // contractor plant can only go where the contractor is allocated and approved

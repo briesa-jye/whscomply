@@ -20,6 +20,7 @@ import { siteOnboardingOk } from "@/lib/data";
 import { fmtDate, todayISO } from "@/lib/format";
 import {
   contractorPl,
+  plantDestinations,
   plantLaterDocs,
   plantMoveApprovalBlockers,
   plantMoveBlockers,
@@ -75,13 +76,14 @@ export function PlantMove({
   const startBlockers = plantMoveBlockers(p, { pl });
 
   // where it can go: open sites, and for contractor plant only sites the contractor is approved for
-  const sites = s.projects.filter(
-    (x) =>
-      !x.closedAt &&
-      x.id !== p.projectId &&
-      (!ownerSub ||
-        (ownerSub.projects.includes(x.id) &&
-          siteOnboardingOk(s.siteOnboardings, ownerSub.id, x.id))),
+  const offSite = p.status === "Off site";
+  const sites = plantDestinations(
+    p,
+    s.projects,
+    (id) =>
+      !ownerSub ||
+      (ownerSub.projects.includes(id) &&
+        siteOnboardingOk(s.siteOnboardings, ownerSub.id, id)),
   );
 
   const nowDocs = (p.onboarding?.docs ?? []).filter((d) => !d.later);
@@ -101,8 +103,8 @@ export function PlantMove({
         Back to {p.name}
       </Link>
       <PageHeading
-        title={`Move ${p.name}`}
-        sub={`${p.kind} · ${p.serial} · now at ${siteName(p.projectId)}`}
+        title={`${offSite ? "Assign" : "Move"} ${p.name}${offSite ? " to a site" : ""}`}
+        sub={`${p.kind} · ${p.serial} · ${offSite ? `off site, last at ${siteName(p.projectId)}` : `now at ${siteName(p.projectId)}`}`}
         actions={
           open ? (
             <Pill tone="neutral">
@@ -249,7 +251,7 @@ export function PlantMove({
                 <Card>
                   <CardHead
                     title="Decision"
-                    sub="The plant stays at its current site and in use there until you approve the move."
+                    sub={offSite ? "The plant stays off site until you approve it. It is checked on arrival because it may have been damaged elsewhere." : "The plant stays at its current site and in use there until you approve the move."}
                   />
                   <div className="space-y-3 p-5">
                     {approvalBlockers.length > 0 && (
@@ -327,8 +329,10 @@ export function PlantMove({
                   <p>
                     {siteName(m.toProjectId)} is checking the plant&apos;s
                     documents and will inspect it when it arrives on{" "}
-                    {fmtDate(m.onSiteFrom)}. It carries on working at{" "}
-                    {siteName(m.fromProjectId)} until the move is approved.
+                    {fmtDate(m.onSiteFrom)}.{" "}
+                    {offSite
+                      ? "It stays off site until the move is approved."
+                      : `It carries on working at ${siteName(m.fromProjectId)} until the move is approved.`}
                   </p>
                   <button
                     type="button"
@@ -407,7 +411,7 @@ export function PlantMove({
                   disabled={!to || !arrives || startBlockers.length > 0}
                   className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}
                 >
-                  Ask to move it
+                  {offSite ? "Ask to assign it" : "Ask to move it"}
                 </button>
               </div>
             </form>

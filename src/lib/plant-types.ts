@@ -495,6 +495,21 @@ export function plantMoveBlockers(
   return out;
 }
 
+/**
+ * Where an approved item of plant can be sent. Plant that is off site may come back to the site it left, but
+ * it is checked on arrival like any other move: it may have been damaged while it was working somewhere else.
+ * `allowed` narrows the list for contractor plant to the sites its owner is allocated to and approved for.
+ */
+export function plantDestinations<T extends { id: string; closedAt?: string }>(
+  p: Pick<Plant, "projectId" | "status">,
+  projects: T[],
+  allowed: (projectId: string) => boolean = () => true,
+): T[] {
+  return projects.filter(
+    (x) => !x.closedAt && (x.id !== p.projectId || p.status === "Off site") && allowed(x.id),
+  );
+}
+
 /** What still stops a requested move being approved at the destination. */
 export function plantMoveApprovalBlockers(
   p: Pick<Plant, "onboarding" | "move">,

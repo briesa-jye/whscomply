@@ -27,7 +27,7 @@ import {
 } from "@/lib/plant-types";
 import { fmtDate, todayISO } from "@/lib/format";
 
-const FILTERS = ["All", "In service", "Out of service", "Due soon"] as const;
+const FILTERS = ["All", "In service", "Out of service", "Off site", "Due soon"] as const;
 const OWNERS = ["All plant", "Company plant", "Contractor plant"] as const;
 
 const isContractor = (p: Plant) => !!p.ownerId && p.ownerId !== "own";
@@ -244,13 +244,12 @@ export default function PlantPage() {
               </button>
             )}
             {p.status === "Off site" ? (
-              <button
-                type="button"
-                onClick={() => s.setPlantStatus(p.id, "In service")}
+              <Link
+                href={`/dashboard/plant/${p.id}/move`}
                 className={`${btnLight} !px-3 !py-1.5 text-xs`}
               >
-                Return to site
-              </button>
+                Assign to a site
+              </Link>
             ) : out ? (
               <button
                 type="button"
