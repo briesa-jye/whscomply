@@ -95,18 +95,18 @@ export default function NewProjectPage() {
         Set the job up properly now and the rest of WHSCOMPLY, from SWMS to inductions, has what it needs. Only the fields marked required must be filled in. You can come back to anything later from the project page.
       </p>
 
-      <ol className="my-6 flex items-center overflow-x-auto pb-1 max-lg:flex-wrap max-lg:gap-y-2 max-lg:overflow-visible" aria-label="Steps">
+      <ol className="my-6 flex w-full items-center max-lg:flex-wrap max-lg:gap-y-2" aria-label="Steps">
         {STEPS.map((x, i) => {
           const state = i === step ? "now" : i < reached || i < step ? "done" : "next";
           const can = i <= reached;
           return (
-            <li key={x.id} className="flex shrink-0 items-center">
+            <li key={x.id} className={`flex items-center ${i < STEPS.length - 1 ? "min-w-0 lg:flex-1" : "shrink-0"}`}>
               <button
                 type="button"
                 disabled={!can}
                 onClick={() => can && go(i)}
                 aria-current={i === step ? "step" : undefined}
-                className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-medium ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium ${
                   state === "now" ? "bg-ink text-bg" : state === "done" ? "bg-tint text-ink" : "text-ink-soft"
                 } ${can ? "hover:text-ink" : "cursor-default"}`}
               >
@@ -115,9 +115,9 @@ export default function NewProjectPage() {
                 ) : (
                   <span className="text-[12px] tabular-nums">{i + 1}</span>
                 )}
-                {x.label}
+                <span className={state === "now" ? "" : "lg:max-[1400px]:hidden"}>{x.label}</span>
               </button>
-              {i < STEPS.length - 1 && <span aria-hidden className="mx-2 h-px w-8 bg-line max-lg:hidden xl:w-12" />}
+              {i < STEPS.length - 1 && <span aria-hidden className="mx-1 h-px min-w-2 flex-1 bg-line max-lg:hidden" />}
             </li>
           );
         })}
