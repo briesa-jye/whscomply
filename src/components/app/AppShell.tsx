@@ -144,6 +144,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (embedded) window.parent.postMessage({ type: "assistant-screen", id: window.name, path: pathname }, window.location.origin);
   }, [embedded, pathname]);
+  // and how tall the page is, so the chat can show all of it without a scrollbar inside
+  const embedBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = embedBox.current;
+    if (!embedded || !el) return;
+    const send = () =>
+      window.parent.postMessage({ type: "assistant-height", id: window.name, height: Math.ceil(el.getBoundingClientRect().height) }, window.location.origin);
+    const ro = new ResizeObserver(send);
+    ro.observe(el);
+    send();
+    return () => ro.disconnect();
+  }, [embedded]);
   // the page scrolls inside its panel on a large screen, so a new page starts at the top by hand
   useEffect(() => {
     document.getElementById("page-scroll")?.scrollTo(0, 0);
@@ -304,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (embedded)
     // shown inside the Assistant's chat: just the page, none of the menus
     return (
-      <div className="bg-bg p-4 text-ink">
+      <div ref={embedBox} className="bg-bg p-4 text-ink">
         <div id="page-body" ref={page}>
           {children}
         </div>
