@@ -1,5 +1,6 @@
 "use client";
 
+import { pageScrollTo, pageScrollTop } from "@/lib/scroll";
 import { Icon } from "../Icons";
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -58,9 +59,9 @@ function onPop() {
 
 function open(id: string) {
   if (active.length === 0) {
-    scrollY = window.scrollY;
+    scrollY = pageScrollTop();
     document.body.dataset.flowOpen = "1";
-    window.scrollTo(0, 0);
+    pageScrollTo(0);
   }
   active.push({ id, close: () => {} });
   if (!owned) {
@@ -85,7 +86,7 @@ function leave(id: string) {
   setTimeout(() => {
     if (active.length > 0) return;
     delete document.body.dataset.flowOpen;
-    window.scrollTo(0, scrollY);
+    pageScrollTo(scrollY);
     if (owned) {
       const mine = owned;
       owned = null;

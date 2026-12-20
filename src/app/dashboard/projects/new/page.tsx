@@ -1,5 +1,6 @@
 "use client";
 
+import { pageScrollTo } from "@/lib/scroll";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -42,7 +43,7 @@ export default function NewProjectPage() {
     setProblems([]);
     setStep(to);
     setReached((r) => Math.max(r, to));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    pageScrollTo(0, true);
   }
 
   function next() {
@@ -58,7 +59,7 @@ export default function NewProjectPage() {
       if (p.length) {
         setStep(i);
         setProblems(p);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        pageScrollTo(0, true);
         return;
       }
     }

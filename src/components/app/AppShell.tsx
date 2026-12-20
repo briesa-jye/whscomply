@@ -135,6 +135,10 @@ export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = GROUPS.flatMap
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  // the page scrolls inside its panel on a large screen, so a new page starts at the top by hand
+  useEffect(() => {
+    document.getElementById("page-scroll")?.scrollTo(0, 0);
+  }, [pathname]);
   const [open, setOpen] = useState(false);
   // Desktop only: the sidebar can be hidden with the line on its edge, leaving a small orange tab to bring it back.
   const collapsed = useSidebarHidden();
@@ -291,7 +295,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div
       // the Assistant is a fixed screen: only its messages scroll, so the typing bar never moves
-      className={`app-shell framed ${inAssistant ? "h-dvh overflow-hidden" : "min-h-screen"} bg-bg text-ink lg:grid lg:grid-rows-[minmax(0,1fr)] ${
+      className={`app-shell framed ${inAssistant ? "h-dvh overflow-hidden" : "min-h-screen lg:h-dvh lg:overflow-hidden print:h-auto print:overflow-visible"} bg-bg text-ink lg:grid lg:grid-rows-[minmax(0,1fr)] ${
         collapsed ? "lg:grid-cols-[minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"
       }`}
     >
@@ -328,8 +332,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className={`min-w-0 ${inAssistant ? "flex h-dvh flex-col overflow-hidden" : ""}`}>
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-bg px-3 sm:h-16 sm:gap-3 sm:px-8">
+      <div className={`min-w-0 ${inAssistant ? "flex h-dvh flex-col overflow-hidden" : "lg:flex lg:h-dvh lg:flex-col print:block print:h-auto"}`}>
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 bg-bg px-3 sm:h-16 sm:gap-3 sm:px-8">
           {deep && (
             <button
               type="button"
@@ -393,8 +397,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <div
+          id={inAssistant ? undefined : "page-scroll"}
           className={`lg:mb-3 lg:mr-3 lg:rounded-2xl lg:border lg:border-line lg:bg-surface ${
-            inAssistant ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "lg:min-h-[calc(100dvh-4rem-0.75rem)]"
+            inAssistant ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain print:overflow-visible"
           }`}
         >
         <div className={`app-content mx-auto max-w-6xl ${inAssistant ? "flex min-h-0 w-full flex-1 flex-col px-4 pt-4 sm:px-8 sm:pt-6" : "p-4 sm:p-8 max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>

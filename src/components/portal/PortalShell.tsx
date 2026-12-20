@@ -30,6 +30,10 @@ function initials(name: string) {
 /** The subcontractor's own dashboard: only their projects, crew, documents and the safety records they sign. */
 export function PortalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  // the page scrolls inside its panel on a large screen, so a new page starts at the top by hand
+  useEffect(() => {
+    document.getElementById("page-scroll")?.scrollTo(0, 0);
+  }, [pathname]);
   const router = useRouter();
   const p = usePortal();
   const { resetDemo } = useStore();
@@ -152,7 +156,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="framed min-h-screen bg-bg text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+    <div className="framed min-h-screen bg-bg text-ink lg:h-dvh lg:overflow-hidden print:h-auto print:overflow-visible lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
       <aside className="sticky top-0 z-40 hidden h-dvh bg-bg lg:block">
         {sidebar}
       </aside>
@@ -171,8 +175,8 @@ export function PortalShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-bg px-3 sm:h-16 sm:gap-3 sm:px-8">
+      <div className="min-w-0 lg:flex lg:h-dvh lg:flex-col print:block print:h-auto">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 bg-bg px-3 sm:h-16 sm:gap-3 sm:px-8">
           <button
             type="button"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg lg:hidden"
@@ -224,7 +228,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
           </span>
         </header>
 
-        <div className="lg:mb-3 lg:mr-3 lg:min-h-[calc(100dvh-4rem-0.75rem)] lg:rounded-2xl lg:border lg:border-line lg:bg-surface">
+        <div id="page-scroll" className="lg:mb-3 lg:mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain print:overflow-visible lg:rounded-2xl lg:border lg:border-line lg:bg-surface">
         <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
           <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
