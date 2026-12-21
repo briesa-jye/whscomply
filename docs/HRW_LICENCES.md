@@ -58,6 +58,18 @@ An admin screen for editing these is not planned until there is a backend.
 - **Warn or block:** a role the worker does not hold the right class for shows as a role blocker, as it did. Sign-on blocking and the warnings follow the same blockers as before; H4 refines them.
 - **Onboarding:** a worker who already holds a licence recorded the old way that covers the role is not asked to put it in again. The form is the existing one with the national card section and a capacity box for the roles that need it. H3 replaces it with the planned screens.
 
+## Onboarding screens (H3)
+
+`WorkerOnboardingForm` is used by the admin page, the worker's own page (`/me/onboarding`) and the builder's crew page, so all three change together. It is one page with three parts, and nothing is a modal.
+
+1. **Role.** Name, mobile, role, and the capacity or boiler question for the roles that ask. A worker who already has a role starts on part 2 and can change it.
+2. **Requirement cards.** One row for each thing the role needs (white card, high risk work licence, yellow or gold card, VOC), each saying what it needs and whether it is Added, Incomplete or Needed. Other tickets are added from the list below it. Finish is on this part and lists what is still missing.
+3. **One upload form** for the row opened: issuing state, class chips, number, expiry, photo. The classes that satisfy the role are shown first as "Needed for this role"; every other class is under "Other classes on the card". Classes the chosen state cannot issue (TV outside Victoria) are disabled. Saving checks the card before going back to the list.
+
+The help text says licences from any Australian state or territory are accepted. The age rule is a note on the form ("You must be 18 or older to hold a high risk work licence"); there is no date of birth and no check.
+
+Not done here: the interim statuses (training, application lodged) have rules in `hrw.ts` and are read by the blockers, but the form has no way to record them yet. That goes with the admin screens in H4.
+
 ## Reminders still to do before this goes live
 
 - **Register addresses.** Only Queensland's is filled in (`https://fswqap.worksafe.qld.gov.au/hrwor/search`, from Levi's file). NSW, VIC, WA, SA, TAS, NT and ACT have `verifyUrl: null`. Levi supplies the exact pages; they are not guessed.
@@ -68,7 +80,7 @@ An admin screen for editing these is not planned until there is a backend.
 
 1. **H1 (built):** data and rules, with tests. Nothing visible changes.
 2. **H2 (built, see "The worker record (H2)" below):** the worker record (`Ticket` gets optional fields for issuing state, status, interim details and verification), the old per-kind HRW tickets read through a compatibility map, and `roleBlockers` and `onboardingBlockers` using these rules. Licences already on file stay accepted and are flagged "not verified yet". The two new ticket kinds (yellow card, gold card) join the list.
-3. **H3:** onboarding screens: role, requirement cards, one licence upload form.
+3. **H3 (built, see "Onboarding screens (H3)" below):** onboarding screens: role, requirement cards, one licence upload form.
 4. **H4:** verification list for admins, expiry reminders at 90, 30 and 7 days, sign-on blocking and the Assistant.
 
 ## Things to know about the existing data
