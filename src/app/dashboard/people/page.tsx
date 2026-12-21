@@ -1,10 +1,11 @@
 "use client";
 
 import { AttachmentStrip } from "@/components/app/Attachments";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
-import { TicketForm, WorkerForm } from "@/components/app/forms";
+import { TicketForm } from "@/components/app/forms";
 import {
   Avatar,
   btnDark,
@@ -17,6 +18,7 @@ import {
 } from "@/components/app/ui";
 import { daysUntil, expiryOf, type Worker } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
+import { onboardingState } from "@/lib/worker-onboarding";
 
 const FILTERS = ["All", "Needs attention", "On site"] as const;
 
@@ -34,7 +36,6 @@ export default function PeoplePage() {
   const [f, setF] = useState<(typeof FILTERS)[number]>("All");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
   const [ticketFor, setTicketFor] = useState<Worker | null>(null);
 
   const onSiteIds = useMemo(
@@ -60,13 +61,9 @@ export default function PeoplePage() {
         title="Workers and tickets"
         sub="Everyone who works on your sites, with their white card and licences. A lapsed ticket blocks sign-on at the gate."
         actions={
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className={btnDark}
-          >
+          <Link href="/dashboard/people/new" className={btnDark}>
             <Icon name="plus" className="h-4 w-4" /> Add worker
-          </button>
+          </Link>
         }
       />
       <Card>
@@ -126,6 +123,7 @@ export default function PeoplePage() {
                       {onSiteIds.has(w.id) && (
                         <Pill tone="neutral">On site</Pill>
                       )}
+                      {onboardingState(w) === "waiting" && <Pill tone="owed">Onboarding needed</Pill>}
                       <Pill tone={h === "ok" ? "ok" : "owed"}>
                         {h === "expired"
                           ? "Ticket expired"
@@ -154,6 +152,16 @@ export default function PeoplePage() {
                           ticket
                         </button>
                       </div>
+                      {onboardingState(w) === "waiting" && (
+                        <p className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-accent/15 px-4 py-3 text-sm font-medium">
+                          <span className="min-w-0 flex-1">
+                            Added by {w.onboarding?.addedBy}. Their white card and licences are not on file yet, so they cannot be approved or sign on.
+                          </span>
+                          <Link href={`/dashboard/people/${w.id}/onboarding`} className={`${btnLight} !px-3 !py-1.5 text-xs`}>
+                            Open onboarding
+                          </Link>
+                        </p>
+                      )}
                       {w.tickets.length === 0 ? (
                         <p className="text-sm text-ink-soft">
                           No tickets on file.
@@ -172,7 +180,7 @@ export default function PeoplePage() {
                                     {t.kind}
                                   </span>
                                   <span className="block truncate text-xs text-ink-soft">
-                                    No. {t.number} ·{" "}
+                                    {t.classes?.length ? `Class ${t.classes.join(", ")} · ` : ""}No. {t.number} ·{" "}
                                     {t.expires
                                       ? `exp. ${fmtDate(t.expires)}`
                                       : "no expiry"}
@@ -233,7 +241,6 @@ export default function PeoplePage() {
         )}
       </Card>
 
-      {adding && <WorkerForm onClose={() => setAdding(false)} />}
       {ticketFor && (
         <TicketForm
           name={ticketFor.name}

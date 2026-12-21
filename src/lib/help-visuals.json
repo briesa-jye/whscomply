@@ -2451,7 +2451,7 @@
       "say": "Open Workers and tickets in the menu",
       "box": [
        0.0094,
-       0.694,
+       0.8752,
        0.1813,
        0.045
       ]
@@ -2460,7 +2460,7 @@
       "say": "Press Add worker",
       "box": [
        0.8634,
-       0.1513,
+       0.1463,
        0.1015,
        0.045
       ]
@@ -2476,7 +2476,7 @@
       "say": "Press Add worker",
       "box": [
        0.041,
-       0.1694,
+       0.1653,
        0.9179,
        0.0611
       ]
@@ -2486,7 +2486,7 @@
   },
   {
    "title": "Enter the worker",
-   "text": "Name, trade and who employs them.",
+   "text": "Name, mobile and role. The role decides which licences are asked for.",
    "desktop": {
     "src": "/help/workers-tickets-2-desktop.webp",
     "width": 1280,
@@ -2495,27 +2495,36 @@
      {
       "say": "Their name",
       "box": [
-       0.2453,
-       0.3025,
-       0.2367,
+       0.2422,
+       0.3813,
+       0.3469,
        0.0825
       ]
      },
      {
-      "say": "Their trade",
+      "say": "Where their onboarding link goes",
       "box": [
-       0.4945,
-       0.3025,
-       0.2367,
+       0.6016,
+       0.3813,
+       0.3469,
+       0.0825
+      ]
+     },
+     {
+      "say": "Decides the licences asked for",
+      "box": [
+       0.2422,
+       0.4838,
+       0.7063,
        0.0825
       ]
      },
      {
       "say": "Direct or subcontractor",
       "box": [
-       0.2453,
-       0.405,
-       0.2367,
+       0.2422,
+       0.5863,
+       0.7063,
        0.0825
       ]
      }
@@ -2529,27 +2538,36 @@
      {
       "say": "Their name",
       "box": [
-       0.0846,
-       0.2319,
-       0.8308,
+       0.0949,
+       0.3308,
+       0.8103,
        0.1012
       ]
      },
      {
-      "say": "Their trade",
+      "say": "Where their onboarding link goes",
       "box": [
-       0.0846,
-       0.3553,
-       0.8308,
+       0.0949,
+       0.4542,
+       0.8103,
        0.1012
+      ]
+     },
+     {
+      "say": "Decides the licences asked for",
+      "box": [
+       0.0949,
+       0.5776,
+       0.8103,
+       0.0972
       ]
      },
      {
       "say": "Direct or subcontractor",
       "box": [
-       0.0846,
-       0.4787,
-       0.8308,
+       0.0949,
+       0.697,
+       0.8103,
        0.0972
       ]
      }
@@ -2557,20 +2575,20 @@
    }
   },
   {
-   "title": "Tick their sites and add",
-   "text": "Choose the projects they work on. Open the worker afterwards to add their tickets and licences.",
+   "title": "Add them and start onboarding",
+   "text": "The worker, or you, then puts in the white card and the licences the role needs, with a photo of each.",
    "desktop": {
     "src": "/help/workers-tickets-3-desktop.webp",
     "width": 1280,
     "height": 800,
     "marks": [
      {
-      "say": "Press Add worker",
+      "say": "Press Add worker and start onboarding",
       "box": [
-       0.6485,
-       0.635,
-       0.0827,
-       0.0475
+       0.7719,
+       0.9613,
+       0.193,
+       0.0387
       ]
      }
     ]
@@ -2581,11 +2599,11 @@
     "height": 720,
     "marks": [
      {
-      "say": "Press Add worker",
+      "say": "Press Add worker and start onboarding",
       "box": [
-       0.6438,
-       0.7257,
-       0.2716,
+       0.3256,
+       0.7498,
+       0.6334,
        0.0611
       ]
      }

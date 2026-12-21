@@ -1587,7 +1587,7 @@ export async function executeTool(
         const id = store.addWorker({ name, role: s(input.role), company, phone: s(input.phone), projects: ids });
         return {
           ok: true,
-          text: `${name} added (${id})${ids.length ? ` and assigned to ${ids.map(pname).join(", ")}` : ""}. Their tickets are not recorded and they are not inducted: a person does those. They cannot sign on until then.`,
+          text: `${name} added (${id})${ids.length ? ` and assigned to ${ids.map(pname).join(", ")}` : ""}. Their onboarding is not finished (white card and the licences their role needs, with a photo of each) and they are not inducted: a person does those. They cannot be approved or sign on until then.`,
           outcome: `${name} added`,
           link: { path: "/dashboard/people", label: "Open workers" },
         };

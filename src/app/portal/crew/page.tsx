@@ -1,15 +1,15 @@
 "use client";
 
-import { MultiSelect } from "@/components/app/MultiSelect";
+import Link from "next/link";
 import { useState } from "react";
-import { Actions, fd, Shell, TicketForm } from "@/components/app/forms";
+import { TicketForm } from "@/components/app/forms";
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
 import { usePortal } from "@/components/portal/usePortal";
-import { btnDark, btnLight, Card, EmptyState, Field, field, PageHeading, Pill } from "@/components/app/ui";
+import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
+import { onboardingState } from "@/lib/worker-onboarding";
 
 export default function PortalCrew() {
   const p = usePortal();
-  const [adding, setAdding] = useState(false);
   const [ticketFor, setTicketFor] = useState<string | null>(null);
   const forWorker = p.crew.find((w) => w.id === ticketFor);
 
@@ -19,9 +19,9 @@ export default function PortalCrew() {
         title="My crew"
         sub="Your workers, their tickets, and which sites they are approved for and inducted to. Request site access for each worker; the builder approves it."
         actions={
-          <button type="button" onClick={() => setAdding(true)} className={btnDark}>
+          <Link href="/portal/crew/new" className={btnDark}>
             Add a worker
-          </button>
+          </Link>
         }
       />
 
@@ -38,6 +38,14 @@ export default function PortalCrew() {
                     {w.role}
                     {w.phone && ` · ${w.phone}`}
                   </p>
+                  {onboardingState(w) === "waiting" && (
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <Pill tone="owed">Onboarding needed</Pill>
+                      <Link href={`/portal/crew/${w.id}/onboarding`} className="font-semibold underline">
+                        Open onboarding
+                      </Link>
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -56,7 +64,10 @@ export default function PortalCrew() {
                     >
                       <span className="min-w-0">
                         <span className="block font-semibold">{t.kind}</span>
-                        <span className="block text-xs text-ink-soft">{t.number}</span>
+                        <span className="block text-xs text-ink-soft">
+                          {t.classes?.length ? `Class ${t.classes.join(", ")} · ` : ""}
+                          {t.number}
+                        </span>
                       </span>
                       <ExpiryPill expires={t.expires} warn={p.warn} />
                     </li>
@@ -64,7 +75,7 @@ export default function PortalCrew() {
                 </ul>
               ) : (
                 <p className="px-5 py-4 text-sm text-ink-soft">
-                  No tickets on file. Add the white card first.
+                  No tickets on file. Open their onboarding to add the white card and licences.
                 </p>
               )}
               <ul className="divide-y divide-line border-t border-line bg-tint/50">
@@ -136,60 +147,6 @@ export default function PortalCrew() {
             body="Add the people who will work on site, with their white card and licences."
           />
         </Card>
-      )}
-
-      {adding && (
-        <Shell
-          title="Add a worker"
-          sub="You can add their tickets afterwards"
-          onClose={() => setAdding(false)}
-        >
-          <form
-            onSubmit={(e) => {
-              const g = fd(e);
-              const id = p.addWorker({
-                name: g("name"),
-                role: g("role"),
-                company: p.subId,
-                phone: g("phone"),
-                projects: [],
-              });
-              // The builder approves each worker for each site before induction.
-              p.myProjects
-                .filter((pr) => g(`p-${pr.id}`) === "on")
-                .forEach((pr) => p.requestSiteAccess(id, pr.id));
-              setAdding(false);
-            }}
-            className="grid gap-4 sm:grid-cols-2"
-          >
-            <Field label="Full name">
-              <input name="name" required className={field} />
-            </Field>
-            <Field label="Role or trade">
-              <input name="role" required className={field} />
-            </Field>
-            <Field label="Mobile" hint="optional" className="sm:col-span-2">
-              <input name="phone" className={field} />
-            </Field>
-            {p.myProjects.length > 0 && (
-              <fieldset className="sm:col-span-2">
-                <legend className="text-sm font-medium">
-                  Request site access for
-                </legend>
-                <p className="mt-0.5 text-xs text-ink-soft">
-                  The builder approves each worker for each site before their
-                  induction.
-                </p>
-                <div className="mt-2">
-                  <MultiSelect label="Request site access for" noun="project" prefix="p-" placeholder="Search projects" options={p.myProjects.map((pr) => ({ id: pr.id, label: pr.name }))} defaultSelected={p.myProjects.map((pr) => pr.id)} />
-                </div>
-              </fieldset>
-            )}
-            <div className="sm:col-span-2">
-              <Actions onClose={() => setAdding(false)} submit="Add worker" />
-            </div>
-          </form>
-        </Shell>
       )}
 
       {forWorker && (

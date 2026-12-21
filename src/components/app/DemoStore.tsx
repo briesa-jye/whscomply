@@ -1,5 +1,6 @@
 "use client";
 
+import { mergeTickets, onboardingBlockers } from "@/lib/worker-onboarding";
 import { ownerKind, requirementsFor, subRequirementBlockers, workerRequirementsFor, type Requirement } from "@/lib/requirements";
 import { closeProblem } from "@/lib/registers";
 import { makeSignature } from "@/lib/swms";
@@ -682,7 +683,10 @@ type Store = Saved & {
   ) => void;
   cancelSiteRequest: (id: string) => void;
 
-  addWorker: (i: NewWorker) => string;
+  /** adds a worker who then completes onboarding. Pass `onboarding: false` for people who arrive with their tickets, such as an import. */
+  addWorker: (i: NewWorker, opts?: { onboarding?: boolean }) => string;
+  /** put a worker's role, white card and licences on file and finish their onboarding. False when something is still missing. */
+  completeWorkerOnboarding: (id: string, input: { role: string; phone?: string; tickets: Omit<Ticket, "id">[] }) => boolean;
   updateWorker: (id: string, patch: Partial<Worker>) => void;
   removeWorker: (id: string) => void;
   addTicket: (wid: string, t: Omit<Ticket, "id">) => void;
@@ -1261,13 +1265,15 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
   },
 
-  addWorker: (i) => {
+  addWorker: (i, opts) => {
     if (workerCapReason(current(), i.company, i.projects)) return "";
     const id = `w-${uid()}`;
+    const onboarding =
+      opts?.onboarding === false ? undefined : { addedBy: actorName(current()), addedAt: stamp() };
     act(
       (s) => ({
         ...s,
-        workers: [...s.workers, { ...i, id, tickets: [], inducted: [] }],
+        workers: [...s.workers, { ...i, id, tickets: [], inducted: [], ...(onboarding ? { onboarding } : {}) }],
       }),
       ev(
         "People",
@@ -1278,6 +1284,40 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
     return id;
+  },
+  completeWorkerOnboarding: (id, input) => {
+    const s0 = current();
+    const w = s0.workers.find((x) => x.id === id);
+    if (!w) return false;
+    const tickets = mergeTickets(w.tickets, input.tickets, () => uid());
+    // the same rules the form shows: nothing is saved as finished while something is missing
+    if (onboardingBlockers({ role: input.role, tickets }).length) return false;
+    const by = actorName(s0);
+    act(
+      (s) => ({
+        ...s,
+        workers: patchIn(s.workers, id, (x) => ({
+          ...x,
+          role: input.role.trim(),
+          phone: input.phone?.trim() || x.phone,
+          tickets,
+          onboarding: {
+            addedBy: x.onboarding?.addedBy ?? "On file",
+            addedAt: x.onboarding?.addedAt ?? stamp(),
+            completedAt: stamp(),
+            completedBy: by,
+          },
+        })),
+      }),
+      ev(
+        "People",
+        ALL,
+        `${by === w.name ? "completed their onboarding" : `completed onboarding for ${w.name}`}`,
+        w.onboarding?.completedAt ? "Complete" : "Details needed",
+        "Complete",
+      ),
+    );
+    return true;
   },
   updateWorker: (id, patch) =>
     update((s) => ({

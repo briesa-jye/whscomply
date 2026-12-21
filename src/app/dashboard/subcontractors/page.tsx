@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { requirementsFor, subRequirementBlockers } from "@/lib/requirements";
 import { passportFor } from "@/lib/passport";
 import { Select } from "@/components/app/Select";
@@ -324,6 +325,9 @@ export default function SubsPage() {
                   >
                     <Icon name="plus" className="h-3.5 w-3.5" /> Add document
                   </button>
+                  <Link href={`/dashboard/people/new?sub=${x.id}`} className={`${btnLight} !px-3 !py-1.5 text-xs`}>
+                    <Icon name="plus" className="h-3.5 w-3.5" /> Add worker
+                  </Link>
                   <button
                     type="button"
                     disabled={!x.approved && (lapsed || !ready || unmet(x))}

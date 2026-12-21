@@ -5,7 +5,7 @@ import type { Project, Subcontractor, Worker } from "./data";
 export type ImportActions = {
   addProject: (p: { name: string; address: string; client: string; stage: string; manager: string; status: Project["status"]; start?: string }) => string;
   addSub: (s: { name: string; trade: string; contact: string; phone: string; email?: string; projects: string[] }) => string;
-  addWorker: (w: { name: string; role: string; company: string; phone: string; projects: string[] }) => string;
+  addWorker: (w: { name: string; role: string; company: string; phone: string; projects: string[] }, opts?: { onboarding?: boolean }) => string;
   addTicket: (workerId: string, t: { kind: string; number: string; expires: string | null }) => void;
   addDoc: (subId: string, d: { kind: string; expires: string | null }) => void;
   addPlant: (p: { projectId: string; name: string; kind: string; serial: string; owner: string; nextService: string; tagDue: string | null }) => void;
@@ -73,9 +73,9 @@ export function applyImport(
           }
           const person = { name: item.name, role: v.role || "Worker", company, phone: v.phone };
           const project = v.project ? projects.get(key(v.project)) : undefined;
-          worker = act.addWorker({ ...person, projects: project ? [project] : [] });
+          worker = act.addWorker({ ...person, projects: project ? [project] : [] }, { onboarding: false });
           // the plan has no room for another active worker: keep the record, off the project
-          if (!worker && project) { worker = act.addWorker({ ...person, projects: [] }); unassigned++; }
+          if (!worker && project) { worker = act.addWorker({ ...person, projects: [] }, { onboarding: false }); unassigned++; }
           if (!worker) continue;
           workers.set(id, worker);
           result.added.workers++;
