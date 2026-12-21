@@ -9,6 +9,7 @@ import { FormImport } from "@/components/app/FormImport";
 import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
 import { allFields, archive, draftOf, unarchive, type FormDefinition } from "@/lib/form-engine";
 import { copyOf, newInspectionDraft } from "@/lib/form-library";
+import { canManageForms, FORMS_ADMIN_ONLY } from "@/lib/roles";
 
 type View = { kind: "list" } | { kind: "import" } | { kind: "build"; initial: FormDefinition; published?: FormDefinition };
 
@@ -18,6 +19,7 @@ type View = { kind: "list" } | { kind: "import" } | { kind: "build"; initial: Fo
  */
 export function InspectionTemplates() {
   const s = useScope();
+  const can = canManageForms(s);
   const [view, setView] = useState<View>({ kind: "list" });
   const [showArchived, setShowArchived] = useState(false);
   const back = () => setView({ kind: "list" });
@@ -28,14 +30,14 @@ export function InspectionTemplates() {
   const shown = showArchived ? [...live, ...archived] : live;
   const usable = mine.filter((d) => d.status === "published");
 
-  if (view.kind === "import")
+  if (can && view.kind === "import")
     return (
       <>
         <PageHeading title="Import a checklist" sub="Bring in an inspection form your company already uses. Each check becomes a pass, fail or N/A item." />
         <FormImport purpose="inspection" backLabel="Back to checklists" onClose={back} onDraft={(d) => setView({ kind: "build", initial: d })} />
       </>
     );
-  if (view.kind === "build")
+  if (can && view.kind === "build")
     return (
       <>
         <PageHeading title={view.published ? "Edit checklist" : view.initial.name ? "Edit draft checklist" : "New checklist"} sub="The same builder as Forms. Inspections keep the version they started on." />
@@ -50,7 +52,7 @@ export function InspectionTemplates() {
         title="Inspection checklists"
         sub="Decide what each inspection checks. Add pass or fail items, and anything else you need to record such as readings, photos or a sign-off. A failed item raises a corrective action."
         actions={
-          <>
+          !can ? null : <>
             <button type="button" onClick={() => setView({ kind: "import" })} className={btnLight}>Import a checklist</button>
             <button type="button" onClick={() => setView({ kind: "build", initial: newInspectionDraft() })} className={btnDark}>
               <Icon name="plus" className="h-4 w-4" /> New checklist
@@ -58,6 +60,7 @@ export function InspectionTemplates() {
           </>
         }
       />
+      {!can && <p className="mb-3 text-sm text-ink-soft">{FORMS_ADMIN_ONLY}</p>}
       {shown.length === 0 ? (
         <EmptyState title="No checklists yet." body="Start a new checklist to decide what is checked." />
       ) : (
@@ -75,7 +78,7 @@ export function InspectionTemplates() {
                   </span>
                   {d.status === "draft" && <Pill tone="amber">Draft</Pill>}
                   {d.status === "archived" && <Pill tone="neutral">Archived</Pill>}
-                  <div className="flex flex-wrap items-center gap-2">
+                  {can && <div className="flex flex-wrap items-center gap-2">
                     {ok && <button type="button" onClick={() => setView({ kind: "build", initial: draftOf(d), published: d })} className={btnLight}>Edit</button>}
                     {d.status === "draft" && <button type="button" onClick={() => setView({ kind: "build", initial: d })} className={btnDark}>Continue editing</button>}
                     {d.status === "archived" && <button type="button" onClick={() => s.saveFormDef(unarchive(d), "restored")} className={btnLight}>Restore</button>}
@@ -90,7 +93,7 @@ export function InspectionTemplates() {
                     >
                       Delete
                     </button>
-                  </div>
+                  </div>}
                 </li>
               );
             })}
