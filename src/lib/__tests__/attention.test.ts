@@ -114,14 +114,14 @@ const none = {
 };
 const run = (over: Partial<typeof none>) => attentionFor({ ...none, ...over } as never);
 
-const worker = (expires: string | null): Worker => ({
+const worker = (expires: string | null, kind = "First aid"): Worker => ({
   id: "w1",
   name: "Ryan Dunn",
   role: "Carpenter",
   company: "own",
   phone: "",
   projects: ["p1"],
-  tickets: [{ id: "t1", kind: "High risk work licence, crane", number: "9", expires }],
+  tickets: [{ id: "t1", kind, number: "9", expires }],
   inducted: [],
 });
 const action = (due: string, status: Action["status"] = "Open"): Action => ({
@@ -175,6 +175,26 @@ describe("what needs attention", () => {
     expect(run({ workers: [worker(day(-4))] })[0]).toMatchObject({ kind: "ticket", due: "Expired 4 days ago", tone: "owed" });
     expect(run({ workers: [worker(day(90))] })).toEqual([]);
     expect(run({ workers: [worker(null)] })).toEqual([]);
+  });
+  it("reminds a high risk work licence at 90, 30 and 7 days, each as its own item", () => {
+    const hrw = (n: number) => run({ workers: [worker(day(n), "High risk work licence")] });
+    expect(hrw(91)).toEqual([]);
+    expect(hrw(90)[0]).toMatchObject({ id: "t-t1-90", where: "Licence expiring: 90-day reminder", due: "In 90 days" });
+    expect(hrw(30)[0]).toMatchObject({ id: "t-t1-30" });
+    expect(hrw(7)[0]).toMatchObject({ id: "t-t1-7", where: "Licence expiring: 7-day reminder" });
+    expect(hrw(-4)[0]).toMatchObject({ due: "Expired 4 days ago", tone: "owed" });
+  });
+  it("reminds the older per-kind licences and the yellow and gold cards the same way", () => {
+    expect(run({ workers: [worker(day(60), "High risk work licence, crane")] })[0]).toMatchObject({ id: "t-t1-90" });
+    expect(run({ workers: [worker(day(60), "Gold card (telehandler)")] })[0]).toMatchObject({ id: "t-t1-90" });
+    expect(run({ workers: [worker(day(60), "First aid")] })).toEqual([]);
+  });
+  it("raises one item for the licences and cards waiting to be checked", () => {
+    const w = worker(day(300), "High risk work licence");
+    w.tickets[0].status = "pending_verification";
+    expect(run({ workers: [w] })[0]).toMatchObject({ id: "licence-checks", title: "1 licence or card to check", href: "/dashboard/people/checks" });
+    w.tickets[0].status = undefined;
+    expect(run({ workers: [w] })).toEqual([]);
   });
   it("respects the settings switches for tickets, documents, actions and incidents", () => {
     const off = { tickets: false, insurances: false, actions: false, incidents: false };

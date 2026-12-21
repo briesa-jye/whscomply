@@ -17,10 +17,35 @@ import { classListText, isHrwKind } from "@/lib/hrw-worker";
 import { onboardingBlockers, ticketGaps, ticketNeeds, type TicketNeed } from "@/lib/worker-onboarding";
 import { minimumText } from "@/lib/worker-roles";
 
-type Draft = { number: string; expires: string; classes: string[]; files: Attachment[]; state: string };
-const blank: Draft = { number: "", expires: "", classes: [], files: [], state: "" };
+/** Where a high risk work licence is at: the card is issued, the application is lodged, or they are in training under supervision. */
+type Held = "held" | "interim_application_lodged" | "interim_training";
+type Draft = {
+  number: string;
+  expires: string;
+  classes: string[];
+  files: Attachment[];
+  state: string;
+  held: Held;
+  assessmentDate: string;
+  supervisorName: string;
+  supervisorNumber: string;
+};
+const blank: Draft = { number: "", expires: "", classes: [], files: [], state: "", held: "held", assessmentDate: "", supervisorName: "", supervisorNumber: "" };
 const toDraft = (t?: Ticket): Draft =>
-  t ? { number: t.number, expires: t.expires ?? "", classes: t.classes ?? [], files: t.files ?? [], state: t.state ?? "" } : blank;
+  t
+    ? {
+        number: t.number,
+        expires: t.expires ?? "",
+        classes: t.classes ?? [],
+        files: t.files ?? [],
+        state: t.state ?? "",
+        held: t.status === "interim_application_lodged" || t.status === "interim_training" ? t.status : "held",
+        assessmentDate: t.assessmentDate ?? "",
+        supervisorName: t.supervisor?.name ?? "",
+        supervisorNumber: t.supervisor?.licenceNumber ?? "",
+      }
+    : blank;
+const draftStatus = (d: Draft) => (d.held === "held" ? undefined : d.held);
 
 const CATEGORIES = [...new Set(LICENCE_CLASSES.map((c) => c.category))];
 
@@ -33,6 +58,9 @@ const draftGaps = (d: Draft, need?: TicketNeed) =>
       files: d.files,
       classes: need?.licence?.classes || need?.hrw ? d.classes : undefined,
       state: d.state,
+      status: need?.hrw ? draftStatus(d) : undefined,
+      assessmentDate: d.assessmentDate || undefined,
+      supervisor: d.supervisorName || d.supervisorNumber ? { name: d.supervisorName, licenceNumber: d.supervisorNumber } : undefined,
     },
     need,
   );
@@ -89,6 +117,7 @@ function TicketFields({
       onToggle={() => toggle(c.code)}
     />
   );
+  const interim = !!hrw && draft.held !== "held";
   const accepted = hrw ? LICENCE_CLASSES.filter((c) => hrw.accepted.includes(c.code)) : [];
   const others = hrw ? LICENCE_CLASSES.filter((c) => !hrw.accepted.includes(c.code)) : [];
   return (
@@ -111,7 +140,20 @@ function TicketFields({
       <div className="grid gap-4 p-5 sm:grid-cols-2">
         {hrw && (
           <>
-            <Field label="Issued by">
+            <Field label="Where is the licence at?" className="sm:col-span-2">
+              <Select value={draft.held} onChange={(e) => set({ held: e.target.value as Held })} className={field}>
+                <option value="held">The card has been issued</option>
+                <option value="interim_application_lodged">Assessment passed, application lodged, card not here yet</option>
+                <option value="interim_training">In training, working under supervision</option>
+              </Select>
+              {draft.held === "interim_application_lodged" && (
+                <span className="mt-1 block text-xs text-ink-soft">This stands in for the card for up to 60 days after the assessment. After that it lapses.</span>
+              )}
+              {draft.held === "interim_training" && (
+                <span className="mt-1 block text-xs text-ink-soft">Supervised work only. It does not cover working alone.</span>
+              )}
+            </Field>
+            <Field label={interim ? "State or territory applied to" : "Issued by"}>
               <Select
                 value={draft.state}
                 onChange={(e) => set({ state: e.target.value, classes: draft.classes.filter((c) => classesIssuedBy(e.target.value).includes(c)) })}
@@ -172,11 +214,30 @@ function TicketFields({
             )}
           </fieldset>
         )}
-        <Field label="Card number">
-          <input value={draft.number} onChange={(e) => set({ number: e.target.value })} autoComplete="off" className={field} />
-          {bad("number") && <span className="mt-1 block text-xs font-semibold">Enter the number on the card.</span>}
-        </Field>
-        {!need?.whiteCard && (
+        {draft.held === "interim_application_lodged" && (
+          <Field label="Date of the assessment">
+            <input type="date" value={draft.assessmentDate} onChange={(e) => set({ assessmentDate: e.target.value })} className={field} />
+            {bad("assessment") && <span className="mt-1 block text-xs font-semibold">Enter the date on the Statement of Attainment or Notice of Assessment.</span>}
+          </Field>
+        )}
+        {draft.held === "interim_training" && (
+          <>
+            <Field label="Supervisor's name">
+              <input value={draft.supervisorName} onChange={(e) => set({ supervisorName: e.target.value })} className={field} />
+            </Field>
+            <Field label="Supervisor's licence number">
+              <input value={draft.supervisorNumber} onChange={(e) => set({ supervisorNumber: e.target.value })} autoComplete="off" className={field} />
+              {bad("supervisor") && <span className="mt-1 block text-xs font-semibold">Enter the supervisor&apos;s name and licence number.</span>}
+            </Field>
+          </>
+        )}
+        {!interim && (
+          <Field label="Card number">
+            <input value={draft.number} onChange={(e) => set({ number: e.target.value })} autoComplete="off" className={field} />
+            {bad("number") && <span className="mt-1 block text-xs font-semibold">Enter the number on the card.</span>}
+          </Field>
+        )}
+        {!need?.whiteCard && !interim && (
           <Field label="Expiry date">
             <input type="date" value={draft.expires} onChange={(e) => set({ expires: e.target.value })} className={field} />
             {bad("expiry") && <span className="mt-1 block text-xs font-semibold">Enter the expiry date.</span>}
@@ -184,7 +245,13 @@ function TicketFields({
           </Field>
         )}
         <div className="sm:col-span-2">
-          <p className="mb-1 text-sm font-medium">Photo of the card</p>
+          <p className="mb-1 text-sm font-medium">
+            {draft.held === "interim_application_lodged"
+              ? "Photo of the Statement of Attainment or Notice of Assessment"
+              : draft.held === "interim_training"
+                ? "Photo of the training record (optional)"
+                : "Photo of the card"}
+          </p>
           <AttachField files={draft.files} onChange={(files) => set({ files })} label="Add a photo or scan" />
           {bad("photo") && <p className="mt-1 text-xs font-semibold">A photo of the card is needed.</p>}
         </div>
@@ -299,12 +366,14 @@ export function WorkerOnboardingForm({
     return {
       kind,
       number: d.number.trim(),
-      expires: need?.whiteCard ? null : d.expires || null,
+      expires: need?.whiteCard || (need?.hrw && d.held !== "held") ? null : d.expires || null,
       files: d.files,
       ...(need?.licence?.classes ? { classes: d.classes } : {}),
       ...(need?.hrw ? { classes: d.classes, state: d.state } : {}),
-      ...(checkable ? { status: checked ? ("current" as const) : ("pending_verification" as const) } : {}),
-      ...(checkable && checked ? { verification: { by: me.name, at: todayISO(), method: "sighted_original" as const } } : {}),
+      ...(need?.hrw && d.held === "interim_application_lodged" ? { assessmentDate: d.assessmentDate } : {}),
+      ...(need?.hrw && d.held === "interim_training" ? { supervisor: { name: d.supervisorName.trim(), licenceNumber: d.supervisorNumber.trim() } } : {}),
+      ...(checkable ? { status: draftStatus(d) && need?.hrw ? draftStatus(d) : checked ? ("current" as const) : ("pending_verification" as const) } : {}),
+      ...(checkable && checked && !(need?.hrw && d.held !== "held") ? { verification: { by: me.name, at: todayISO(), method: "sighted_original" as const } } : {}),
     };
   };
   const tickets = [...needs.map((n) => build(n.kind, n)), ...extras.map((k) => build(k))];

@@ -10,7 +10,7 @@
 import type { Ticket } from "./data";
 import { todayISO } from "./format";
 import { CARD_KINDS, HRW_LICENCE_KIND, type RoleOptions } from "./hrw-data";
-import { hrwNeed, roleDef, roleStatus, type HrwLicence, type RoleState } from "./hrw";
+import { daysBetween, expiryAlert, hrwNeed, roleDef, roleStatus, type HrwLicence, type RoleState } from "./hrw";
 
 /**
  * The old per-kind tickets, and the classes to read a card as when none were recorded (accepted then, accepted now):
@@ -112,32 +112,97 @@ const alertFor = (state: RoleState, accepted: string[], role: string) => {
   }
 };
 
+export type LicenceIssue = { text: string; /** held and in date, but nobody has checked it yet */ unchecked?: boolean };
+
 /** Whether a card or VOC counts: held, in date, and either on file before checks were recorded or checked since. */
-function cardIssue(tickets: Ticket[], kind: string, today: string): string | undefined {
+function cardIssue(tickets: Ticket[], kind: string, today: string): LicenceIssue | undefined {
   const label = CARD_LABEL[kind] ?? kind.toLowerCase();
   const held = tickets.filter((t) => t.kind === kind);
-  if (!held.length) return `No ${label} on file`;
+  if (!held.length) return { text: `No ${label} on file` };
   const valid = held.filter((t) => !t.expires || t.expires >= today);
-  if (!valid.length) return `${cap(label)} expired`;
+  if (!valid.length) return { text: `${cap(label)} expired` };
   if (valid.some((t) => t.status === undefined || (t.status === "current" && !!t.verification))) return undefined;
-  return valid.some((t) => t.status === "rejected") && !valid.some((t) => t.status === "pending_verification") ? `${cap(label)} was rejected` : `${cap(label)} not checked yet`;
+  if (valid.some((t) => t.status === "rejected") && !valid.some((t) => t.status === "pending_verification")) return { text: `${cap(label)} was rejected` };
+  return { text: `${cap(label)} not checked yet`, unchecked: true };
 }
 
 /**
- * What stops a worker doing the work their role is, for the roles in `hrw-data.ts`. Returns null for a role that list does not
- * know (an electrician, or a role typed in), which the older rules in `data.ts` handle. Empty means covered.
+ * What stops a worker doing the work their role is, for the roles in `hrw-data.ts`, each marked when the only trouble is that
+ * nobody has checked a card yet. Returns null for a role that list does not know (an electrician, or a role typed in), which
+ * the older rules in `data.ts` handle. Empty means covered.
  */
-export function roleLicenceBlockers(w: WorkerLike, today: string = todayISO()): string[] | null {
+export function roleLicenceIssues(w: WorkerLike, today: string = todayISO()): LicenceIssue[] | null {
   const need = roleNeeds(w.role, w.roleOptions);
   if (!need) return null;
-  const out: string[] = [];
+  const out: LicenceIssue[] = [];
   if (need.hrw) {
     const st = roleStatus(need.def, hrwLicencesOf(w.tickets), today, w.roleOptions);
-    if (!st.satisfied) out.push(alertFor(st.state, need.hrw.accepted, need.def.name));
+    if (!st.satisfied) out.push({ text: alertFor(st.state, need.hrw.accepted, need.def.name), unchecked: st.state === "pending_verification" });
   }
   for (const kind of need.cards) {
     const issue = cardIssue(w.tickets, kind, today);
     if (issue) out.push(issue);
   }
   return out;
+}
+
+/**
+ * The same, as plain sentences. By default a card nobody has checked yet is included, which is what stops a sign-on. Approving a
+ * worker for a site leaves those out and shows them as a warning instead (see `roleLicenceWarnings`).
+ */
+export function roleLicenceBlockers(w: WorkerLike, today: string = todayISO(), includeUnchecked = true): string[] | null {
+  const issues = roleLicenceIssues(w, today);
+  return issues && issues.filter((i) => includeUnchecked || !i.unchecked).map((i) => i.text);
+}
+
+/** Licences and cards held and in date that nobody has checked yet. They warn when a worker is approved and block a sign-on. */
+export function roleLicenceWarnings(w: WorkerLike, today: string = todayISO()): string[] {
+  return (roleLicenceIssues(w, today) ?? []).filter((i) => i.unchecked).map((i) => i.text);
+}
+
+/* ---------- the list of cards waiting to be checked ---------- */
+
+export type CheckItem = {
+  workerId: string;
+  workerName: string;
+  ticket: Ticket;
+  /** "new" was added since checks began; "before" was on file already and has never been checked */
+  group: "new" | "before";
+};
+
+/**
+ * Every licence and card that nobody has checked: the new ones first, then those on file from before. Rejected, interim and
+ * checked ones are not in the list. Oldest expiry first inside each group, so what lapses soonest is looked at first.
+ */
+export function checkQueue(workers: { id: string; name: string; tickets: Ticket[] }[]): CheckItem[] {
+  const out: CheckItem[] = [];
+  for (const w of workers)
+    for (const t of w.tickets) {
+      if (!isHrwKind(t.kind) && !isCardKind(t.kind)) continue;
+      if (t.status === undefined) out.push({ workerId: w.id, workerName: w.name, ticket: t, group: "before" });
+      else if (t.status === "pending_verification") out.push({ workerId: w.id, workerName: w.name, ticket: t, group: "new" });
+    }
+  const when = (i: CheckItem) => i.ticket.expires ?? "9999-12-31";
+  return out.sort((a, b) => (a.group === b.group ? when(a).localeCompare(when(b)) : a.group === "new" ? -1 : 1));
+}
+
+/* ---------- expiry reminders ---------- */
+
+export type Reminder = {
+  /** whole days left; negative once expired */
+  days: number;
+  /** which reminder this is: 90, 30 or 7 days out. Null once expired or while further out than 90 days. */
+  band: 7 | 30 | 90 | null;
+  expired: boolean;
+};
+
+/**
+ * Where a high risk work licence or card is against its expiry. These are reminded at 90, 30 and 7 days, whatever the
+ * workspace's general warning period is, because a licence takes weeks to renew. Null for any other ticket, and for one
+ * with no expiry date.
+ */
+export function hrwReminder(t: Pick<Ticket, "kind" | "expires">, today: string = todayISO()): Reminder | null {
+  if ((!isHrwKind(t.kind) && !isCardKind(t.kind)) || !t.expires) return null;
+  const days = daysBetween(today, t.expires);
+  return { days, band: expiryAlert(days), expired: days < 0 };
 }

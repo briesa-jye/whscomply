@@ -48,14 +48,28 @@ export function ticketNeeds(role: string | undefined, opts: RoleOptions = {}): T
 }
 
 /** What is missing from one ticket, in the order a person fills it in. */
-export function ticketGaps(t: Pick<Ticket, "number" | "expires" | "files" | "classes" | "state">, need?: TicketNeed): string[] {
+export function ticketGaps(
+  t: Pick<Ticket, "number" | "expires" | "files" | "classes" | "state"> & Partial<Pick<Ticket, "status" | "assessmentDate" | "supervisor">>,
+  need?: TicketNeed,
+): string[] {
   const out: string[] = [];
+  // a licence not yet issued: the person is in training under supervision, or has passed the assessment and applied
+  const interim = need?.hrw && (t.status === "interim_training" || t.status === "interim_application_lodged");
   if (need?.hrw) {
     if (!t.state) out.push("state");
     if (!(t.classes ?? []).length) out.push("class");
     else if (!isRoleSatisfied(need.hrw.role, t.classes ?? [], need.hrw.opts).satisfied) out.push(`class (${classListText(need.hrw.accepted)} needed)`);
   } else if (need?.licence?.classes && !(t.classes ?? []).length) out.push("class");
   else if (need?.licence && !classesMeet(need.licence, t.classes)) out.push(`class (${minimumText(need.licence)} is needed)`);
+  if (interim) {
+    if (t.status === "interim_training") {
+      if (!t.supervisor?.name.trim() || !t.supervisor.licenceNumber.trim()) out.push("supervisor");
+    } else {
+      if (!t.assessmentDate) out.push("assessment date");
+      if (!t.files?.length) out.push("photo");
+    }
+    return out;
+  }
   if (!t.number.trim()) out.push("number");
   if (!need?.whiteCard && !t.expires) out.push("expiry date");
   if (!t.files?.length) out.push("photo");

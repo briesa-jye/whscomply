@@ -1,4 +1,5 @@
 import { actionFrom } from "./links";
+import { checkQueue, hrwReminder } from "./hrw-worker";
 import { todayISO } from "./format";
 import { siteS11 } from "./schedule11";
 import { plantLaterDocs, readingLeft, readingTone } from "./plant-types";
@@ -136,15 +137,21 @@ export function attentionFor(i: Input): Attention[] {
   if (i.notify.tickets)
     for (const w of i.workers)
       for (const t of w.tickets) {
-        const e = expiryOf(t.expires, i.warnDays);
+        // high risk work licences and cards are reminded at 90, 30 and 7 days; each stage is its own item so it is raised again
+        const hrw = hrwReminder(t);
+        const e = hrw ? (hrw.expired ? "expired" : hrw.band ? "soon" : "valid") : expiryOf(t.expires, i.warnDays);
         if (e !== "soon" && e !== "expired") continue;
         const d = daysUntil(t.expires as string);
         out.push({
-          id: `t-${t.id}`,
+          id: hrw?.band ? `t-${t.id}-${hrw.band}` : `t-${t.id}`,
           kind: "ticket",
           title: `${w.name}, ${t.kind}`,
           where:
-            e === "expired" ? "Expired. Flag at sign-on" : "Ticket expiring",
+            e === "expired"
+              ? "Expired. Flag at sign-on"
+              : hrw?.band
+                ? `Licence expiring: ${hrw.band}-day reminder`
+                : "Ticket expiring",
           due: e === "expired" ? `Expired ${-d} days ago` : `In ${d} days`,
           href: "/dashboard/people",
           tone: "owed",
@@ -152,6 +159,21 @@ export function attentionFor(i: Input): Attention[] {
           who: ini(w.name),
         });
       }
+
+  // new licences and cards that nobody has checked yet: until they are, the worker cannot sign on
+  const waiting = i.notify.tickets ? checkQueue(i.workers).filter((c) => c.group === "new") : [];
+  if (waiting.length)
+    out.push({
+      id: "licence-checks",
+      kind: "ticket",
+      title: `${waiting.length} ${waiting.length === 1 ? "licence or card" : "licences and cards"} to check`,
+      where: "Not checked yet. Blocks sign-on",
+      due: "Before the work",
+      href: "/dashboard/people/checks",
+      tone: "owed",
+      rank: -1,
+      who: "LC",
+    });
 
   if (i.notify.insurances)
     for (const s of i.subs)
