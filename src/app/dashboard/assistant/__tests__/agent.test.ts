@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { seedIncidents, seedMembers, seedProjects, seedSubcontractors, seedWorkers, type Project } from "@/lib/data";
+import { seedForms, seedIncidents, seedMeetingTemplates, seedMembers, seedProjects, seedSubcontractors, seedWorkers, type Project } from "@/lib/data";
+import { formDefsFromLegacy, mergeInspectionDefs, mergeMeetingDefs } from "@/lib/form-library";
 import { buildEnvDemo } from "@/lib/env/demo";
 import { emptyEnv, type EnvState } from "@/lib/env/types";
 import { AGENT_TOOLS } from "@/lib/agent-tools";
@@ -191,3 +192,91 @@ describe("waste loads", () => {
 });
 
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+
+describe("forms", () => {
+  const defs = mergeInspectionDefs(mergeMeetingDefs(formDefsFromLegacy(seedForms), seedMeetingTemplates), []);
+  const withForms = (over: Record<string, unknown> = {}) => fake({ formDefs: defs, saveFormDef: undefined, ...over });
+  const sections = [{ title: "Setup", fields: [{ label: "Tag line fitted", type: "tick" }, { label: "Wind speed (km/h)", type: "number", unit: "km/h" }] }];
+
+  it("has a definition and a plain-words step for each", () => {
+    const f = fake();
+    for (const n of ["list_forms", "draft_form", "start_form"]) {
+      expect(AGENT_TOOLS.some((t) => t.name === n), n).toBe(true);
+      expect(describeTool(n, {}, f.store).title, n).not.toBe(n);
+    }
+    expect(AGENT_TOOLS.find((t) => t.name === "list_forms")?.write).toBe(false);
+    expect(AGENT_TOOLS.find((t) => t.name === "draft_form")?.write).toBe(true);
+    // the assistant cannot publish: there is no tool for it
+    expect(AGENT_TOOLS.some((t) => /publish/i.test(t.name))).toBe(false);
+  });
+
+  it("lists the forms with their type and status", async () => {
+    const r = await run("list_forms", { type: "Toolbox talk" }, withForms());
+    expect(r.ok).toBe(true);
+    expect(JSON.parse(r.text)).toEqual([expect.objectContaining({ type: "Toolbox talk", status: "published", default: true })]);
+  });
+
+  it("drafts a form, saves it only as a draft and says a person must publish it", async () => {
+    const calls: unknown[][] = [];
+    const f = withForms({ saveFormDef: (...a: unknown[]) => void calls.push(a) });
+    const r = await run("draft_form", { type: "Inspection checklist", name: "Crane check", sections }, f);
+    expect(r.ok).toBe(true);
+    const [def, what] = calls[0] as [{ status: string; version: number; purpose: string; source: { kind: string } }, string];
+    expect(def).toMatchObject({ status: "draft", version: 0, purpose: "inspection", source: { kind: "ai-import" } });
+    expect(what).toBe("drafted");
+    expect(r.text).toMatch(/DRAFT/);
+    expect(r.link?.path).toBe("/dashboard/inspections/template");
+  });
+
+  it("refuses a draft with nothing in it and saves nothing", async () => {
+    const calls: unknown[][] = [];
+    const f = withForms({ saveFormDef: (...a: unknown[]) => void calls.push(a) });
+    expect((await run("draft_form", { type: "Form", name: "Empty", sections: [] }, f)).ok).toBe(false);
+    expect((await run("draft_form", { type: "Memo", name: "x", sections }, f)).ok).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("tells the model when a drafted checklist still needs fixing", async () => {
+    const f = withForms({ saveFormDef: () => undefined });
+    const r = await run("draft_form", { type: "Inspection checklist", name: "Readings", sections: [{ title: "A", fields: [{ label: "Reading", type: "number" }] }] }, f);
+    expect(r.ok).toBe(true);
+    expect(r.text).toMatch(/needs fixing[\s\S]*pass or fail/);
+  });
+
+  it("starts a published form on a project, blank and in progress", async () => {
+    const calls: unknown[][] = [];
+    const f = withForms({ add: (...a: unknown[]) => (calls.push(a), "fr-1") });
+    const form = defs.find((d) => d.purpose === "form")!;
+    const r = await run("start_form", { project_id: seedProjects[0].id, form: form.name, title: "Level 2 walk" }, f);
+    expect(r.ok).toBe(true);
+    const [coll, rec] = calls[0] as [string, { status: string; answers: object; title: string; templateId: string; version: number; snapshot: unknown[] }];
+    expect(coll).toBe("formRuns");
+    expect(rec).toMatchObject({ status: "In progress", answers: {}, title: "Level 2 walk", templateId: form.id, version: form.version });
+    expect(rec.snapshot.length).toBeGreaterThan(0);
+  });
+
+  it("will not start a draft, an unknown form or a checklist, or use an unknown project", async () => {
+    const calls: unknown[][] = [];
+    const form = defs.find((d) => d.purpose === "form")!;
+    const f = withForms({ add: (...a: unknown[]) => void calls.push(a), formDefs: defs.map((d) => (d.id === form.id ? { ...d, status: "draft" } : d)) });
+    expect((await run("start_form", { project_id: seedProjects[0].id, form: form.id }, f)).ok).toBe(false);
+    expect((await run("start_form", { project_id: seedProjects[0].id, form: "nope" }, withForms({ add: () => "x" }))).ok).toBe(false);
+    const checklist = defs.find((d) => d.purpose === "inspection")!;
+    expect((await run("start_form", { project_id: seedProjects[0].id, form: checklist.name }, withForms({ add: () => "x" }))).ok).toBe(false);
+    expect((await run("start_form", { project_id: "nope", form: form.id }, withForms({ add: () => "x" }))).ok).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("schedules a talk on a named template, and refuses a template that is not there", async () => {
+    const calls: unknown[][] = [];
+    const f = withForms({ addTalk: (...a: unknown[]) => (calls.push(a), "tb-1") });
+    const tpl = defs.find((d) => d.meetingKind === "Toolbox talk")!;
+    const ok = await run("schedule_talk", { project_id: seedProjects[0].id, kind: "Toolbox talk", topic: "Heat", date: "2027-01-05", template: tpl.name }, f);
+    expect(ok.ok).toBe(true);
+    expect(calls[0][0]).toMatchObject({ templateId: tpl.id, templateName: tpl.name, kind: "Toolbox talk" });
+    const bad = await run("schedule_talk", { project_id: seedProjects[0].id, kind: "Toolbox talk", topic: "Heat", date: "2027-01-05", template: "Nope" }, f);
+    expect(bad.ok).toBe(false);
+    expect(bad.text).toMatch(new RegExp(tpl.name));
+    expect(calls).toHaveLength(1);
+  });
+});

@@ -588,7 +588,7 @@ export type NewMeeting = {
 export type NewTalk = Pick<
   Talk,
   "projectId" | "topic" | "date" | "presenter" | "notes"
-> & { kind?: MeetingKind };
+> & { kind?: MeetingKind; templateId?: string; templateName?: string };
 
 export type NewPermit = Pick<
   Permit,

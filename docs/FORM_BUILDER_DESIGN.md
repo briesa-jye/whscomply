@@ -1,6 +1,6 @@
 # Form builder: design (C16)
 
-Status: **F1 (engine), F2 (builder) and F3a (meeting templates), F3b (inspections) and F4 (import) built; F5 not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
+Status: **F1 (engine), F2 (builder) and F3a (meeting templates), F3b (inspections), F4 (import) and F5 (assistant) built.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
 
 ## What exists today
 
@@ -111,3 +111,13 @@ F3 is split. F3a (this) is pre-starts, toolbox talks and meetings. F3b is inspec
 - **Word:** `mammoth` turns a .docx into plain HTML in the browser (headings, lists, tables), which is read into blocks. The AI is sent that text with tables as bars between cells. Dependency justification: most WHSMS forms are Word, and a PDF export loses the table structure.
 - **Rules the plain reader uses** (all shown to the reviewer as the reason): Yes / No / N/A and Pass / Fail wording; a box or tick character is a tick; a table with Yes, No or Pass columns makes each row a question; an empty table becomes a table to fill in; a line ending in a blank run or a colon is a place to write; wording for date, time, signature, photo, a unit in brackets, a count; a list of three or more slash-separated answers is a pick-one. Anything else is a tick with low confidence. For an inspection, ticks and yes-no become pass or fail on opening in the builder.
 - **Limits:** it rebuilds questions, not the page's look. Handwriting and scanned images without the AI are not read. The AI is sent at most 12,000 characters of text (the screen says when it was cut), one file up to about 4 MB. A filled-in table is kept as written text and flagged. Multi-form files should be split by the reviewer. **The AI path is tested only with fixture output; it has not been run against a live model.**
+
+## F5 as built
+
+- **Tools** (`src/lib/agent-tools.ts`, run in the browser by `src/app/dashboard/assistant/agent.ts`; pure logic in `src/lib/form-assistant.ts`):
+  - `list_forms` (read): every form, checklist and meeting template, with type, status, version, question count and whether it was machine-made.
+  - `draft_form` (write): the model writes the questions from a description or pasted text and the tool saves them as a **draft** (source `ai-import`), through the same cleaning as import. It returns a link to the page where a person opens, checks and publishes it, and lists anything that would stop it being published. There is no tool to publish, approve or archive a form.
+  - `start_form` (write): starts a blank, in-progress copy of a **published** form on a project for a person to fill in. A draft, archived form, checklist or unknown id is refused.
+  - `schedule_talk` takes an optional `template` (name or id of a published template of that type). `start_inspection` lists checklists from the stored list.
+- **Boundaries** (also in the assistant's instructions): drafts only; never says a draft is ready to use or meets a regulation, scheme or client requirement; no recorded answers; it cannot open uploaded files in the chat (the chat takes text only), so for a file it opens the Forms page and tells the person to use Import a form.
+- **Not tested with a live model.** The tool handlers are tested with a fake store; whether the model uses the tools well is untested until an API key is set.
