@@ -9,7 +9,7 @@ import type { FormRun } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { allFields, answerText, archive, draftOf, isUsable, runReport, runSummary, unarchive, visibleFields, type FormDefinition } from "@/lib/form-engine";
 import { copyOf, newDraft, startFrom, STARTERS } from "@/lib/form-library";
-import { Builder } from "./Builder";
+import { FormBuilder } from "@/components/app/FormBuilder";
 import { Fill } from "./Fill";
 
 type View =
@@ -94,7 +94,7 @@ export default function FormsPage() {
     return (
       <>
         <PageHeading title={view.published ? "Edit form" : view.initial.name ? "Edit draft" : "Build a form"} sub="Questions in sections, each with the kind of answer it needs." />
-        <Builder key={view.initial.id} initial={view.initial} published={view.published} onClose={home} />
+        <FormBuilder key={view.initial.id} initial={view.initial} published={view.published} onClose={home} />
       </>
     );
   if (view.kind === "fill")

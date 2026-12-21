@@ -7,7 +7,7 @@
  * write them back, so nothing is lost while the screens move across.
  */
 
-import type { FormAnswer, FormField as LegacyField, FormSection as LegacySection, FormTemplate, InspResult, Inspection, MeetingKind, MeetingTemplate, TemplateSection } from "./data";
+import type { FormAnswer, FormField as LegacyField, FormSection as LegacySection, FormTemplate, InspResult, Inspection, MeetingKind, MeetingTemplate, Talk, TemplateSection } from "./data";
 import { fmtDate } from "./format";
 import type { Report } from "./reports";
 
@@ -386,14 +386,14 @@ export const snapshotOf = (d: FormDefinition): FormSnapshot => ({
 
 /* ---------- converting the older shapes ---------- */
 
-const KIND_PURPOSE: Record<MeetingKind, FormPurpose> = {
+export const KIND_PURPOSE: Record<MeetingKind, FormPurpose> = {
   "Toolbox talk": "toolbox",
   "Pre-start meeting": "prestart",
   "WHS committee": "meeting",
   "Coordination meeting": "meeting",
 };
 
-const PURPOSE_KIND: Record<FormPurpose, MeetingKind> = {
+export const PURPOSE_KIND: Record<FormPurpose, MeetingKind> = {
   form: "WHS committee",
   inspection: "WHS committee",
   prestart: "Pre-start meeting",
@@ -589,4 +589,28 @@ export function talkAnswersFromEngine(snapshot: TemplateSection[], answers: Answ
       if (!out[i.id]) delete out[i.id];
     }
   return out;
+}
+
+/* ---------- meetings ---------- */
+
+/** The purpose a kind of meeting has. */
+export const purposeForKind = (k: MeetingKind): FormPurpose => KIND_PURPOSE[k];
+
+/** True for the purposes where workers sign on: pre-starts, toolbox talks and meetings. */
+export const isMeetingPurpose = (p: FormPurpose) => signsOn(p);
+
+/** The form a meeting was held on, and what was answered, whether the meeting is old or new. */
+export function talkForm(t: Pick<Talk, "templateId" | "templateName" | "kind" | "snapshot" | "answers" | "formSnapshot" | "formAnswers">): { snapshot: FormSnapshot; answers: Answers } {
+  if (t.formSnapshot) return { snapshot: t.formSnapshot, answers: t.formAnswers ?? {} };
+  const legacy = t.snapshot ?? [];
+  return { snapshot: snapshotFromTalk({ templateId: t.templateId, templateName: t.templateName, kind: t.kind, snapshot: legacy }), answers: answersFromTalk(legacy, t.answers ?? {}) };
+}
+
+/**
+ * What to write on a meeting when its answers change. The new copy of the form and answers are kept, and the older
+ * string answers are kept in step for the questions the older shape can hold, so the change can be rolled back.
+ */
+export function talkAnswerPatch(t: Pick<Talk, "templateId" | "templateName" | "kind" | "snapshot" | "answers" | "formSnapshot" | "formAnswers">, answers: Answers): Pick<Talk, "formSnapshot" | "formAnswers" | "answers"> {
+  const { snapshot } = talkForm(t);
+  return { formSnapshot: snapshot, formAnswers: answers, answers: talkAnswersFromEngine(t.snapshot ?? [], answers) };
 }

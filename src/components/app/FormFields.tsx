@@ -8,7 +8,7 @@ import { SignatureView } from "@/components/app/SignaturePad";
 import { SignatureCapture } from "@/components/app/SignatureCapture";
 import { Card, field } from "@/components/app/ui";
 import { me } from "@/lib/data";
-import { noteAllowed, visibleFields, type Answer, type Answers, type FormField, type FormSection, type RunProblem, type TableColumn } from "@/lib/form-engine";
+import { answerText, noteAllowed, visibleFields, type Answer, type Answers, type FormField, type FormSection, type RunProblem, type TableColumn } from "@/lib/form-engine";
 
 const CHOICES: Record<string, [string, string][]> = {
   passfail: [["pass", "Pass"], ["fail", "Fail"], ["na", "N/A"]],
@@ -194,5 +194,50 @@ export function FormBody({ sections, answers, setAnswers, problems = [] }: { sec
         );
       })}
     </div>
+  );
+}
+
+/** What was answered, as read-only text. Questions hidden by "show only if" are left out, and tables list their rows. */
+export function FormAnswers({ sections, answers }: { sections: FormSection[]; answers: Answers }) {
+  const shown = new Set(visibleFields(sections, answers).map((f) => f.id));
+  return (
+    <>
+      {sections.map((sec) => {
+        const fields = sec.fields.filter((f) => shown.has(f.id));
+        if (!fields.length) return null;
+        return (
+          <Card key={sec.id}>
+            <p className="border-b border-line px-5 py-3 font-bold">{sec.title}</p>
+            <dl className="divide-y divide-line">
+              {fields.map((f) => {
+                if (f.type === "heading")
+                  return (
+                    <div key={f.id} className="px-5 py-3 text-sm">
+                      <dt className="font-bold">{f.label}</dt>
+                      {f.help && <dd className="mt-0.5 whitespace-pre-line text-ink-soft">{f.help}</dd>}
+                    </div>
+                  );
+                const a = answers[f.id];
+                const rows = f.type === "table" ? (a?.rows ?? []).filter((r) => Object.values(r).some((v) => v.trim() !== "")) : [];
+                return (
+                  <div key={f.id} className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[1fr_1.2fr]">
+                    <dt className="text-ink-soft">{f.label}</dt>
+                    <dd className="whitespace-pre-wrap font-semibold">
+                      {answerText(f, a) || "No answer"}
+                      {a?.note && <span className="block text-xs font-normal text-ink-soft">{a.note}</span>}
+                      {rows.length > 0 && (
+                        <ul className="mt-1 space-y-0.5 text-xs font-normal text-ink-soft">
+                          {rows.map((r, i) => <li key={i}>{(f.columns ?? []).map((c) => r[c.id]).filter(Boolean).join(" · ")}</li>)}
+                        </ul>
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </Card>
+        );
+      })}
+    </>
   );
 }

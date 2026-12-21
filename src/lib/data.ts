@@ -6,7 +6,7 @@ import type { BuilderPlan } from "./plans";
 import type { Attachment } from "./files";
 import { workerRequirementBlockers, type Requirement } from "./requirements";
 import { todayISO } from "./format";
-import type { Answers as EngineAnswers, FormSection as EngineSection } from "./form-engine";
+import type { Answers as EngineAnswers, FormSection as EngineSection, FormSnapshot as EngineSnapshot } from "./form-engine";
 
 /* ---------- helpers ---------- */
 
@@ -330,6 +330,10 @@ export type Talk = {
   snapshot?: TemplateSection[];
   /** template item id to the answer: "yes", "no", "na", "done" or text */
   answers?: Record<string, string>;
+  /** the form as it was when the meeting started, with every kind of answer. Older meetings have only snapshot and answers above. */
+  formSnapshot?: EngineSnapshot;
+  /** answers to formSnapshot. The older answers are kept in step for the questions they can hold. */
+  formAnswers?: EngineAnswers;
   signatures?: MeetingSignature[];
   /** people asked to sign from their own profile */
   sentTo?: string[];

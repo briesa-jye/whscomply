@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { signInAsWorker, useScope } from "@/components/app/DemoStore";
+import { FormAnswers, FormBody } from "@/components/app/FormFields";
 import { SignatureView } from "@/components/app/SignaturePad";
 import { SignatureCapture } from "@/components/app/SignatureCapture";
 import {
@@ -25,9 +26,9 @@ import {
   addDays,
   meetingDue,
   meetingStatus,
-  type TemplateItem,
   type Worker,
 } from "@/lib/data";
+import { runProblems, talkAnswerPatch, talkForm, type Answers, type RunProblem } from "@/lib/form-engine";
 import { fmtDate, todayISO } from "@/lib/format";
 
 const initials = (name: string) =>
@@ -88,6 +89,7 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
   const [pick, setPick] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
+  const [fieldProblems, setFieldProblems] = useState<RunProblem[]>([]);
 
   const t = s.talks.find((x) => x.id === id);
 
@@ -124,8 +126,10 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
   const sigs = t.signatures ?? [];
   const signedIds = new Set(sigs.map((g) => g.workerId));
   const sentTo = t.sentTo ?? [];
-  const answers = t.answers ?? {};
-  const sections = t.snapshot ?? [];
+  // the form this meeting was held on, whether it began before or after the form builder
+  const form = talkForm(t);
+  const answers = form.answers;
+  const sections = form.snapshot.sections;
   const ids = Array.from(new Set([...t.expected, ...sigs.map((g) => g.workerId)]));
   const people = ids
     .map((i) => s.workers.find((w) => w.id === i))
@@ -141,17 +145,12 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
       : (s.subs.find((x) => x.id === w.company)?.name ?? "Contractor");
   const when = `${fmtDate(t.date)}${t.time ? ` ${t.time}` : ""}`;
 
-  const setAnswer = (item: TemplateItem, v: string) =>
-    s.updateTalk(t.id, { answers: { ...answers, [item.id]: v } });
+  const setAnswers = (a: Answers) => s.updateTalk(t.id, talkAnswerPatch(t, a));
 
   const finish = () => {
-    const missing = sections
-      .flatMap((sec) => sec.items)
-      .filter((it) => it.required && !(answers[it.id] ?? "").trim())
-      .map((it) => it.label);
-    const issues: string[] = [];
-    if (missing.length)
-      issues.push(`Answer the required items: ${missing.join(", ")}.`);
+    const found = runProblems(sections, answers);
+    setFieldProblems(found);
+    const issues: string[] = found.map((p) => p.message);
     if (sigs.length === 0) issues.push("At least one attendee needs to sign.");
     setProblems(issues);
     if (issues.length) return;
@@ -162,79 +161,6 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
     }
     s.completeMeeting(t.id);
     setConfirm(false);
-  };
-
-  const answerText = (item: TemplateItem) => {
-    const v = answers[item.id] ?? "";
-    if (item.type === "tick") return v === "done" ? "Done" : "Not ticked";
-    if (item.type === "yesno")
-      return v === "yes" ? "Yes" : v === "no" ? "No" : v === "na" ? "N/A" : "No answer";
-    return v || "No answer";
-  };
-
-  const control = (item: TemplateItem) => {
-    const v = answers[item.id] ?? "";
-    const mark = item.required ? " *" : "";
-    if (item.type === "tick")
-      return (
-        <label
-          className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm ${v === "done" ? "border-ink bg-tint/50" : "border-line"}`}
-        >
-          <input
-            type="checkbox"
-            checked={v === "done"}
-            onChange={(e) => setAnswer(item, e.target.checked ? "done" : "")}
-            className="mt-0.5 accent-[var(--ink)]"
-          />
-          {item.label}
-          {mark}
-        </label>
-      );
-    return (
-      <div className="text-sm">
-        <p className="mb-1.5 font-medium">
-          {item.label}
-          {mark}
-        </p>
-        {item.type === "yesno" && (
-          <div className="flex gap-1.5">
-            {(
-              [
-                ["yes", "Yes"],
-                ["no", "No"],
-                ["na", "N/A"],
-              ] as const
-            ).map(([k, l]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={v === k}
-                onClick={() => setAnswer(item, v === k ? "" : k)}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold ${v === k ? "bg-ink text-bg" : "bg-tint text-ink-soft hover:text-ink"}`}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        )}
-        {item.type === "text" && (
-          <textarea
-            rows={2}
-            value={v}
-            onChange={(e) => setAnswer(item, e.target.value)}
-            className={field}
-          />
-        )}
-        {item.type === "number" && (
-          <input
-            type="number"
-            value={v}
-            onChange={(e) => setAnswer(item, e.target.value)}
-            className={`${field} max-w-40`}
-          />
-        )}
-      </div>
-    );
   };
 
   const attendeeRow = (w: Worker, i: number) => {
@@ -472,16 +398,7 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
             </div>
           </Card>
 
-          {sections.map((sec) => (
-            <Card key={sec.id}>
-              <CardHead title={sec.title} />
-              <ul className="space-y-4 p-5">
-                {sec.items.map((it) => (
-                  <li key={it.id}>{control(it)}</li>
-                ))}
-              </ul>
-            </Card>
-          ))}
+          <FormBody sections={sections} answers={answers} setAnswers={setAnswers} problems={fieldProblems} />
 
           <Card>
             <CardHead
@@ -586,24 +503,7 @@ export function MeetingRecord({ id, base }: { id: string; base: string }) {
 
           <MeetingActions projectId={t.projectId} label={`Meeting: ${t.topic}`} />
 
-          {sections.map((sec) => (
-            <Card key={sec.id}>
-              <CardHead title={sec.title} />
-              <dl className="divide-y divide-line">
-                {sec.items.map((it) => (
-                  <div
-                    key={it.id}
-                    className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[1fr_1.2fr]"
-                  >
-                    <dt className="text-ink-soft">{it.label}</dt>
-                    <dd className="whitespace-pre-wrap font-semibold">
-                      {answerText(it)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </Card>
-          ))}
+          <FormAnswers sections={sections} answers={answers} />
 
           <Card>
             <CardHead

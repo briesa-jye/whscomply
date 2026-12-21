@@ -3,7 +3,7 @@
  * and carrying the older Forms list across to the new one.
  */
 import { describe, expect, it } from "vitest";
-import { seedForms } from "../data";
+import { seedForms, seedMeetingTemplates } from "../data";
 import { allFields, definitionProblems, publish, runProblems, toFormTemplate, type FormDefinition, type FormField } from "../form-engine";
 import {
   blankField,
@@ -13,14 +13,20 @@ import {
   dependentsOf,
   formDefsFromLegacy,
   legacyFromFormDefs,
+  legacyMeetingsFromDefs,
+  mergeMeetingDefs,
+  meetingTemplatesOf,
   moveItem,
+  newMeetingDraft,
   newDraft,
   removeField,
   showIfChoices,
   startFrom,
   STARTERS,
+  templateForMeeting,
   testableAnswers,
   tidy,
+  withDefault,
 } from "../form-library";
 
 const counter = () => {
@@ -218,5 +224,75 @@ describe("carrying the older Forms list across", () => {
     const back = legacyFromFormDefs([d]);
     expect(back[0].sections[0].fields.map((x) => x.id)).toEqual(["b"]);
     expect(toFormTemplate(d).lost).toHaveLength(1);
+  });
+});
+
+describe("meeting templates in the stored list", () => {
+  const forms = formDefsFromLegacy(seedForms);
+
+  it("every meeting template is added unchanged, once", () => {
+    const all = mergeMeetingDefs(forms, seedMeetingTemplates);
+    expect(all).toHaveLength(forms.length + seedMeetingTemplates.length);
+    expect(mergeMeetingDefs(all, seedMeetingTemplates)).toBe(all);
+    // forms are not touched
+    expect(legacyFromFormDefs(all)).toEqual(seedForms);
+  });
+
+  it("and back to the older list unchanged, so the change can be rolled back", () => {
+    expect(legacyMeetingsFromDefs(mergeMeetingDefs(forms, seedMeetingTemplates))).toEqual(seedMeetingTemplates);
+  });
+
+  it("a template deleted from the stored list does not come back", () => {
+    const all = mergeMeetingDefs(forms, seedMeetingTemplates);
+    const gone = all.filter((d) => d.id !== seedMeetingTemplates[0].id);
+    // the older list is rebuilt from the stored one, so it no longer has it either
+    const older = legacyMeetingsFromDefs(gone);
+    expect(older.map((t) => t.id)).not.toContain(seedMeetingTemplates[0].id);
+    expect(mergeMeetingDefs(gone, older)).toBe(gone);
+  });
+
+  it("only published templates are offered, the default first, and a draft or archived one is not", () => {
+    const all = mergeMeetingDefs(forms, seedMeetingTemplates);
+    const kind = seedMeetingTemplates[0].kind;
+    const first = meetingTemplatesOf(all, kind);
+    expect(first.length).toBeGreaterThan(0);
+    expect(first[0].isDefault).toBe(true);
+    const drafted = all.map((d) => (d.id === first[0].id ? { ...d, status: "draft" as const } : d));
+    expect(meetingTemplatesOf(drafted, kind).map((d) => d.id)).not.toContain(first[0].id);
+    const archived = all.map((d) => (d.id === first[0].id ? { ...d, status: "archived" as const } : d));
+    expect(meetingTemplatesOf(archived, kind).map((d) => d.id)).not.toContain(first[0].id);
+  });
+
+  it("a meeting starts on the template asked for, else the default of its kind", () => {
+    const all = mergeMeetingDefs(forms, seedMeetingTemplates);
+    const kind = seedMeetingTemplates[0].kind;
+    const list = meetingTemplatesOf(all, kind);
+    expect(templateForMeeting(all, kind)?.id).toBe(list[0].id);
+    expect(templateForMeeting(all, kind, "nope")?.id).toBe(list[0].id);
+    const other = list[1] ?? list[0];
+    expect(templateForMeeting(all, kind, other.id)?.id).toBe(other.id);
+    // a template of another kind is never used
+    const wrong = all.find((d) => d.meetingKind && d.meetingKind !== kind)!;
+    expect(templateForMeeting(all, kind, wrong.id)?.meetingKind).toBe(kind);
+  });
+
+  it("making one the default clears the others of its kind only", () => {
+    const base = mergeMeetingDefs(forms, seedMeetingTemplates);
+    const kind = seedMeetingTemplates[0].kind;
+    const extra = { ...copyOf(base.find((d) => d.meetingKind === kind)!), status: "published" as const, version: 1, isDefault: false };
+    const all = [...base, extra];
+    const out = withDefault(all, extra.id);
+    expect(out.filter((d) => d.meetingKind === kind && d.isDefault).map((d) => d.id)).toEqual([extra.id]);
+    const otherDefaults = (list: FormDefinition[]) => list.filter((d) => d.meetingKind && d.meetingKind !== kind && d.isDefault).map((d) => d.id);
+    expect(otherDefaults(out)).toEqual(otherDefaults(all));
+    expect(withDefault(all, "none")).toBe(all);
+  });
+
+  it("a new blank template is a draft of the right kind and purpose, and can be published", () => {
+    const d = newMeetingDraft("Toolbox talk");
+    expect(d).toMatchObject({ status: "draft", version: 0, purpose: "toolbox", meetingKind: "Toolbox talk", category: "Toolbox talk" });
+    d.name = "Wet weather";
+    d.sections[0].fields[0].label = "Briefed on the wet weather plan";
+    expect(publish(d)).toMatchObject({ ok: true });
   });
 });

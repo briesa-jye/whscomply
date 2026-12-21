@@ -153,8 +153,8 @@ import { envActions, type OpCtx } from "@/lib/env/ops";
 import { emptyEnv, type EnvState } from "@/lib/env/types";
 import type { DemoUser } from "@/lib/demo-accounts";
 import { demoWorkspace } from "@/lib/demo-workspace";
-import type { FormDefinition } from "@/lib/form-engine";
-import { formDefsFromLegacy, legacyFromFormDefs } from "@/lib/form-library";
+import { isMeetingPurpose, snapshotOf, toMeetingTemplate, type FormDefinition } from "@/lib/form-engine";
+import { formDefsFromLegacy, legacyFromFormDefs, legacyMeetingsFromDefs, mergeMeetingDefs, templateForMeeting, withDefault } from "@/lib/form-library";
 
 const KEY = "whscomply-demo-v14";
 
@@ -253,7 +253,7 @@ const SEED: Saved = {
   notices: seedNotices,
   drawings: seedDrawings,
   forms: seedForms,
-  formDefs: formDefsFromLegacy(seedForms),
+  formDefs: mergeMeetingDefs(formDefsFromLegacy(seedForms), seedMeetingTemplates),
   formRuns: [],
   submittals: seedSubmittals,
   timesheets: [],
@@ -349,7 +349,8 @@ function migrate(p: Saved): Saved {
     adminSeeded: true,
     forms: p.forms ?? seedForms,
     // saves from before the form builder get their forms carried over, unchanged, as published version 1
-    formDefs: p.formDefs ?? formDefsFromLegacy(p.forms ?? seedForms),
+    // and so do meeting templates (pre-starts, toolbox talks, meetings), added unchanged if the stored list lacks them
+    formDefs: mergeMeetingDefs(p.formDefs ?? formDefsFromLegacy(p.forms ?? seedForms), p.meetingTemplates ?? seedMeetingTemplates),
     formRuns: p.formRuns ?? [],
     submittals: p.submittals ?? seedSubmittals,
     timesheets: p.timesheets ?? [],
@@ -865,7 +866,9 @@ type Store = Saved & {
   remove: <K extends Coll>(k: K, id: string, e?: Note) => void;
   /** make or change a form, with the audit line saying what happened */
   saveFormDef: (d: FormDefinition, what: string) => void;
+  /** deletes a form. A meeting template is kept if it is the last of its kind. */
   removeFormDef: (id: string) => void;
+  setDefaultFormDef: (id: string) => void;
   recordInduction: (i: Omit<InductionRecord, "id" | "date">) => void;
   setPrequal: (sid: string, itemId: string, done: boolean) => void;
   setItemFiles: (id: string, itemId: string, files: Attachment[]) => void;
@@ -889,9 +892,6 @@ type Store = Saved & {
   ) => void;
   sendToProfile: (id: string, workerId: string) => void;
   completeMeeting: (id: string) => void;
-  saveMeetingTemplate: (t: MeetingTemplate) => void;
-  removeMeetingTemplate: (id: string) => void;
-  setDefaultMeetingTemplate: (id: string) => void;
 
   startInspection: (
     projectId: string,
@@ -990,6 +990,18 @@ const patchIn = <T extends { id: string }>(
   id: string,
   fn: (t: T) => T,
 ) => list.map((t) => (t.id === id ? fn(t) : t));
+
+/** What a meeting keeps of its template when it starts: the form as it was (with every kind of answer), and the older copy for rollback. */
+const meetingFormFields = (tpl?: FormDefinition): Pick<Talk, "snapshot" | "formSnapshot"> =>
+  tpl ? { snapshot: toMeetingTemplate(tpl).template.sections, formSnapshot: snapshotOf(tpl) } : {};
+
+/** A new stored form list, with the two older lists (forms and meeting templates) kept in step so the change can be rolled back. */
+const syncForms = (s: Saved, formDefs: FormDefinition[]): Saved => ({
+  ...s,
+  formDefs,
+  forms: legacyFromFormDefs(formDefs),
+  meetingTemplates: legacyMeetingsFromDefs(formDefs),
+});
 
 /** Takes a subcontractor off a project in state: their project, their crew and the gate. Records of what they signed stay. */
 function detachSub(
@@ -1764,9 +1776,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
 
   createMeeting: (i) => {
     const s0 = current();
-    const tpl =
-      s0.meetingTemplates.find((t) => t.id === i.templateId) ??
-      s0.meetingTemplates.find((t) => t.kind === i.kind && t.isDefault);
+    const tpl = templateForMeeting(s0.formDefs, i.kind, i.templateId);
     const id = `tb-${uid()}`;
     const crew = s0.workers
       .filter((w) => w.projects.includes(i.projectId))
@@ -1792,7 +1802,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       spontaneous: i.startNow || undefined,
       templateId: tpl?.id,
       templateName: tpl?.name,
-      snapshot: tpl ? JSON.parse(JSON.stringify(tpl.sections)) : undefined,
+      ...meetingFormFields(tpl),
       startedAt: i.startNow ? now : undefined,
     };
     act(
@@ -1812,9 +1822,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     const t = s0.talks.find((x) => x.id === id);
     if (!t || t.status === "In progress" || t.status === "Completed") return;
     const kind = t.kind ?? "Toolbox talk";
-    const tpl =
-      s0.meetingTemplates.find((x) => x.id === t.templateId) ??
-      s0.meetingTemplates.find((x) => x.kind === kind && x.isDefault);
+    const tpl = templateForMeeting(s0.formDefs, kind, t.templateId);
     const now = stamp();
     act(
       (s) => ({
@@ -1825,9 +1833,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           startedAt: now,
           templateId: x.templateId ?? tpl?.id,
           templateName: x.templateName ?? tpl?.name,
-          snapshot:
-            x.snapshot ??
-            (tpl ? JSON.parse(JSON.stringify(tpl.sections)) : undefined),
+          ...(x.snapshot || x.formSnapshot ? {} : meetingFormFields(tpl)),
           signatures: x.signatures ?? [],
           sentTo: x.sentTo ?? [],
           answers: x.answers ?? {},
@@ -1923,49 +1929,6 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
   },
-  saveMeetingTemplate: (t) =>
-    update((s) => {
-      const exists = s.meetingTemplates.some((x) => x.id === t.id);
-      const list = exists
-        ? s.meetingTemplates.map((x) => (x.id === t.id ? t : x))
-        : [...s.meetingTemplates, t];
-      // only one default per kind
-      return {
-        ...s,
-        meetingTemplates: list.map((x) =>
-          t.isDefault && x.kind === t.kind && x.id !== t.id
-            ? { ...x, isDefault: false }
-            : x,
-        ),
-      };
-    }),
-  removeMeetingTemplate: (id) =>
-    update((s) => {
-      const t = s.meetingTemplates.find((x) => x.id === id);
-      if (!t) return s;
-      const sameKind = s.meetingTemplates.filter((x) => x.kind === t.kind);
-      if (sameKind.length < 2) return s;
-      const rest = s.meetingTemplates.filter((x) => x.id !== id);
-      const next = rest.find((x) => x.kind === t.kind)!;
-      return {
-        ...s,
-        meetingTemplates: rest.map((x) =>
-          t.isDefault && x.id === next.id ? { ...x, isDefault: true } : x,
-        ),
-      };
-    }),
-  setDefaultMeetingTemplate: (id) =>
-    update((s) => {
-      const t = s.meetingTemplates.find((x) => x.id === id);
-      if (!t) return s;
-      return {
-        ...s,
-        meetingTemplates: s.meetingTemplates.map((x) =>
-          x.kind === t.kind ? { ...x, isDefault: x.id === id } : x,
-        ),
-      };
-    }),
-
   startInspection: (projectId, kind, inspector) => {
     const id = `in-${uid()}`;
     const source =
@@ -3562,18 +3525,30 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   },
   saveFormDef: (d, what) => {
     act((s) => {
-      const formDefs = s.formDefs.some((x) => x.id === d.id) ? patchIn(s.formDefs, d.id, () => d) : [d, ...s.formDefs];
-      return { ...s, formDefs, forms: legacyFromFormDefs(formDefs) };
+      const has = s.formDefs.some((x) => x.id === d.id);
+      let formDefs = has ? patchIn(s.formDefs, d.id, () => d) : [d, ...s.formDefs];
+      // only one default meeting template per kind
+      if (d.isDefault && d.status === "published" && isMeetingPurpose(d.purpose)) formDefs = withDefault(formDefs, d.id);
+      return syncForms(s, formDefs);
     }, ev("Forms", "all", `${what} the form ${d.name}`, "Previous", "Saved"));
   },
   removeFormDef: (id) => {
     const d = current().formDefs.find((x) => x.id === id);
     if (!d) return;
+    const kindOf = (x: FormDefinition) => x.meetingKind ?? toMeetingTemplate(x).template.kind;
+    const siblings = (list: FormDefinition[]) => list.filter((x) => isMeetingPurpose(x.purpose) && x.status === "published" && kindOf(x) === kindOf(d));
+    // each kind of meeting keeps at least one template to start from
+    if (isMeetingPurpose(d.purpose) && d.status === "published" && siblings(current().formDefs).length < 2) return;
     act((s) => {
-      const formDefs = s.formDefs.filter((x) => x.id !== id);
-      return { ...s, formDefs, forms: legacyFromFormDefs(formDefs) };
+      let formDefs = s.formDefs.filter((x) => x.id !== id);
+      if (d.isDefault && isMeetingPurpose(d.purpose)) {
+        const next = siblings(formDefs)[0];
+        if (next) formDefs = withDefault(formDefs, next.id);
+      }
+      return syncForms(s, formDefs);
     }, ev("Forms", "all", `deleted the form ${d.name}`, "On record", "Deleted"));
   },
+  setDefaultFormDef: (id) => update((s) => syncForms(s, withDefault(s.formDefs, id))),
   recordInduction: (i) => {
     const s0 = current();
     act(

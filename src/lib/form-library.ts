@@ -4,12 +4,16 @@
  * Pure functions, so they are tested without a screen.
  */
 
-import { INSPECTION_TEMPLATES, type FormTemplate } from "./data";
+import { INSPECTION_TEMPLATES, type FormTemplate, type MeetingKind, type MeetingTemplate } from "./data";
 import {
   allFields,
   fromFormTemplate,
   fromInspectionList,
+  fromMeetingTemplate,
+  isMeetingPurpose,
+  purposeForKind,
   toFormTemplate,
+  toMeetingTemplate,
   type FieldType,
   type FormDefinition,
   type FormField,
@@ -263,3 +267,40 @@ export const formDefsFromLegacy = (forms: FormTemplate[]): FormDefinition[] => f
  */
 export const legacyFromFormDefs = (defs: FormDefinition[]): FormTemplate[] =>
   defs.filter((d) => d.purpose === "form" && d.status === "published").map((d) => toFormTemplate(d).template);
+
+/** Meeting templates as stored forms: any the stored list does not have yet are added, unchanged, as published version 1. */
+export function mergeMeetingDefs(defs: FormDefinition[], templates: MeetingTemplate[]): FormDefinition[] {
+  const have = new Set(defs.map((d) => d.id));
+  const added = templates.filter((t) => !have.has(t.id)).map(fromMeetingTemplate);
+  return added.length ? [...defs, ...added] : defs;
+}
+
+/** The older meeting template list kept in step with the stored list, for rollback: published, and only what it can hold. */
+export const legacyMeetingsFromDefs = (defs: FormDefinition[]): MeetingTemplate[] =>
+  defs.filter((d) => isMeetingPurpose(d.purpose) && d.status === "published").map((d) => toMeetingTemplate(d).template);
+
+/** Published meeting templates of one kind, default first. */
+export function meetingTemplatesOf(defs: FormDefinition[], kind: MeetingKind): FormDefinition[] {
+  return defs
+    .filter((d) => isMeetingPurpose(d.purpose) && d.status === "published" && (d.meetingKind ?? toMeetingTemplate(d).template.kind) === kind)
+    .sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
+}
+
+/** The template a meeting starts on: the one asked for, else the default for its kind, else any of that kind. */
+export function templateForMeeting(defs: FormDefinition[], kind: MeetingKind, id?: string): FormDefinition | undefined {
+  const list = meetingTemplatesOf(defs, kind);
+  return list.find((d) => d.id === id) ?? list[0];
+}
+
+/** Make one meeting template the default for its kind, clearing the others of that kind. */
+export function withDefault(defs: FormDefinition[], id: string): FormDefinition[] {
+  const t = defs.find((d) => d.id === id);
+  if (!t) return defs;
+  const kind = t.meetingKind ?? toMeetingTemplate(t).template.kind;
+  return defs.map((d) => (isMeetingPurpose(d.purpose) && (d.meetingKind ?? toMeetingTemplate(d).template.kind) === kind ? { ...d, isDefault: d.id === id } : d));
+}
+
+/** A new, blank meeting template of a kind, as a draft. */
+export function newMeetingDraft(kind: MeetingKind): FormDefinition {
+  return { ...newDraft(purposeForKind(kind)), category: kind, meetingKind: kind, sections: [{ id: newId(), title: "Checks", fields: [blankField("tick")] }] };
+}

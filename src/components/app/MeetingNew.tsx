@@ -18,6 +18,8 @@ import {
 } from "@/components/app/ui";
 import type { TalkDraft } from "@/lib/ai-types";
 import { me, TALK_TOPICS, type MeetingKind } from "@/lib/data";
+import { allFields } from "@/lib/form-engine";
+import { meetingTemplatesOf } from "@/lib/form-library";
 import { todayISO } from "@/lib/format";
 
 const WHEN = ["Start now", "Schedule for later"] as const;
@@ -56,11 +58,9 @@ export function MeetingNew({
   const [time, setTime] = useState("07:00");
   const [notes, setNotes] = useState("");
 
-  const tpls = s.meetingTemplates.filter((t) => t.kind === kind);
-  const chosen =
-    tpls.find((t) => t.id === templateId) ??
-    tpls.find((t) => t.isDefault) ??
-    tpls[0];
+  const tpls = meetingTemplatesOf(s.formDefs, kind);
+  const chosen = tpls.find((t) => t.id === templateId) ?? tpls[0];
+  const itemCount = chosen ? allFields(chosen.sections).filter((f) => f.type !== "heading").length : 0;
   const now = when === "Start now";
   const label = single ? noun : kind.toLowerCase();
 
@@ -218,7 +218,7 @@ export function MeetingNew({
                 </Select>
                 {chosen && (
                   <span className="mt-1 block text-xs font-normal text-ink-soft">
-                    {chosen.sections.reduce((n, x) => n + x.items.length, 0)}{" "}
+                    {itemCount}{" "}
                     items in {chosen.sections.length} section
                     {chosen.sections.length === 1 ? "" : "s"}.{" "}
                     <Link
