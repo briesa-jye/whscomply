@@ -24,32 +24,73 @@ const toDraft = (t?: Ticket): Draft =>
 
 const CATEGORIES = [...new Set(LICENCE_CLASSES.map((c) => c.category))];
 
-/** One card: its number, its classes if it carries them, its expiry, and a photo of it. All of it is required. */
+/** What is still missing on one card, from what has been typed so far. */
+const draftGaps = (d: Draft, need?: TicketNeed) =>
+  ticketGaps(
+    {
+      number: d.number,
+      expires: need?.whiteCard ? null : d.expires || null,
+      files: d.files,
+      classes: need?.licence?.classes || need?.hrw ? d.classes : undefined,
+      state: d.state,
+    },
+    need,
+  );
+
+/** One class on a card, as a button that is on or off. The ones that satisfy the role are marked. */
+function ClassChip({ code, name, on, needed, off, onToggle }: { code: string; name: string; on: boolean; needed?: boolean; off?: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      disabled={off}
+      title={off ? "This state does not issue this class" : name}
+      onClick={onToggle}
+      className={`rounded-full border px-3 py-1.5 text-sm transition ${
+        on ? "border-ink bg-ink text-bg" : needed ? "border-ink bg-surface" : "border-line bg-surface hover:bg-tint"
+      } ${off ? "opacity-40" : ""}`}
+    >
+      <span className="font-semibold">{code}</span> <span className={on ? "opacity-80" : "text-ink-soft"}>{name}</span>
+    </button>
+  );
+}
+
+/** The one upload form: a card's number, its classes if it carries them, its expiry, and a photo of it. All of it is required. */
 function TicketFields({
   title,
   need,
   draft,
   onChange,
   show,
-  onRemove,
 }: {
   title: string;
   need?: TicketNeed;
   draft: Draft;
   onChange: (d: Draft) => void;
   show: boolean;
-  onRemove?: () => void;
 }) {
   const lic = need?.licence;
   const hrw = need?.hrw;
-  const gaps = ticketGaps(
-    { number: draft.number, expires: draft.expires || null, files: draft.files, classes: lic?.classes || hrw ? draft.classes : undefined, state: draft.state },
-    need,
-  );
+  const gaps = draftGaps(draft, need);
   const issuable = draft.state ? classesIssuedBy(draft.state) : null;
   const lapsed = !!draft.expires && expiryOf(draft.expires, 0) === "expired";
   const bad = (k: string) => show && gaps.some((g) => g.startsWith(k));
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
+  const toggle = (code: string) =>
+    set({ classes: draft.classes.includes(code) ? draft.classes.filter((x) => x !== code) : [...draft.classes, code] });
+  const chip = (c: { code: string; name: string }, needed?: boolean) => (
+    <ClassChip
+      key={c.code}
+      code={c.code}
+      name={c.name}
+      on={draft.classes.includes(c.code)}
+      needed={needed}
+      off={!!issuable && !issuable.includes(c.code)}
+      onToggle={() => toggle(c.code)}
+    />
+  );
+  const accepted = hrw ? LICENCE_CLASSES.filter((c) => hrw.accepted.includes(c.code)) : [];
+  const others = hrw ? LICENCE_CLASSES.filter((c) => !hrw.accepted.includes(c.code)) : [];
   return (
     <Card>
       <CardHead
@@ -58,20 +99,14 @@ function TicketFields({
           need?.whiteCard
             ? "The general construction induction card. It does not expire."
             : hrw
-              ? `${hrw.role.name} needs ${classListText(hrw.accepted)}. A higher class counts for a lower one. Licences from any Australian state or territory are accepted. You must be 18 or older to hold one.`
+              ? `${hrw.role.name} needs ${classListText(hrw.accepted)}. A higher class counts for a lower one. Licences from any Australian state or territory are accepted.`
               : lic?.minimum
                 ? `${minimumText(lic)} is needed for this role.`
-                : undefined
+                : need?.card
+                  ? "Add the card or verification of competency as it was issued."
+                  : undefined
         }
-        right={
-          onRemove ? (
-            <button type="button" onClick={onRemove} className="text-xs font-semibold underline">
-              Remove
-            </button>
-          ) : show && gaps.length === 0 && !lapsed ? (
-            <Pill tone="ok">Done</Pill>
-          ) : undefined
-        }
+        right={show && gaps.length === 0 && !lapsed ? <Pill tone="ok">Done</Pill> : undefined}
       />
       <div className="grid gap-4 p-5 sm:grid-cols-2">
         {hrw && (
@@ -93,65 +128,46 @@ function TicketFields({
             </Field>
             <fieldset className="sm:col-span-2">
               <legend className="text-sm font-medium">
-                Classes <span className="font-normal text-ink-soft">tick every one on the card</span>
+                Classes <span className="font-normal text-ink-soft">tap every one printed on the card</span>
               </legend>
-              {CATEGORIES.map((cat) => (
-                <div key={cat} className="mt-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{cat}</p>
-                  <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-                    {LICENCE_CLASSES.filter((c) => c.category === cat).map((c) => {
-                      const off = !!issuable && !issuable.includes(c.code);
-                      return (
-                        <label key={c.code} title={off ? `${draft.state} does not issue this class` : undefined} className={`flex items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm ${off ? "opacity-40" : ""}`}>
-                          <input
-                            type="checkbox"
-                            disabled={off}
-                            checked={draft.classes.includes(c.code)}
-                            onChange={(e) => set({ classes: e.target.checked ? [...draft.classes, c.code] : draft.classes.filter((x) => x !== c.code) })}
-                            className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
-                          />
-                          <span>
-                            <span className="font-semibold">{c.code}</span> <span className="text-ink-soft">{c.name}</span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Needed for this role</p>
+              <div className="mt-1.5 flex flex-wrap gap-2">{accepted.map((c) => chip(c, true))}</div>
+              <details className="mt-3" open={draft.classes.some((c) => !hrw.accepted.includes(c))}>
+                <summary className="cursor-pointer text-sm font-semibold">Other classes on the card</summary>
+                {CATEGORIES.map((cat) => {
+                  const inCat = others.filter((c) => c.category === cat);
+                  return inCat.length ? (
+                    <div key={cat} className="mt-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{cat}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-2">{inCat.map((c) => chip(c))}</div>
+                    </div>
+                  ) : null;
+                })}
+              </details>
               {bad("class") && (
-                <p role="alert" className="mt-1.5 text-xs font-semibold">
-                  {draft.classes.length ? `That card is not enough for ${hrw.role.name}: ${classListText(hrw.accepted)} needed.` : "Tick the classes on the card."}
+                <p role="alert" className="mt-2 text-xs font-semibold">
+                  {draft.classes.length
+                    ? `That card is not enough for ${hrw.role.name}: ${classListText(hrw.accepted)} needed.`
+                    : "Tap the classes on the card."}
                 </p>
               )}
+              <p className="mt-3 text-xs text-ink-soft">You must be 18 or older to hold a high risk work licence.</p>
             </fieldset>
           </>
         )}
         {lic?.classes && (
           <fieldset className="sm:col-span-2">
             <legend className="text-sm font-medium">
-              {lic.classes.length > 3 ? "Crane class" : "Class"} <span className="font-normal text-ink-soft">tick every one on the card</span>
+              {lic.classes.length > 3 ? "Crane class" : "Class"} <span className="font-normal text-ink-soft">tap every one on the card</span>
             </legend>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               {lic.classes.map((c) => (
-                <label key={c.code} className="flex items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={draft.classes.includes(c.code)}
-                    onChange={(e) =>
-                      set({ classes: e.target.checked ? [...draft.classes, c.code] : draft.classes.filter((x) => x !== c.code) })
-                    }
-                    className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
-                  />
-                  <span>
-                    <span className="font-semibold">{c.code}</span> <span className="text-ink-soft">{c.label}</span>
-                  </span>
-                </label>
+                <ClassChip key={c.code} code={c.code} name={c.label} on={draft.classes.includes(c.code)} onToggle={() => toggle(c.code)} />
               ))}
             </div>
             {bad("class") && (
               <p role="alert" className="mt-1.5 text-xs font-semibold">
-                {draft.classes.length ? `That class is below ${minimumText(lic)}.` : "Tick the class on the card."}
+                {draft.classes.length ? `That class is below ${minimumText(lic)}.` : "Tap the class on the card."}
               </p>
             )}
           </fieldset>
@@ -175,6 +191,15 @@ function TicketFields({
       </div>
     </Card>
   );
+}
+
+/** One line under a requirement: what it needs, in plain words. */
+function needText(n: TicketNeed): string {
+  if (n.whiteCard) return "Everyone on site holds one. It does not expire.";
+  if (n.hrw) return `${n.hrw.role.name}: class ${classListText(n.hrw.accepted)}, from any state or territory.`;
+  if (n.licence?.minimum) return `${minimumText(n.licence)} for this role.`;
+  if (n.licence) return "Number, expiry date and a photo.";
+  return "Number, expiry date and a photo.";
 }
 
 /** The link a worker is sent. In the demo it opens in this browser only. */
@@ -210,9 +235,10 @@ function SendLink({ worker }: { worker: Worker }) {
 }
 
 /**
- * A worker's onboarding: their role, the white card (everyone), and the licences the role needs, each with its
- * class where the card has one. Everything is mandatory, photos included. The worker fills it in on their own
- * profile, or an administrator enters it for them from the card in front of them.
+ * A worker's onboarding, in three parts. First their role, which decides what is asked for. Then a card for each
+ * requirement, each showing whether it is done. Then one upload form for the requirement they pick. Everything is
+ * mandatory, photos included. The worker fills it in on their own profile, or an administrator enters it for them from
+ * the card in front of them.
  */
 export function WorkerOnboardingForm({
   workerId,
@@ -239,6 +265,9 @@ export function WorkerOnboardingForm({
   const [tonnes, setTonnes] = useState(w?.roleOptions?.tonnes !== undefined ? String(w.roleOptions.tonnes) : "");
   const [advancedBoiler, setAdvancedBoiler] = useState(!!w?.roleOptions?.advancedBoiler);
   const [sighted, setSighted] = useState(false);
+  const [step, setStep] = useState<"role" | "list">(w?.role ? "list" : "role");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editTried, setEditTried] = useState(false);
 
   if (!s.ready) return <p className="py-10 text-center text-sm text-ink-soft">Loading</p>;
   if (!w)
@@ -258,7 +287,9 @@ export function WorkerOnboardingForm({
   const extras = extraKinds.filter((k) => !needKinds.has(k) && drafts[k]);
   const draftOf = (k: string) => drafts[k] ?? blank;
   const setDraft = (k: string, d: Draft) => setDrafts((x) => ({ ...x, [k]: d }));
+  const needOf = (k: string) => needs.find((n) => n.kind === k);
 
+  const first = w.name.split(" ")[0];
   const self = mode === "worker";
   // someone entering it from the card in front of them can record that they saw it; a worker's own entry is checked afterwards
   const checked = !self && sighted;
@@ -279,14 +310,139 @@ export function WorkerOnboardingForm({
   const tickets = [...needs.map((n) => build(n.kind, n)), ...extras.map((k) => build(k))];
   const left = onboardingBlockers({ role, roleOptions: opts, tickets: tickets.map((t, i) => ({ ...t, id: String(i) })) });
   const addable = TICKET_KINDS_TO_PICK.filter((k) => !isHrwKind(k)).filter((k) => !needKinds.has(k) && !extras.includes(k));
-  const first = w.name.split(" ")[0];
+
+  // a requirement is done when nothing is missing from what has been typed in, or the worker already holds it from before
+  const doneKind = (k: string) => {
+    const n = needOf(k);
+    if (n && n.hrw && !drafts[k]) return !left.some((l) => l.startsWith(`${n.title}:`));
+    return draftGaps(draftOf(k), n).length === 0 && !(draftOf(k).expires && expiryOf(draftOf(k).expires, 0) === "expired") && !!drafts[k];
+  };
+
+  const started = (k: string) => {
+    const d = draftOf(k);
+    return !!(d.number || d.expires || d.files.length || d.classes.length || d.state);
+  };
 
   const finish = () => {
     setTried(true);
     if (left.length) return;
     if (s.completeWorkerOnboarding(w.id, { role, phone, tickets, roleOptions: opts })) router.push(doneHref);
   };
+  const saveEdit = () => {
+    if (!editing) return;
+    const n = needOf(editing);
+    const d = draftOf(editing);
+    if (draftGaps(d, n).length || (d.expires && expiryOf(d.expires, 0) === "expired")) {
+      setEditTried(true);
+      return;
+    }
+    setEditing(null);
+    setEditTried(false);
+  };
+  const open = (k: string) => {
+    setDrafts((x) => ({ ...x, [k]: x[k] ?? blank }));
+    setEditTried(false);
+    setEditing(k);
+  };
 
+  /* ---- one upload form ---- */
+  if (editing) {
+    const n = needOf(editing);
+    const isExtra = !n;
+    return (
+      <form
+        className="space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          saveEdit();
+        }}
+      >
+        <button type="button" onClick={() => setEditing(null)} className="text-xs font-semibold underline">
+          Back to the list
+        </button>
+        <TicketFields title={n?.title ?? editing} need={n} draft={draftOf(editing)} onChange={(d) => setDraft(editing, d)} show={editTried} />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {isExtra && (
+            <button
+              type="button"
+              onClick={() => {
+                setExtraKinds((x) => x.filter((y) => y !== editing));
+                setDrafts((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== editing)));
+                setEditing(null);
+              }}
+              className="mr-auto text-xs font-semibold underline"
+            >
+              Remove this ticket
+            </button>
+          )}
+          <button type="button" onClick={() => setEditing(null)} className={btnLight}>
+            Cancel
+          </button>
+          <button type="submit" className={btnDark}>
+            Save
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  /* ---- 1. role ---- */
+  if (step === "role")
+    return (
+      <form
+        className="space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (role.trim()) setStep("list");
+        }}
+      >
+        {!self && !w.onboarding?.completedAt && <SendLink worker={w} />}
+        <Card>
+          <CardHead
+            title={self ? "About you" : `About ${first}`}
+            sub={self ? "Your role decides which licences are asked for." : `${first}'s role decides which licences are asked for.`}
+            right={w.onboarding?.completedAt ? <Pill tone="ok">Complete</Pill> : <Pill tone="owed">Details needed</Pill>}
+          />
+          <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <Field label="Name">
+              <input value={w.name} readOnly className={`${field} bg-tint`} />
+            </Field>
+            <Field label="Mobile">
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className={field} />
+            </Field>
+            <Field label="Role" className="sm:col-span-2">
+              <RoleField value={role} onChange={setRole} />
+            </Field>
+            {def?.askTonnes && (
+              <Field label={def.askTonnes} className="sm:col-span-2">
+                <input type="number" min="0" step="any" value={tonnes} onChange={(e) => setTonnes(e.target.value)} className={field} />
+              </Field>
+            )}
+            {def?.askAdvancedBoiler && (
+              <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                <input type="checkbox" checked={advancedBoiler} onChange={(e) => setAdvancedBoiler(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+                <span>The boiler has an economiser, superheater, reheater or more than one fuel source</span>
+              </label>
+            )}
+            {def?.note && <p className="text-xs text-ink-soft sm:col-span-2">{def.note}</p>}
+          </div>
+        </Card>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link href={cancelHref} className={btnLight}>
+            {self ? "Not now" : "Cancel"}
+          </Link>
+          <button type="submit" disabled={!role.trim()} className={`${btnDark} disabled:opacity-40`}>
+            Next: licences and cards
+          </button>
+        </div>
+      </form>
+    );
+
+  /* ---- 2. what the role needs ---- */
+  const rows: { kind: string; title: string; text: string; extra: boolean }[] = [
+    ...needs.map((n) => ({ kind: n.kind, title: n.title, text: needText(n), extra: false })),
+    ...extras.map((k) => ({ kind: k, title: k, text: "Number, expiry date and a photo.", extra: true })),
+  ];
   return (
     <form
       className="space-y-6"
@@ -295,37 +451,17 @@ export function WorkerOnboardingForm({
         finish();
       }}
     >
-      {!self && !w.onboarding?.completedAt && <SendLink worker={w} />}
-
       <Card>
         <CardHead
-          title={self ? "About you" : `About ${first}`}
-          sub={self ? "Your role decides which licences are asked for." : `${first}'s role decides which licences are asked for.`}
-          right={w.onboarding?.completedAt ? <Pill tone="ok">Complete</Pill> : <Pill tone="owed">Details needed</Pill>}
+          title={self ? "Your role" : `${first}'s role`}
+          sub={role || undefined}
+          right={
+            <button type="button" onClick={() => setStep("role")} className="text-xs font-semibold underline">
+              Change
+            </button>
+          }
         />
-        <div className="grid gap-4 p-5 sm:grid-cols-2">
-          <Field label="Name">
-            <input value={w.name} readOnly className={`${field} bg-tint`} />
-          </Field>
-          <Field label="Mobile">
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className={field} />
-          </Field>
-          <Field label="Role" className="sm:col-span-2">
-            <RoleField value={role} onChange={setRole} />
-          </Field>
-          {def?.askTonnes && (
-            <Field label={def.askTonnes} className="sm:col-span-2">
-              <input type="number" min="0" step="any" value={tonnes} onChange={(e) => setTonnes(e.target.value)} className={field} />
-            </Field>
-          )}
-          {def?.askAdvancedBoiler && (
-            <label className="flex items-start gap-2 text-sm sm:col-span-2">
-              <input type="checkbox" checked={advancedBoiler} onChange={(e) => setAdvancedBoiler(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
-              <span>The boiler has an economiser, superheater, reheater or more than one fuel source</span>
-            </label>
-          )}
-          {def?.note && <p className="text-xs text-ink-soft sm:col-span-2">{def.note}</p>}
-        </div>
+        <p className="px-5 pb-4 text-sm text-ink-soft">They will be asked for: {needs.length ? needs.map((n) => n.title.toLowerCase()).join(", ") : "a white card"}.</p>
       </Card>
 
       {!self && needs.some((n) => n.hrw || n.card) && (
@@ -342,20 +478,26 @@ export function WorkerOnboardingForm({
         </Card>
       )}
 
-      {needs.map((n) => (
-        <TicketFields key={n.kind} title={n.title} need={n} draft={draftOf(n.kind)} onChange={(d) => setDraft(n.kind, d)} show={tried} />
-      ))}
-
-      {extras.map((k) => (
-        <TicketFields
-          key={k}
-          title={k}
-          draft={draftOf(k)}
-          onChange={(d) => setDraft(k, d)}
-          show={tried}
-          onRemove={() => setExtraKinds((x) => x.filter((y) => y !== k))}
-        />
-      ))}
+      <Card>
+        <CardHead title="Licences and cards" sub="Open each one to add it. Everything is needed, with a photo of the card." />
+        <ul className="divide-y divide-line">
+          {rows.map((r) => {
+            const done = doneKind(r.kind);
+            return (
+              <li key={r.kind} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{r.title}</span>
+                  <span className="block text-xs text-ink-soft">{r.text}</span>
+                </span>
+                <Pill tone={done ? "ok" : "owed"}>{done ? "Added" : started(r.kind) ? "Incomplete" : "Needed"}</Pill>
+                <button type="button" onClick={() => open(r.kind)} className={btnLight}>
+                  {done || started(r.kind) ? "Edit" : "Add"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
 
       <Card>
         <CardHead title="Other tickets" sub="Optional. Working at heights, first aid and anything else you hold. Each one needs its number and a photo." />
@@ -374,8 +516,8 @@ export function WorkerOnboardingForm({
             type="button"
             disabled={!adding}
             onClick={() => {
-              setDrafts((x) => ({ ...x, [adding]: x[adding] ?? blank }));
               setExtraKinds((x) => [...x, adding]);
+              open(adding);
               setAdding("");
             }}
             className={`${btnLight} disabled:opacity-40`}
