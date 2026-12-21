@@ -172,7 +172,8 @@ export function attentionFor(i: Input): Attention[] {
       due: "Before the work",
       href: "/dashboard/people/checks",
       tone: "owed",
-      rank: -1,
+      // like an approval waiting for review: it stops work today, so it sits with the approvals, ahead of anything overdue by days
+      rank: -700,
       who: "LC",
     });
 
