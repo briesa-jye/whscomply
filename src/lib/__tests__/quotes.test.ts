@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   canSend,
   clientAmounts,
+  followState,
   followUps,
   leadValue,
   lineTotal,
   liveQuote,
   newLine,
+  normalizeStage,
   nextQuoteNumber,
   openValue,
   pipelineByStage,
@@ -99,18 +101,26 @@ describe("numbering, sending and revising", () => {
     expect(liveQuote([old], "a")).toBeUndefined();
   });
   it("moves a lead along with its quote", () => {
-    expect(stageAfter("Sent", "Quoting")).toBe("Quote sent");
-    expect(stageAfter("Accepted", "Negotiating")).toBe("Won");
-    expect(stageAfter("Draft", "Lead")).toBe("Quoting");
+    expect(stageAfter("Sent", "Lead")).toBe("Quoted");
+    expect(stageAfter("Accepted", "Quoted")).toBe("Accepted");
+    expect(stageAfter("Draft", "Lead")).toBe("Lead");
     expect(stageAfter("Sent", "Lost")).toBe("Lost");
+    expect(stageAfter("Sent", "Job in progress")).toBe("Job in progress");
+  });
+  it("reads stages saved under the old names", () => {
+    expect(normalizeStage("Quote sent")).toBe("Quoted");
+    expect(normalizeStage("Negotiating")).toBe("Quoted");
+    expect(normalizeStage("Won")).toBe("Accepted");
+    expect(normalizeStage("Quoting")).toBe("Lead");
+    expect(normalizeStage("Job in progress")).toBe("Job in progress");
   });
 });
 
 describe("the pipeline", () => {
   const leads = [
-    lead({ id: "a", stage: "Quote sent", value: 1000 }),
+    lead({ id: "a", stage: "Quoted", value: 1000 }),
     lead({ id: "b", stage: "Lead", value: 2000, due: "2026-01-05" }),
-    lead({ id: "c", stage: "Won", value: 500 }),
+    lead({ id: "c", stage: "Accepted", value: 500 }),
     lead({ id: "d", stage: "Lost", value: 700 }),
   ];
   it("values a lead from its live quote when there is one", () => {
@@ -119,16 +129,22 @@ describe("the pipeline", () => {
   });
   it("totals the open pipeline and the weighted forecast", () => {
     expect(openValue(leads, [])).toBe(3000);
-    expect(weightedValue(leads, [])).toBe(700);
+    expect(weightedValue(leads, [])).toBe(800);
   });
   it("counts and sums each stage", () => {
     const rows = pipelineByStage(leads, []);
-    expect(rows.find((r) => r.stage === "Won")).toMatchObject({ count: 1, value: 500 });
-    expect(rows.find((r) => r.stage === "Negotiating")).toMatchObject({ count: 0, value: 0 });
+    expect(rows.find((r) => r.stage === "Accepted")).toMatchObject({ count: 1, value: 500 });
+    expect(rows.find((r) => r.stage === "Job in progress")).toMatchObject({ count: 0, value: 0 });
   });
   it("works out the win rate from decided jobs", () => {
     expect(winRate(leads)).toBe(50);
     expect(winRate([lead()])).toBeNull();
+  });
+  it("says where a follow-up stands", () => {
+    expect(followState(leads[1], "2026-01-06")).toBe("overdue");
+    expect(followState(leads[1], "2026-01-05")).toBe("planned");
+    expect(followState(leads[0], "2026-01-06")).toBe("none");
+    expect(followState(lead({ stage: "Accepted", due: "2026-01-01" }), "2026-02-01")).toBe("none");
   });
   it("lists overdue follow-ups, oldest first", () => {
     expect(followUps(leads, "2026-01-06").map((l) => l.id)).toEqual(["b"]);

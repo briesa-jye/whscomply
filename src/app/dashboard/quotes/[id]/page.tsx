@@ -376,7 +376,7 @@ export default function QuotePage() {
           </Card>
         )}
         {q.status === "Draft" && (
-          <p className="mt-4 text-xs text-ink-soft">Marking it as sent records it and moves the job to Quote sent. Use Print or save as PDF to send the document to the client.</p>
+          <p className="mt-4 text-xs text-ink-soft">Marking it as sent records it and moves the job to Quoted. Use Print or save as PDF to send the document to the client.</p>
         )}
       </div>
 

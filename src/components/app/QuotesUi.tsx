@@ -27,7 +27,7 @@ import {
 export const uid = () => Math.random().toString(36).slice(2, 9);
 
 export const quoteTone = (s: QuoteStatus): Tone => (s === "Accepted" ? "green" : s === "Sent" ? "amber" : s === "Declined" ? "red" : "neutral");
-export const stageTone = (s: LeadStage): Tone => (s === "Won" ? "green" : s === "Lost" ? "red" : s === "Quote sent" || s === "Negotiating" ? "amber" : "neutral");
+export const stageTone = (s: LeadStage): Tone => (s === "Accepted" || s === "Job in progress" ? "green" : s === "Lost" ? "red" : s === "Quoted" ? "amber" : "neutral");
 
 /** A box in a table that keeps what is typed and saves it when you leave it. */
 export function Cell({
@@ -93,7 +93,6 @@ export function useSales() {
       },
       note(`started quote ${number} for ${lead.name}`, "Draft"),
     );
-    if (lead.stage === "Lead") s.patch("leads", lead.id, { stage: "Quoting" });
     router.push(`/dashboard/quotes/${id}`);
   };
 
@@ -103,7 +102,7 @@ export function useSales() {
       window.alert("Only an Admin can create projects. Ask an Admin to create it from this job.");
       return;
     }
-    s.patch("leads", lead.id, { projectId: id, stage: "Won" }, note(`made a project from ${lead.name}`, "Won"));
+    s.patch("leads", lead.id, { projectId: id, stage: "Job in progress" }, note(`made a project from ${lead.name}`, "Job in progress"));
     router.push(`/dashboard/projects/${id}`);
   };
 
@@ -159,7 +158,7 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
             )}
           </div>
 
-          {lead.stage === "Won" && (
+          {(lead.stage === "Accepted" || lead.stage === "Job in progress") && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-tint px-4 py-3 text-sm">
               {lead.projectId ? (
                 <>

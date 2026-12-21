@@ -3,11 +3,23 @@
  * server when the database arrives.
  */
 
-export const LEAD_STAGES = ["Lead", "Quoting", "Quote sent", "Negotiating", "Won", "Lost"] as const;
+/** The board's four columns, then Lost, which is kept out of the way. */
+export const LEAD_STAGES = ["Lead", "Quoted", "Accepted", "Job in progress", "Lost"] as const;
 export type LeadStage = (typeof LEAD_STAGES)[number];
-export const OPEN_STAGES: LeadStage[] = ["Lead", "Quoting", "Quote sent", "Negotiating"];
+/** Still to be won. */
+export const OPEN_STAGES: LeadStage[] = ["Lead", "Quoted"];
+/** Won, either waiting to start or under way. */
+export const WON_STAGES: LeadStage[] = ["Accepted", "Job in progress"];
 /** How likely a job at each stage is to be won, for the weighted forecast. These are a starting guess to be tuned. */
-export const STAGE_ODDS: Record<LeadStage, number> = { Lead: 0.1, Quoting: 0.3, "Quote sent": 0.5, Negotiating: 0.75, Won: 1, Lost: 0 };
+export const STAGE_ODDS: Record<LeadStage, number> = { Lead: 0.15, Quoted: 0.5, Accepted: 1, "Job in progress": 1, Lost: 0 };
+
+/** Brings a stage saved under an older name onto the current board. */
+export function normalizeStage(s: string): LeadStage {
+  if ((LEAD_STAGES as readonly string[]).includes(s)) return s as LeadStage;
+  if (s === "Quote sent" || s === "Negotiating") return "Quoted";
+  if (s === "Won") return "Accepted";
+  return "Lead";
+}
 export const LEAD_SOURCES = ["Referral", "Repeat client", "Website", "Architect or designer", "Tender", "Other"];
 export const COST_TYPES = ["Labour", "Material", "Subcontract", "Plant", "Other"] as const;
 export type CostType = (typeof COST_TYPES)[number];
@@ -222,7 +234,7 @@ export const weightedValue = (leads: Lead[], quotes: Quote[]) =>
 
 /** Won as a share of jobs decided, or null when nothing has been decided yet. */
 export function winRate(leads: Lead[]): number | null {
-  const won = leads.filter((l) => l.stage === "Won").length;
+  const won = leads.filter((l) => WON_STAGES.includes(l.stage)).length;
   const lost = leads.filter((l) => l.stage === "Lost").length;
   return won + lost ? Math.round((won / (won + lost)) * 100) : null;
 }
@@ -230,6 +242,12 @@ export function winRate(leads: Lead[]): number | null {
 /** Open jobs whose follow-up is today or earlier, the most overdue first. */
 export const followUps = (leads: Lead[], today: string) =>
   leads.filter((l) => OPEN_STAGES.includes(l.stage) && l.due && l.due <= today).sort((a, b) => a.due.localeCompare(b.due));
+
+/** Where a job's follow-up stands: none set, planned, or past its date. Won and lost jobs have none. */
+export function followState(l: Lead, today: string): "none" | "planned" | "overdue" {
+  if (!OPEN_STAGES.includes(l.stage) || !l.due) return "none";
+  return l.due < today ? "overdue" : "planned";
+}
 
 /** The project a won job becomes. */
 export function projectFromLead(lead: Lead, manager: string) {
@@ -245,9 +263,8 @@ export function projectFromLead(lead: Lead, manager: string) {
 
 /** The stage a quote moves its lead to when the quote changes. */
 export function stageAfter(status: QuoteStatus, current: LeadStage): LeadStage {
-  if (current === "Won" || current === "Lost") return current;
-  if (status === "Sent") return "Quote sent";
-  if (status === "Accepted") return "Won";
-  if (status === "Draft") return current === "Lead" ? "Quoting" : current;
+  if (current === "Job in progress" || current === "Lost") return current;
+  if (status === "Sent") return current === "Accepted" ? current : "Quoted";
+  if (status === "Accepted") return "Accepted";
   return current;
 }

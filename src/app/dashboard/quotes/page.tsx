@@ -16,7 +16,7 @@ export default function QuotesOverview() {
   const today = todayISO();
 
   const rows = pipelineByStage(s.leads, s.quotes);
-  const open = rows.filter((r) => OPEN_STAGES.includes(r.stage));
+  const open = rows.filter((r) => r.stage !== "Lost");
   const max = Math.max(1, ...open.map((r) => r.value));
   const due = followUps(s.leads, today);
   const out = s.quotes.filter((q) => q.status === "Sent");
@@ -25,10 +25,10 @@ export default function QuotesOverview() {
   const leadOf = (id: string) => s.leads.find((l) => l.id === id);
 
   const stats: [string, string, string][] = [
-    ["Open pipeline", moneyShort(openValue(s.leads, s.quotes)), `${open.reduce((n, r) => n + r.count, 0)} jobs, before GST`],
+    ["Open pipeline", moneyShort(openValue(s.leads, s.quotes)), `${rows.filter((r) => OPEN_STAGES.includes(r.stage)).reduce((n, r) => n + r.count, 0)} jobs, before GST`],
     ["Weighted forecast", moneyShort(weightedValue(s.leads, s.quotes)), "Each job by how likely it is"],
     ["Quotes out", String(out.length), moneyShort(out.reduce((n, q) => n + quoteTotals(q).exGst, 0)) + " waiting on a client"],
-    ["Win rate", rate === null ? "None yet" : `${rate}%`, "Won of jobs decided"],
+    ["Win rate", rate === null ? "None yet" : `${rate}%`, "Accepted of jobs decided"],
   ];
 
   return (
@@ -77,7 +77,7 @@ export default function QuotesOverview() {
             ))}
           </ul>
           <p className="border-t border-line px-5 py-3 text-sm text-ink-soft">
-            Won {rows.find((r) => r.stage === "Won")?.count ?? 0} · Lost {rows.find((r) => r.stage === "Lost")?.count ?? 0}
+            Accepted {rows.find((r) => r.stage === "Accepted")?.count ?? 0} · In progress {rows.find((r) => r.stage === "Job in progress")?.count ?? 0} · Lost {rows.find((r) => r.stage === "Lost")?.count ?? 0}
           </p>
         </Card>
 

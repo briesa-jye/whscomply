@@ -154,7 +154,7 @@ import { emptyEnv, type EnvState } from "@/lib/env/types";
 import type { DemoUser } from "@/lib/demo-accounts";
 import { demoWorkspace } from "@/lib/demo-workspace";
 
-import type { Lead, Quote, RateItem } from "@/lib/quotes";
+import { normalizeStage, type Lead, type Quote, type RateItem } from "@/lib/quotes";
 import { seedLeads, seedQuotes, seedRates } from "@/lib/quotes-seed";
 
 const KEY = "whscomply-demo-v14";
@@ -354,7 +354,7 @@ function migrate(p: Saved): Saved {
     forms: p.forms ?? seedForms,
     formRuns: p.formRuns ?? [],
     submittals: p.submittals ?? seedSubmittals,
-    leads: p.leads ?? seedLeads,
+    leads: (p.leads ?? seedLeads).map((l) => ({ ...l, stage: normalizeStage(l.stage) })),
     quotes: p.quotes ?? seedQuotes,
     rates: p.rates ?? seedRates,
     timesheets: p.timesheets ?? [],
