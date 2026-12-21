@@ -13,6 +13,7 @@ import { TemplateModal } from "@/components/app/ai-tools";
 import { aiBtnLight, Sparkle } from "@/components/app/ai";
 import {
   btnDark,
+  btnLight,
   Card,
   Chips,
   EmptyState,
@@ -22,7 +23,8 @@ import {
 } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
 import { CardHead, field } from "@/components/app/ui";
-import { me, addDays, daysUntil, INSPECTION_TEMPLATES } from "@/lib/data";
+import { me, addDays, daysUntil } from "@/lib/data";
+import { inspectionTemplatesOf } from "@/lib/form-library";
 
 const FILTERS = ["All", "In progress", "Complete"] as const;
 
@@ -44,6 +46,9 @@ export default function InspectionsPage() {
         sub="Daily walks and scheduled checks. A failed item raises a corrective action automatically."
         actions={
           <>
+            <Link href="/dashboard/inspections/template" className={btnLight}>
+              Customise checklists
+            </Link>
             <button
               type="button"
               onClick={() => setBuilding(true)}
@@ -107,7 +112,7 @@ export default function InspectionsPage() {
                         </span>
                       </span>
                       <Progress
-                        pct={Math.round((answered / i.items.length) * 100)}
+                        pct={i.items.length ? Math.round((answered / i.items.length) * 100) : 0}
                       />
                     </span>
                     <span className="flex items-center gap-2 justify-self-end">
@@ -249,11 +254,8 @@ export default function InspectionsPage() {
           <label className="text-xs font-semibold text-ink-soft">
             Checklist
             <Select name="kind" className={`${field} !mt-1`}>
-              {[
-                ...Object.keys(INSPECTION_TEMPLATES),
-                ...s.customTemplates.map((t) => t.name),
-              ].map((k) => (
-                <option key={k}>{k}</option>
+              {inspectionTemplatesOf(s.formDefs).map((d) => (
+                <option key={d.id}>{d.name}</option>
               ))}
             </Select>
           </label>

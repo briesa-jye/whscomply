@@ -96,7 +96,6 @@ import {
   type Incident,
   type IncidentStatus,
   type Inspection,
-  type InspResult,
   type Member,
   type Project,
   type Risk,
@@ -153,8 +152,8 @@ import { envActions, type OpCtx } from "@/lib/env/ops";
 import { emptyEnv, type EnvState } from "@/lib/env/types";
 import type { DemoUser } from "@/lib/demo-accounts";
 import { demoWorkspace } from "@/lib/demo-workspace";
-import { isMeetingPurpose, snapshotOf, toMeetingTemplate, type FormDefinition } from "@/lib/form-engine";
-import { formDefsFromLegacy, legacyFromFormDefs, legacyMeetingsFromDefs, mergeMeetingDefs, templateForMeeting, withDefault } from "@/lib/form-library";
+import { fromInspectionList, inspectionAnswerPatch, inspectionForm, inspectionItemsFromAnswers, isMeetingPurpose, newlyFailed, snapshotOf, toMeetingTemplate, type Answers, type FormDefinition } from "@/lib/form-engine";
+import { formDefsFromLegacy, inspectionTemplateNamed, legacyChecklistsFromDefs, legacyFromFormDefs, legacyMeetingsFromDefs, mergeInspectionDefs, mergeMeetingDefs, templateForMeeting, templateGroup, withDefault } from "@/lib/form-library";
 
 import { normalizeStage, type Lead, type Quote, type RateItem } from "@/lib/quotes";
 import { seedLeads, seedQuotes, seedRates } from "@/lib/quotes-seed";
@@ -260,7 +259,7 @@ const SEED: Saved = {
   notices: seedNotices,
   drawings: seedDrawings,
   forms: seedForms,
-  formDefs: mergeMeetingDefs(formDefsFromLegacy(seedForms), seedMeetingTemplates),
+  formDefs: mergeInspectionDefs(mergeMeetingDefs(formDefsFromLegacy(seedForms), seedMeetingTemplates), []),
   formRuns: [],
   submittals: seedSubmittals,
   leads: seedLeads,
@@ -360,7 +359,8 @@ function migrate(p: Saved): Saved {
     forms: p.forms ?? seedForms,
     // saves from before the form builder get their forms carried over, unchanged, as published version 1
     // and so do meeting templates (pre-starts, toolbox talks, meetings), added unchanged if the stored list lacks them
-    formDefs: mergeMeetingDefs(p.formDefs ?? formDefsFromLegacy(p.forms ?? seedForms), p.meetingTemplates ?? seedMeetingTemplates),
+    // and so do inspection checklists (the built-in ones and any saved), added once
+    formDefs: mergeInspectionDefs(mergeMeetingDefs(p.formDefs ?? formDefsFromLegacy(p.forms ?? seedForms), p.meetingTemplates ?? seedMeetingTemplates), p.customTemplates ?? []),
     formRuns: p.formRuns ?? [],
     submittals: p.submittals ?? seedSubmittals,
     leads: (p.leads ?? seedLeads).map((l) => ({ ...l, stage: normalizeStage(l.stage) })),
@@ -884,7 +884,6 @@ type Store = Saved & {
   setDefaultFormDef: (id: string) => void;
   recordInduction: (i: Omit<InductionRecord, "id" | "date">) => void;
   setPrequal: (sid: string, itemId: string, done: boolean) => void;
-  setItemFiles: (id: string, itemId: string, files: Attachment[]) => void;
   setDocFiles: (sid: string, did: string, files: Attachment[]) => void;
   updateDocument: (id: string, patch: Partial<Doc>) => void;
   removeTemplate: (id: string) => void;
@@ -911,12 +910,8 @@ type Store = Saved & {
     kind: string,
     inspector: string,
   ) => string;
-  setResult: (
-    id: string,
-    itemId: string,
-    result: InspResult,
-    note?: string,
-  ) => void;
+  /** records the answers on an inspection. Each pass or fail question newly failed raises a corrective action. */
+  setInspectionAnswers: (id: string, answers: Answers) => void;
   completeInspection: (id: string) => void;
 
   reportIncident: (i: NewIncident) => string;
@@ -1007,6 +1002,21 @@ const patchIn = <T extends { id: string }>(
   fn: (t: T) => T,
 ) => list.map((t) => (t.id === id ? fn(t) : t));
 
+/** Raises a corrective action for a failed inspection item, once, and notes it in the audit trail. */
+const withFailAction = (next: Saved, insp: Inspection, label: string): Saved => {
+  const title = `Fix: ${label}`;
+  const exists = next.actions.some((a) => a.title === title && (a.sourceId ? a.sourceId === insp.id : a.sourceLabel === insp.title) && a.status === "Open");
+  if (exists) return next;
+  return {
+    ...next,
+    actions: [
+      { id: `a-${uid()}`, projectId: insp.projectId, title, source: "Inspection", sourceLabel: insp.title, sourceId: insp.id, owner: insp.inspector, due: addDays(7), status: "Open" },
+      ...next.actions,
+    ],
+    audit: [ev("Inspections", insp.projectId, `failed "${label}" and raised a corrective action`, "Unchecked", "Failed"), ...next.audit],
+  };
+};
+
 /** What a meeting keeps of its template when it starts: the form as it was (with every kind of answer), and the older copy for rollback. */
 const meetingFormFields = (tpl?: FormDefinition): Pick<Talk, "snapshot" | "formSnapshot"> =>
   tpl ? { snapshot: toMeetingTemplate(tpl).template.sections, formSnapshot: snapshotOf(tpl) } : {};
@@ -1017,6 +1027,7 @@ const syncForms = (s: Saved, formDefs: FormDefinition[]): Saved => ({
   formDefs,
   forms: legacyFromFormDefs(formDefs),
   meetingTemplates: legacyMeetingsFromDefs(formDefs),
+  customTemplates: legacyChecklistsFromDefs(formDefs),
 });
 
 /** Takes a subcontractor off a project in state: their project, their crew and the gate. Records of what they signed stay. */
@@ -1947,16 +1958,12 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   },
   startInspection: (projectId, kind, inspector) => {
     const id = `in-${uid()}`;
-    const source =
-      INSPECTION_TEMPLATES[kind] ??
-      current().customTemplates.find((t) => t.name === kind)?.items ??
-      [];
-    const items = source.map((text, i) => ({
-      id: `i${i}`,
-      text,
-      result: null as InspResult,
-      note: "",
-    }));
+    // the checklist by name, else the built-in list of that name
+    const tpl =
+      inspectionTemplateNamed(current().formDefs, kind) ??
+      (INSPECTION_TEMPLATES[kind] ? fromInspectionList(kind, INSPECTION_TEMPLATES[kind]) : undefined);
+    const formSnapshot = tpl ? snapshotOf(tpl) : undefined;
+    const items = formSnapshot ? inspectionItemsFromAnswers(formSnapshot, {}) : [];
     act(
       (s) => ({
         ...s,
@@ -1969,6 +1976,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
             date: todayISO(),
             inspector,
             items,
+            ...(formSnapshot ? { formSnapshot, formAnswers: {} } : {}),
             status: "In progress",
           },
           ...s.inspections,
@@ -1984,57 +1992,18 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
     return id;
   },
-  setResult: (id, itemId, result, note) => {
+  setInspectionAnswers: (id, answers) => {
     const insp = current().inspections.find((x) => x.id === id);
-    const item = insp?.items.find((i) => i.id === itemId);
+    if (!insp || insp.status === "Complete") return;
+    const { snapshot, answers: before } = inspectionForm(insp);
+    const failed = newlyFailed(snapshot, before, answers);
     update((s) => {
       let next: Saved = {
         ...s,
-        inspections: patchIn(s.inspections, id, (x) => ({
-          ...x,
-          items: x.items.map((i) =>
-            i.id === itemId ? { ...i, result, note: note ?? i.note } : i,
-          ),
-        })),
+        inspections: patchIn(s.inspections, id, (x) => ({ ...x, ...inspectionAnswerPatch(x, answers) })),
       };
       // a failed item always leaves a corrective action behind
-      if (result === "fail" && insp && item) {
-        const title = `Fix: ${item.text}`;
-        const exists = next.actions.some(
-          (a) =>
-            a.title === title &&
-            (a.sourceId ? a.sourceId === insp.id : a.sourceLabel === insp.title) &&
-            a.status === "Open",
-        );
-        if (!exists)
-          next = {
-            ...next,
-            actions: [
-              {
-                id: `a-${uid()}`,
-                projectId: insp.projectId,
-                title,
-                source: "Inspection",
-                sourceLabel: insp.title,
-                sourceId: insp.id,
-                owner: insp.inspector,
-                due: addDays(7),
-                status: "Open",
-              },
-              ...next.actions,
-            ],
-            audit: [
-              ev(
-                "Inspections",
-                insp.projectId,
-                `failed "${item.text}" and raised a corrective action`,
-                "Unchecked",
-                "Failed",
-              ),
-              ...next.audit,
-            ],
-          };
-      }
+      for (const f of failed) next = withFailAction(next, insp, f.label);
       return next;
     });
   },
@@ -3545,16 +3514,20 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       let formDefs = has ? patchIn(s.formDefs, d.id, () => d) : [d, ...s.formDefs];
       // only one default meeting template per kind
       if (d.isDefault && d.status === "published" && isMeetingPurpose(d.purpose)) formDefs = withDefault(formDefs, d.id);
-      return syncForms(s, formDefs);
+      // schedules find a checklist by its name, so a rename moves them with it
+      const before = s.formDefs.find((x) => x.id === d.id);
+      const renamed = d.purpose === "inspection" && before?.status === "published" && d.status === "published" && before.name !== d.name;
+      const next = syncForms(s, formDefs);
+      return renamed ? { ...next, schedules: next.schedules.map((x) => (x.kind === before.name ? { ...x, kind: d.name } : x)) } : next;
     }, ev("Forms", "all", `${what} the form ${d.name}`, "Previous", "Saved"));
   },
   removeFormDef: (id) => {
     const d = current().formDefs.find((x) => x.id === id);
     if (!d) return;
-    const kindOf = (x: FormDefinition) => x.meetingKind ?? toMeetingTemplate(x).template.kind;
-    const siblings = (list: FormDefinition[]) => list.filter((x) => isMeetingPurpose(x.purpose) && x.status === "published" && kindOf(x) === kindOf(d));
-    // each kind of meeting keeps at least one template to start from
-    if (isMeetingPurpose(d.purpose) && d.status === "published" && siblings(current().formDefs).length < 2) return;
+    const group = templateGroup(d);
+    const siblings = (list: FormDefinition[]) => list.filter((x) => x.status === "published" && group !== null && templateGroup(x) === group);
+    // each kind of meeting, and inspections, keep at least one template to start from
+    if (d.status === "published" && group && siblings(current().formDefs).length < 2) return;
     act((s) => {
       let formDefs = s.formDefs.filter((x) => x.id !== id);
       if (d.isDefault && isMeetingPurpose(d.purpose)) {
@@ -3606,14 +3579,6 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         };
       }),
     })),
-  setItemFiles: (id, itemId, files) =>
-    update((s) => ({
-      ...s,
-      inspections: patchIn(s.inspections, id, (x) => ({
-        ...x,
-        items: x.items.map((i) => (i.id === itemId ? { ...i, files } : i)),
-      })),
-    })),
   setDocFiles: (sid, did, files) =>
     update((s) => ({
       ...s,
@@ -3629,13 +3594,10 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     })),
   addTemplate: (name, items) =>
     act(
-      (s) => ({
-        ...s,
-        customTemplates: [
-          ...s.customTemplates,
-          { id: `ct-${uid()}`, name, items },
-        ],
-      }),
+      (s) => {
+        const d: FormDefinition = { ...fromInspectionList(name, items), id: `ct-${uid()}`, source: { kind: "ai-import", importedAt: todayISO() } };
+        return syncForms(s, [...s.formDefs, d]);
+      },
       ev(
         "Inspections",
         ALL,
@@ -3644,11 +3606,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         `${items.length} items`,
       ),
     ),
-  removeTemplate: (id) =>
-    update((s) => ({
-      ...s,
-      customTemplates: s.customTemplates.filter((t) => t.id !== id),
-    })),
+  removeTemplate: (id) => update((s) => syncForms(s, s.formDefs.filter((d) => d.id !== id))),
   addDocument: (i) =>
     act(
       (s) => ({

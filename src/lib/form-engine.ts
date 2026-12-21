@@ -311,6 +311,7 @@ export function definitionProblems(d: FormDefinition): string[] {
   if (!d.name.trim()) out.push("Give the form a name.");
   const fields = allFields(d.sections);
   if (!fields.some(takesAnswer)) out.push("Add at least one question.");
+  if (d.purpose === "inspection" && !fields.some((f) => f.type === "passfail")) out.push("An inspection needs at least one pass or fail question, so a failed item can raise a corrective action.");
   if (d.sections.some((s) => !s.title.trim())) out.push("Give every section a title.");
   const seen = new Set<string>();
   const earlier = new Set<string>();
@@ -613,4 +614,28 @@ export function talkForm(t: Pick<Talk, "templateId" | "templateName" | "kind" | 
 export function talkAnswerPatch(t: Pick<Talk, "templateId" | "templateName" | "kind" | "snapshot" | "answers" | "formSnapshot" | "formAnswers">, answers: Answers): Pick<Talk, "formSnapshot" | "formAnswers" | "answers"> {
   const { snapshot } = talkForm(t);
   return { formSnapshot: snapshot, formAnswers: answers, answers: talkAnswersFromEngine(t.snapshot ?? [], answers) };
+}
+
+/* ---------- inspections ---------- */
+
+type InspForm = Pick<Inspection, "kind" | "items" | "formSnapshot" | "formAnswers">;
+
+/** The checklist an inspection was done on and what was answered, whether the inspection is old or new. */
+export function inspectionForm(i: InspForm): { snapshot: FormSnapshot; answers: Answers } {
+  if (i.formSnapshot) return { snapshot: i.formSnapshot, answers: i.formAnswers ?? {} };
+  return { snapshot: snapshotFromInspection(i), answers: answersFromInspection(i.items) };
+}
+
+/**
+ * What to write on an inspection when its answers change: the checklist copy and answers, and the older items
+ * (pass, fail or N/A questions only) kept in step, because reports, photos, search and the dashboard read them.
+ */
+export function inspectionAnswerPatch(i: InspForm, answers: Answers): Pick<Inspection, "formSnapshot" | "formAnswers" | "items"> {
+  const { snapshot } = inspectionForm(i);
+  return { formSnapshot: snapshot, formAnswers: answers, items: inspectionItemsFromAnswers(snapshot, answers) };
+}
+
+/** The visible pass or fail questions that are failed now and were not before. Each one raises a corrective action. */
+export function newlyFailed(snap: FormSnapshot, before: Answers, after: Answers): FormField[] {
+  return visibleFields(snap.sections, after).filter((f) => f.type === "passfail" && after[f.id]?.value === "fail" && before[f.id]?.value !== "fail");
 }

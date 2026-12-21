@@ -13,6 +13,7 @@ import {
   isMeetingPurpose,
   purposeForKind,
   toFormTemplate,
+  toInspectionList,
   toMeetingTemplate,
   type FieldType,
   type FormDefinition,
@@ -303,4 +304,42 @@ export function withDefault(defs: FormDefinition[], id: string): FormDefinition[
 /** A new, blank meeting template of a kind, as a draft. */
 export function newMeetingDraft(kind: MeetingKind): FormDefinition {
   return { ...newDraft(purposeForKind(kind)), category: kind, meetingKind: kind, sections: [{ id: newId(), title: "Checks", fields: [blankField("tick")] }] };
+}
+
+/* ---------- inspection templates ---------- */
+
+/** The checklists the product has always shipped with, as published forms. */
+export const BUILT_IN_INSPECTIONS: FormDefinition[] = Object.entries(INSPECTION_TEMPLATES).map(([name, items]) => fromInspectionList(name, items));
+const BUILT_IN_INSPECTION_IDS = new Set(BUILT_IN_INSPECTIONS.map((d) => d.id));
+
+type SavedChecklist = { id: string; name: string; items: string[] };
+
+/**
+ * Checklists as stored forms. Used once: when the stored list has no inspection at all, the built-in checklists and
+ * any saved ones are added, unchanged. After that the list is the truth, so a checklist that is deleted stays deleted.
+ */
+export function mergeInspectionDefs(defs: FormDefinition[], saved: SavedChecklist[]): FormDefinition[] {
+  if (defs.some((d) => d.purpose === "inspection")) return defs;
+  const custom = saved.map((c): FormDefinition => ({ ...fromInspectionList(c.name, c.items), id: c.id }));
+  return [...defs, ...BUILT_IN_INSPECTIONS, ...custom];
+}
+
+/** The older saved checklist list kept in step, for rollback: published checklists that are not built in. */
+export const legacyChecklistsFromDefs = (defs: FormDefinition[]): SavedChecklist[] =>
+  defs.filter((d) => d.purpose === "inspection" && d.status === "published" && !BUILT_IN_INSPECTION_IDS.has(d.id)).map((d) => ({ id: d.id, name: d.name, items: toInspectionList(d).template }));
+
+/** Published checklists, in the order they were added. */
+export const inspectionTemplatesOf = (defs: FormDefinition[]): FormDefinition[] => defs.filter((d) => d.purpose === "inspection" && d.status === "published");
+
+/** The checklist an inspection or schedule of this name starts on. */
+export const inspectionTemplateNamed = (defs: FormDefinition[], name: string): FormDefinition | undefined => inspectionTemplatesOf(defs).find((d) => d.name === name);
+
+/** A new, blank checklist as a draft. */
+export const newInspectionDraft = (): FormDefinition => ({ ...newDraft("inspection"), category: "Inspection" });
+
+/** The group a template belongs to when each group must keep one: a kind of meeting, or inspections. */
+export function templateGroup(d: FormDefinition): string | null {
+  if (d.purpose === "inspection") return "inspection";
+  if (isMeetingPurpose(d.purpose)) return `meeting:${d.meetingKind ?? toMeetingTemplate(d).template.kind}`;
+  return null;
 }
