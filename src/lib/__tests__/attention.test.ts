@@ -196,6 +196,14 @@ describe("what needs attention", () => {
     w.tickets[0].status = undefined;
     expect(run({ workers: [w] })).toEqual([]);
   });
+  it("puts the licences to check ahead of things that are only overdue, because they stop a sign-on today", () => {
+    const w = worker(day(300), "High risk work licence");
+    w.tickets[0].status = "pending_verification";
+    const lapsed = { ...worker(day(-12)), id: "w2", name: "Jae Kim" };
+    const list = run({ workers: [w, lapsed], actions: [action(day(-40))] });
+    expect(list.map((x) => x.id)[0]).toBe("licence-checks");
+    expect(list.length).toBe(3);
+  });
   it("respects the settings switches for tickets, documents, actions and incidents", () => {
     const off = { tickets: false, insurances: false, actions: false, incidents: false };
     expect(run({ workers: [worker(day(-4))], notify: off })).toEqual([]);
