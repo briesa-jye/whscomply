@@ -20,7 +20,8 @@ export type AiTask =
   | "drawing"
   | "sds"
   | "diaryDraft"
-  | "clientReport";
+  | "clientReport"
+  | "inductionQuestions";
 
 export type IncidentDraft = {
   title: string;
@@ -77,6 +78,9 @@ export type SummaryDraft = { text: string };
 export type DiaryDraft = { summary: string; workDone: string; delays: string; safety: string };
 
 export type ClientReportDraft = { text: string };
+
+/** Questions the AI suggests from a site induction's slides. The builder reviews each one before it is used. */
+export type InductionQuestionsDraft = { questions: { text: string; options: { text: string; correct: boolean }[] }[] };
 
 export type Investigation = {
   summary: string;

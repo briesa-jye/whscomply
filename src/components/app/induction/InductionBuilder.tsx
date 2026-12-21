@@ -12,6 +12,7 @@ import {
   blankQuestion,
   blankSlide,
   contentProblems,
+  declarationText,
   DEFAULT_PASS_MARK,
   hasUnpublishedChanges,
   inductedTo,
@@ -25,6 +26,7 @@ import {
 import { canBuildInductions, INDUCTION_ADMIN_ONLY } from "@/lib/roles";
 import { InductionPlayer } from "./InductionPlayer";
 import { PowerPointImport, type Imported } from "./PowerPointImport";
+import { SuggestQuestions } from "./SuggestQuestions";
 
 const TABS = ["Slides", "Questions", "Settings", "Preview", "Publish"] as const;
 type Tab = (typeof TABS)[number];
@@ -184,6 +186,7 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
               Questions are optional. With none, a worker reads every slide and signs the declaration. With questions, they must reach the pass mark ({draft.passMark}%) first and can try again.
             </p>
           </Card>
+          {editable && <SuggestQuestions draft={draft} editable={editable} onAdd={(q) => edit((d) => ({ ...d, questions: [...d.questions, q] }))} />}
           {draft.questions.map((q, i) => (
             <Card key={q.id}>
               <CardHead
@@ -250,7 +253,7 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
             <Field label="What the worker signs">
               <textarea rows={3} value={draft.declaration} disabled={!editable} onChange={(e) => edit((d) => ({ ...d, declaration: e.target.value }))} className={`${field} mt-1`} />
             </Field>
-            <p className="text-xs text-ink-soft">The declaration wording is a placeholder until your legal wording is added.</p>
+            <p className="text-xs text-ink-soft">Write (Builder) where your company name goes. Workers see: {declarationText(draft.declaration, s.settings.company.name)}</p>
             {draft.originalFile && <p className="text-xs text-ink-soft">Imported from {draft.originalFile.name}.</p>}
           </div>
         </Card>
@@ -259,7 +262,7 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
       {tab === "Preview" && (
         <div className="space-y-3">
           <p className="text-sm text-ink-soft">This is what a worker sees. Nothing you do here is recorded.</p>
-          <PreviewRun content={draft} />
+          <PreviewRun content={draft} builderName={s.settings.company.name} />
         </div>
       )}
 
@@ -282,7 +285,7 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
   );
 }
 
-function PreviewRun({ content }: { content: InductionContent }) {
+function PreviewRun({ content, builderName }: { content: InductionContent; builderName: string }) {
   const [round, setRound] = useState(0);
   const [done, setDone] = useState(false);
   if (done)
@@ -296,7 +299,7 @@ function PreviewRun({ content }: { content: InductionContent }) {
         </div>
       </Card>
     );
-  return <InductionPlayer key={round} content={content} workerName="Preview Worker" doneLabel="Finish preview" onDone={() => setDone(true)} />;
+  return <InductionPlayer key={round} content={content} workerName="Preview Worker" builderName={builderName} doneLabel="Finish preview" onDone={() => setDone(true)} />;
 }
 
 function PublishPanel({ projectId, problems, changed, version, inducted, editable, flush }: { projectId: string; problems: string[]; changed: boolean; version?: number; inducted: number; editable: boolean; flush: () => void }) {

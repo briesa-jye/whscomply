@@ -57,7 +57,7 @@ export default function SupervisedInductionPage() {
       ) : (
         <>
           {result === "refused" && <p role="alert" className="mb-3 text-sm font-semibold text-red-700">That induction could not be recorded.</p>}
-          <InductionPlayer content={live.content} workerName={worker.name} doneLabel="Sign and complete induction" onDone={done} />
+          <InductionPlayer content={live.content} workerName={worker.name} builderName={s.settings.company.name} doneLabel="Sign and complete induction" onDone={done} />
         </>
       )}
     </>

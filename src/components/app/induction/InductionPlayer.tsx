@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { btnDark, btnLight, Card, CardHead, Field, field, Pill } from "@/components/app/ui";
-import { scoreAttempt, type Answers, type InductionContent } from "@/lib/induction";
+import { declarationText, scoreAttempt, type Answers, type InductionContent } from "@/lib/induction";
 import { SlidePicture } from "./SlidePicture";
 
 export type PlayerResult = { percent: number; signedAs: string; answers: Answers };
@@ -11,7 +11,7 @@ export type PlayerResult = { percent: number; signedAs: string; answers: Answers
  * What a worker goes through: each slide in turn (no skipping ahead), then the questions if there are any, then the declaration.
  * Used to preview an induction now, and by the worker and the supervisor later. `onDone` gets the result; nothing is saved here.
  */
-export function InductionPlayer({ content, workerName, onDone, doneLabel = "Finish" }: { content: InductionContent; workerName: string; onDone: (r: PlayerResult) => void; doneLabel?: string }) {
+export function InductionPlayer({ content, workerName, builderName = "", onDone, doneLabel = "Finish" }: { content: InductionContent; workerName: string; /** the company whose site it is, for "(Builder)" in the declaration */ builderName?: string; onDone: (r: PlayerResult) => void; doneLabel?: string }) {
   const n = content.slides.length;
   const hasQuestions = content.questions.length > 0;
   const [step, setStep] = useState(0); // 0..n-1 slides, n questions (if any), then the declaration
@@ -140,7 +140,7 @@ export function InductionPlayer({ content, workerName, onDone, doneLabel = "Fini
           if (signed) onDone({ percent: result?.percent ?? 100, signedAs: sig.trim(), answers });
         }}
       >
-        <p className="text-sm">{content.declaration}</p>
+        <p className="text-sm">{declarationText(content.declaration, builderName)}</p>
         <Field label={`Type your full name to sign: ${workerName}`}>
           <input value={sig} onChange={(e) => setSig(e.target.value)} placeholder={workerName} className={field} autoComplete="off" />
         </Field>

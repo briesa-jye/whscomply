@@ -121,4 +121,37 @@ describe("readPptx", () => {
     expect((await readPptx(await build([{ xml: slideXml(shape("title", para("Only slide"))) }]))).title).toBe("Only slide");
     expect(await readPptx(await build([]))).toEqual({ title: "", slides: [], warnings: [] });
   });
+  describe("running footers, slide numbers and logos", () => {
+    const FOOT = "Site induction, Northgate Builders";
+    const slidesOf = (count: number, withRunning: boolean): Slide[] =>
+      Array.from({ length: count }, (_, i) => ({
+        xml: slideXml(shape("title", para(`Topic ${i + 1}`)) + shape(null, para(`Point for slide ${i + 1}`)) + (withRunning ? shape(null, para(FOOT)) + shape(null, para(String(i + 1))) + pic("rId1") + pic("rId2") : "")),
+        rels: withRunning ? ([["rId1", "image", "../media/logo.png"], ["rId2", "image", `../media/own${i}.png`]] as [string, string, string][]) : undefined,
+      }));
+    const files = (count: number) => (z: JSZip) => {
+      z.file("ppt/media/logo.png", PNG);
+      for (let i = 0; i < count; i++) z.file(`ppt/media/own${i}.png`, Uint8Array.from([...PNG, i + 1]));
+    };
+    it("leaves out a footer, the slide numbers and a logo that sit on most slides of a longer deck, and says so", async () => {
+      const deck = await readPptx(await build(slidesOf(8, true), files(8)));
+      expect(deck.slides.map((s) => s.body)).toEqual(Array.from({ length: 8 }, (_, i) => [`Point for slide ${i + 1}`]));
+      expect(deck.slides.every((s) => s.images.length === 1)).toBe(true);
+      expect(deck.warnings).toEqual([`Text that repeats on most slides (a footer or header) was left out: "${FOOT}".`, "A picture repeated on most slides (probably a logo or background) was left out."]);
+    });
+    it("does not touch a short deck, except for a slide number typed as text", async () => {
+      const deck = await readPptx(await build(slidesOf(5, true), files(5)));
+      expect(deck.slides[0].body).toEqual(["Point for slide 1", FOOT]);
+      expect(deck.slides[0].images).toHaveLength(2);
+      expect(deck.warnings).toEqual([]);
+    });
+    it("keeps a line that repeats on only a few slides, and a picture used twice on one slide only once", async () => {
+      const list = slidesOf(8, false);
+      list[1] = { xml: slideXml(shape("title", para("Topic 2")) + shape(null, para("Repeated note")) + pic("rId1") + pic("rId1")), rels: [["rId1", "image", "../media/logo.png"]] };
+      list[2] = { xml: slideXml(shape("title", para("Topic 3")) + shape(null, para("Repeated note"))) };
+      const deck = await readPptx(await build(list, (z) => z.file("ppt/media/logo.png", PNG)));
+      expect(deck.slides[1].body).toEqual(["Repeated note"]);
+      expect(deck.slides[1].images).toHaveLength(1);
+      expect(deck.warnings).toEqual([]);
+    });
+  });
 });
