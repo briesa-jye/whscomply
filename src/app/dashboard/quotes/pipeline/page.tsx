@@ -18,30 +18,40 @@ const HINT: Record<LeadStage, string> = {
   "Job in progress": "Now a project on site",
   Lost: "Did not go ahead",
 };
-const TAGS = ["bg-violet-400", "bg-emerald-500", "bg-sky-400", "bg-amber-400", "bg-rose-400", "bg-teal-400"];
-const tagFor = (source: string) => TAGS[[...source].reduce((n, c) => n + c.charCodeAt(0), 0) % TAGS.length];
+/** the small dot beside each column name */
+const DOT: Record<LeadStage, string> = {
+  Lead: "bg-ink/30",
+  Quoted: "bg-amber-500",
+  Accepted: "bg-emerald-500",
+  "Job in progress": "bg-sky-500",
+  Lost: "bg-red-500",
+};
 
-/** The round marker on a card: red when the follow-up is late, green when one is planned, grey when there is none. */
-function FollowUp({ lead, today, stage }: { lead: Lead; today: string; stage: LeadStage }) {
+/** A date without its year when it is this year, so it fits on a card. */
+const shortDate = (d: string) => (d.slice(0, 4) === todayISO().slice(0, 4) ? fmtDate(d).replace(/ \d{4}$/, "") : fmtDate(d));
+
+/** The line at the foot of a lead card: a follow-up date the builder can change, in red when it is late. */
+function FollowChip({ lead, today }: { lead: Lead; today: string }) {
   const { s } = useSales();
   const [open, setOpen] = useState(false);
   const state = followState(lead, today);
-  if (stage !== "Lead" && stage !== "Quoted") return null;
-  const tone = state === "overdue" ? "bg-red-600 text-white" : state === "planned" ? "bg-emerald-600 text-white" : "bg-ink/15 text-ink-soft";
-  const label = state === "none" ? "No follow-up set. Press to set one." : `Follow up ${fmtDate(lead.due)}${state === "overdue" ? ", overdue" : ""}`;
+  const late = state === "overdue" ? -daysUntil(lead.due) : 0;
+  const label = state === "none" ? "Set follow-up" : state === "overdue" ? `${late} day${late === 1 ? "" : "s"} late` : `Follow up ${shortDate(lead.due)}`;
+  const dot = state === "overdue" ? "bg-red-500" : state === "planned" ? "bg-emerald-500" : "bg-ink/25";
   const save = (due: string) => {
     s.patch("leads", lead.id, { due }, { area: "Quotes", projectId: "", act: due ? `set a follow-up for ${lead.name}` : `finished the follow-up for ${lead.name}`, to: due || "Done" });
     setOpen(false);
   };
   return (
-    <div className="absolute right-3 top-4">
-      <button type="button" aria-label={label} title={label} onClick={() => setOpen((v) => !v)} className={`flex h-5 w-5 items-center justify-center rounded-full ${tone}`}>
-        <Icon name="arrow" className="h-3 w-3" />
+    <div className="relative min-w-0 flex-1">
+      <button type="button" onClick={() => setOpen((v) => !v)} className={`-ml-1.5 flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium transition-colors hover:bg-ink/[0.06] ${state === "overdue" ? "text-red-700 dark:text-red-400" : "text-ink-soft"}`}>
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+        <span className="truncate">{label}</span>
       </button>
       {open && (
         <>
           <button type="button" aria-label="Close" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-7 z-50 w-60 rounded-xl border border-line bg-surface p-3 text-left shadow-xl">
+          <div className="absolute bottom-full left-0 z-50 mb-1 w-60 rounded-xl border border-line bg-surface p-3 text-left shadow-xl">
             <p className="text-sm font-semibold">Follow up</p>
             <input type="date" defaultValue={lead.due} id={`fu-${lead.id}`} className={`${field} mt-2`} aria-label="Follow-up date" />
             <div className="mt-3 flex gap-2">
@@ -134,8 +144,8 @@ export default function PipelinePage() {
       </div>
 
       {view === "board" ? (
-        <div className="-mx-4 overflow-x-auto px-4 pb-3 sm:-mx-8 sm:px-8">
-          <div className={`grid min-w-[56rem] gap-3 ${lost ? "grid-cols-5" : "grid-cols-4"}`}>
+        <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8">
+          <div className={`grid min-w-[60rem] items-start gap-4 ${lost ? "grid-cols-5" : "grid-cols-4"}`}>
             {columns.map((stage) => {
               const col = shown.filter((c) => c.stage === stage).sort((a, b) => (a.lead?.due || "9").localeCompare(b.lead?.due || "9"));
               const total = col.reduce((n, c) => n + valueOf(c), 0);
@@ -149,77 +159,73 @@ export default function PipelinePage() {
                   }}
                   onDragLeave={() => setOver((o) => (o === stage ? null : o))}
                   onDrop={(e) => drop(stage, e.dataTransfer.getData("text/plain"))}
-                  className={`flex min-h-[28rem] flex-col rounded-2xl border bg-tint/60 ${over === stage ? "border-ink" : "border-transparent"}`}
+                  className={`flex min-h-[26rem] flex-col rounded-2xl p-2 transition-colors ${over === stage ? "bg-ink/[0.07] ring-1 ring-inset ring-ink/25" : "bg-ink/[0.03]"}`}
                 >
-                  <header className="flex items-start justify-between gap-2 px-4 pb-3 pt-4">
-                    <div className="min-w-0">
-                      <h2 className="font-display text-lg font-extrabold leading-tight tracking-tight">{stage}</h2>
-                      <p className="mt-0.5 text-xs text-ink-soft">
-                        {col.length} job{col.length === 1 ? "" : "s"} · <span className="font-semibold tabular-nums">{moneyShort(total)}</span>
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-ink-soft/80">{HINT[stage]}</p>
-                    </div>
+                  <header className="flex items-center gap-2 px-2.5 pb-3 pt-2" title={HINT[stage]}>
+                    <span className={`h-2 w-2 rounded-full ${DOT[stage]}`} />
+                    <h2 className="text-sm font-semibold tracking-tight">{stage}</h2>
+                    <span className="text-xs tabular-nums text-ink-soft">{col.length}</span>
+                    <span className="ml-auto text-xs font-medium tabular-nums text-ink-soft">{total > 0 ? moneyShort(total) : ""}</span>
                     {stage === "Lead" && (
-                      <button type="button" aria-label="Add a lead" onClick={() => setOpen(null)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface text-ink-soft shadow-sm hover:text-ink">
+                      <button type="button" aria-label="Add a lead" onClick={() => setOpen(null)} className="-mr-1 flex h-6 w-6 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-ink/[0.08] hover:text-ink">
                         <Icon name="plus" className="h-4 w-4" />
                       </button>
                     )}
                   </header>
-                  <ul className="flex-1 space-y-2 px-2.5 pb-3">
-                    {col.length === 0 && <li className="px-2 py-8 text-center text-xs text-ink-soft">Nothing here</li>}
+                  <ul className="flex-1 space-y-2">
+                    {col.length === 0 && (
+                      <li className="mx-1 rounded-xl border border-dashed border-line px-3 py-8 text-center text-xs text-ink-soft">{stage === "Lead" ? "Add a lead to get started" : "Drag a job here"}</li>
+                    )}
                     {col.map((c) => {
                       const l = c.lead;
                       const p = c.project;
-                      const st = l ? followState(l, today) : "none";
-                      const q = l ? liveQuote(s.quotes, l.id) : undefined;
-                      const won = stage === "Accepted" || stage === "Job in progress";
                       const title = l?.name ?? p!.name;
                       const client = l?.client ?? p!.client;
                       const who = l?.owner ?? p!.manager;
+                      const q = l ? liveQuote(s.quotes, l.id) : undefined;
+                      const gaps = l ? startGaps(l).filter((g) => g !== "Start date") : [];
                       const body = (
                         <>
-                          <span className={`mb-2 block h-1 w-9 rounded-full ${l ? tagFor(l.source) : "bg-ink/25"}`} title={l?.source ?? "Project"} />
-                          <span className="block text-sm font-semibold leading-snug">{title}</span>
-                          <span className="mt-0.5 block truncate text-xs text-ink-soft">{client}</span>
-                          <span className="mt-2.5 flex items-center gap-2">
+                          <span className="block text-[15px] font-semibold leading-snug tracking-tight">{title}</span>
+                          <span className="mt-0.5 flex items-baseline justify-between gap-2 text-xs text-ink-soft"><span className="truncate">{client}</span>{q && <span className="shrink-0 font-medium tabular-nums">{q.number}</span>}</span>
+                          <span className="mt-3 flex items-end justify-between gap-2">
+                            <span className="font-display text-lg font-bold leading-none tabular-nums tracking-tight">{l ? moneyShort(leadValue(l, s.quotes)) : <span className="text-xs font-medium text-ink-soft">{p!.manager}</span>}</span>
                             <Avatar initials={initialsOf(who)} tone={1} />
-                            {l && <span className="text-sm font-bold tabular-nums">{moneyShort(leadValue(l, s.quotes))}</span>}
-                            {q && <span className="ml-auto text-[11px] font-semibold text-ink-soft">{q.number}</span>}
-                            {p && <span className="ml-auto text-[11px] font-bold text-emerald-700 dark:text-emerald-400">{p.status === "Starting" ? "Project" : p.status === "Handover" ? "Handover" : "Live project"}</span>}
                           </span>
-                          {stage === "Accepted" && (
-                            <span className="mt-1.5 block text-[11px] font-semibold text-ink-soft">
-                              {l?.plannedStart || p ? (
-                                <>
-                                  Starts {fmtDate(l?.plannedStart || p!.start)}
-                                  {l && startGaps(l).filter((g) => g !== "Start date").length > 0 && ` · needs ${startGaps(l).filter((g) => g !== "Start date").join(", ").toLowerCase()}`}
-                                </>
-                              ) : (
-                                "Set a start date"
-                              )}
-                            </span>
-                          )}
-                          {l && st !== "none" && <span className={`mt-1.5 block text-[11px] font-semibold ${st === "overdue" ? "text-red-700 dark:text-red-400" : "text-ink-soft"}`}>{st === "overdue" ? `${-daysUntil(l.due)} day${daysUntil(l.due) === -1 ? "" : "s"} late` : `Follow up ${fmtDate(l.due)}`}</span>}
                         </>
                       );
-                      const cls = "block w-full rounded-xl p-3 pr-10 text-left";
+                      const wrap = "block w-full rounded-t-xl px-3.5 pt-3.5 text-left";
+                      const foot =
+                        stage === "Lead" || stage === "Quoted" ? (
+                          l ? <FollowChip lead={l} today={today} /> : null
+                        ) : (
+                          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-ink-soft">
+                            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${stage === "Accepted" ? "bg-emerald-500" : p?.status === "Handover" ? "bg-amber-500" : "bg-sky-500"}`} />
+                            <span className="truncate">
+                              {stage === "Accepted"
+                                ? l?.plannedStart || p
+                                  ? `Starts ${shortDate(l?.plannedStart || p!.start)}${gaps.length ? ` · ${gaps.length} to settle` : ""}`
+                                  : "Set a start date"
+                                : p?.status === "Handover"
+                                  ? "Handover"
+                                  : "Live"}
+                            </span>
+                          </span>
+                        );
                       return (
-                        <li
-                          key={c.key}
-                          draggable
-                          onDragStart={(e) => e.dataTransfer.setData("text/plain", c.key)}
-                          className={`relative cursor-grab rounded-xl border shadow-sm active:cursor-grabbing ${st === "overdue" ? "border-red-400/50 bg-red-500/10" : won ? "border-emerald-500/30 bg-emerald-500/10" : "border-line bg-surface"}`}
-                        >
+                        <li key={c.key} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", c.key)} className="group cursor-grab rounded-xl border border-line bg-surface shadow-[0_1px_2px_oklch(0.2_0.02_255/0.06)] transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-ink/25 hover:shadow-[0_6px_18px_-10px_oklch(0.2_0.02_255/0.35)] active:cursor-grabbing">
                           {l ? (
-                            <button type="button" onClick={() => setOpen(l.id)} className={cls}>
+                            <button type="button" onClick={() => setOpen(l.id)} className={wrap}>
                               {body}
                             </button>
                           ) : (
-                            <Link href={`/dashboard/projects/${p!.id}`} draggable={false} className={cls}>
+                            <Link href={`/dashboard/projects/${p!.id}`} draggable={false} className={wrap}>
                               {body}
                             </Link>
                           )}
-                          {l && <FollowUp lead={l} today={today} stage={stage} />}
+                          <div className="mx-3.5 mt-3 flex items-center justify-between gap-2 border-t border-line py-1.5">
+                            {foot}
+                          </div>
                         </li>
                       );
                     })}
