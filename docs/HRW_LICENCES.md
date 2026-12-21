@@ -1,6 +1,6 @@
 # High risk work licences and role requirements (C17)
 
-Status: **H1 to H4 built**, each on its own stacked branch and pull request, awaiting review.
+Status: **H1 to H4 built and merged** (PRs #18 to #21).
 
 ## What this is
 
