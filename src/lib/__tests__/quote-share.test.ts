@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeShare, encodeShare, shareUrl, sharedTotals, snapshot } from "../quote-share";
-import { newLine, quoteTotals, type Lead, type Quote } from "../quotes";
+import { DEFAULT_EXCLUSIONS, DEFAULT_TERMS, newLine, quoteTotals, type Lead, type Quote } from "../quotes";
 
 const line = (id: string, section: string, qty: number, rate: number, description: string) => ({ ...newLine(section, id), qty, rate, description });
 const quote: Quote = {
@@ -25,6 +25,17 @@ describe("sharing a quote", () => {
     expect(code).toMatch(/^[zp][A-Za-z0-9_-]+$/);
     expect(await decodeShare(code)).toEqual(s);
     expect(shareUrl("https://x.test", code)).toBe(`https://x.test/q#${code}`);
+  });
+  it("still opens a link made before the packing", async () => {
+    const s = snapshot(quote, lead, company);
+    const old = `p${Buffer.from(JSON.stringify(s)).toString("base64url")}`;
+    expect(await decodeShare(old)).toEqual(s);
+  });
+  it("carries the standard terms as a marker", async () => {
+    const stock = snapshot({ ...quote, terms: DEFAULT_TERMS, exclusions: DEFAULT_EXCLUSIONS }, lead, company);
+    const back = await decodeShare(await encodeShare(stock));
+    expect(back).toEqual(stock);
+    expect((await encodeShare(stock)).length).toBeLessThan(450);
   });
   it("keeps the link short", async () => {
     const big = { ...quote, lines: Array.from({ length: 30 }, (_, i) => line(String(i), `Section ${i % 5}`, 2, 100 + i, `Item number ${i} with a fair description of the work`)) };

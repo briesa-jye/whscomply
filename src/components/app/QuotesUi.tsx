@@ -426,7 +426,7 @@ export function ShareSheet({ q, onClose }: { q: Quote; onClose: () => void }) {
   const lead = s.leads.find((l) => l.id === q.leadId);
   const c = s.settings.company;
   const [url, setUrl] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"" | "link" | "tidy">("");
 
   useEffect(() => {
     let live = true;
@@ -435,6 +435,25 @@ export function ShareSheet({ q, onClose }: { q: Quote; onClose: () => void }) {
       live = false;
     };
   }, [q, lead, c.name, c.abn, c.email, c.phone]);
+
+  const flash = (what: "link" | "tidy") => {
+    setCopied(what);
+    window.setTimeout(() => setCopied(""), 2000);
+  };
+  const linkText = `View and accept quote ${q.number} from ${c.name}`;
+
+  /** Pastes into an email or message as one short clickable line. Apps that only take plain text get the full link. */
+  const copyTidy = async () => {
+    const a = document.createElement("a");
+    a.href = url;
+    a.textContent = linkText;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([a.outerHTML], { type: "text/html" }), "text/plain": new Blob([url], { type: "text/plain" }) })]);
+    } catch {
+      await navigator.clipboard?.writeText(url);
+    }
+    flash("tidy");
+  };
 
   const subject = `Quote ${q.number} for ${q.title}`;
   const body = `Hi ${lead?.contact || lead?.client || ""},\n\nHere is your quote from ${c.name}. You can read it and accept it online:\n\n${url}\n\nIt holds until ${fmtDate(validUntil(q))}. Call or reply if you have any questions.\n\nKind regards\n${me.name}\n${c.name}`;
@@ -451,15 +470,23 @@ export function ShareSheet({ q, onClose }: { q: Quote; onClose: () => void }) {
               disabled={!url}
               onClick={() => {
                 void navigator.clipboard?.writeText(url);
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 2000);
+                flash("link");
               }}
               className={`${btnDark} disabled:opacity-40`}
             >
-              {copied ? "Copied" : "Copy link"}
+              {copied === "link" ? "Copied" : "Copy link"}
             </button>
           </div>
         </Field>
+        <div className="rounded-xl border border-line px-4 py-3">
+          <p className="text-sm text-ink-soft">Sending your own email? Copy it as a short line that pastes in like this:</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-semibold underline underline-offset-2">{linkText}</span>
+            <button type="button" disabled={!url} onClick={copyTidy} className={`${btnLight} disabled:opacity-40`}>
+              {copied === "tidy" ? "Copied" : "Copy as short link"}
+            </button>
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           <a href={url ? mail : undefined} aria-disabled={!url} className={`${btnLight} ${url ? "" : "pointer-events-none opacity-40"}`}>
             Email it to {lead?.email ? lead.email : "the client"}
