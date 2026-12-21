@@ -186,6 +186,7 @@ export function FormBuilder({ initial, published, onClose, kinds, backLabel = "B
         <button type="button" onClick={onClose} className="text-sm font-semibold underline">{backLabel}</button>
         <div className="flex flex-wrap items-center gap-2">
           {def.source.kind === "template" && <Pill tone="neutral">Started from {def.source.name}</Pill>}
+          {def.source.kind === "ai-import" && <Pill tone="neutral">Imported{def.source.fileName ? ` from ${def.source.fileName}` : ""}</Pill>}
           <Pill tone={published ? "ok" : "neutral"}>{published ? `Version ${published.version}, in use` : "Draft"}</Pill>
           <button type="button" className={btnLight} onClick={() => { setPreview(!preview); setChecked(null); setAnswers({}); }}>{preview ? "Back to editing" : "Preview"}</button>
           {!editing && <button type="button" className={btnLight} onClick={saveDraft}>Save draft</button>}

@@ -13,6 +13,7 @@ export type AiTask =
   | "investigate"
   | "scan"
   | "template"
+  | "formImport"
   | "beautify"
   | "scanNotes"
   | "defect"

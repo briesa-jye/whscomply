@@ -10,11 +10,13 @@ import { fmtDate } from "@/lib/format";
 import { allFields, answerText, archive, draftOf, isUsable, runReport, runSummary, unarchive, visibleFields, type FormDefinition } from "@/lib/form-engine";
 import { copyOf, newDraft, startFrom, STARTERS } from "@/lib/form-library";
 import { FormBuilder } from "@/components/app/FormBuilder";
+import { FormImport } from "@/components/app/FormImport";
 import { Fill } from "./Fill";
 
 type View =
   | { kind: "home" }
   | { kind: "choose" }
+  | { kind: "import" }
   | { kind: "build"; initial: FormDefinition; published?: FormDefinition }
   | { kind: "fill"; template?: FormDefinition; run?: FormRun };
 
@@ -79,6 +81,12 @@ export default function FormsPage() {
             <p className="mt-1 flex-1 text-sm text-ink-soft">Start empty and add your own questions.</p>
             <div className="mt-4"><button type="button" onClick={() => setView({ kind: "build", initial: newDraft() })} className={btnDark}>Start blank</button></div>
           </li>
+          <li className="flex flex-col rounded-2xl border border-line bg-surface p-5">
+            <div className="mb-2 flex items-center gap-2"><Pill tone="neutral">Import</Pill></div>
+            <p className="font-bold">Bring in your own form</p>
+            <p className="mt-1 flex-1 text-sm text-ink-soft">Upload a Word file, a PDF or a photo, or paste the text. It is rebuilt as a form you can change.</p>
+            <div className="mt-4"><button type="button" onClick={() => setView({ kind: "import" })} className={btnLight}>Import a form</button></div>
+          </li>
           {STARTERS.map((st) => (
             <li key={st.id} className="flex flex-col rounded-2xl border border-line bg-surface p-5">
               <div className="mb-2 flex items-center gap-2"><Pill tone="neutral">Starter</Pill></div>
@@ -88,6 +96,13 @@ export default function FormsPage() {
             </li>
           ))}
         </ul>
+      </>
+    );
+  if (view.kind === "import")
+    return (
+      <>
+        <PageHeading title="Import a form" sub="Bring in a form your company already uses, as a Word file, a PDF, a photo or pasted text." />
+        <FormImport purpose="form" backLabel="Back to forms" onClose={home} onDraft={(d) => setView({ kind: "build", initial: d })} />
       </>
     );
   if (view.kind === "build")
@@ -111,9 +126,12 @@ export default function FormsPage() {
         title="Forms"
         sub="Checklists and inspections you build yourself. Add pass or fail checks, required photos and signatures, and failed items become actions."
         actions={
-          <button type="button" onClick={() => setView({ kind: "choose" })} className={btnDark}>
-            <Icon name="plus" className="h-4 w-4" /> Build a form
-          </button>
+          <>
+            <button type="button" onClick={() => setView({ kind: "import" })} className={btnLight}>Import a form</button>
+            <button type="button" onClick={() => setView({ kind: "choose" })} className={btnDark}>
+              <Icon name="plus" className="h-4 w-4" /> Build a form
+            </button>
+          </>
         }
       />
       <TabBar label="Forms view" options={["Forms", "Completed"] as const} value={tab} onChange={setTab} />
@@ -138,6 +156,7 @@ export default function FormsPage() {
                     <p className="font-bold">{t.name}</p>
                     <p className="mt-1 flex-1 text-sm text-ink-soft">{t.description}</p>
                     {t.source.kind === "template" && <p className="mt-1 text-xs text-ink-soft">Started from {t.source.name}</p>}
+                    {t.source.kind === "ai-import" && <p className="mt-1 text-xs text-ink-soft">Imported{t.source.fileName ? ` from ${t.source.fileName}` : ""} and checked</p>}
                     <div className="mt-4 flex items-center gap-2">
                       {usable && <button type="button" onClick={() => setView({ kind: "fill", template: t })} className={btnDark}>Fill in</button>}
                       {t.status === "draft" && <button type="button" onClick={() => setView({ kind: "build", initial: t })} className={btnDark}>Continue editing</button>}
