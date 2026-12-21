@@ -6,7 +6,10 @@ import { Icon } from "@/components/Icons";
 import { usePortal } from "@/components/portal/usePortal";
 import { btnDark, btnLight, Card, CardHead, PageHeading, Pill } from "@/components/app/ui";
 import { todayISO } from "@/lib/format";
+import { SharedWith } from "@/components/app/SharedWith";
 import { LEVEL_TEXT, passportFor, passportText } from "@/lib/passport";
+import { holdersOf } from "@/lib/shared-with";
+import { useStore } from "@/components/app/DemoStore";
 
 const tone = { ready: "green", nearly: "amber", "not-ready": "red" } as const;
 const itemTone = { ok: "green", watch: "amber", missing: "red" } as const;
@@ -14,6 +17,7 @@ const itemText = { ok: "In order", watch: "Check", missing: "Missing" } as const
 
 export default function PortalPassport() {
   const p = usePortal();
+  const store = useStore();
   const [copied, setCopied] = useState(false);
   const pass = useMemo(() => (p.sub ? passportFor(p.sub, p.crew, p.warn) : null), [p.sub, p.crew, p.warn]);
   if (!p.sub || !pass) return null;
@@ -67,6 +71,9 @@ export default function PortalPassport() {
             ))}
           </ul>
         </Card>
+        <div className="print:hidden">
+          <SharedWith holders={holdersOf(store.settings.company.name, p.myInvites)} />
+        </div>
         <p className="text-xs text-ink-soft print:hidden">A passport link a builder can open on their own, and builders asking for it directly, come with accounts when WHSCOMPLY moves from the demo to live data. Until then, copy it or save it as a PDF and send that.</p>
       </div>
     </>
