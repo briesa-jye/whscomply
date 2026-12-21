@@ -1,3 +1,4 @@
+import { classesMeet, licencesForRole, minimumText } from "./worker-roles";
 import type { ProjectDetails } from "./projects";
 import type { Invoice } from "./billing";
 import { newPlantChecks } from "./plant-types";
@@ -94,6 +95,17 @@ export type Ticket = {
   expires: string | null;
   /** the card or certificate itself */
   files?: Attachment[];
+  /** the licence classes on the card, for example ["RB", "RI"]. Absent on cards recorded before classes were asked for. */
+  classes?: string[];
+};
+
+/** A worker who was added through onboarding. The record stays "not finished" until their details are in. */
+export type WorkerOnboarding = {
+  addedBy: string;
+  addedAt: string;
+  completedAt?: string;
+  /** who finished it: the worker, or the person who entered it for them */
+  completedBy?: string;
 };
 
 export type Worker = {
@@ -106,6 +118,8 @@ export type Worker = {
   projects: string[];
   tickets: Ticket[];
   inducted: string[];
+  /** absent for workers who were on file before onboarding existed */
+  onboarding?: WorkerOnboarding;
 };
 
 export type SubDoc = {
@@ -1502,7 +1516,7 @@ export const hasWhiteCard = (w: Pick<Worker, "tickets">) =>
  * and the assistant, so every route applies the same rules.
  */
 export function approvalBlockers(
-  w: Pick<Worker, "tickets"> & Partial<Pick<Worker, "role">>,
+  w: Pick<Worker, "tickets"> & Partial<Pick<Worker, "role" | "onboarding">>,
   sub?: Pick<Subcontractor, "approved">,
   /** false when the subcontractor's SWMS and SDS onboarding for this site is not approved */
   siteOk = true,
@@ -1512,6 +1526,11 @@ export function approvalBlockers(
   const out: string[] = [];
   if (sub && !sub.approved) out.push("Contractor not approved");
   if (sub && !siteOk) out.push("Site onboarding not approved");
+  // a worker added through onboarding has not given their white card and licences yet
+  if (w.onboarding && !w.onboarding.completedAt) {
+    out.push("Onboarding not finished");
+    return out;
+  }
   if (!hasWhiteCard(w)) out.push("No white card on file");
   const lapsed = w.tickets.filter((t) => expiryOf(t.expires, 0) === "expired");
   if (lapsed.length) out.push(lapsed.length === 1 ? "Expired ticket" : "Expired tickets");
@@ -1520,27 +1539,27 @@ export function approvalBlockers(
   return out;
 }
 
-/** The licence a job title needs before the person does that work. Matched on the words in the role. */
-export const ROLE_TICKETS: { match: RegExp; kind: string; label: string }[] = [
-  { match: /scaffold/i, kind: "High risk work licence, scaffolding", label: "scaffolding licence" },
-  { match: /dogg?man|dogger/i, kind: "High risk work licence, dogging", label: "dogging licence" },
-  { match: /rigger/i, kind: "High risk work licence, rigging", label: "rigging licence" },
-  { match: /crane/i, kind: "High risk work licence, crane", label: "crane licence" },
-  { match: /ewp|elevated work platform/i, kind: "High risk work licence, EWP", label: "EWP licence" },
-  { match: /forklift/i, kind: "High risk work licence, forklift", label: "forklift licence" },
-  { match: /electrician/i, kind: "Electrical licence", label: "electrical licence" },
-  { match: /plumber/i, kind: "Plumbing licence", label: "plumbing licence" },
-];
-
 /** Licences the person's role needs that they do not hold, or that have expired. Empty when they are covered. */
 export function roleBlockers(w: Partial<Pick<Worker, "role">> & Pick<Worker, "tickets">): string[] {
   if (!w.role) return [];
   const out: string[] = [];
-  for (const r of ROLE_TICKETS) {
-    if (!r.match.test(w.role)) continue;
+  for (const r of licencesForRole(w.role)) {
+    const name = `${r.label[0].toUpperCase()}${r.label.slice(1)}`;
     const held = w.tickets.filter((t) => t.kind === r.kind);
-    if (held.length === 0) out.push(`No ${r.label} on file`);
-    else if (held.every((t) => expiryOf(t.expires, 0) === "expired")) out.push(`${r.label[0].toUpperCase()}${r.label.slice(1)} expired`);
+    if (held.length === 0) {
+      out.push(`No ${r.label} on file`);
+      continue;
+    }
+    const valid = held.filter((t) => expiryOf(t.expires, 0) !== "expired");
+    if (valid.length === 0) {
+      out.push(`${name} expired`);
+      continue;
+    }
+    // a card from before classes were recorded is accepted; otherwise the classes held have to be enough
+    if (valid.some((t) => t.classes === undefined)) continue;
+    const classes = valid.flatMap((t) => t.classes ?? []);
+    if (!classesMeet(r, classes))
+      out.push(r.minimum ? `${name} class is below ${minimumText(r)}` : `${name} has no class recorded`);
   }
   return out;
 }

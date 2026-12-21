@@ -1,5 +1,7 @@
 "use client";
 
+import { RoleField } from "@/components/app/RoleField";
+import { classedLicence } from "@/lib/worker-roles";
 import { MultiSelect } from "@/components/app/MultiSelect";
 import { AssigneeField } from "@/components/app/AssigneeField";
 import { prepareImage } from "@/lib/files";
@@ -1275,11 +1277,12 @@ export function WorkerForm({
   const store = useScope();
   const { addWorker, subs, scopeId, all, projects: every } = store;
   const [full, setFull] = useState<string | null>(null);
+  const [role, setRole] = useState("");
   const projects = every.filter((p) => !p.closedAt);
   return (
     <Shell
       title="Add a worker"
-      sub="Add their white card and licences once they are on file"
+      sub="Their white card and licences are put on file in onboarding, which the worker or you finish from Workers and tickets"
       onClose={onClose}
     >
       <form
@@ -1290,9 +1293,10 @@ export function WorkerForm({
             .map((p) => p.id);
           const reason = workerCapReason(store, g("company"), picked);
           if (reason) return setFull(reason);
+          if (!role.trim()) return setFull("Choose their role.");
           const id = addWorker({
             name: g("name"),
-            role: g("role"),
+            role: role.trim(),
             company: g("company"),
             phone: g("phone"),
             projects: picked,
@@ -1311,7 +1315,7 @@ export function WorkerForm({
           <input name="name" required className={field} />
         </Field>
         <Field label="Role or trade">
-          <input name="role" required className={field} />
+          <RoleField value={role} onChange={setRole} />
         </Field>
         <Field label="Employer">
           <Select name="company" defaultValue="own" className={field}>
@@ -1365,10 +1369,12 @@ export function TicketForm({
 }: {
   name: string;
   onClose: () => void;
-  onSave: (t: { kind: string; number: string; expires: string | null }) => void;
+  onSave: (t: { kind: string; number: string; expires: string | null; classes?: string[] }) => void;
 }) {
   const ai = useAi();
   const [kind, setKind] = useState(TICKET_KINDS[0]);
+  const [classes, setClasses] = useState<string[]>([]);
+  const lic = classedLicence(kind);
   const [number, setNumber] = useState("");
   const [expires, setExpires] = useState("");
   const [note, setNote] = useState("");
@@ -1397,7 +1403,8 @@ export function TicketForm({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onSave({ kind, number, expires: expires || null });
+          if (lic && classes.length === 0) return;
+          onSave({ kind, number, expires: expires || null, ...(lic ? { classes } : {}) });
           onClose();
         }}
         className="grid gap-4 sm:grid-cols-2"
@@ -1438,6 +1445,29 @@ export function TicketForm({
             ))}
           </Select>
         </Field>
+        {lic?.classes && (
+          <fieldset className="sm:col-span-2">
+            <legend className="text-sm font-medium">
+              Class <span className="font-normal text-ink-soft">tick every one on the card</span>
+            </legend>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {lic.classes.map((c) => (
+                <label key={c.code} className="flex items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={classes.includes(c.code)}
+                    onChange={(e) => setClasses(e.target.checked ? [...classes, c.code] : classes.filter((x) => x !== c.code))}
+                    className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                  />
+                  <span>
+                    <span className="font-semibold">{c.code}</span> <span className="text-ink-soft">{c.label}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {classes.length === 0 && <p className="mt-1.5 text-xs font-semibold">Tick at least one class.</p>}
+          </fieldset>
+        )}
         <Field label="Number">
           <input
             required

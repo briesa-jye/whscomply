@@ -77,6 +77,17 @@ export default function MyProfile() {
         {writing && <NoteModal onClose={() => setWriting(false)} />}
       </div>
 
+      {me.onboarding && !me.onboarding.completedAt && (
+        <Card>
+          <CardHead title="Finish your onboarding" sub="Your white card and the licences your role needs are not on file yet, so you cannot be approved for site." right={<Pill tone="owed">Details needed</Pill>} />
+          <div className="p-5">
+            <Link href="/me/onboarding" className={btnDark}>
+              Start my onboarding
+            </Link>
+          </div>
+        </Card>
+      )}
+
       <MyWork names={[me.name]} title="Assigned to you" plain />
 
       <Card>
@@ -135,7 +146,10 @@ export default function MyProfile() {
               >
                 <span className="min-w-0">
                   <span className="block font-semibold">{t.kind}</span>
-                  <span className="block text-xs text-ink-soft">{t.number}</span>
+                  <span className="block text-xs text-ink-soft">
+                    {t.classes?.length ? `Class ${t.classes.join(", ")} · ` : ""}
+                    {t.number}
+                  </span>
                 </span>
                 <ExpiryPill expires={t.expires} warn={s.settings.warnDays} />
               </li>

@@ -323,9 +323,9 @@ export const GUIDES = {
   ],
   "workers-tickets": create({
     path: "/dashboard/people", nav: "Workers and tickets", button: "Add worker",
-    fieldsTitle: "Enter the worker", fieldsText: "Name, trade and who employs them.",
-    fields: [{ f: "Full name", say: "Their name" }, { f: "Role or trade", say: "Their trade" }, { f: "Employer", say: "Direct or subcontractor" }],
-    save: "Add worker", saveTitle: "Tick their sites and add", saveText: "Choose the projects they work on. Open the worker afterwards to add their tickets and licences.",
+    fieldsTitle: "Enter the worker", fieldsText: "Name, mobile and role. The role decides which licences are asked for.",
+    fields: [{ f: "Full name", say: "Their name" }, { f: "Mobile", say: "Where their onboarding link goes" }, { f: "Role", say: "Decides the licences asked for" }, { f: "Employer", say: "Direct or subcontractor" }],
+    save: "Add worker and start onboarding", saveTitle: "Add them and start onboarding", saveText: "The worker, or you, then puts in the white card and the licences the role needs, with a photo of each.",
   }),
   reports: [
     { title: "Open Reports", text: "Compliance, incidents and hours in one place.", go: "/dashboard/reports", marks: [menu("Reports"), { h: "Compliance", say: "See where you stand" }] },

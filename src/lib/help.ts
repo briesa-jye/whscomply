@@ -919,13 +919,34 @@ Choose **Record drill or check** for evacuation drills, warden checks, first aid
     summary: "Keep every white card and licence on file, with expiry alerts.",
     open: { href: "/dashboard/people", label: "Open workers" },
     body: `## Add a worker
-Choose **Add worker**, enter their role and employer, and tick the projects they work on.
+Choose **Add worker**. Enter their name, mobile and role, choose their employer (your own staff or a subcontractor) and the projects they work on. Adding a worker starts their onboarding: see **Worker onboarding**.
 
 ## Tickets
 Open a worker and choose **Add ticket**. You can photograph a white card or licence and the AI reads the type, number and expiry, and warns you if the name does not match. White cards do not expire: leave the date blank.
 
 ## Expiry
 Tickets that expire within your warning window show as expiring, and expired ones block sign-on at the gate. The **Training matrix** shows who holds which competency.`,
+  },
+  {
+    id: "worker-onboarding",
+    title: "Worker onboarding",
+    category: "People",
+    icon: "id",
+    summary: "Every worker puts their white card and the licences their role needs on file, with a photo of each.",
+    open: { href: "/dashboard/people", label: "Open workers" },
+    body: `## Who adds workers
+You add your own staff and any subcontractor's workers from **Workers and tickets**. A subcontractor adds its own crew from **My crew** in its portal. Either way you only enter a name, a mobile and a role.
+
+## What the worker is asked for
+The role decides it. Everyone needs a **white card**. A rigger also needs a rigging licence at basic rigging (RB) or higher, a scaffolder a scaffolding licence at basic scaffolding (SB) or higher, and a crane operator a crane licence with the crane class they hold. Dogging, EWP, forklift, electrical and plumbing roles each need their licence. Every card needs its number, an expiry date (not the white card) and a photo, and licences with classes need the class ticked.
+
+## Who fills it in
+The worker does, from the link you send them. Or you enter it for them from their cards: open the worker and choose **Open onboarding**. Until it is finished the worker cannot be approved for a site or signed on, and shows as **Onboarding needed**.
+
+## Good to know
+- In the demo the link opens in the browser that made it. Real accounts will send it by SMS.
+- Your own requirements (Settings, Requirements) are asked on top of these.
+- A role you type in yourself still asks for the licence if it uses the same words, for example "Scaffold supervisor".`,
   },
   {
     id: "inductions",
