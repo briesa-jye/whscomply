@@ -46,7 +46,7 @@ export function ProjectSwitcher() {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 max-w-[13rem] items-center gap-2 rounded-full border border-line bg-surface pl-3 pr-2.5 text-sm font-semibold hover:bg-tint sm:max-w-[17rem]"
+        className="flex h-10 w-full min-w-0 max-w-[13rem] items-center gap-2 rounded-full border border-line bg-surface pl-3 pr-2.5 text-sm font-semibold hover:bg-tint sm:max-w-[17rem]"
       >
         <Icon name="building" className="h-4 w-4 shrink-0 text-ink-soft" />
         <span className="truncate">

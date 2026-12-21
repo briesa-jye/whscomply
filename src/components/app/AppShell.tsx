@@ -426,12 +426,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           <ProjectSwitcher />
           <GlobalSearch className="hidden max-w-md flex-1 md:block" />
-          <span className="ml-auto flex items-center gap-2 sm:gap-3">
+          <span className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
             <span className="hidden rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft xl:inline">
               Sample data
             </span>
             {/* on a phone this replaces the banner, which took a line of every screen */}
-            <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[11px] font-bold lg:hidden">Demo</span>
+            <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[11px] font-bold max-[30rem]:hidden lg:hidden">Demo</span>
             <Link
               href="/dashboard/quotes"
               aria-label="Quotes"
