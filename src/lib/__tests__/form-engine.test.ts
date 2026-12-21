@@ -7,7 +7,6 @@ import {
   INSPECTION_TEMPLATES,
   seedForms,
   seedMeetingTemplates,
-  type FormRun,
   type Inspection,
   type TemplateSection,
 } from "../data";
@@ -104,7 +103,7 @@ describe("parity with the Forms module", () => {
   it("the report is word for word the old one", () => {
     const t = seedForms[0];
     const [, answers] = fills(t.sections).slice(1);
-    const run: FormRun = {
+    const run = {
       id: "r1",
       projectId: "p",
       templateId: t.id,
@@ -113,7 +112,7 @@ describe("parity with the Forms module", () => {
       location: "Level 2",
       by: "Sam",
       date: "2026-06-10",
-      status: "Complete",
+      status: "Complete" as const,
       answers,
       raised: 2,
     };
@@ -351,9 +350,9 @@ describe("the new field types", () => {
     expect(answerText(table, { value: "", rows: [{ h: "a" }] })).toBe("1 row");
   });
 
-  it("notes are on for pass or fail and yes or no unless set otherwise", () => {
+  it("notes are on for pass or fail unless set otherwise", () => {
     expect(noteAllowed(f({ id: "a", type: "passfail" }))).toBe(true);
-    expect(noteAllowed(f({ id: "a", type: "yesno" }))).toBe(true);
+    expect(noteAllowed(f({ id: "a", type: "yesno" }))).toBe(false);
     expect(noteAllowed(f({ id: "a", type: "text" }))).toBe(false);
     expect(noteAllowed(f({ id: "a", type: "text", allowNote: true }))).toBe(true);
     expect(noteAllowed(f({ id: "a", type: "passfail", allowNote: false }))).toBe(false);

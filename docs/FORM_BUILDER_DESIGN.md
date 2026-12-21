@@ -1,6 +1,6 @@
 # Form builder: design (C16)
 
-Status: **F1 (engine and converters) built; F2 onward not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
+Status: **F1 (engine and converters) and F2 (builder) built; F3 onward not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
 
 ## What exists today
 
@@ -73,3 +73,15 @@ A small library of basic forms per purpose (site safety walk, scaffold, excavati
 - Old records: an inspection's results and a meeting's answers convert to engine answers and back (a ticked item is `done` in meetings and `yes` here). A blank meeting answer is treated as not answered.
 - New: show-only-if (one level, a hidden field hides what depends on it, loops cannot hang), pick several, tables with required and numeric cells, time, instruction text, number range and unit, plain-words problems, versioning (draft, publish, next version only when something changed, archive and restore), snapshots that are copies.
 - Not in F1: storing definitions (`formDefs`) and the v15 storage bump. They arrive with F2, when something first reads them.
+
+## F2 as built
+
+Branch `overhaul/form-builder-ui`, stacked on F1. Forms only: the builder makes purpose `form`. Inspections, pre-starts and toolbox talks keep their own editors until F3.
+
+- **Store:** a new `formDefs` list in the saved workspace. A saved workspace with none gets its forms carried over unchanged as published version 1 (same ids, so filled-in forms still link). No storage key bump: the existing fill-in-what's-missing step does it, so nobody's data resets. The older `forms` list is kept in step on every save (published forms only, anything it cannot hold left out), so the change can be rolled back by reverting the code.
+- **Builder** (`forms/Builder.tsx`, full page): all 13 answer types, heading and instruction text, hint, note box, photo on fail, number unit and range, answers to pick from, table columns, show-only-if, move and remove for questions, sections and columns, Preview (fill it in and check the answers, nothing saved), and the list of what is wrong before publishing.
+- **Drafts and versions:** a new form is a draft (saved, not usable) until published. Editing a published form works on a copy in the screen; the published version stays in use until Publish changes, which makes the next version, and does nothing if nothing changed. A draft of an already-published form is not saved between visits (discard or publish). Runs record the version and keep their snapshot.
+- **Starters:** the six built-in inspection checklists (existing wording) and two generic layouts (hazard and control table, sign-on sheet) with no checklist wording. Nothing in them states what a law or scheme requires. Levi still to confirm the starter list.
+- **Forms page:** state labels (Draft, version, Archived), Continue editing, Copy (makes a draft), Archive and Restore, Delete, and the completed list shows the version and the new answer types (tables listed under their question).
+- **Fill:** one shared body for filling in and previewing, with show-only-if, tables, pick several, time, number units and ranges, and headings.
+- **Not in F2:** who may build and publish (anyone who can open Forms, as today), forms across purposes, import.

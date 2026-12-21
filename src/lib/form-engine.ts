@@ -84,7 +84,7 @@ export type FormField = {
   options?: string[];
   /** on a pass or fail field: a failed answer needs a photo */
   photoOnFail?: boolean;
-  /** a note box under the answer. Left out means yes for pass or fail and yes or no, otherwise no. */
+  /** a note box under the answer. Left out means yes for pass or fail, otherwise no. */
   allowNote?: boolean;
   showIf?: ShowIf;
   /** number fields */
@@ -151,7 +151,7 @@ export const allFields = (sections: FormSection[]): FormField[] => sections.flat
 /** A field takes an answer unless it is only text on the page. */
 export const takesAnswer = (f: FormField) => f.type !== "heading";
 
-export const noteAllowed = (f: FormField) => f.allowNote ?? (f.type === "passfail" || f.type === "yesno");
+export const noteAllowed = (f: FormField) => f.allowNote ?? f.type === "passfail";
 
 const present = (a?: Answer) => {
   if (!a) return "";
