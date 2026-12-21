@@ -602,6 +602,7 @@ export type AuditArea =
   | "Drawings"
   | "Forms"
   | "Submittals"
+  | "Quotes"
   | "Timesheets"
   | "Environment"
   | "Photos"

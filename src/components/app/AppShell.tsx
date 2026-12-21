@@ -126,6 +126,19 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
   },
 ];
 
+/** The sidebar while quoting: the sales side of the business, with a way back to the dashboard. */
+const QUOTE_GROUPS: { label?: string; items: NavItem[] }[] = [
+  { items: [{ href: "/dashboard/quotes", label: "Overview", icon: "grid" }] },
+  {
+    label: "Pipeline",
+    items: [
+      { href: "/dashboard/quotes/pipeline", label: "Leads and jobs", icon: "users" },
+      { href: "/dashboard/quotes/list", label: "Quotes", icon: "file" },
+    ],
+  },
+  { label: "Library", items: [{ href: "/dashboard/quotes/rates", label: "Rate library", icon: "list" }] },
+];
+
 const ENV_ITEM: NavItem = { href: "/dashboard/environment", label: "Environment and waste", icon: "leaf" };
 
 /** Every navigation group, in sidebar order. Also used by the More page on phones. */
@@ -175,6 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [ready, settings.account, router]);
 
   const inAssistant = pathname.startsWith("/dashboard/assistant");
+  const inQuotes = pathname.startsWith("/dashboard/quotes");
   // in the installed app a pinch would leave the screen dragging around. A browser keeps its zoom.
   useEffect(() => {
     if (!navigator.userAgent.includes("WHSCOMPLYiOS")) return;
@@ -195,12 +209,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     else router.push(`/${segments.slice(0, -1).join("/")}`);
   };
 
+  // a quote open for editing belongs under Quotes in the quoting menu
+  const quoteHref =
+    pathname === "/dashboard/quotes" ? "/dashboard/quotes" : pathname.startsWith("/dashboard/quotes/pipeline") ? "/dashboard/quotes/pipeline" : pathname.startsWith("/dashboard/quotes/rates") ? "/dashboard/quotes/rates" : "/dashboard/quotes/list";
   const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+    inQuotes ? href === quoteHref : href === "/dashboard" ? pathname === href : pathname.startsWith(href);
   // The Environment and waste link is always shown. Until the module is switched on, its page explains it and offers the switch.
-  const groups = GROUPS.flatMap((g) =>
-    g.label === "Hazardous chemicals" ? [g, { label: "Environment", items: [ENV_ITEM] }] : [g],
-  );
+  const groups = inQuotes
+    ? QUOTE_GROUPS
+    : GROUPS.flatMap((g) => (g.label === "Hazardous chemicals" ? [g, { label: "Environment", items: [ENV_ITEM] }] : [g]));
   // the most specific match, so Plant onboarding is not also read as Plant register
   const current = groups
     .flatMap((g) => g.items)
@@ -224,10 +241,27 @@ export function AppShell({ children }: { children: ReactNode }) {
         />
       </Link>
 
-      <div className="mx-3 shrink-0 rounded-xl border border-line bg-surface px-3 py-2.5">
-        <p className="truncate text-sm font-bold">{settings.company.name}</p>
-        <p className="text-xs text-ink-soft">Demo workspace</p>
-      </div>
+      {inQuotes ? (
+        <div className="mx-3 shrink-0 rounded-xl border border-line bg-surface p-1.5">
+          <div className="flex items-center gap-2.5 px-2 py-1.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-ink">
+              <Icon name="clipboard" className="h-[18px] w-[18px]" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold">Quotes</span>
+              <span className="block truncate text-xs text-ink-soft">Pipeline and pricing</span>
+            </span>
+          </div>
+          <Link href="/dashboard" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold text-ink-soft hover:bg-tint hover:text-ink">
+            <Icon name="arrow" className="h-4 w-4 rotate-180" /> Back to dashboard
+          </Link>
+        </div>
+      ) : (
+        <div className="mx-3 shrink-0 rounded-xl border border-line bg-surface px-3 py-2.5">
+          <p className="truncate text-sm font-bold">{settings.company.name}</p>
+          <p className="text-xs text-ink-soft">Demo workspace</p>
+        </div>
+      )}
 
       <div className="mx-3 mt-3 shrink-0 md:hidden">
         <GlobalSearch
@@ -396,6 +430,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             {/* on a phone this replaces the banner, which took a line of every screen */}
             <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[11px] font-bold lg:hidden">Demo</span>
+            <Link
+              href="/dashboard/quotes"
+              aria-label="Quotes"
+              aria-current={inQuotes ? "page" : undefined}
+              className={`flex h-9 items-center gap-2 rounded-full bg-accent px-3.5 text-sm font-bold text-ink transition-colors hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${inQuotes ? "ring-2 ring-ink/20" : ""}`}
+            >
+              <Icon name="clipboard" className="h-4 w-4" />
+              <span className="max-sm:hidden">Quotes</span>
+            </Link>
             <NotificationsBell />
             <AccountMenu
               name={me.name}

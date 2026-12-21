@@ -85,6 +85,8 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       words: "revisions plans sheets",
     },
     { title: "My work", href: "/dashboard/my-work", icon: "check", words: "assigned to me tasks to do mine" },
+    { title: "Quotes", href: "/dashboard/quotes", icon: "clipboard", words: "quote estimate pipeline leads sales tender price" },
+    { title: "Rate library", href: "/dashboard/quotes/rates", icon: "list", words: "rates prices cost codes quoting" },
     { title: "Submittals", href: "/dashboard/submittals", icon: "clipboard", words: "shop drawings samples product data approval review" },
     { title: "Forms and inspections", href: "/dashboard/forms", icon: "check", words: "checklist builder template pass fail photo signature" },
     { title: "Timesheets", href: "/dashboard/timesheets", icon: "clock", words: "hours payroll approve gate overtime" },

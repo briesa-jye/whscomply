@@ -154,6 +154,9 @@ import { emptyEnv, type EnvState } from "@/lib/env/types";
 import type { DemoUser } from "@/lib/demo-accounts";
 import { demoWorkspace } from "@/lib/demo-workspace";
 
+import type { Lead, Quote, RateItem } from "@/lib/quotes";
+import { seedLeads, seedQuotes, seedRates } from "@/lib/quotes-seed";
+
 const KEY = "whscomply-demo-v14";
 
 export const ALL = "all";
@@ -193,6 +196,10 @@ type Saved = {
   forms: FormTemplate[];
   formRuns: FormRun[];
   submittals: Submittal[];
+  /** sales: jobs being chased, the quotes written for them and the rates used to price them */
+  leads: Lead[];
+  quotes: Quote[];
+  rates: RateItem[];
   timesheets: TimesheetApproval[];
   schedules: InspectionSchedule[];
   invites: Invite[];
@@ -250,6 +257,9 @@ const SEED: Saved = {
   forms: seedForms,
   formRuns: [],
   submittals: seedSubmittals,
+  leads: seedLeads,
+  quotes: seedQuotes,
+  rates: seedRates,
   timesheets: [],
   schedules: seedSchedules,
   invites: seedInvites,
@@ -344,6 +354,9 @@ function migrate(p: Saved): Saved {
     forms: p.forms ?? seedForms,
     formRuns: p.formRuns ?? [],
     submittals: p.submittals ?? seedSubmittals,
+    leads: p.leads ?? seedLeads,
+    quotes: p.quotes ?? seedQuotes,
+    rates: p.rates ?? seedRates,
     timesheets: p.timesheets ?? [],
     gateLog: p.gateLog ?? [],
     siteRequests: p.siteRequests ?? [],
@@ -963,6 +976,9 @@ export type Coll =
   | "forms"
   | "formRuns"
   | "submittals"
+  | "leads"
+  | "quotes"
+  | "rates"
   | "timesheets"
   | "schedules";
 type Rec<K extends Coll> = Saved[K][number];
