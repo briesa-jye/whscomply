@@ -457,6 +457,7 @@ export const AGENT_TOOLS: AgentTool[] = [
         date: iso("Date."),
         presenter: str("Who runs it."),
         notes: str("Key points or agenda."),
+        template: str("Optional: the name or id of a published template of that type from list_forms. Defaults to the default template."),
       },
       required: ["project_id", "topic", "date"],
     },
@@ -668,7 +669,7 @@ export const AGENT_TOOLS: AgentTool[] = [
     name: "start_inspection",
     write: true,
     description:
-      "Start an inspection from a checklist. The checklist is created blank for a person to complete on site: you cannot record results.",
+      "Start an inspection from a checklist (see list_forms for the published checklists). The checklist is created blank for a person to complete on site: you cannot record results.",
     input_schema: {
       type: "object",
       properties: {
@@ -679,6 +680,93 @@ export const AGENT_TOOLS: AgentTool[] = [
         inspector: str("Who will carry it out."),
       },
       required: ["project_id", "kind", "inspector"],
+    },
+  },
+  {
+    name: "list_forms",
+    write: false,
+    description:
+      "List the forms, inspection checklists and pre-start, toolbox talk and meeting templates the business has built, with id, type, status (draft, published or archived), version, number of questions and whether it was machine-made. Use it to find a form before starting it, or to see what exists before drafting a new one.",
+    input_schema: {
+      type: "object",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["Form", "Inspection checklist", "Pre-start meeting", "Toolbox talk", "WHS committee", "Coordination meeting"],
+        },
+        status: { type: "string", enum: ["draft", "published", "archived"] },
+      },
+    },
+  },
+  {
+    name: "draft_form",
+    write: true,
+    description:
+      "Draft a new form, inspection checklist, or pre-start, toolbox talk or meeting template from what the user describes or pastes (you cannot open uploaded files in this chat; for a file, open the Forms page with show_screen and tell them to use Import a form). You write the questions yourself, in sections, with the right kind of answer for each. It is saved as a DRAFT only: a person must open it in the builder, check it and publish it, and until then nobody can use it. You cannot publish. Keep the original wording of any source text, never invent a requirement, and do not claim a form meets any regulation or scheme.",
+    input_schema: {
+      type: "object",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["Form", "Inspection checklist", "Pre-start meeting", "Toolbox talk", "WHS committee", "Coordination meeting"],
+          description: "What it is. An inspection checklist is pass, fail or N/A items; a failed one raises a corrective action.",
+        },
+        name: str("The form's title."),
+        category: str("Optional group, such as Safety, Plant, Quality or Environment. Not used for meeting templates."),
+        description: str("One line on what it is for."),
+        sections: {
+          type: "array",
+          description: "Sections in order, each with its questions.",
+          items: {
+            type: "object",
+            properties: {
+              title: str("Section title."),
+              fields: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    label: str("The question or instruction wording."),
+                    type: {
+                      type: "string",
+                      enum: ["tick", "passfail", "yesno", "text", "number", "date", "time", "choice", "multichoice", "photo", "signature", "heading", "table"],
+                      description: "tick: a box to confirm. passfail: pass, fail or N/A. yesno: yes, no or N/A. text: written answer. number: a count or measurement (give unit). choice or multichoice: pick from options. photo. signature. heading: printed instruction text (put it in help). table: rows the person adds (give columns).",
+                    },
+                    required: { type: "boolean", description: "True for checks and details that must be completed; false for comments and instructions." },
+                    options: { type: "array", items: { type: "string" }, description: "The answers for choice or multichoice." },
+                    columns: {
+                      type: "array",
+                      description: "The columns of a table.",
+                      items: { type: "object", properties: { label: str("Column heading."), type: { type: "string", enum: ["text", "number", "date", "choice", "yesno"] } }, required: ["label", "type"] },
+                    },
+                    help: str("Hint under a question, or the instruction text of a heading."),
+                    unit: str("Unit for a number, such as kg or km/h."),
+                  },
+                  required: ["label", "type"],
+                },
+              },
+            },
+            required: ["title", "fields"],
+          },
+        },
+      },
+      required: ["type", "name", "sections"],
+    },
+  },
+  {
+    name: "start_form",
+    write: true,
+    description:
+      "Put a published form to a project: start a blank, in-progress copy for a person to complete on site. You cannot record answers or complete it. For an inspection use start_inspection, and for a toolbox talk or meeting use schedule_talk. A draft or archived form cannot be started.",
+    input_schema: {
+      type: "object",
+      properties: {
+        project_id: pid,
+        form: str("The form's id or exact name from list_forms (type Form)."),
+        title: str("Optional title for this one, such as 'Pre-pour, level 2 slab'. Defaults to the form's name."),
+        location: str("Where on site, if known."),
+      },
+      required: ["project_id", "form"],
     },
   },
   /* ---------- the wider platform ---------- */

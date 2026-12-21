@@ -1,4 +1,6 @@
-import { inspectionTemplatesOf } from "@/lib/form-library";
+import { draftFromTool, findPublished, formPageFor, listForms } from "@/lib/form-assistant";
+import { snapshotOf } from "@/lib/form-engine";
+import { inspectionTemplatesOf, meetingTemplatesOf } from "@/lib/form-library";
 import { workerRequirementsFor } from "@/lib/requirements";
 import { actionFrom } from "@/lib/links";
 import type { useStore } from "@/components/app/DemoStore";
@@ -255,6 +257,12 @@ export function describeTool(
           .filter(Boolean)
           .join(" · "),
       };
+    case "list_forms":
+      return { title: "Looking at the forms" };
+    case "draft_form":
+      return { title: "Draft a form", detail: [s(input.name), s(input.type)].filter(Boolean).join(" \u00b7 ") };
+    case "start_form":
+      return { title: "Start a form", detail: [s(input.form), proj].filter(Boolean).join(" \u00b7 ") };
     case "get_project":
       return { title: "Reading a project's file", detail: proj };
     case "list_waste_loads":
@@ -1017,9 +1025,14 @@ export async function executeTool(
           "WHS committee",
           "Coordination meeting",
         ] as const) ?? "Toolbox talk") as MeetingKind;
+        const wanted = s(input.template);
+        const tpl = wanted ? meetingTemplatesOf(store.formDefs, kind).find((d) => d.id === wanted || norm(d.name) === norm(wanted)) : undefined;
+        if (wanted && !tpl)
+          return fail(`No published ${kind.toLowerCase()} template called that. Available: ${meetingTemplatesOf(store.formDefs, kind).map((d) => d.name).join(", ") || "none"}. Call list_forms.`);
         const talkId = store.addTalk({
           projectId,
           kind,
+          ...(tpl ? { templateId: tpl.id, templateName: tpl.name } : {}),
           topic,
           date,
           presenter:
@@ -1407,6 +1420,40 @@ export async function executeTool(
         };
       }
 
+      case "list_forms": {
+        const rows = listForms(store.formDefs, { type: s(input.type), status: s(input.status) });
+        return { ok: true, text: rows.length ? json(rows) : "No forms match." };
+      }
+      case "draft_form": {
+        const r = draftFromTool(input, today);
+        if (!r.ok) return fail(r.error);
+        store.saveFormDef(r.def, "drafted");
+        const page = formPageFor(r.type);
+        return {
+          ok: true,
+          text: `Drafted the ${r.type.toLowerCase()} "${r.def.name}" (${r.questions} question${r.questions === 1 ? "" : "s"}, id ${r.def.id}). It is a DRAFT: it cannot be used until a person opens it at ${page}, checks it and publishes it. Do not say it is ready to use.${r.problems.length ? ` It still needs fixing before it can be published: ${r.problems.join(" ")}` : ""}`,
+          outcome: `Drafted ${r.def.name}, for a person to check and publish`,
+          link: { path: page, label: "Open it to check and publish" },
+        };
+      }
+      case "start_form": {
+        const projectId = pidIn(store, input);
+        if (!projectId) return fail(BAD_PROJECT);
+        const def = findPublished(store.formDefs, s(input.form));
+        if (!def) return fail("No published form with that id or name. Call list_forms (type Form). A draft cannot be started until a person publishes it.");
+        const snap = snapshotOf(def);
+        store.add(
+          "formRuns",
+          { projectId, templateId: def.id, version: snap.version, title: s(input.title) || def.name, snapshot: snap.sections, location: s(input.location), by: me.name, date: today, status: "In progress", answers: {} },
+          { area: "Forms", projectId, act: `started ${s(input.title) || def.name}`, to: "In progress" },
+        );
+        return {
+          ok: true,
+          text: `${def.name} started on ${pname(projectId)}, blank. It is in progress under Forms, Completed, for a person to fill in on site. You cannot record answers.`,
+          outcome: `${def.name} started`,
+          link: { path: "/dashboard/forms", label: "Open Forms" },
+        };
+      }
       /* ---------- the wider platform ---------- */
       case "get_project": {
         const projectId = pidIn(store, input);
