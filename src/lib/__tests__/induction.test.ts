@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signOnBlockers } from "../data";
 import { canInductSelf } from "../roles";
-import { addMonths, contentProblems, daysBetween, inductionExpiry, inductionReminders, settleInducted, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
+import { questionsFromAi, inductionRegister, declarationText, DEFAULT_DECLARATION, OLD_PLACEHOLDER_DECLARATION, withSuppliedDeclaration, addMonths, contentProblems, daysBetween, inductionExpiry, inductionReminders, settleInducted, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
 
 const content = (over: Partial<InductionContent> = {}): InductionContent => ({
   title: "Marsh Ave induction",
@@ -272,5 +272,106 @@ describe("who may do an induction on a phone, and what the gate says", () => {
     expect(signOnBlockers(w, "p1", undefined, true, [], "redo")).toEqual(["Needs to redo the site induction, it has changed"]);
     expect(signOnBlockers(w, "p1", undefined, true, [], "expired")).toEqual(["Site induction has expired"]);
     expect(signOnBlockers({ ...w, inducted: ["p1"] }, "p1", undefined, true, [], "redo")).toEqual([]);
+  });
+});
+
+describe("the supplied declaration wording", () => {
+  it("puts the builder's name where (Builder) is", () => {
+    expect(declarationText(DEFAULT_DECLARATION, "Northgate Builders")).toBe("I agree to follow the site rules outlined by Northgate Builders, and declare that I have completed this induction.");
+    expect(declarationText("Rules of {builder} and (builder).", "Acme")).toBe("Rules of Acme and Acme.");
+    expect(declarationText(DEFAULT_DECLARATION, " ")).toContain("outlined by the builder,");
+  });
+  it("is what a new induction gets", () => {
+    expect(inductionFromTopics("p1", "x", ["a"], "2026-12-22").draft.declaration).toBe(DEFAULT_DECLARATION);
+  });
+  it("moves a site that still has the placeholder to the wording, draft and versions, and leaves anything else alone", () => {
+    const old = inductionFromTopics("p1", "x", ["a"], "2026-12-22");
+    old.draft.declaration = OLD_PLACEHOLDER_DECLARATION;
+    old.versions[0].content.declaration = OLD_PLACEHOLDER_DECLARATION;
+    const fixed = withSuppliedDeclaration(old);
+    expect(fixed.draft.declaration).toBe(DEFAULT_DECLARATION);
+    expect(fixed.versions[0].content.declaration).toBe(DEFAULT_DECLARATION);
+    const custom = draftOnly(content({ declaration: "My own wording." }));
+    expect(withSuppliedDeclaration(custom)).toBe(custom);
+    expect(ensureInductions([{ id: "p1", name: "x", inductionTopics: [] }], [old], "2026-12-22")[0].draft.declaration).toBe(DEFAULT_DECLARATION);
+  });
+});
+
+describe("the induction register for an audit", () => {
+  const today = "2026-12-22";
+  const ind = inductionWith({ version: 1, redo: false, validMonths: 12 }, { version: 2, redo: true, validMonths: 12 });
+  const crew = [
+    { id: "a", name: "Ann", role: "Carpenter", projects: ["p1"], inducted: ["p1"] },
+    { id: "b", name: "Bob", role: "Labourer", projects: ["p1"], inducted: [] },
+    { id: "c", name: "Cy", role: "Rigger", projects: ["p1"], inducted: ["p1"] },
+    { id: "d", name: "Di", role: "Painter", projects: ["p2"], inducted: [] },
+  ];
+  const records = [
+    { id: "r1", projectId: "p1", workerId: "a", date: "2026-03-01", by: "Sam", topics: 8, signedAs: "Ann Lee", version: 1, mode: "supervised" as const },
+    { id: "r2", projectId: "p1", workerId: "a", date: "2026-11-01", by: "Ann", topics: 8, signedAs: "Ann Lee", version: 2, score: 90, mode: "self" as const },
+    { id: "r3", projectId: "p1", workerId: "b", date: "2026-02-01", by: "Sam", topics: 8, signedAs: "Bob Ray", version: 1, mode: "supervised" as const },
+    { id: "r4", projectId: "p2", workerId: "d", date: "2026-02-01", by: "Sam", topics: 8, signedAs: "Di", version: 1 },
+  ];
+  const rep = inductionRegister({ projectId: "p1", projectName: "14 Marsh Ave", workers: crew, records, induction: ind, today });
+  it("lists every record for the site, oldest first, saying how, which version, the score and until when", () => {
+    const t = rep.blocks[0];
+    if (t.kind !== "table") throw new Error("expected a table");
+    expect(t.columns).toEqual(["Date", "Worker", "Version", "How", "Score", "Signed as", "Inducted by", "Valid until", "Status now"]);
+    expect(t.rows.map((r) => [r[1], r[2], r[3], r[4], r[8]])).toEqual([
+      ["Bob", "1", "With a supervisor", "No questions", "Has to redo it (new version)"],
+      ["Ann", "1", "With a supervisor", "No questions", "Earlier record"],
+      ["Ann", "2", "Own phone", "90%", "Current"],
+    ]);
+    expect(t.rows[2][7]).toBe("1 Nov 2027");
+  });
+  it("lists who is not inducted now with the reason, and mentions people marked inducted with no record", () => {
+    const w = rep.blocks[1];
+    if (w.kind !== "table") throw new Error("expected a table");
+    expect(w.rows).toEqual([["Bob", "Labourer", "Has to redo it, the induction changed"]]);
+    const note = rep.blocks[2];
+    expect(note).toMatchObject({ kind: "text" });
+    expect(note.kind === "text" && note.text).toContain("Cy is marked as inducted from before signed records were kept");
+  });
+  it("has a title and subtitle for the page", () => {
+    expect(rep.title).toBe("Site induction register, 14 Marsh Ave");
+    expect(rep.subtitle).toContain("Version 2 live since 1 Jan 2026");
+    expect(rep.subtitle).toContain("3 signed records");
+  });
+  it("says so plainly when nothing has been recorded", () => {
+    const empty = inductionRegister({ projectId: "p1", projectName: "X", workers: [], records: [], today });
+    expect(empty.blocks).toEqual([{ kind: "text", text: "Signed inductions: none recorded for this site." }]);
+    expect(empty.subtitle).toContain("No version published");
+  });
+});
+
+describe("questionsFromAi", () => {
+  const good = { text: "Where is the assembly point?", options: [{ text: "North gate", correct: true }, { text: "The roof", correct: false }] };
+  it("keeps well-formed questions, with new ids, and tidies the wording", () => {
+    const out = questionsFromAi({ questions: [{ text: "  Hat?  ", options: [{ text: " Yes ", correct: true }, { text: "No", correct: false }] }, good] });
+    expect(out.map((q) => [q.text, q.options.map((o) => [o.text, o.correct])])).toEqual([
+      ["Hat?", [["Yes", true], ["No", false]]],
+      ["Where is the assembly point?", [["North gate", true], ["The roof", false]]],
+    ]);
+    expect(new Set(out.flatMap((q) => [q.id, ...q.options.map((o) => o.id)])).size).toBe(6);
+    expect(contentProblems(content({ questions: out }))).toEqual([]);
+  });
+  it("drops a question with no wording, one answer, a blank answer, or no correct answer", () => {
+    const out = questionsFromAi({
+      questions: [
+        { text: "", options: good.options },
+        { text: "One answer", options: [{ text: "x", correct: true }] },
+        { text: "Blank answer", options: [{ text: "x", correct: true }, { text: " ", correct: false }] },
+        { text: "No right answer", options: [{ text: "x", correct: false }, { text: "y", correct: false }] },
+        { text: "Truthy but not true", options: [{ text: "x", correct: "yes" }, { text: "y", correct: false }] },
+        good,
+      ],
+    });
+    expect(out.map((q) => q.text)).toEqual(["Where is the assembly point?"]);
+  });
+  it("allows more than one correct answer, caps the number, and copes with rubbish", () => {
+    const many = { text: "Pick the exits", options: [{ text: "N", correct: true }, { text: "S", correct: true }, { text: "Roof", correct: false }] };
+    expect(questionsFromAi({ questions: [many] })[0].options.filter((o) => o.correct)).toHaveLength(2);
+    expect(questionsFromAi({ questions: [good, good, good] }, 2)).toHaveLength(2);
+    for (const bad of [null, undefined, 5, "x", {}, { questions: "x" }, { questions: [null, 3, {}] }]) expect(questionsFromAi(bad)).toEqual([]);
   });
 });

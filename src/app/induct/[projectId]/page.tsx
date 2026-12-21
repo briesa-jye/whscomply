@@ -107,7 +107,7 @@ export default function WorkerInductionPage() {
       <p className="text-sm text-ink-soft">
         {project.name} induction for <strong>{worker.name}</strong>
       </p>
-      <InductionPlayer content={live.content} workerName={worker.name} doneLabel="Sign and finish" onDone={done} />
+      <InductionPlayer content={live.content} workerName={worker.name} builderName={s.settings.company.name} doneLabel="Sign and finish" onDone={done} />
     </div>
   );
 }

@@ -963,8 +963,15 @@ A subcontractor asks for each worker through its portal. The request appears her
 ## Induction content
 Each project has its own induction, built by an Owner or Admin. Choose **Build or edit** to add slides and questions, or import a PowerPoint and check it slide by slide. Preview it, then publish it. When you publish a change you choose whether only new workers do it or everyone does it again.
 
+On the **Questions** tab, **Suggest 5 questions** asks the AI to write questions from your slide text. Nothing is added until you choose **Add to the induction**, and you can edit it after. Check each one against your slides. It needs the AI to be switched on for your account.
+
+The declaration a worker signs reads: I agree to follow the site rules outlined by your company name, and declare that I have completed this induction. You can change the wording on the **Settings** tab. Write (Builder) where your company name should go.
+
 ## Inducting a worker
 A worker can do the induction on their own phone from the site's link or QR code, or from **Do the induction** on their profile. They read each slide, answer any questions and type their full name to sign. Or choose **Review and induct** next to a worker who is waiting and take them through it together. The record shows the version, the score, who inducted them and how.
+
+## Induction records for an audit
+On the **Inductions** page each site has **CSV** and **PDF** buttons. The register lists every signed induction with the date, version, how it was done, the score, who inducted the worker, when it runs out and whether it still counts, then lists the workers who are not inducted now and why.
 
 ## When an induction has to be done again
 A worker has to redo the induction when a new version asks everyone to, or when it runs out (if the site sets a number of months). They show on the dashboard and cannot sign on until they have done it.

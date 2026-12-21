@@ -84,7 +84,7 @@ export async function readPptx(data: ArrayBuffer | Uint8Array): Promise<PptxDeck
   const presRels = relationships(await text("ppt/_rels/presentation.xml.rels"));
   const slideIds = [...presentation.matchAll(/<p:sldId\b([^>]*)\/?>/g)].map((m) => attr(m[1], "r:id")).filter((x): x is string => !!x);
   const warnings: string[] = [];
-  const slides: PptxSlide[] = [];
+  const slides: Working[] = [];
 
   for (let n = 0; n < slideIds.length; n++) {
     const label = `Slide ${n + 1}`;
@@ -141,9 +141,6 @@ export async function readPptx(data: ArrayBuffer | Uint8Array): Promise<PptxDeck
       }
     }
 
-    // with no title box, the first line stands in as the title
-    if (!title && body.length) title = body.shift() as string;
-
     let notes: string | undefined;
     const notesRel = [...rels.values()].find((r) => /\/notesSlide$/.test(r.type));
     if (notesRel) {
@@ -156,10 +153,61 @@ export async function readPptx(data: ArrayBuffer | Uint8Array): Promise<PptxDeck
     }
 
     for (const what of skipped) warnings.push(`${label} has ${what} that was not imported. Check the slide and add what is missing.`);
-    slides.push({ title, body, images, ...(notes ? { notes } : {}) });
+    slides.push({ title, body, images, ...(notes ? { notes } : {}), number: n + 1 });
   }
+
+  tidyRunning(slides, warnings);
+  // with no title box, the first line stands in as the title
+  for (const sl of slides) if (!sl.title && sl.body.length) sl.title = sl.body.shift() as string;
 
   const core = await text("docProps/core.xml");
   const coreTitle = core ? decode(core.match(/<dc:title>([\s\S]*?)<\/dc:title>/)?.[1] ?? "").trim() : "";
-  return { title: coreTitle || slides[0]?.title || "", slides, warnings };
+  return { title: coreTitle || slides[0]?.title || "", slides: slides.map((x) => ({ title: x.title, body: x.body, images: x.images, ...(x.notes ? { notes: x.notes } : {}) })), warnings };
+}
+
+type Working = PptxSlide & { number: number };
+
+/** A fingerprint of a picture's bytes, to tell the same picture on different slides. */
+function fingerprint(b: Uint8Array): string {
+  let h = 2166136261;
+  for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619) >>> 0;
+  return `${b.length}:${h}`;
+}
+
+/**
+ * Decks repeat things on every slide that are not part of what the slide says: a footer typed into a plain text box, the slide number,
+ * a logo. Left in, each slide would open with them. In a deck of six or more slides, text that sits on at least 40% of them (and 4 or more),
+ * a bare slide number, and a picture on at least 40% of them are left out, and the builder is told. A picture twice on one slide is kept once.
+ */
+function tidyRunning(slides: Working[], warnings: string[]) {
+  const n = slides.length;
+  // slide numbers typed as text
+  for (const sl of slides) sl.body = sl.body.filter((l) => l !== String(sl.number));
+  for (const sl of slides) {
+    const seen = new Set<string>();
+    sl.images = sl.images.filter((img) => {
+      const k = fingerprint(img.data);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  if (n < 6) return;
+  const need = Math.max(4, Math.ceil(n * 0.4));
+
+  const lines = new Map<string, number>();
+  for (const sl of slides) for (const l of new Set(sl.body)) lines.set(l, (lines.get(l) ?? 0) + 1);
+  const gone = [...lines].filter(([, c]) => c >= need).map(([l]) => l);
+  if (gone.length) {
+    for (const sl of slides) sl.body = sl.body.filter((l) => !gone.includes(l));
+    warnings.push(`Text that repeats on most slides (a footer or header) was left out: ${gone.map((g) => `"${g.length > 60 ? `${g.slice(0, 57)}...` : g}"`).join(", ")}.`);
+  }
+
+  const pics = new Map<string, number>();
+  for (const sl of slides) for (const k of new Set(sl.images.map((i) => fingerprint(i.data)))) pics.set(k, (pics.get(k) ?? 0) + 1);
+  const logos = new Set([...pics].filter(([, c]) => c >= need).map(([k]) => k));
+  if (logos.size) {
+    for (const sl of slides) sl.images = sl.images.filter((i) => !logos.has(fingerprint(i.data)));
+    warnings.push(`${logos.size === 1 ? "A picture" : `${logos.size} pictures`} repeated on most slides (probably a logo or background) ${logos.size === 1 ? "was" : "were"} left out.`);
+  }
 }

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useScope } from "@/components/app/DemoStore";
+import { ExportButtons } from "@/components/app/ExportButtons";
 import { InductionSummary } from "@/components/app/induction/InductionSummary";
 import { CopyLink, inductionLink, useOrigin } from "@/components/app/induction/WorkerLink";
 import { Avatar, btnDark, btnLight, Card, CardHead, EmptyState, PageHeading, Pill } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
-import { workerInductionState } from "@/lib/induction";
+import { inductionRegister, workerInductionState } from "@/lib/induction";
 import { canDo } from "@/lib/roles";
 
 const WHY = { none: "Not inducted yet", redo: "The induction changed, so they redo it", expired: "Their induction has expired", valid: "" } as const;
@@ -38,7 +39,15 @@ export default function InductionsPage() {
                 <CardHead
                   title={p.name}
                   sub={`${crew.length - pending.length} of ${crew.length} workers inducted`}
-                  right={pending.length > 0 ? <Pill tone="owed">{pending.length} to induct</Pill> : <Pill tone="ok">All inducted</Pill>}
+                  right={
+                    <span className="flex flex-wrap items-center gap-2">
+                      {pending.length > 0 ? <Pill tone="owed">{pending.length} to induct</Pill> : <Pill tone="ok">All inducted</Pill>}
+                      <ExportButtons
+                        name={`site-induction-register-${p.name}`}
+                        build={() => inductionRegister({ projectId: p.id, projectName: p.name, workers: s.workers, records: s.inductions, induction: s.siteInductions?.find((x) => x.projectId === p.id), today })}
+                      />
+                    </span>
+                  }
                 />
                 <div className="grid gap-0 lg:grid-cols-2 lg:divide-x lg:divide-line">
                   <div className="p-5">

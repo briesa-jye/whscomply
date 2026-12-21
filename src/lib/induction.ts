@@ -10,6 +10,8 @@
 
 import type { InductionRecord, Worker } from "./data";
 import type { Attachment } from "./files";
+import { fmtDate } from "./format";
+import type { Report } from "./reports";
 
 export type Slide = {
   id: string;
@@ -61,8 +63,21 @@ export type SiteInduction = {
 };
 
 export const DEFAULT_PASS_MARK = 80;
-/** Placeholder: Levi confirms the declaration wording. */
-export const DEFAULT_DECLARATION = "I have taken part in the induction for this site and I understand it.";
+/** The wording supplied for the declaration. "(Builder)" is replaced by the builder's company name when it is shown. */
+export const DEFAULT_DECLARATION = "I agree to follow the site rules outlined by (Builder), and declare that I have completed this induction.";
+/** The placeholder used before the wording was supplied. Sites that still have it are moved to the wording above. */
+export const OLD_PLACEHOLDER_DECLARATION = "I have taken part in the induction for this site and I understand it.";
+
+/** The declaration as a worker sees it: "(Builder)" or "{builder}" becomes the company's name. */
+export const declarationText = (text: string, builderName: string) => text.replace(/\(Builder\)|\{builder\}/gi, builderName.trim() || "the builder");
+
+/** A site that still has the placeholder declaration gets the supplied wording, in its draft and its published versions (nobody signed legal wording yet). */
+export function withSuppliedDeclaration(si: SiteInduction): SiteInduction {
+  const fix = (c: InductionContent): InductionContent => (c.declaration === OLD_PLACEHOLDER_DECLARATION ? { ...c, declaration: DEFAULT_DECLARATION } : c);
+  const draft = fix(si.draft);
+  const versions = si.versions.map((v) => (v.content.declaration === OLD_PLACEHOLDER_DECLARATION ? { ...v, content: fix(v.content) } : v));
+  return draft === si.draft && versions.every((v, i) => v === si.versions[i]) ? si : { ...si, draft, versions };
+}
 
 export const latestVersion = (si: Pick<SiteInduction, "versions">): PublishedVersion | undefined => si.versions[si.versions.length - 1];
 
@@ -180,7 +195,9 @@ export const topicsOfInduction = (si: Pick<SiteInduction, "draft" | "versions">)
 
 /** Gives every site an induction. Existing ones are left alone; a site without one gets its topic list as version 1. */
 export function ensureInductions(projects: { id: string; name: string; inductionTopics: string[] }[], existing: SiteInduction[] | undefined, today: string): SiteInduction[] {
-  const have = existing ?? [];
+  const was = existing ?? [];
+  const fixed = was.map(withSuppliedDeclaration);
+  const have = fixed.every((x, i) => x === was[i]) ? was : fixed;
   const missing = projects.filter((p) => !have.some((i) => i.projectId === p.id)).map((p) => inductionFromTopics(p.id, p.name, p.inductionTopics, today));
   return missing.length ? [...have, ...missing] : have;
 }
@@ -283,3 +300,85 @@ export function daysBetween(from: string, to: string): number {
 /** Where a worker stands on a site's induction, read straight from the store's lists. */
 export const workerInductionState = (s: { inductions: RecordLike[]; siteInductions?: SiteInduction[] }, workerId: string, projectId: string, today: string): InductionState =>
   inductionState({ records: s.inductions, workerId, projectId, induction: s.siteInductions?.find((i) => i.projectId === projectId), today }).state;
+
+/* ---------- the register, for an audit ---------- */
+
+const HOW = { self: "Own phone", supervised: "With a supervisor" } as const;
+
+/**
+ * Every signed induction for a site, and who is not inducted now and why, as a report that exports to CSV or PDF.
+ * Records from before versions existed say so rather than guessing a version.
+ */
+export function inductionRegister(input: {
+  projectId: string;
+  projectName: string;
+  workers: { id: string; name: string; role?: string; projects: string[]; inducted: string[] }[];
+  records: InductionRecord[];
+  induction?: Pick<SiteInduction, "versions">;
+  today: string;
+}): Report {
+  const who = new Map(input.workers.map((w) => [w.id, w.name]));
+  const mine = input.records.filter((r) => r.projectId === input.projectId).sort((a, b) => a.date.localeCompare(b.date));
+  const live = input.induction ? latestVersion(input.induction) : undefined;
+  const status = (workerId: string, rec: InductionRecord) => {
+    const newest = inductionState({ records: input.records, workerId, projectId: input.projectId, induction: input.induction, today: input.today });
+    if (newest.record !== rec) return "Earlier record";
+    return { valid: "Current", redo: "Has to redo it (new version)", expired: "Expired", none: "" }[newest.state];
+  };
+  const blocks: Report["blocks"] = [];
+  if (mine.length)
+    blocks.push({
+      kind: "table",
+      heading: "Signed inductions",
+      columns: ["Date", "Worker", "Version", "How", "Score", "Signed as", "Inducted by", "Valid until", "Status now"],
+      rows: mine.map((r) => [
+        fmtDate(r.date),
+        who.get(r.workerId) ?? "Unknown worker",
+        r.version ? String(r.version) : "Before versions",
+        r.mode ? HOW[r.mode] : "Recorded before versions",
+        r.score !== undefined ? `${r.score}%` : "No questions",
+        r.signedAs,
+        r.by,
+        (() => {
+          const e = inductionExpiry(r, input.induction);
+          return e ? fmtDate(e) : "No expiry";
+        })(),
+        status(r.workerId, r),
+      ]),
+    });
+  else blocks.push({ kind: "text", text: "Signed inductions: none recorded for this site." });
+
+  const crew = input.workers.filter((w) => w.projects.includes(input.projectId));
+  const stateOf = (id: string) => inductionState({ records: input.records, workerId: id, projectId: input.projectId, induction: input.induction, today: input.today }).state;
+  const reason = { none: "Not inducted yet", redo: "Has to redo it, the induction changed", expired: "Induction expired", valid: "Not inducted yet" } as const;
+  // what the gate uses is Worker.inducted, so that decides who is waiting
+  const waiting = crew.filter((w) => !w.inducted.includes(input.projectId));
+  if (waiting.length) blocks.push({ kind: "table", heading: "Allocated workers not inducted now", columns: ["Worker", "Role", "Why"], rows: waiting.map((w) => [w.name, w.role ?? "", reason[stateOf(w.id)]]) });
+  const noRecord = crew.filter((w) => w.inducted.includes(input.projectId) && !mine.some((r) => r.workerId === w.id));
+  if (noRecord.length) blocks.push({ kind: "text", text: `${noRecord.map((w) => w.name).join(", ")} ${noRecord.length === 1 ? "is" : "are"} marked as inducted from before signed records were kept, so there is no record to show.` });
+  return {
+    title: `Site induction register, ${input.projectName}`,
+    subtitle: `${input.projectName}. ${live ? `Version ${live.version} live since ${fmtDate(live.publishedAt)}` : "No version published"}. ${mine.length} signed ${mine.length === 1 ? "record" : "records"}. To ${fmtDate(input.today)}`,
+    blocks,
+  };
+}
+
+/**
+ * Turns the AI's suggested questions into questions for the builder to review. A question is dropped if it has no wording, fewer than
+ * two answers, an answer with no wording, or no correct answer, so nothing half-made reaches the draft. Each gets new ids.
+ */
+export function questionsFromAi(raw: unknown, max = 10): Question[] {
+  const list = (raw && typeof raw === "object" && Array.isArray((raw as { questions?: unknown }).questions) ? (raw as { questions: unknown[] }).questions : []) as {
+    text?: unknown;
+    options?: { text?: unknown; correct?: unknown }[];
+  }[];
+  const out: Question[] = [];
+  for (const q of list) {
+    const text = typeof q?.text === "string" ? q.text.trim() : "";
+    const options = (Array.isArray(q?.options) ? q.options : []).map((o) => ({ text: typeof o?.text === "string" ? o.text.trim() : "", correct: o?.correct === true }));
+    if (!text || options.length < 2 || options.some((o) => !o.text) || !options.some((o) => o.correct)) continue;
+    out.push({ id: newId("q"), text, options: options.map((o) => ({ id: newId("o"), text: o.text, correct: o.correct })) });
+    if (out.length >= max) break;
+  }
+  return out;
+}

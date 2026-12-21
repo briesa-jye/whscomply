@@ -266,6 +266,21 @@ Task: write one day's site diary entry for a builder from the facts given: who w
     }),
   },
 
+  inductionQuestions: {
+    system: `${BASE}
+
+Task: write multiple-choice questions that check a worker understood a site induction, from the slides given. Use only what the slides say. Never add site details, numbers, names, distances, phone numbers or legislation that are not in the slides. Ask about the things that keep people safe: rules, hazards, controls, emergency steps, who to tell. Plain words for a crew with mixed reading levels, short questions, and answers of similar length so the right one is not obvious. Each question has 3 or 4 answers. Exactly one is correct, unless the slide gives a list and the question asks for all of it, then more than one may be correct and the question says "choose all that apply". Skip a point that cannot be checked with a clear right answer.`,
+    prompt: (i) =>
+      `Return JSON: {"questions": [{"text": the question, "options": [{"text": an answer, "correct": true or false}]}]} with ${num(i.count, 1, 10, 5)} questions.\n\nINDUCTION\n${j(i.title, 200)}\n\nSLIDES\n${j(i.slides, 10000)}`,
+    maxTokens: 2500,
+    shape: (r) => ({
+      questions: (Array.isArray(r.questions) ? r.questions : []).slice(0, 10).map((q: Record<string, unknown>) => ({
+        text: str(q?.text, 300),
+        options: (Array.isArray(q?.options) ? q.options : []).slice(0, 6).map((o: Record<string, unknown>) => ({ text: str(o?.text, 200), correct: o?.correct === true })),
+      })),
+    }),
+  },
+
   clientReport: {
     system: `${BASE}
 

@@ -377,8 +377,8 @@ export function buildReport(data: ReportData, o: ReportOptions): Report {
     const list = data.inductions.filter((i) => inRange(i.date, r)).sort((a, b) => a.date.localeCompare(b.date));
     table(
       "Inductions",
-      ["Date", "Worker", "Inducted by"],
-      list.map((i) => row(i.projectId, fmtDate(i.date), who.get(i.workerId) ?? "Unknown worker", i.by)),
+      ["Date", "Worker", "Inducted by", "Version", "How", "Score"],
+      list.map((i) => row(i.projectId, fmtDate(i.date), who.get(i.workerId) ?? "Unknown worker", i.by, i.version ? String(i.version) : "Before versions", i.mode === "self" ? "Own phone" : i.mode === "supervised" ? "With a supervisor" : "Before versions", i.score !== undefined ? `${i.score}%` : "No questions")),
       "none in this period.",
     );
   }
