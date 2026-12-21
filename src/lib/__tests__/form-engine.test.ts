@@ -23,10 +23,12 @@ import {
   fromInspectionList,
   fromMeetingTemplate,
   inspectionItemsFromAnswers,
+  isMeetingPurpose,
   isUsable,
   isVisible,
   noteAllowed,
   publish,
+  purposeForKind,
   runProblems,
   runReport,
   runSummary,
@@ -34,7 +36,9 @@ import {
   snapshotFromInspection,
   snapshotFromTalk,
   snapshotOf,
+  talkAnswerPatch,
   talkAnswersFromEngine,
+  talkForm,
   toFormTemplate,
   toInspectionList,
   toMeetingTemplate,
@@ -433,5 +437,49 @@ describe("building and publishing", () => {
     expect(snap).toMatchObject({ definitionId: "d1", version: 1, name: "Walk", purpose: "form" });
     v1.sections[0].fields[0].label = "Changed";
     expect(snap.sections[0].fields[0].label).toBe("Fenced");
+  });
+});
+
+describe("meetings on the engine", () => {
+  const legacy: TemplateSection[] = [
+    { id: "s", title: "Check", items: [{ id: "t1", label: "Briefed", type: "tick", required: true }, { id: "t2", label: "Notes", type: "text", required: false }] },
+  ];
+
+  it("an older meeting's form and answers are read from its own copy", () => {
+    const { snapshot, answers } = talkForm({ templateId: "x", templateName: "Wet weather", kind: "Pre-start meeting", snapshot: legacy, answers: { t1: "done", t2: "Wet" } });
+    expect(snapshot).toMatchObject({ definitionId: "x", name: "Wet weather", purpose: "prestart" });
+    expect(answers).toEqual({ t1: { value: "yes" }, t2: { value: "Wet" } });
+  });
+
+  it("a meeting with no template at all has no questions", () => {
+    expect(talkForm({}).snapshot.sections).toEqual([]);
+  });
+
+  it("a new meeting reads from its form copy", () => {
+    const formSnapshot = { definitionId: "d", version: 2, name: "N", purpose: "toolbox" as const, sections: [sec([f({ id: "q" })])] };
+    expect(talkForm({ formSnapshot, formAnswers: { q: { value: "x" } }, snapshot: legacy, answers: { t1: "done" } })).toEqual({ snapshot: formSnapshot, answers: { q: { value: "x" } } });
+  });
+
+  it("changing an answer on an older meeting keeps both copies, and the older answers in step", () => {
+    const t = { kind: "Toolbox talk" as const, snapshot: legacy, answers: {} };
+    const patch = talkAnswerPatch(t, { t1: { value: "yes" }, t2: { value: "Wet" } });
+    expect(patch.formSnapshot?.sections[0].fields.map((x) => x.id)).toEqual(["t1", "t2"]);
+    expect(patch.answers).toEqual({ t1: "done", t2: "Wet" });
+    expect(patch.formAnswers).toEqual({ t1: { value: "yes" }, t2: { value: "Wet" } });
+  });
+
+  it("a table or photo answer is kept in the new copy and left out of the older one", () => {
+    const formSnapshot = { definitionId: "d", version: 1, name: "N", purpose: "prestart" as const, sections: [sec([f({ id: "t1", type: "tick" }), f({ id: "tb", type: "table", columns: [{ id: "c", label: "C", type: "text" }] })])] };
+    const t = { formSnapshot, snapshot: [{ id: "s", title: "S", items: [{ id: "t1", label: "t1", type: "tick" as const, required: true }] }], answers: {} };
+    const patch = talkAnswerPatch(t, { t1: { value: "yes" }, tb: { value: "", rows: [{ c: "Edge" }] } });
+    expect(patch.answers).toEqual({ t1: "done" });
+    expect(patch.formAnswers?.tb.rows).toEqual([{ c: "Edge" }]);
+  });
+
+  it("kinds and purposes line up", () => {
+    expect(purposeForKind("Toolbox talk")).toBe("toolbox");
+    expect(isMeetingPurpose("prestart")).toBe(true);
+    expect(isMeetingPurpose("form")).toBe(false);
+    expect(isMeetingPurpose("inspection")).toBe(false);
   });
 });

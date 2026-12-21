@@ -1,422 +1,112 @@
 "use client";
 
-import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
-import {
-  btnDark,
-  btnLight,
-  Card,
-  CardHead,
-  field,
-  PageHeading,
-  Pill,
-} from "@/components/app/ui";
-import type {
-  MeetingKind,
-  MeetingTemplate,
-  TemplateItem,
-  TemplateItemType,
-} from "@/lib/data";
+import { FormBuilder } from "@/components/app/FormBuilder";
+import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
+import type { MeetingKind } from "@/lib/data";
+import { allFields, archive, draftOf, isMeetingPurpose, toMeetingTemplate, unarchive, type FormDefinition } from "@/lib/form-engine";
+import { copyOf, newMeetingDraft } from "@/lib/form-library";
 
-const TYPES: [TemplateItemType, string][] = [
-  ["tick", "Tick box"],
-  ["yesno", "Yes / No / N/A"],
-  ["text", "Written answer"],
-  ["number", "Number"],
-];
+const kindOf = (d: FormDefinition): MeetingKind => d.meetingKind ?? toMeetingTemplate(d).template.kind;
 
-const rid = () =>
-  Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3);
-const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
+type View = { kind: "list" } | { kind: "build"; initial: FormDefinition; published?: FormDefinition };
 
 /**
- * Each client decides what a pre-start, toolbox talk or meeting records.
- * A meeting keeps a copy of the template from when it started, so edits never change past records.
+ * Each client decides what a pre-start, toolbox talk or meeting records, using the same form builder as the Forms
+ * page. A meeting keeps a copy of the template from when it started, so edits never change past records.
  */
-export function TemplateEditor({
-  kinds,
-  base,
-  noun,
-}: {
-  kinds: MeetingKind[];
-  base: string;
-  noun: string;
-}) {
+export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; base: string; noun: string }) {
   const s = useScope();
-  const list = s.meetingTemplates.filter((t) => kinds.includes(t.kind));
-  const [selected, setSelected] = useState("");
-  const [edits, setEdits] = useState<Record<string, MeetingTemplate>>({});
+  const [view, setView] = useState<View>({ kind: "list" });
+  const [showArchived, setShowArchived] = useState(false);
+  const back = () => setView({ kind: "list" });
 
-  const stored = list.find((t) => t.id === selected) ?? list[0];
-  const current = stored ? (edits[stored.id] ?? stored) : undefined;
-  const dirty = !!stored && !!edits[stored.id];
-  const sameKind = stored
-    ? s.meetingTemplates.filter((t) => t.kind === stored.kind).length
-    : 0;
+  const mine = s.formDefs.filter((d) => isMeetingPurpose(d.purpose) && kinds.includes(kindOf(d)));
+  const live = mine.filter((d) => d.status !== "archived");
+  const archived = mine.filter((d) => d.status === "archived");
+  const shown = showArchived ? [...live, ...archived] : live;
+  const publishedOf = (d: FormDefinition) => mine.filter((x) => x.status === "published" && kindOf(x) === kindOf(d));
+  const title = `${noun[0].toUpperCase()}${noun.slice(1)} templates`;
 
-  const change = (fn: (t: MeetingTemplate) => void) => {
-    if (!stored) return;
-    setEdits((e) => {
-      const next = clone(e[stored.id] ?? stored);
-      fn(next);
-      return { ...e, [stored.id]: next };
-    });
-  };
+  if (view.kind === "build")
+    return (
+      <>
+        <PageHeading title={view.published ? "Edit template" : view.initial.name ? "Edit draft template" : "New template"} sub="The same builder as Forms. Meetings keep the version they started on." />
+        <FormBuilder key={view.initial.id} initial={view.initial} published={view.published} kinds={kinds} backLabel={`Back to ${noun} templates`} onClose={back} />
+      </>
+    );
 
-  const move = <T,>(arr: T[], i: number, d: -1 | 1) => {
-    const j = i + d;
-    if (j < 0 || j >= arr.length) return;
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  };
-
-  const add = (copyOf?: MeetingTemplate) => {
-    const base0 =
-      copyOf ??
-      list.find((t) => t.isDefault) ??
-      list[0];
-    const t: MeetingTemplate = {
-      ...clone(base0),
-      id: `tpl-${rid()}`,
-      name: copyOf ? `${copyOf.name} copy` : "New template",
-      isDefault: false,
-    };
-    s.saveMeetingTemplate(t);
-    setSelected(t.id);
-  };
+  const defaultFor = (k: MeetingKind) => publishedOf({ meetingKind: k } as FormDefinition).find((d) => d.isDefault) ?? publishedOf({ meetingKind: k } as FormDefinition)[0];
 
   return (
     <>
-      <Link
-        href={base}
-        className="mb-3 inline-block text-xs font-semibold underline"
-      >
-        Back to {noun}s
-      </Link>
+      <Link href={base} className="mb-3 inline-block text-xs font-semibold underline">Back to {noun}s</Link>
       <PageHeading
-        title={`${noun[0].toUpperCase()}${noun.slice(1)} templates`}
+        title={title}
         sub="Decide what your crews record and answer. Add as many templates as you need, such as one per trade or project, and choose the default."
         actions={
-          <button type="button" onClick={() => add()} className={btnDark}>
-            <Icon name="plus" className="h-4 w-4" /> New template
-          </button>
+          <>
+            <button type="button" onClick={() => setView({ kind: "build", initial: newMeetingDraft(kinds[0]) })} className={btnLight}>Blank template</button>
+            <button
+              type="button"
+              onClick={() => {
+                const from = defaultFor(kinds[0]);
+                setView({ kind: "build", initial: from ? { ...copyOf(from), name: "New template" } : newMeetingDraft(kinds[0]) });
+              }}
+              className={btnDark}
+            >
+              <Icon name="plus" className="h-4 w-4" /> New template
+            </button>
+          </>
         }
       />
-
-      <div className="grid gap-6 md:grid-cols-[16rem_1fr]">
+      {shown.length === 0 ? (
+        <EmptyState title="No templates yet." body="Start a new template to decide what is recorded." />
+      ) : (
         <Card>
-          <ul className="p-2">
-            {list.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(t.id)}
-                  aria-current={stored?.id === t.id ? "true" : undefined}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm ${stored?.id === t.id ? "bg-accent/20 font-semibold" : "hover:bg-tint"}`}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate">
-                      {(edits[t.id] ?? t).name}
-                    </span>
-                    {kinds.length > 1 && (
-                      <span className="block truncate text-xs text-ink-soft">
-                        {t.kind}
-                      </span>
-                    )}
+          <ul>
+            {shown.map((d) => {
+              const n = allFields(d.sections).filter((f) => f.type !== "heading").length;
+              const usable = d.status === "published";
+              const onlyOne = usable && publishedOf(d).length < 2;
+              return (
+                <li key={d.id} className={`flex flex-wrap items-center gap-3 border-b border-line px-5 py-4 last:border-0 ${d.status === "archived" ? "opacity-70" : ""}`}>
+                  <span className="min-w-0 flex-1 basis-60">
+                    <span className="block truncate font-semibold">{d.name}</span>
+                    <span className="block truncate text-xs text-ink-soft">{kinds.length > 1 ? `${kindOf(d)} \u00b7 ` : ""}{n} item{n === 1 ? "" : "s"}{usable && d.version > 1 ? ` \u00b7 version ${d.version}` : ""}</span>
                   </span>
-                  {t.isDefault && <Pill tone="ok">Default</Pill>}
-                </button>
-              </li>
-            ))}
+                  {d.isDefault && usable && <Pill tone="ok">Default</Pill>}
+                  {d.status === "draft" && <Pill tone="amber">Draft</Pill>}
+                  {d.status === "archived" && <Pill tone="neutral">Archived</Pill>}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {usable && <button type="button" onClick={() => setView({ kind: "build", initial: draftOf(d), published: d })} className={btnLight}>Edit</button>}
+                    {d.status === "draft" && <button type="button" onClick={() => setView({ kind: "build", initial: d })} className={btnDark}>Continue editing</button>}
+                    {d.status === "archived" && <button type="button" onClick={() => s.saveFormDef(unarchive(d), "restored")} className={btnLight}>Restore</button>}
+                    {usable && !d.isDefault && <button type="button" onClick={() => s.setDefaultFormDef(d.id)} className={btnLight}>Make default</button>}
+                    {d.status !== "draft" && <button type="button" onClick={() => s.saveFormDef(copyOf(d), "copied")} className={btnLight}>Duplicate</button>}
+                    {usable && !d.isDefault && <button type="button" onClick={() => window.confirm("Archive this template? It stops being offered. Past records keep their copy, and you can restore it.") && s.saveFormDef(archive(d), "archived")} className={btnLight}>Archive</button>}
+                    <button
+                      type="button"
+                      disabled={onlyOne}
+                      title={onlyOne ? "Keep at least one template for each type" : ""}
+                      onClick={() => window.confirm(`Delete "${d.name}"? Past records keep their copy.`) && s.removeFormDef(d.id)}
+                      className={`${btnLight} disabled:cursor-not-allowed disabled:opacity-40`}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </Card>
-
-        {current && stored && (
-          <div className="space-y-6">
-            <Card>
-              <div className="grid gap-4 p-5 sm:grid-cols-2">
-                <label className="block text-sm font-medium">
-                  Template name
-                  <input
-                    value={current.name}
-                    onChange={(e) => change((t) => void (t.name = e.target.value))}
-                    className={field}
-                  />
-                </label>
-                {kinds.length > 1 && (
-                  <label className="block text-sm font-medium">
-                    Type
-                    <Select
-                      value={current.kind}
-                      onChange={(e) =>
-                        change((t) => void (t.kind = e.target.value as MeetingKind))
-                      }
-                      className={field}
-                    >
-                      {kinds.map((k) => (
-                        <option key={k}>{k}</option>
-                      ))}
-                    </Select>
-                  </label>
-                )}
-              </div>
-            </Card>
-
-            {current.sections.map((sec, si) => (
-              <Card key={sec.id}>
-                <div className="flex items-center gap-2 border-b border-line px-5 py-3">
-                  <input
-                    value={sec.title}
-                    onChange={(e) =>
-                      change((t) => void (t.sections[si].title = e.target.value))
-                    }
-                    aria-label="Section title"
-                    className={`${field} !mt-0 font-semibold`}
-                  />
-                  <button
-                    type="button"
-                    aria-label="Move section up"
-                    onClick={() => change((t) => move(t.sections, si, -1))}
-                    className="px-1 text-ink-soft hover:text-ink"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Move section down"
-                    onClick={() => change((t) => move(t.sections, si, 1))}
-                    className="px-1 text-ink-soft hover:text-ink"
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Remove section"
-                    onClick={() => {
-                      if (
-                        sec.items.length === 0 ||
-                        window.confirm(`Remove "${sec.title}" and its items?`)
-                      )
-                        change((t) => void t.sections.splice(si, 1));
-                    }}
-                    className="text-ink-soft hover:text-ink"
-                  >
-                    <Icon name="close" className="h-4 w-4" />
-                  </button>
-                </div>
-                <ul className="divide-y divide-line">
-                  {sec.items.map((it: TemplateItem, ii) => (
-                    <li
-                      key={it.id}
-                      className="flex flex-wrap items-center gap-2 px-5 py-3"
-                    >
-                      <input
-                        value={it.label}
-                        onChange={(e) =>
-                          change(
-                            (t) =>
-                              void (t.sections[si].items[ii].label = e.target.value),
-                          )
-                        }
-                        aria-label="Item"
-                        className={`${field} !mt-0 min-w-48 flex-1`}
-                      />
-                      <Select
-                        value={it.type}
-                        onChange={(e) =>
-                          change(
-                            (t) =>
-                              void (t.sections[si].items[ii].type =
-                                e.target.value as TemplateItemType),
-                          )
-                        }
-                        aria-label="Answer type"
-                        className={`${field} !mt-0 w-auto`}
-                      >
-                        {TYPES.map(([k, l]) => (
-                          <option key={k} value={k}>
-                            {l}
-                          </option>
-                        ))}
-                      </Select>
-                      <label className="flex items-center gap-1.5 text-xs">
-                        <input
-                          type="checkbox"
-                          checked={it.required}
-                          onChange={(e) =>
-                            change(
-                              (t) =>
-                                void (t.sections[si].items[ii].required =
-                                  e.target.checked),
-                            )
-                          }
-                          className="accent-[var(--ink)]"
-                        />
-                        Required
-                      </label>
-                      <button
-                        type="button"
-                        aria-label="Move item up"
-                        onClick={() =>
-                          change((t) => move(t.sections[si].items, ii, -1))
-                        }
-                        className="px-1 text-ink-soft hover:text-ink"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Move item down"
-                        onClick={() =>
-                          change((t) => move(t.sections[si].items, ii, 1))
-                        }
-                        className="px-1 text-ink-soft hover:text-ink"
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Remove item"
-                        onClick={() =>
-                          change((t) => void t.sections[si].items.splice(ii, 1))
-                        }
-                        className="text-ink-soft hover:text-ink"
-                      >
-                        <Icon name="close" className="h-4 w-4" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <div className="border-t border-line px-5 py-3">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      change(
-                        (t) =>
-                          void t.sections[si].items.push({
-                            id: `i${rid()}`,
-                            label: "",
-                            type: "tick",
-                            required: false,
-                          }),
-                      )
-                    }
-                    className="text-xs font-semibold underline"
-                  >
-                    Add an item
-                  </button>
-                </div>
-              </Card>
-            ))}
-
-            <div>
-              <button
-                type="button"
-                onClick={() =>
-                  change(
-                    (t) =>
-                      void t.sections.push({
-                        id: `s${rid()}`,
-                        title: "New section",
-                        items: [],
-                      }),
-                  )
-                }
-                className={btnLight}
-              >
-                <Icon name="plus" className="h-4 w-4" /> Add a section
-              </button>
-            </div>
-
-            <Card>
-              <CardHead title="Save" />
-              <div className="flex flex-wrap items-center justify-between gap-2 p-5">
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => add(current)}
-                    className={btnLight}
-                  >
-                    Duplicate
-                  </button>
-                  {!stored.isDefault && (
-                    <button
-                      type="button"
-                      onClick={() => s.setDefaultMeetingTemplate(stored.id)}
-                      className={btnLight}
-                    >
-                      Make default
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={sameKind < 2}
-                    title={
-                      sameKind < 2
-                        ? "Keep at least one template for each type"
-                        : ""
-                    }
-                    onClick={() => {
-                      if (window.confirm(`Delete "${stored.name}"? Past records keep their copy.`)) {
-                        s.removeMeetingTemplate(stored.id);
-                        setSelected("");
-                        setEdits((e) => {
-                          const n = { ...e };
-                          delete n[stored.id];
-                          return n;
-                        });
-                      }
-                    }}
-                    className={`${btnLight} disabled:opacity-40`}
-                  >
-                    Delete
-                  </button>
-                </div>
-                <div className="flex gap-2">
-                  {dirty && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEdits((e) => {
-                          const n = { ...e };
-                          delete n[stored.id];
-                          return n;
-                        })
-                      }
-                      className={btnLight}
-                    >
-                      Discard changes
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={
-                      !dirty ||
-                      !current.name.trim() ||
-                      current.sections.some((x) =>
-                        x.items.some((i) => !i.label.trim()),
-                      )
-                    }
-                    onClick={() => {
-                      s.saveMeetingTemplate(current);
-                      setEdits((e) => {
-                        const n = { ...e };
-                        delete n[stored.id];
-                        return n;
-                      });
-                    }}
-                    className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}
-                  >
-                    {dirty ? "Save template" : "Saved"}
-                  </button>
-                </div>
-              </div>
-            </Card>
-          </div>
-        )}
-      </div>
+      )}
+      {archived.length > 0 && (
+        <button type="button" onClick={() => setShowArchived(!showArchived)} className="mt-4 text-sm font-semibold underline">{showArchived ? "Hide archived templates" : `Show archived templates (${archived.length})`}</button>
+      )}
     </>
   );
 }

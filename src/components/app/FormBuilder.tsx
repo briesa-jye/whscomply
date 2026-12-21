@@ -6,11 +6,14 @@ import { useScope } from "@/components/app/DemoStore";
 import { FormBody } from "@/components/app/FormFields";
 import { Select } from "@/components/app/Select";
 import { btnDark, btnLight, Card, field, Field, Pill } from "@/components/app/ui";
+import type { MeetingKind } from "@/lib/data";
 import {
   definitionProblems,
   FIELD_TYPE_LIST,
+  isMeetingPurpose,
   noteAllowed,
   publish,
+  purposeForKind,
   runProblems,
   type Answers,
   type ColumnType,
@@ -140,7 +143,7 @@ function Question({ sections, f, k, last, onChange, onMove, onRemove }: { sectio
  * published. Editing a published form makes the next version when it is published; forms already started keep
  * the version they began on.
  */
-export function Builder({ initial, published, onClose }: { initial: FormDefinition; /** the published form being edited, if any */ published?: FormDefinition; onClose: () => void }) {
+export function FormBuilder({ initial, published, onClose, kinds, backLabel = "Back to forms" }: { initial: FormDefinition; /** the published form being edited, if any */ published?: FormDefinition; onClose: () => void; /** for a pre-start, toolbox talk or meeting template: the types it can be */ kinds?: MeetingKind[]; backLabel?: string }) {
   const s = useScope();
   const [def, setDef] = useState<FormDefinition>(initial);
   const [problems, setProblems] = useState<string[]>([]);
@@ -179,7 +182,7 @@ export function Builder({ initial, published, onClose }: { initial: FormDefiniti
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={onClose} className="text-sm font-semibold underline">Back to forms</button>
+        <button type="button" onClick={onClose} className="text-sm font-semibold underline">{backLabel}</button>
         <div className="flex flex-wrap items-center gap-2">
           {def.source.kind === "template" && <Pill tone="neutral">Started from {def.source.name}</Pill>}
           <Pill tone={published ? "ok" : "neutral"}>{published ? `Version ${published.version}, in use` : "Draft"}</Pill>
@@ -210,9 +213,15 @@ export function Builder({ initial, published, onClose }: { initial: FormDefiniti
           <Card>
             <div className="grid gap-4 p-5 sm:grid-cols-2">
               <Field label="Form name" className="sm:col-span-2"><input className={field} value={def.name} onChange={(e) => setDef({ ...def, name: e.target.value })} placeholder="Pre-pour concrete checklist" /></Field>
-              <Field label="Category">
-                <Select value={def.category} onChange={(e) => setDef({ ...def, category: e.target.value })} className={field}>{[...new Set([...FORM_CATEGORIES, def.category])].map((c) => <option key={c}>{c}</option>)}</Select>
-              </Field>
+              {isMeetingPurpose(def.purpose) ? (
+                <Field label="Type">
+                  <Select value={def.meetingKind ?? kinds?.[0] ?? ""} disabled={(kinds?.length ?? 0) < 2} onChange={(e) => { const k = e.target.value as MeetingKind; setDef({ ...def, meetingKind: k, category: k, purpose: purposeForKind(k) }); }} className={field}>{(kinds ?? (def.meetingKind ? [def.meetingKind] : [])).map((k) => <option key={k}>{k}</option>)}</Select>
+                </Field>
+              ) : (
+                <Field label="Category">
+                  <Select value={def.category} onChange={(e) => setDef({ ...def, category: e.target.value })} className={field}>{[...new Set([...FORM_CATEGORIES, def.category])].map((c) => <option key={c}>{c}</option>)}</Select>
+                </Field>
+              )}
               <Field label="What it is for"><input className={field} value={def.description} onChange={(e) => setDef({ ...def, description: e.target.value })} placeholder="One line shown on the card" /></Field>
             </div>
           </Card>

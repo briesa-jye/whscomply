@@ -1,6 +1,6 @@
 # Form builder: design (C16)
 
-Status: **F1 (engine and converters) and F2 (builder) built; F3 onward not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
+Status: **F1 (engine), F2 (builder) and F3a (meeting templates) built; F3b (inspections), F4 and F5 not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
 
 ## What exists today
 
@@ -85,3 +85,13 @@ Branch `overhaul/form-builder-ui`, stacked on F1. Forms only: the builder makes 
 - **Forms page:** state labels (Draft, version, Archived), Continue editing, Copy (makes a draft), Archive and Restore, Delete, and the completed list shows the version and the new answer types (tables listed under their question).
 - **Fill:** one shared body for filling in and previewing, with show-only-if, tables, pick several, time, number units and ranges, and headings.
 - **Not in F2:** who may build and publish (anyone who can open Forms, as today), forms across purposes, import.
+
+## F3a as built
+
+F3 is split. F3a (this) is pre-starts, toolbox talks and meetings. F3b is inspections, which has the most places reading the old record shape (reports, attention list, dashboards, the assistant), so it gets its own review.
+
+- **Templates:** the stored list now also holds meeting templates (purposes prestart, toolbox, meeting). A saved workspace gets its existing templates added unchanged as published version 1, by id; a template deleted afterwards does not come back (the older `meetingTemplates` list is rebuilt from the stored one on every save, published templates only, for rollback).
+- **Template pages** (`/dashboard/{prestart,toolbox,consultation}/template`): `TemplateEditor` is now a list of templates (default, draft, version, archived) that opens the F2 builder. The old behaviour is kept: one default per type, at least one published template per type (delete is blocked on the last one), duplicate, make default. New: archive and restore, versions, drafts, and every answer type.
+- **Meetings:** a meeting still copies its template when it starts. It now keeps the form as it was (`formSnapshot`) and the answers (`formAnswers`) with every kind of answer, and keeps the older `snapshot` and string `answers` in step for the questions they can hold, so the change can be rolled back. Meetings made before this have only the older fields and are read through the converters, so they open as they did; the first change to one writes both copies.
+- **Fill screen:** the meeting record uses the same form body as Forms: tables, photos, pick several, show-only-if and headings now work in a pre-start or toolbox talk, and completing checks every required question (not only the old four types). The completed view shows tables and notes.
+- **Known limits:** a pass or fail question can be added to a meeting template but a failed item does not raise an action there (it does in Forms). The completed view now says "Ticked" and "No answer" where it said "Done" and "Not ticked".
