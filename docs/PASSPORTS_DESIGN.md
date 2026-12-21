@@ -1,6 +1,6 @@
 # Passports: what a person or company holds, and what a builder decides (C12, step 1)
 
-Status: **P1 (data) built** on `overhaul/passports-data`, awaiting review. Decided by Levi: **option A, a second builder sees nothing of another builder's checks.** P2 (screens) is not built. Step 2 (real accounts, invitations, sharing across builders) needs the backend and is out of scope here.
+Status: **P1 (data) built and merged (PR #23). P2 (screens) built** on `overhaul/passports-shared`, awaiting review. Decided by Levi: **option A, a second builder sees nothing of another builder's checks.** Step 2 (real accounts, invitations, sharing across builders) needs the backend and is out of scope here.
 
 ## The problem
 
@@ -61,3 +61,10 @@ The licence check added in C17 is the clearest example: "Sam Kowalski saw the or
 - A licence rejected after being checked keeps both in the list; the latest decision counts. Checks for a ticket that is deleted are dropped.
 - Nothing changes on screen. Checked in the browser: an old save with a checked licence migrates (the licence stays checked and leaves the queue), a new check and a rejection are saved as checks and no ticket carries a decision.
 - Not browser-tested: onboarding a worker with "I have seen the original card" ticked (covered by `settleChecks` tests only).
+
+## P2 as built
+
+- `src/lib/shared-with.ts` (`holdersOf`, 5 tests): a builder is listed if it added the person, or if it invited the subcontractor and the invitation was Accepted or Finished. Pending, declined, cancelled and removed invitations are never listed. Each builder once, with its earliest date.
+- `src/components/app/SharedWith.tsx`: a "Shared with" card on the worker's own page (`/me`) and the subcontractor's passport (`/portal/passport`, hidden when printing). It says each builder checks for itself and none can see another's checks. "Stop sharing" is shown disabled with the reason; the person is told to ask the builder to remove them until accounts exist.
+- In the demo it shows one row (the workspace's business). Checked in the browser on both pages.
+- **Consent wording for sharing is still to be supplied by Levi.** Nothing in the screens pretends to collect consent.

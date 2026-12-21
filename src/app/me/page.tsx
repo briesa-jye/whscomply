@@ -10,6 +10,8 @@ import { NoteModal, SiteUpdates } from "@/components/app/SiteNotes";
 import { useStore } from "@/components/app/DemoStore";
 import { SignatureView } from "@/components/app/SignaturePad";
 import { SignatureEditor } from "@/components/app/SignatureCapture";
+import { SharedWith } from "@/components/app/SharedWith";
+import { holdersOf } from "@/lib/shared-with";
 import {
   Avatar,
   btnDark,
@@ -157,6 +159,8 @@ export default function MyProfile() {
           </ul>
         )}
       </Card>
+
+      <SharedWith holders={holdersOf(s.settings.company.name, [], me.onboarding?.addedAt)} />
 
       <Card>
         <CardHead title="Your sites" />
