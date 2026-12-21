@@ -1,0 +1,90 @@
+# Site induction: a hold point, built by the builder, specific to each site (C18)
+
+Status: **design decided; I1 (data and rules) built, awaiting review. I2 and I3 not started.**
+
+**Decided by Levi (22 Dec 2026):**
+1. Completed **both ways**: the worker on their own phone, or with a supervisor, one record.
+2. Questions are **optional per site**, with a pass mark the builder sets (default 80%, retries allowed).
+3. When a changed induction is published, **the builder chooses** each time: only new workers, or everyone must redo it (default only new).
+4. PowerPoint import as **text and pictures per slide, reviewed by the builder**. The PDF option is not built unless asked.
+The proposals in sections 1 and 6 (validity set by the builder, Owners and Admins build, supervisors run it) stand unless Levi says otherwise.
+
+## What Levi asked for
+
+The site induction is a **hold point**: a worker cannot sign on to a site until they have done that site's induction. It is **site specific**, **built by the builder**, and typically starts from **a PowerPoint presentation** the builder already has.
+
+## What exists today
+
+| Piece | Where | What it does |
+|---|---|---|
+| Hold point | `signOnBlockers` in `src/lib/data.ts` | "Needs a site induction first" unless `Worker.inducted` contains the project id. Already stops the gate, the QR check-in and the Assistant. |
+| Content | `Project.inductionTopics` | A plain list of eight topic lines per project, editable on `/dashboard/inductions`. No slides, no pictures, no questions. |
+| Doing it | `InductModal` | A supervisor sits with the worker, who ticks each topic and types their name. Saved as an `InductionRecord` (who, when, how many topics, name typed). Sets `inducted`. |
+| Gaps | | No versions (editing a topic changes the past), no expiry, no re-induction, no way for a worker to do it on their own phone, no proof they saw or understood the content, no PowerPoint. |
+
+The hold point itself is already in place and tested. What is missing is the induction content and how a worker completes it.
+
+## Proposed design
+
+### 1. The induction (per site, built by the builder)
+- Each project has **one site induction**: an ordered list of **slides**, an optional **question set**, a **declaration** the worker signs, and a **validity** (never, or a number of months).
+- A slide is a title, text, and zero or more pictures. Pictures live in the browser's file store, like other attachments, resized on the way in.
+- **Templates:** a builder-wide library. A site induction starts from a template or from a PowerPoint, then is changed for the site (site rules, emergency assembly point, exclusion zones, the site map). Later changes to the template do not alter sites already started from it.
+- **Versions:** publishing makes a new version, the same draft, review and publish pattern as the form builder. A draft is never shown to workers. Each completion records the version the worker did.
+- Written in plain Australian English. Legal wording is a **[wording]** placeholder for Levi.
+
+### 2. Importing a PowerPoint
+- A `.pptx` file is a zip of XML. The reader pulls each slide's **title, text and pictures**, in order, plus the speaker notes if wanted. It works in the browser with no AI and no server.
+- **What is lost:** layout and design, charts, SmartArt, animations, embedded video. The builder reviews the result slide by slide on a review screen and edits before publishing. The original file can be kept attached for reference.
+- Old `.ppt` files and Google Slides need saving as `.pptx` first.
+- **Dependency:** `jszip` to open the file. It is already installed (Word import brings it in), so this adds no new download, only a direct entry in `package.json`.
+- If exact appearance matters, the alternative is to upload the presentation as a **PDF** and show its pages as pictures. That needs a PDF renderer (a new, larger dependency), so it is left until you ask.
+
+### 3. How a worker completes it
+Two ways, **one record**:
+- **On their own phone**, from a link or QR code at the gate or sent ahead: read each slide (cannot skip), answer the questions if there are any, sign the declaration.
+- **With a supervisor**, at the gate or in the site office: the same slides, run on the supervisor's tablet, the supervisor named on the record.
+- The record says who did it, which site, which version, when, the score, and whether it was self-service or supervised.
+
+### 4. The hold point
+- `inducted` stays as it is, so the gate, check-in and Assistant need no change. It becomes **derived**: true when there is a record for the site that is still valid (current version, or an older version the builder allowed, and not expired).
+- Existing inducted workers and existing records are **kept and still count** (treated as version 0, "before the new induction"). Nothing is revoked on the day this ships.
+- The existing eight topics become the site's first induction (one slide each), so no site starts empty. The topics list is kept in the data, so this is reversible.
+
+### 5. When the content changes
+When the builder publishes a new version they choose: **only new workers do it**, or **everyone must redo it** (for example after the emergency plan changes). Workers who must redo it show as "needs re-induction" and are blocked at the gate until they do. Lists the people affected before publishing.
+
+### 6. Who can do what
+- Build and publish: **Owners and Admins**, the same as forms (proposed).
+- Run a supervised induction: anyone who can approve workers (Owner, Admin, Site manager).
+- Workers do their own.
+- Subcontractors' workers do it the same way. The subcontractor's admin cannot sign it for them.
+
+## Slices (each its own branch and pull request, in this order)
+
+1. **I1, data and rules:** types, versions, the derived hold point, migration of the eight topics, the PowerPoint reader. Tests first. No visible change.
+2. **I2, builder screens:** a full page to build, import (with review), preview and publish. Template library.
+3. **I3, worker side:** the worker's own induction (phone), the supervised mode at the gate, records, "needs re-induction", reminders on the dashboard.
+4. **I4, extras if wanted:** suggested questions from the slides (needs the AI key), a PDF option, an audit export.
+
+## Left for you
+
+- Consent and declaration wording **[wording]**.
+- Whether **visitors** get an induction too (they have a separate simple flag today). Proposed: not in this build.
+- Languages other than English, and reading the slides aloud. Not in this build.
+
+## I1 as built (branch `overhaul/induction-data`)
+
+No visible change. It adds the data and the rules, with tests, and leaves the hold point reading `Worker.inducted` as before.
+
+- `src/lib/induction.ts` (24 tests): the types (`Slide`, `Question`, `InductionContent`, `PublishedVersion`, `SiteInduction`); `inductionState` (valid, none, redo, expired, from a worker's newest record and the published versions); `scoreAttempt` (exactly the correct options, against the pass mark); `contentProblems` and `publishVersion` (a draft is published as the next version, with what stops it in plain words, and later edits never change a published version); `addMonths`; `inductionFromTopics` and `topicsOfInduction` (up and down for the old topic list); `ensureInductions`.
+- `src/lib/pptx.ts` (10 tests): reads a `.pptx` in the browser. Kept: title, text, tables (one line per row), pictures (png, jpeg, gif), speaker notes. Named in warnings and not imported: charts, SmartArt, audio and video, other picture formats; hidden slides are skipped and named. Old `.ppt` and non-PowerPoint files are refused with a plain message. Tested on small `.pptx` files built in the tests, **not yet on a real deck from PowerPoint**.
+- `DemoStore.tsx`: saved data gains `siteInductions`. Every site gets one: its topic list becomes version 1, one slide per topic, published by "Moved from the topic list". The topic list itself is unchanged, so this is reversible. Existing inductions and worker records are unchanged and still count (records have no version).
+- `InductionRecord` gains optional `version`, `score` and `mode`.
+- `jszip` is now a direct dependency (it was already installed through the Word reader, so nothing new is downloaded).
+
+**Known until I2:** the old `/dashboard/inductions` page still edits the topic list, not the new induction, so topics added there do not reach the induction's version 1. I2 replaces that editor.
+
+## Next
+
+I2, the builder screens: a full page to build the induction (slides, questions, declaration, validity), import a PowerPoint with a review screen, preview, and publish with the "everyone redoes it" choice; and a template library.
