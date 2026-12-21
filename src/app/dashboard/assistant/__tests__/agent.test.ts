@@ -228,6 +228,25 @@ describe("forms", () => {
     expect(r.link?.path).toBe("/dashboard/inspections/template");
   });
 
+  it("only an Owner or Admin may draft a form, but anyone may start a published one", async () => {
+    const saved: unknown[][] = [];
+    const started: unknown[][] = [];
+    const form = defs.find((d) => d.purpose === "form")!;
+    for (const role of ["Site manager", "Worker", "Inspector"]) {
+      const members = seedMembers.map((m) => (m.name === "Sam Kowalski" ? { ...m, role } : m));
+      const f = withForms({ members, saveFormDef: (...a: unknown[]) => void saved.push(a), add: (...a: unknown[]) => (started.push(a), "fr-1") });
+      const d = await run("draft_form", { type: "Form", name: "Crane lift plan", sections }, f);
+      expect(d.ok, role).toBe(false);
+      expect(d.text).toMatch(/Owner or Admin/);
+      expect((await run("start_form", { project_id: seedProjects[0].id, form: form.name }, f)).ok, role).toBe(true);
+    }
+    expect(saved).toEqual([]);
+    expect(started).toHaveLength(3);
+    const admin = withForms({ members: seedMembers.map((m) => (m.name === "Sam Kowalski" ? { ...m, role: "Admin" } : m)), saveFormDef: (...a: unknown[]) => void saved.push(a) });
+    expect((await run("draft_form", { type: "Form", name: "Crane lift plan", sections }, admin)).ok).toBe(true);
+    expect(saved).toHaveLength(1);
+  });
+
   it("refuses a draft with nothing in it and saves nothing", async () => {
     const calls: unknown[][] = [];
     const f = withForms({ saveFormDef: (...a: unknown[]) => void calls.push(a) });
