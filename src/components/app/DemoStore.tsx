@@ -160,12 +160,20 @@ import { formDefsFromLegacy, inspectionTemplateNamed, legacyChecklistsFromDefs, 
 
 import { normalizeStage, type Lead, type Quote, type RateItem } from "@/lib/quotes";
 import { seedLeads, seedQuotes, seedRates } from "@/lib/quotes-seed";
+import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
 
-const KEY = "whscomply-demo-v14";
+const KEY = "whscomply-demo-v15";
+/** The key before checks were kept apart from tickets. Read once when the new key has nothing, never changed or removed. */
+const OLD_KEY = "whscomply-demo-v14";
 
 export const ALL = "all";
 
 type Saved = {
+  /**
+   * What this builder decided about workers' licences and cards. Saved apart from the tickets, so a ticket holds only what the
+   * person holds. In memory the decisions are read back onto the tickets (see `settle`), so the rest of the app reads them as before.
+   */
+  checks?: Check[];
   /** the project picked in the top bar, or "all" */
   projectId: string;
   projects: Project[];
@@ -374,13 +382,25 @@ function migrate(p: Saved): Saved {
     siteRequests: p.siteRequests ?? [],
     meetingTemplates: p.meetingTemplates ?? seedMeetingTemplates,
     siteOnboardings: p.siteOnboardings ?? seedSiteOnboardings,
+    // data saved before checks were kept apart (no list yet) gets its decisions moved out; either way they are read back onto the tickets
+    ...(() => {
+      const base = p.checks === undefined ? settleChecks(p.workers, []) : { workers: p.workers, checks: p.checks };
+      return { workers: withChecks(base.workers, base.checks), checks: base.checks };
+    })(),
   };
+}
+
+/** What is saved (tickets without decisions, plus the checks) and what the app holds in memory (decisions read back onto the tickets). */
+function settle(s: Saved): { stored: Saved; memory: Saved } {
+  const r = settleChecks(s.workers, s.checks);
+  const checks = liveChecks(r.checks, r.workers);
+  return { stored: { ...s, workers: r.workers, checks }, memory: { ...s, workers: withChecks(r.workers, checks), checks } };
 }
 
 function readSaved(): Saved | null {
   let raw: string | null = null;
   try {
-    raw = localStorage.getItem(KEY);
+    raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
   } catch {
     // blocked storage: stay on the in-memory copy
     return cacheVal;
@@ -397,11 +417,12 @@ function readSaved(): Saved | null {
   return cacheVal;
 }
 
-function writeSaved(next: Saved) {
+function writeSaved(input: Saved) {
+  const { stored, memory: next } = settle(input);
   cacheVal = next;
   setMe(next.settings.user);
   try {
-    const raw = JSON.stringify(next);
+    const raw = JSON.stringify(stored);
     localStorage.setItem(KEY, raw);
     cacheRaw = raw;
   } catch {
