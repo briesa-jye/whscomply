@@ -1,6 +1,6 @@
 # Site induction: a hold point, built by the builder, specific to each site (C18)
 
-Status: **design decided; I1 (data and rules) built and merged (#28). I2 (builder screens) built, awaiting review. I3 not started.**
+Status: **design decided; I1 (data and rules) built and merged (#28). I2 (builder screens) built and merged (#29). I3 (worker side) built, awaiting review.**
 
 **Decided by Levi (22 Dec 2026):**
 1. Completed **both ways**: the worker on their own phone, or with a supervisor, one record.
@@ -97,6 +97,17 @@ No visible change. It adds the data and the rules, with tests, and leaves the ho
 
 Not tested: a real deck from PowerPoint itself; the Assistant; a worker account.
 
+## I3 as built (branch `overhaul/induction-worker`)
+
+- **On the worker's phone**: `/induct/<site>` (link or QR code, no menus). A worker signed in as themselves does only their own; on the builder's shared device (the gate) they choose their name from the people allocated to the site; a link can carry one worker's id (`?w=`) to send ahead. They read every slide in order (no skipping), answer any questions (below the pass mark they go back to the first slide), and sign by typing their name. A worker's profile (`/me`) has a **Do the induction** button.
+- **Supervised**: `/dashboard/inductions/<site>/run/<worker>` runs the same slides and questions with a supervisor (Owner, Admin or Site manager). The old tick-list pop-up (`InductModal`) is gone, replaced by this full page; the old topic editors on the Inductions page and the project's Site access tab are now a read-only summary with a link to the builder.
+- **One record** either way: version, score (if there were questions), mode (own phone or supervised), who. A subcontractor account cannot sign for a worker (`canInductSelf`).
+- **The hold point**: `Worker.inducted` stays what the gate, check-in, Assistant and plant pre-start read, and is now kept true to the records (`settleInducted`, applied on load and on every save): a worker with a record is inducted only while it counts (not superseded by a "redo" version, not expired). Workers with no record are left as they are. The sign-on blocker says why: "Needs to redo the site induction, it has changed", "Site induction has expired", or "Needs a site induction first".
+- **Reminders**: the dashboard lists, per site, workers who have to redo it (blocks sign-on) and inductions that run out within the warning window. The site link and QR code are on the Inductions page and the Site access tab, with a "Copy link" for each waiting worker.
+- **New dependency**: `qrcode-generator` (MIT, no dependencies of its own, 600 KB installed) to draw the QR code. No QR code was in the app before.
+
+Known limits: the link only works in the browser that holds the demo data until there is a backend. A worker who was inducted before records existed and has no record is not counted in the "have to redo" reminder after a "redo" publish (they still show as waiting for induction). A worker already signed on when their induction lapses stays on site until signed off; the reminder shows them. Not tested: a real phone; scanning the QR code; the Assistant.
+
 ## Next
 
-I3, the worker side: the induction on the worker's own phone (link or QR), supervised mode using the same slides and questions, records with version and score, "needs re-induction" on the dashboard and at sign-on.
+I4, extras (only if you want them): suggested questions from the slides (needs an AI key), a PDF option, an audit export of induction records.

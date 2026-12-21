@@ -38,6 +38,7 @@ import {
 } from "./data";
 import { nextToDo } from "./incidents";
 import { submittalCourt } from "./submittals";
+import { daysBetween, type InductionReminder } from "./induction";
 
 export type Attention = {
   id: string;
@@ -65,7 +66,8 @@ export type Attention = {
     | "submittal"
     | "form"
     | "timesheet"
-    | "tender";
+    | "tender"
+    | "induction";
   title: string;
   where: string;
   due: string;
@@ -108,6 +110,8 @@ type Input = {
   submittals?: Submittal[];
   formRuns?: FormRun[];
   timesheetsToApprove?: { week: string; count: number; projectId?: string }[];
+  /** who has to redo a site induction, and whose runs out soon (from `inductionReminders`). Optional so older callers still work. */
+  inductionReminders?: InductionReminder[];
   schedules: InspectionSchedule[];
   inspections: Inspection[];
   requests: SiteRequest[];
@@ -176,6 +180,40 @@ export function attentionFor(i: Input): Attention[] {
       rank: -700,
       who: "LC",
     });
+
+  for (const r of i.inductionReminders ?? []) {
+    const again = r.redo.length + r.expired.length;
+    if (again)
+      out.push({
+        id: `induction-redo-${r.projectId}`,
+        kind: "induction",
+        title: `${again} ${again === 1 ? "worker has" : "workers have"} to redo the site induction`,
+        where: `${i.projectName(r.projectId)}. ${r.redo.length ? `${r.redo.length} after a change` : ""}${r.redo.length && r.expired.length ? ", " : ""}${r.expired.length ? `${r.expired.length} expired` : ""}. Blocks sign-on`,
+        due: "Before they sign on",
+        href: "/dashboard/inductions",
+        tone: "owed",
+        // like a licence waiting to be checked: it stops sign-on today
+        rank: -600,
+        who: "IN",
+        projectId: r.projectId,
+      });
+    if (r.soon.length) {
+      const next = r.soon.reduce((a, b) => (b.expires < a.expires ? b : a));
+      const d = daysBetween(todayISO(), next.expires);
+      out.push({
+        id: `induction-soon-${r.projectId}`,
+        kind: "induction",
+        title: `${r.soon.length} site ${r.soon.length === 1 ? "induction runs" : "inductions run"} out soon`,
+        where: `${i.projectName(r.projectId)}. ${i.workerName(next.workerId)}${r.soon.length > 1 ? " and others" : ""}`,
+        due: dueText(d),
+        href: "/dashboard/inductions",
+        tone: "neutral",
+        rank: d,
+        who: "IN",
+        projectId: r.projectId,
+      });
+    }
+  }
 
   if (i.notify.insurances)
     for (const s of i.subs)

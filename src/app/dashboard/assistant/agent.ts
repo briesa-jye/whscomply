@@ -45,6 +45,7 @@ import {
   nextToDo,
 } from "@/lib/incidents";
 import { fmtDate, todayISO } from "@/lib/format";
+import { workerInductionState } from "@/lib/induction";
 
 export type AppStore = ReturnType<typeof useStore>;
 export type Input = Record<string, unknown>;
@@ -1286,6 +1287,7 @@ export async function executeTool(
           w.company === "own" ||
             siteOnboardingOk(store.siteOnboardings, w.company, projectId),
           workerRequirementsFor(store.settings.requirements, projectId, w.company),
+          workerInductionState(store, w.id, projectId, todayISO()),
         );
         if (blockers.length)
           return fail(

@@ -1609,11 +1609,14 @@ export function signOnBlockers(
   sub?: Pick<Subcontractor, "approved">,
   siteOk = true,
   extra: Requirement[] = [],
+  /** why the worker is not inducted, when it is known: a new version to redo, or it ran out */
+  induction?: "none" | "redo" | "expired" | "valid",
 ): string[] {
   const out = approvalBlockers(w, sub, siteOk, extra);
   // not checked yet stops a sign-on even though it only warned at approval
   out.push(...approvalWarnings(w).filter((x) => !out.includes(x)));
-  if (!w.inducted.includes(projectId)) out.push("Needs a site induction first");
+  if (!w.inducted.includes(projectId))
+    out.push(induction === "redo" ? "Needs to redo the site induction, it has changed" : induction === "expired" ? "Site induction has expired" : "Needs a site induction first");
   return out;
 }
 

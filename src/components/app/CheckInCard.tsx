@@ -3,6 +3,8 @@
 import { workerRequirementsFor } from "@/lib/requirements";
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icons";
+import { workerInductionState } from "@/lib/induction";
+import { todayISO } from "@/lib/format";
 import { SELF_ID, signOnBlockers, siteOnboardingOk, type Project } from "@/lib/data";
 import { fmtDistance, hasPerimeter, MAX_ACCURACY_M, placement, sitesByDistance, type Fix } from "@/lib/geo";
 import { useStore } from "./DemoStore";
@@ -140,6 +142,7 @@ export function CheckInCard() {
                     worker.company === "own" ? undefined : s.subs.find((x) => x.id === worker.company),
                     worker.company === "own" || siteOnboardingOk(s.siteOnboardings, worker.company, site.id),
                     workerRequirementsFor(s.settings.requirements, site.id, worker.company),
+                    workerInductionState(s, worker.id, site.id, todayISO()),
                   )
                 : [];
               return (

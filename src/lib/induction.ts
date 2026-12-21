@@ -215,3 +215,71 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
   next.splice(target, 0, x);
   return next;
 }
+
+/* ---------- keeping Worker.inducted in step with the records ---------- */
+
+/** When a record stops counting, or null if the site's induction does not expire. Records before versions existed follow the latest validity. */
+export function inductionExpiry(record: Pick<InductionRecord, "date">, induction?: Pick<SiteInduction, "versions">): string | null {
+  const months = induction?.versions.length ? induction.versions[induction.versions.length - 1].content.validMonths : null;
+  return months ? addMonths(record.date, months) : null;
+}
+
+/**
+ * Worker.inducted is what the gate, the check-in, the Assistant and the plant pre-start read. This keeps it true to the records:
+ * a worker with a record for a site is inducted there only while that record still counts (not superseded by a "redo" version,
+ * not expired). A worker with no record for a site is left as they are, so people inducted before records existed stay inducted.
+ * Returns the same list, untouched, when nothing changes.
+ */
+export function settleInducted<W extends { id: string; inducted: string[] }>(workers: W[], records: RecordLike[], inductions: Pick<SiteInduction, "projectId" | "versions">[], today: string): W[] {
+  if (records.length === 0) return workers;
+  const byWorker = new Map<string, RecordLike[]>();
+  for (const r of records) byWorker.set(r.workerId, [...(byWorker.get(r.workerId) ?? []), r]);
+  let changed = false;
+  const next = workers.map((w) => {
+    const mine = byWorker.get(w.id);
+    if (!mine) return w;
+    let inducted = w.inducted;
+    for (const projectId of new Set(mine.map((r) => r.projectId))) {
+      const ok = inductionState({ records: mine, workerId: w.id, projectId, induction: inductions.find((i) => i.projectId === projectId), today }).state === "valid";
+      const has = inducted.includes(projectId);
+      if (ok && !has) inducted = [...inducted, projectId];
+      else if (!ok && has) inducted = inducted.filter((p) => p !== projectId);
+    }
+    if (inducted === w.inducted) return w;
+    changed = true;
+    return { ...w, inducted };
+  });
+  return changed ? next : workers;
+}
+
+export type InductionReminder = { projectId: string; redo: string[]; expired: string[]; soon: { workerId: string; expires: string }[] };
+
+/** Per site: who has to do the induction again (a new version, or it ran out) and whose runs out within `warnDays`. Only workers allocated to the site who have a record. */
+export function inductionReminders(input: { projects: { id: string }[]; workers: { id: string; projects: string[] }[]; records: RecordLike[]; inductions: Pick<SiteInduction, "projectId" | "versions">[]; today: string; warnDays: number }): InductionReminder[] {
+  const out: InductionReminder[] = [];
+  for (const p of input.projects) {
+    const induction = input.inductions.find((i) => i.projectId === p.id);
+    const r: InductionReminder = { projectId: p.id, redo: [], expired: [], soon: [] };
+    for (const w of input.workers.filter((x) => x.projects.includes(p.id))) {
+      const { state, record } = inductionState({ records: input.records, workerId: w.id, projectId: p.id, induction, today: input.today });
+      if (state === "redo") r.redo.push(w.id);
+      else if (state === "expired") r.expired.push(w.id);
+      else if (state === "valid" && record) {
+        const expires = inductionExpiry(record, induction);
+        if (expires && daysBetween(input.today, expires) <= input.warnDays) r.soon.push({ workerId: w.id, expires });
+      }
+    }
+    if (r.redo.length || r.expired.length || r.soon.length) out.push(r);
+  }
+  return out;
+}
+
+/** Whole days from one yyyy-mm-dd to another (negative if the second is earlier). */
+export function daysBetween(from: string, to: string): number {
+  const t = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
+  return Math.round((t(to) - t(from)) / 86_400_000);
+}
+
+/** Where a worker stands on a site's induction, read straight from the store's lists. */
+export const workerInductionState = (s: { inductions: RecordLike[]; siteInductions?: SiteInduction[] }, workerId: string, projectId: string, today: string): InductionState =>
+  inductionState({ records: s.inductions, workerId, projectId, induction: s.siteInductions?.find((i) => i.projectId === projectId), today }).state;

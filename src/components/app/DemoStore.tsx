@@ -116,7 +116,7 @@ import {
   type Ticket,
   type Worker,
 } from "@/lib/data";
-import { canBuildInductions, canCreateProjects, canDo, canManageForms, INDUCTION_ADMIN_ONLY, NOT_ALLOWED, type Ability } from "@/lib/roles";
+import { canBuildInductions, canCreateProjects, canDo, canInductSelf, canManageForms, INDUCTION_ADMIN_ONLY, NOT_ALLOWED, type Ability } from "@/lib/roles";
 import {
   operatorCheck,
   plantCommissioned,
@@ -163,7 +163,7 @@ import { seedLeads, seedQuotes, seedRates, seedTenders, seedThreads } from "@/li
 import { upgradeThread, type Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
-import { ensureInductions, inductedTo, latestVersion, publishVersion, withRedoneSite, type InductionContent, type SiteInduction } from "@/lib/induction";
+import { ensureInductions, inductedTo, settleInducted, workerInductionState, latestVersion, publishVersion, withRedoneSite, type InductionContent, type SiteInduction } from "@/lib/induction";
 
 const KEY = "whscomply-demo-v15";
 /** The key before checks were kept apart from tickets. Read once when the new key has nothing, never changed or removed. */
@@ -399,7 +399,9 @@ function migrate(p: Saved): Saved {
     siteInductions: ensureInductions(p.projects, p.siteInductions, todayISO()),
     // data saved before checks were kept apart (no list yet) gets its decisions moved out; either way they are read back onto the tickets
     ...(() => {
-      const base = p.checks === undefined ? settleChecks(p.workers, []) : { workers: p.workers, checks: p.checks };
+      // Worker.inducted is kept true to the records: a record that has expired, or that a newer version replaced, no longer counts
+      const crew = settleInducted(p.workers, p.inductions, ensureInductions(p.projects, p.siteInductions, todayISO()), todayISO());
+      const base = p.checks === undefined ? settleChecks(crew, []) : { workers: crew, checks: p.checks };
       return { workers: withChecks(base.workers, base.checks), checks: base.checks };
     })(),
   };
@@ -407,7 +409,7 @@ function migrate(p: Saved): Saved {
 
 /** What is saved (tickets without decisions, plus the checks) and what the app holds in memory (decisions read back onto the tickets). */
 function settle(s: Saved): { stored: Saved; memory: Saved } {
-  const r = settleChecks(s.workers, s.checks);
+  const r = settleChecks(settleInducted(s.workers, s.inductions, s.siteInductions ?? [], todayISO()), s.checks);
   const checks = liveChecks(r.checks, r.workers);
   // a site added since the last save gets its induction from its topic list
   const siteInductions = ensureInductions(s.projects, s.siteInductions, todayISO());
@@ -927,7 +929,11 @@ type Store = Saved & {
   /** deletes a form. A meeting template is kept if it is the last of its kind. */
   removeFormDef: (id: string) => void;
   setDefaultFormDef: (id: string) => void;
-  recordInduction: (i: Omit<InductionRecord, "id" | "date">) => void;
+  /**
+   * Records a worker's induction against the version live now. Returns false when it is refused: no published induction, a supervisor
+   * who may not approve, or someone signing for another worker.
+   */
+  recordInduction: (i: Omit<InductionRecord, "id" | "date" | "version" | "topics">) => boolean;
   /** Owner or Admin: keep the draft of a site's induction. Nothing is shown to workers until it is published. */
   saveInductionDraft: (projectId: string, draft: InductionContent) => boolean;
   /** Owner or Admin: publish the draft as the next version. With `redo`, everyone inducted to the site has to do it again. */
@@ -1189,6 +1195,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         own ? undefined : s0.subs.find((x) => x.id === w.company),
         own || siteOnboardingOk(s0.siteOnboardings, w.company, projectId),
         workerRequirementsFor(s0.settings.requirements, projectId, w.company),
+        workerInductionState(s0, workerId, projectId, todayISO()),
       );
       if (why.length) return;
     }
@@ -3664,12 +3671,15 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   recordInduction: (i) => {
     const s0 = current();
     // the record names the version the worker did, so a later change can tell who has done the current one
-    const version = latestVersion(s0.siteInductions?.find((x) => x.projectId === i.projectId) ?? { versions: [] })?.version;
+    const live = latestVersion(s0.siteInductions?.find((x) => x.projectId === i.projectId) ?? { versions: [] });
+    if (!live) return false;
+    const mode = i.mode ?? "supervised";
+    if (mode === "supervised" ? !canDo(s0.members, "approve") : !canInductSelf(s0, i.workerId)) return false;
     act(
       (s) => ({
         ...s,
         inductions: [
-          { ...i, ...(version ? { version } : {}), mode: i.mode ?? ("supervised" as const), id: `ind-${uid()}`, date: todayISO() },
+          { ...i, mode, version: live.version, topics: live.content.slides.length, id: `ind-${uid()}`, date: todayISO() },
           ...s.inductions,
         ],
         workers: patchIn(s.workers, i.workerId, (w) =>
@@ -3681,11 +3691,12 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ev(
         "Inductions",
         i.projectId,
-        `inducted ${workerName(s0, i.workerId)} to ${projectName(s0, i.projectId)}`,
+        `inducted ${workerName(s0, i.workerId)} to ${projectName(s0, i.projectId)}${mode === "self" ? " (on their own phone)" : ""}`,
         "Not inducted",
-        `Signed as ${i.signedAs}`,
+        `Signed as ${i.signedAs}, version ${live.version}`,
       ),
     );
+    return true;
   },
   setPrequal: (sid, itemId, done) =>
     update((s) => ({
