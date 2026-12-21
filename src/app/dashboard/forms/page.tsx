@@ -9,6 +9,7 @@ import type { FormRun } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { allFields, answerText, archive, draftOf, isUsable, runReport, runSummary, unarchive, visibleFields, type FormDefinition } from "@/lib/form-engine";
 import { copyOf, newDraft, startFrom, STARTERS } from "@/lib/form-library";
+import { canManageForms, FORMS_ADMIN_ONLY } from "@/lib/roles";
 import { FormBuilder } from "@/components/app/FormBuilder";
 import { FormImport } from "@/components/app/FormImport";
 import { Fill } from "./Fill";
@@ -69,8 +70,9 @@ export default function FormsPage() {
   const live = defs.filter((d) => d.status !== "archived");
   const archived = defs.filter((d) => d.status === "archived");
   const shown = showArchived ? [...live, ...archived] : live;
+  const can = canManageForms(s);
 
-  if (view.kind === "choose")
+  if (can && view.kind === "choose")
     return (
       <>
         <PageHeading title="Build a form" sub="Start from a blank form or from a starter, then change anything." />
@@ -98,14 +100,14 @@ export default function FormsPage() {
         </ul>
       </>
     );
-  if (view.kind === "import")
+  if (can && view.kind === "import")
     return (
       <>
         <PageHeading title="Import a form" sub="Bring in a form your company already uses, as a Word file, a PDF, a photo or pasted text." />
         <FormImport purpose="form" backLabel="Back to forms" onClose={home} onDraft={(d) => setView({ kind: "build", initial: d })} />
       </>
     );
-  if (view.kind === "build")
+  if (can && view.kind === "build")
     return (
       <>
         <PageHeading title={view.published ? "Edit form" : view.initial.name ? "Edit draft" : "Build a form"} sub="Questions in sections, each with the kind of answer it needs." />
@@ -126,7 +128,7 @@ export default function FormsPage() {
         title="Forms"
         sub="Checklists and inspections you build yourself. Add pass or fail checks, required photos and signatures, and failed items become actions."
         actions={
-          <>
+          !can ? null : <>
             <button type="button" onClick={() => setView({ kind: "import" })} className={btnLight}>Import a form</button>
             <button type="button" onClick={() => setView({ kind: "choose" })} className={btnDark}>
               <Icon name="plus" className="h-4 w-4" /> Build a form
@@ -134,6 +136,7 @@ export default function FormsPage() {
           </>
         }
       />
+      {!can && <p className="mb-3 text-sm text-ink-soft">{FORMS_ADMIN_ONLY}</p>}
       <TabBar label="Forms view" options={["Forms", "Completed"] as const} value={tab} onChange={setTab} />
       {tab === "Forms" ? (
         <>
@@ -159,12 +162,12 @@ export default function FormsPage() {
                     {t.source.kind === "ai-import" && <p className="mt-1 text-xs text-ink-soft">Imported{t.source.fileName ? ` from ${t.source.fileName}` : ""} and checked</p>}
                     <div className="mt-4 flex items-center gap-2">
                       {usable && <button type="button" onClick={() => setView({ kind: "fill", template: t })} className={btnDark}>Fill in</button>}
-                      {t.status === "draft" && <button type="button" onClick={() => setView({ kind: "build", initial: t })} className={btnDark}>Continue editing</button>}
-                      {t.status === "archived" && <button type="button" onClick={() => s.saveFormDef(unarchive(t), "restored")} className={btnLight}>Restore</button>}
-                      {usable && <button type="button" aria-label={`Edit ${t.name}`} onClick={() => setView({ kind: "build", initial: draftOf(t), published: t })} className={round}><Icon name="pencil" className="h-4 w-4" /></button>}
-                      {t.status !== "draft" && <button type="button" aria-label={`Copy ${t.name}`} onClick={() => s.saveFormDef(copyOf(t), "copied")} className={round}><Icon name="clip" className="h-4 w-4" /></button>}
-                      {usable && <button type="button" aria-label={`Archive ${t.name}`} title="Archive: kept for forms already filled in, but not offered" onClick={() => window.confirm("Archive this form? It stops being offered. Forms already filled in are kept, and you can restore it.") && s.saveFormDef(archive(t), "archived")} className={round}><Icon name="close" className="h-4 w-4" /></button>}
-                      <button type="button" aria-label={`Delete ${t.name}`} onClick={() => window.confirm("Delete this form? Forms already filled in are kept.") && s.removeFormDef(t.id)} className={`ml-auto ${round}`}><Icon name="trash" className="h-4 w-4" /></button>
+                      {can && t.status === "draft" && <button type="button" onClick={() => setView({ kind: "build", initial: t })} className={btnDark}>Continue editing</button>}
+                      {can && t.status === "archived" && <button type="button" onClick={() => s.saveFormDef(unarchive(t), "restored")} className={btnLight}>Restore</button>}
+                      {can && usable && <button type="button" aria-label={`Edit ${t.name}`} onClick={() => setView({ kind: "build", initial: draftOf(t), published: t })} className={round}><Icon name="pencil" className="h-4 w-4" /></button>}
+                      {can && t.status !== "draft" && <button type="button" aria-label={`Copy ${t.name}`} onClick={() => s.saveFormDef(copyOf(t), "copied")} className={round}><Icon name="clip" className="h-4 w-4" /></button>}
+                      {can && usable && <button type="button" aria-label={`Archive ${t.name}`} title="Archive: kept for forms already filled in, but not offered" onClick={() => window.confirm("Archive this form? It stops being offered. Forms already filled in are kept, and you can restore it.") && s.saveFormDef(archive(t), "archived")} className={round}><Icon name="close" className="h-4 w-4" /></button>}
+                      {can && <button type="button" aria-label={`Delete ${t.name}`} onClick={() => window.confirm("Delete this form? Forms already filled in are kept.") && s.removeFormDef(t.id)} className={`ml-auto ${round}`}><Icon name="trash" className="h-4 w-4" /></button>}
                     </div>
                   </li>
                 );

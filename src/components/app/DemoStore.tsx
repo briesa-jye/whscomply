@@ -116,7 +116,7 @@ import {
   type Ticket,
   type Worker,
 } from "@/lib/data";
-import { canCreateProjects, canDo, NOT_ALLOWED, type Ability } from "@/lib/roles";
+import { canCreateProjects, canDo, canManageForms, NOT_ALLOWED, type Ability } from "@/lib/roles";
 import {
   operatorCheck,
   plantCommissioned,
@@ -3556,6 +3556,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     else update(apply);
   },
   saveFormDef: (d, what) => {
+    if (!canManageForms(current())) return;
     act((s) => {
       const has = s.formDefs.some((x) => x.id === d.id);
       let formDefs = has ? patchIn(s.formDefs, d.id, () => d) : [d, ...s.formDefs];
@@ -3569,6 +3570,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     }, ev("Forms", "all", `${what} the form ${d.name}`, "Previous", "Saved"));
   },
   removeFormDef: (id) => {
+    if (!canManageForms(current())) return;
     const d = current().formDefs.find((x) => x.id === id);
     if (!d) return;
     const group = templateGroup(d);
@@ -3584,7 +3586,10 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       return syncForms(s, formDefs);
     }, ev("Forms", "all", `deleted the form ${d.name}`, "On record", "Deleted"));
   },
-  setDefaultFormDef: (id) => update((s) => syncForms(s, withDefault(s.formDefs, id))),
+  setDefaultFormDef: (id) => {
+    if (!canManageForms(current())) return;
+    update((s) => syncForms(s, withDefault(s.formDefs, id)));
+  },
   recordInduction: (i) => {
     const s0 = current();
     act(
