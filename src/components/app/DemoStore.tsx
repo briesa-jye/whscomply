@@ -162,6 +162,7 @@ import { normalizeStage, type Lead, type Quote, type RateItem } from "@/lib/quot
 import { seedLeads, seedQuotes, seedRates, seedTenders } from "@/lib/quotes-seed";
 import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
+import { ensureInductions, type SiteInduction } from "@/lib/induction";
 
 const KEY = "whscomply-demo-v15";
 /** The key before checks were kept apart from tickets. Read once when the new key has nothing, never changed or removed. */
@@ -175,6 +176,8 @@ type Saved = {
    * person holds. In memory the decisions are read back onto the tickets (see `settle`), so the rest of the app reads them as before.
    */
   checks?: Check[];
+  /** one induction per site, built by the builder. Every site has one (see `ensureInductions`); the old topic list is kept as it was. */
+  siteInductions?: SiteInduction[];
   /** the project picked in the top bar, or "all" */
   projectId: string;
   projects: Project[];
@@ -309,6 +312,7 @@ const SEED: Saved = {
     purchases: {},
   },
 };
+SEED.siteInductions = ensureInductions(SEED.projects, undefined, todayISO());
 
 /* ---- a tiny external store over localStorage, so state survives navigation and reloads ---- */
 
@@ -387,6 +391,7 @@ function migrate(p: Saved): Saved {
     siteRequests: p.siteRequests ?? [],
     meetingTemplates: p.meetingTemplates ?? seedMeetingTemplates,
     siteOnboardings: p.siteOnboardings ?? seedSiteOnboardings,
+    siteInductions: ensureInductions(p.projects, p.siteInductions, todayISO()),
     // data saved before checks were kept apart (no list yet) gets its decisions moved out; either way they are read back onto the tickets
     ...(() => {
       const base = p.checks === undefined ? settleChecks(p.workers, []) : { workers: p.workers, checks: p.checks };
@@ -399,7 +404,9 @@ function migrate(p: Saved): Saved {
 function settle(s: Saved): { stored: Saved; memory: Saved } {
   const r = settleChecks(s.workers, s.checks);
   const checks = liveChecks(r.checks, r.workers);
-  return { stored: { ...s, workers: r.workers, checks }, memory: { ...s, workers: withChecks(r.workers, checks), checks } };
+  // a site added since the last save gets its induction from its topic list
+  const siteInductions = ensureInductions(s.projects, s.siteInductions, todayISO());
+  return { stored: { ...s, workers: r.workers, checks, siteInductions }, memory: { ...s, workers: withChecks(r.workers, checks), checks, siteInductions } };
 }
 
 function readSaved(): Saved | null {

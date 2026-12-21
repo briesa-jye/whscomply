@@ -4036,6 +4036,12 @@ export type InductionRecord = {
   by: string;
   topics: number;
   signedAs: string;
+  /** the version of the site induction the worker did. Records from before versions existed have none and still count. */
+  version?: number;
+  /** percent, when the induction had questions */
+  score?: number;
+  /** did it on their own phone, or with a supervisor */
+  mode?: "self" | "supervised";
 };
 
 export type DefectPriority = "Low" | "Medium" | "High" | "Critical";

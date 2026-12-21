@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { addMonths, contentProblems, ensureInductions, inductionFromTopics, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
+
+const content = (over: Partial<InductionContent> = {}): InductionContent => ({
+  title: "Marsh Ave induction",
+  slides: [{ id: "s1", title: "Site rules", body: ["Hard hats at all times"], images: [] }],
+  questions: [],
+  passMark: 80,
+  declaration: "I understand.",
+  validMonths: null,
+  ...over,
+});
+const draftOnly = (c = content()): SiteInduction => ({ id: "ind-p1", projectId: "p1", draft: c, versions: [] });
+const rec = (over: Record<string, unknown> = {}) => ({ workerId: "w1", projectId: "p1", date: "2026-03-01", ...over });
+const inductionWith = (...vs: { version: number; redo: boolean; validMonths?: number | null }[]) => ({
+  versions: vs.map((v) => ({ version: v.version, publishedAt: "2026-01-01", by: "Sam", redo: v.redo, content: content({ validMonths: v.validMonths ?? null }) })),
+});
+
+describe("inductionState", () => {
+  it("has none when the worker has no record for the site", () => {
+    expect(inductionState({ records: [], workerId: "w1", projectId: "p1", today: "2026-12-22" }).state).toBe("none");
+    expect(inductionState({ records: [rec({ projectId: "p2" }), rec({ workerId: "w2" })], workerId: "w1", projectId: "p1", today: "2026-12-22" }).state).toBe("none");
+  });
+  it("counts a record made before versions existed", () => {
+    expect(inductionState({ records: [rec()], workerId: "w1", projectId: "p1", induction: inductionWith({ version: 1, redo: false }), today: "2026-12-22" }).state).toBe("valid");
+    expect(inductionState({ records: [rec()], workerId: "w1", projectId: "p1", today: "2026-12-22" }).state).toBe("valid");
+  });
+  it("only asks for a redo when a later version says everyone must", () => {
+    const ind = inductionWith({ version: 1, redo: false }, { version: 2, redo: false }, { version: 3, redo: true });
+    expect(inductionState({ records: [rec({ version: 3 })], workerId: "w1", projectId: "p1", induction: ind, today: "2026-12-22" }).state).toBe("valid");
+    expect(inductionState({ records: [rec({ version: 2 })], workerId: "w1", projectId: "p1", induction: ind, today: "2026-12-22" }).state).toBe("redo");
+    expect(inductionState({ records: [rec()], workerId: "w1", projectId: "p1", induction: ind, today: "2026-12-22" }).state).toBe("redo");
+    const gentle = inductionWith({ version: 1, redo: false }, { version: 2, redo: false });
+    expect(inductionState({ records: [rec({ version: 1 })], workerId: "w1", projectId: "p1", induction: gentle, today: "2026-12-22" }).state).toBe("valid");
+  });
+  it("uses the newest record, so redoing it clears the redo", () => {
+    const ind = inductionWith({ version: 1, redo: false }, { version: 2, redo: true });
+    const records = [rec({ version: 1, date: "2026-03-01" }), rec({ version: 2, date: "2026-11-01" })];
+    expect(inductionState({ records, workerId: "w1", projectId: "p1", induction: ind, today: "2026-12-22" }).state).toBe("valid");
+  });
+  it("expires after the months the site sets, never when none are set", () => {
+    const year = inductionWith({ version: 1, redo: false, validMonths: 12 });
+    expect(inductionState({ records: [rec({ date: "2026-03-01" })], workerId: "w1", projectId: "p1", induction: year, today: "2027-03-01" }).state).toBe("valid");
+    expect(inductionState({ records: [rec({ date: "2026-03-01" })], workerId: "w1", projectId: "p1", induction: year, today: "2027-03-02" }).state).toBe("expired");
+    expect(inductionState({ records: [rec({ date: "2020-01-01" })], workerId: "w1", projectId: "p1", induction: inductionWith({ version: 1, redo: false }), today: "2026-12-22" }).state).toBe("valid");
+  });
+  it("says redo before expired when both apply", () => {
+    const ind = inductionWith({ version: 1, redo: false, validMonths: 1 }, { version: 2, redo: true, validMonths: 1 });
+    expect(inductionState({ records: [rec({ date: "2025-01-01", version: 1 })], workerId: "w1", projectId: "p1", induction: ind, today: "2026-12-22" }).state).toBe("redo");
+  });
+});
+
+describe("addMonths", () => {
+  it("adds whole months and clamps to the end of a shorter month", () => {
+    expect(addMonths("2026-03-01", 12)).toBe("2027-03-01");
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2026-11-15", 3)).toBe("2027-02-15");
+    expect(addMonths("2026-03-01 08:30", 1)).toBe("2026-04-01");
+  });
+});
+
+describe("scoreAttempt", () => {
+  const qs: Question[] = [
+    { id: "q1", text: "Hard hats?", options: [{ id: "a", text: "Always", correct: true }, { id: "b", text: "Never", correct: false }] },
+    { id: "q2", text: "Pick the two exits", options: [{ id: "a", text: "North", correct: true }, { id: "b", text: "South", correct: true }, { id: "c", text: "Roof", correct: false }] },
+  ];
+  it("needs exactly the correct answers", () => {
+    expect(scoreAttempt(qs, { q1: ["a"], q2: ["b", "a"] }, 80)).toEqual({ correct: 2, total: 2, percent: 100, passed: true });
+    expect(scoreAttempt(qs, { q1: ["a"], q2: ["a"] }, 80)).toMatchObject({ correct: 1, percent: 50, passed: false });
+    expect(scoreAttempt(qs, { q1: ["a"], q2: ["a", "b", "c"] }, 50)).toMatchObject({ correct: 1, passed: true });
+    expect(scoreAttempt(qs, {}, 80)).toMatchObject({ correct: 0, percent: 0, passed: false });
+  });
+  it("passes when there are no questions", () => {
+    expect(scoreAttempt([], {}, 80)).toEqual({ correct: 0, total: 0, percent: 100, passed: true });
+  });
+});
+
+describe("contentProblems and publishing", () => {
+  it("accepts content with slides and a declaration, with or without questions", () => {
+    expect(contentProblems(content())).toEqual([]);
+  });
+  it("lists what is missing, in plain words", () => {
+    expect(contentProblems(content({ title: " ", slides: [], declaration: "" }))).toEqual(["The induction needs a name.", "Add at least one slide.", "The declaration the worker signs is empty."]);
+    expect(contentProblems(content({ slides: [{ id: "s", title: "", body: [" "], images: [] }] }))).toEqual(["Slide 1 is empty."]);
+    const bad: Question = { id: "q", text: "", options: [{ id: "a", text: "", correct: false }] };
+    expect(contentProblems(content({ questions: [bad] }))).toEqual(["Question 1 has no wording.", "Question 1 needs at least two answers.", "Question 1 has an answer with no wording.", "Question 1 needs a correct answer."]);
+    expect(contentProblems(content({ questions: [{ id: "q", text: "x", options: [{ id: "a", text: "a", correct: true }, { id: "b", text: "b", correct: false }] }], passMark: 0 }))).toEqual(["The pass mark has to be a whole number from 1 to 100."]);
+    expect(contentProblems(content({ validMonths: 0 }))).toHaveLength(1);
+  });
+  it("publishes the draft as version 1, then 2, keeping each version as it was", () => {
+    const first = publishVersion(draftOnly(), "Sam", "2026-12-22", { redo: false });
+    if (!first.ok) throw new Error("expected ok");
+    expect(first.induction.versions).toHaveLength(1);
+    expect(first.induction.versions[0]).toMatchObject({ version: 1, by: "Sam", publishedAt: "2026-12-22", redo: false });
+    const edited = { ...first.induction, draft: content({ title: "Changed" }) };
+    const second = publishVersion(edited, "Jo", "2027-01-05", { redo: true, note: " New assembly point " });
+    if (!second.ok) throw new Error("expected ok");
+    expect(second.induction.versions.map((v) => [v.version, v.redo, v.content.title])).toEqual([[1, false, "Marsh Ave induction"], [2, true, "Changed"]]);
+    expect(second.induction.versions[1].note).toBe("New assembly point");
+  });
+  it("refuses to publish a draft that is not ready, and publishes nothing", () => {
+    const si = draftOnly(content({ slides: [] }));
+    expect(publishVersion(si, "Sam", "2026-12-22", { redo: false })).toEqual({ ok: false, problems: ["Add at least one slide."] });
+    expect(si.versions).toEqual([]);
+  });
+  it("does not let later edits to the draft change a published version", () => {
+    const first = publishVersion(draftOnly(), "Sam", "2026-12-22", { redo: false });
+    if (!first.ok) throw new Error("expected ok");
+    first.induction.draft.slides[0].title = "Edited after publishing";
+    expect(first.induction.versions[0].content.slides[0].title).toBe("Site rules");
+  });
+});
+
+describe("the eight topics a site already has", () => {
+  const topics = ["Site rules", "Emergency procedures", "Report an incident"];
+  it("becomes the first induction, one slide per topic, published as version 1", () => {
+    const si = inductionFromTopics("p1", "14 Marsh Ave", topics, "2026-12-22");
+    expect(si).toMatchObject({ id: "ind-p1", projectId: "p1" });
+    expect(si.draft.title).toBe("14 Marsh Ave site induction");
+    expect(si.versions).toHaveLength(1);
+    expect(si.versions[0]).toMatchObject({ version: 1, redo: false });
+    expect(si.versions[0].content.slides.map((s) => s.title)).toEqual(topics);
+    expect(contentProblems(si.draft)).toEqual([]);
+  });
+  it("gets the topics back the same, so it can be undone", () => {
+    expect(topicsOfInduction(inductionFromTopics("p1", "x", topics, "2026-12-22"))).toEqual(topics);
+    expect(topicsOfInduction(inductionFromTopics("p1", "x", [], "2026-12-22"))).toEqual([]);
+  });
+  it("leaves workers inducted before it as valid", () => {
+    const si = inductionFromTopics("p1", "x", topics, "2026-12-22");
+    expect(inductionState({ records: [rec({ date: "2025-06-01" })], workerId: "w1", projectId: "p1", induction: si, today: "2026-12-22" }).state).toBe("valid");
+  });
+});
+
+describe("ensureInductions", () => {
+  const projects = [{ id: "p1", name: "A", inductionTopics: ["x"] }, { id: "p2", name: "B", inductionTopics: ["y", "z"] }];
+  it("gives each site without one an induction from its topics, and leaves existing ones alone", () => {
+    const mine = publishVersion(draftOnly(content({ title: "Mine" })), "Sam", "2026-01-01", { redo: false });
+    if (!mine.ok) throw new Error("expected ok");
+    const list = ensureInductions(projects, [mine.induction], "2026-12-22");
+    expect(list.map((i) => i.projectId)).toEqual(["p1", "p2"]);
+    expect(list[0].draft.title).toBe("Mine");
+    expect(list[1].draft.slides.map((s) => s.title)).toEqual(["y", "z"]);
+  });
+  it("returns the same list when nothing is missing, and copes with no list at all", () => {
+    const once = ensureInductions(projects, undefined, "2026-12-22");
+    expect(ensureInductions(projects, once, "2026-12-23")).toBe(once);
+    expect(ensureInductions([], undefined, "2026-12-22")).toEqual([]);
+  });
+});
