@@ -121,3 +121,10 @@ F3 is split. F3a (this) is pre-starts, toolbox talks and meetings. F3b is inspec
   - `schedule_talk` takes an optional `template` (name or id of a published template of that type). `start_inspection` lists checklists from the stored list.
 - **Boundaries** (also in the assistant's instructions): drafts only; never says a draft is ready to use or meets a regulation, scheme or client requirement; no recorded answers; it cannot open uploaded files in the chat (the chat takes text only), so for a file it opens the Forms page and tells the person to use Import a form.
 - **Not tested with a live model.** The tool handlers are tested with a fake store; whether the model uses the tools well is untested until an API key is set.
+
+## Decisions on who builds and who sees (Levi, 21 Dec 2026)
+
+- **Who may build, import and publish:** the company's Owners and Admins (the same rule as creating projects, `canManageForms` in `src/lib/roles.ts`). That covers building, importing, editing, publishing, archiving, restoring, duplicating, deleting and making a template the default, on the Forms page, Inspection checklists and every pre-start, toolbox talk and meeting template page.
+- **Everyone else** (Site managers, workers, inspectors) can still fill in, complete and read forms. On the management pages they see the list with a note and no buttons.
+- **Enforced in three places:** the screens hide the buttons, the store actions `saveFormDef`, `removeFormDef` and `setDefaultFormDef` refuse anyone else, and the Assistant's `draft_form` says it cannot. `start_form` stays open to anyone, as filling in is. Like creating projects, this is a rule in the browser and not security; it has to be repeated on the server once accounts exist.
+- **Shared across the company:** forms, checklists and templates are one list for the whole workspace, not copied per project. Any project can start any published form. Per-project defaults are not planned.
