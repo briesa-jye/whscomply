@@ -1,6 +1,6 @@
 # High risk work licences and role requirements (C17)
 
-Status: **H1 built** (data and rules, no screens). H2 to H4 follow, one at a time, each stopping for review.
+Status: **H1 to H4 built**, each on its own stacked branch and pull request, awaiting review.
 
 ## What this is
 
@@ -54,8 +54,8 @@ An admin screen for editing these is not planned until there is a backend.
 - **Roles on the list in `hrw-data.ts`** are judged by the new rules: the class must cover the role, in date, and checked. Any other role (Electrician, Plumber, Crane operator, a role typed in) keeps the older rule in `worker-roles.ts`, so nothing there changes.
 - **Cards** (yellow, gold, VOCs) count when held, in date and, if recorded now, checked.
 - **Old tickets are read, never rewritten.** The six per-kind tickets ("High risk work licence, rigging" and so on) are read as licences with `carriedOver`. They stay accepted exactly as before, and show "Not verified yet" until someone checks them. Where no class was recorded they are read as the top class of the family (for example RA for rigging), which is what they were accepted as. Cards and tickets recorded before checks existed (no `status`) are treated the same way.
-- **New entries are not accepted until checked.** `addTicket` stamps a national card or card with `pending_verification`. Onboarding done by an administrator has a tick box, "I have seen the original card", which records them as the checker (method: sighted original). A worker's own entry is checked afterwards. `verifyTicket` (Owner, Admin, Site manager) records a check. The screen for it is H4.
-- **Warn or block:** a role the worker does not hold the right class for shows as a role blocker, as it did. Sign-on blocking and the warnings follow the same blockers as before; H4 refines them.
+- **New entries are not accepted until checked.** `addTicket` stamps a national card or card with `pending_verification`. Onboarding done by an administrator has a tick box, "I have seen the original card", which records them as the checker (method: sighted original). A worker's own entry is checked afterwards. `verifyTicket` (Owner, Admin, Site manager) records a check. The screen for it is `/dashboard/people/checks` (H4).
+- **Warn or block:** see "Checks, reminders and the gate (H4)" below.
 - **Onboarding:** a worker who already holds a licence recorded the old way that covers the role is not asked to put it in again. The form is the existing one with the national card section and a capacity box for the roles that need it. H3 replaces it with the planned screens.
 
 ## Onboarding screens (H3)
@@ -68,7 +68,15 @@ An admin screen for editing these is not planned until there is a backend.
 
 The help text says licences from any Australian state or territory are accepted. The age rule is a note on the form ("You must be 18 or older to hold a high risk work licence"); there is no date of birth and no check.
 
-Not done here: the interim statuses (training, application lodged) have rules in `hrw.ts` and are read by the blockers, but the form has no way to record them yet. That goes with the admin screens in H4.
+The interim statuses (training, application lodged) are recorded on the same form in H4.
+
+## Checks, reminders and the gate (H4)
+
+- **Licence checks page** (`/dashboard/people/checks`, linked from the People page with a count). It lists every high risk work licence and card nobody has checked: "Waiting to be checked" (added since checks began) and "On file from before" (shown as not verified yet). Each row shows the worker, class, state, number, expiry, the photo, and a link to the issuing regulator's register. Only Queensland's address is filled in; for the other states it names the regulator instead of guessing a page. **Check** records who, when and how (saw the original, checked the register, saw a digital licence) and optional notes. **It is not valid** records a rejection and needs a reason. Owner, Admin and Site manager only. The Assistant cannot record a check: it is a person's act.
+- **Approving versus signing on.** A licence or card that is held and in date but not yet checked only warns when a worker is approved for a site (a grey note beside the Approve button). It stops a sign-on, in the gate, the check-in card and the Assistant's `sign_on_worker`, until someone has checked it. Anything else wrong (wrong class, expired, none on file, rejected, interim past 60 days) blocks both, as before.
+- **Reminders.** High risk work licences and cards (including the older per-kind licences) are raised on the attention list at 90, 30 and 7 days before expiry, whatever the general warning period is set to. Each stage is its own item, so it is raised again at 30 and at 7. Other tickets keep the general warning period. A single item, "N licences and cards to check", links to the checks page while new ones are waiting.
+- **Interim licences.** The upload form asks "Where is the licence at?": card issued, assessment passed and application lodged (assessment date and photo of the Statement of Attainment or Notice of Assessment; counts for 60 days from the assessment, then lapses), or in training (supervisor's name and licence number; supervised work only). Neither interim status covers a worker for sign-on; onboarding can still be finished with one.
+- **Assistant.** `list_workers` now returns `licenceGaps` (what the role still needs) and `notCheckedYet` for each worker.
 
 ## Reminders still to do before this goes live
 
@@ -81,7 +89,7 @@ Not done here: the interim statuses (training, application lodged) have rules in
 1. **H1 (built):** data and rules, with tests. Nothing visible changes.
 2. **H2 (built, see "The worker record (H2)" below):** the worker record (`Ticket` gets optional fields for issuing state, status, interim details and verification), the old per-kind HRW tickets read through a compatibility map, and `roleBlockers` and `onboardingBlockers` using these rules. Licences already on file stay accepted and are flagged "not verified yet". The two new ticket kinds (yellow card, gold card) join the list.
 3. **H3 (built, see "Onboarding screens (H3)" below):** onboarding screens: role, requirement cards, one licence upload form.
-4. **H4:** verification list for admins, expiry reminders at 90, 30 and 7 days, sign-on blocking and the Assistant.
+4. **H4 (built, see below):** verification list for admins, expiry reminders at 90, 30 and 7 days, sign-on blocking, interim licences and the Assistant.
 
 ## Things to know about the existing data
 

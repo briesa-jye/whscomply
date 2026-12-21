@@ -718,6 +718,8 @@ type Store = Saved & {
   addTicket: (wid: string, t: Omit<Ticket, "id">) => void;
   /** record that the card has been checked: someone saw the original, or looked it up on the regulator's register */
   verifyTicket: (wid: string, tid: string, v: { method: VerificationMethod; notes?: string }) => boolean;
+  /** record that the card was looked at and is not valid (not on the register, altered, not theirs). A reason is required. */
+  rejectTicket: (wid: string, tid: string, v: { method: VerificationMethod; notes: string }) => boolean;
   removeTicket: (wid: string, tid: string) => void;
   induct: (wid: string, projectId: string) => void;
 
@@ -1433,6 +1435,24 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         })),
       }),
       ev("People", ALL, `checked ${t.kind} for ${workerName(s0, wid)}`, t.status === undefined ? "Not checked" : "Waiting to be checked", "Checked"),
+    );
+    return true;
+  },
+  rejectTicket: (wid, tid, v) => {
+    const s0 = current();
+    if (!canDo(s0.members, "approve") || !v.notes.trim()) return false;
+    const t = s0.workers.find((w) => w.id === wid)?.tickets.find((x) => x.id === tid);
+    if (!t) return false;
+    const by = actorName(s0);
+    act(
+      (s) => ({
+        ...s,
+        workers: patchIn(s.workers, wid, (w) => ({
+          ...w,
+          tickets: w.tickets.map((x) => (x.id === tid ? { ...x, status: "rejected" as const, verification: { by, at: todayISO(), method: v.method, notes: v.notes.trim() } } : x)),
+        })),
+      }),
+      ev("People", ALL, `rejected ${t.kind} for ${workerName(s0, wid)}`, t.status === undefined ? "Not checked" : "Waiting to be checked", "Rejected"),
     );
     return true;
   },

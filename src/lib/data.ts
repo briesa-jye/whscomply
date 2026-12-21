@@ -1,7 +1,7 @@
 import { classesMeet, licencesForRole, minimumText } from "./worker-roles";
 import { CARD_KINDS, HRW_LICENCE_KIND, type RoleOptions } from "./hrw-data";
 import type { LicenceStatus, VerificationMethod } from "./hrw";
-import { roleLicenceBlockers } from "./hrw-worker";
+import { roleLicenceBlockers, roleLicenceWarnings } from "./hrw-worker";
 import type { ProjectDetails } from "./projects";
 import type { Invoice } from "./billing";
 import { newPlantChecks } from "./plant-types";
@@ -1544,7 +1544,7 @@ export const hasWhiteCard = (w: Pick<Worker, "tickets">) =>
  * and the assistant, so every route applies the same rules.
  */
 export function approvalBlockers(
-  w: Pick<Worker, "tickets"> & Partial<Pick<Worker, "role" | "onboarding">>,
+  w: Pick<Worker, "tickets"> & Partial<Pick<Worker, "role" | "onboarding" | "roleOptions">>,
   sub?: Pick<Subcontractor, "approved">,
   /** false when the subcontractor's SWMS and SDS onboarding for this site is not approved */
   siteOk = true,
@@ -1562,16 +1562,22 @@ export function approvalBlockers(
   if (!hasWhiteCard(w)) out.push("No white card on file");
   const lapsed = w.tickets.filter((t) => expiryOf(t.expires, 0) === "expired");
   if (lapsed.length) out.push(lapsed.length === 1 ? "Expired ticket" : "Expired tickets");
-  out.push(...roleBlockers(w));
+  // a licence nobody has checked yet is a warning when approving, and stops a sign-on (see approvalWarnings)
+  out.push(...roleBlockers(w, false));
   out.push(...workerRequirementBlockers(extra, w));
   return out;
 }
 
+/** Licences and cards that are held and in date but that nobody has checked yet. They do not stop an approval; they stop a sign-on. */
+export function approvalWarnings(w: Partial<Pick<Worker, "role" | "roleOptions">> & Pick<Worker, "tickets">): string[] {
+  return w.role ? roleLicenceWarnings(w) : [];
+}
+
 /** Licences the person's role needs that they do not hold, or that have expired. Empty when they are covered. */
-export function roleBlockers(w: Partial<Pick<Worker, "role" | "roleOptions">> & Pick<Worker, "tickets">): string[] {
+export function roleBlockers(w: Partial<Pick<Worker, "role" | "roleOptions">> & Pick<Worker, "tickets">, includeUnchecked = true): string[] {
   if (!w.role) return [];
   // a role on the high risk work list is judged by the national classes and by who checked the card
-  const listed = roleLicenceBlockers(w);
+  const listed = roleLicenceBlockers(w, undefined, includeUnchecked);
   if (listed) return listed;
   // anything else (an electrician, a plumber, a role typed in) keeps the older rule: a ticket of the kind the role's words call for
   const out: string[] = [];
@@ -1598,13 +1604,15 @@ export function roleBlockers(w: Partial<Pick<Worker, "role" | "roleOptions">> & 
 
 /** Everything that stops a worker signing on: the approval blockers plus the site induction. */
 export function signOnBlockers(
-  w: Pick<Worker, "tickets" | "inducted"> & Partial<Pick<Worker, "role">>,
+  w: Pick<Worker, "tickets" | "inducted"> & Partial<Pick<Worker, "role" | "roleOptions">>,
   projectId: string,
   sub?: Pick<Subcontractor, "approved">,
   siteOk = true,
   extra: Requirement[] = [],
 ): string[] {
   const out = approvalBlockers(w, sub, siteOk, extra);
+  // not checked yet stops a sign-on even though it only warned at approval
+  out.push(...approvalWarnings(w).filter((x) => !out.includes(x)));
   if (!w.inducted.includes(projectId)) out.push("Needs a site induction first");
   return out;
 }

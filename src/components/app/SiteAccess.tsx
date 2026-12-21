@@ -19,6 +19,7 @@ import {
 } from "@/components/app/ui";
 import {
   approvalBlockers,
+  approvalWarnings,
   hasWhiteCard,
   signOnBlockers,
   siteOnboardingOk,
@@ -123,6 +124,14 @@ export function SiteAccess({
       </Pill>
     ));
 
+  /** held and in date but nobody has checked them yet: approving is allowed, signing on is not until they are */
+  const warnPills = (w: Worker) =>
+    approvalWarnings(w).map((r) => (
+      <Pill key={r} tone="neutral">
+        {r}. Stops sign-on until checked
+      </Pill>
+    ));
+
   const requestRow = (id: string) => {
     const r = openRequests.find((x) => x.id === id)!;
     const w = workerById(r.workerId)!;
@@ -140,6 +149,7 @@ export function SiteAccess({
             </span>
           </span>
           {blockerPills(why)}
+          {warnPills(w)}
           {!readOnly && (
             <>
               <button
@@ -212,6 +222,7 @@ export function SiteAccess({
           </span>
         </span>
         {blockerPills(why)}
+        {warnPills(w)}
         {!readOnly && (
           <button
             type="button"

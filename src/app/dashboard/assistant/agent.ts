@@ -28,6 +28,8 @@ import {
   rating,
   RISK_CATEGORIES,
   signOnBlockers,
+  roleBlockers,
+  approvalWarnings,
   siteOnboardingOk,
   WEATHER,
   type IncidentType,
@@ -373,6 +375,9 @@ export async function executeTool(
               .filter((p) => p.onSite.includes(w.id))
               .map((p) => p.name),
             ticketIssues: issues,
+            // what the role still needs, and the licences and cards nobody has checked yet (a person records the check, not the Assistant)
+            licenceGaps: roleBlockers(w),
+            notCheckedYet: approvalWarnings(w),
           }));
         return { ok: true, text: json(rows) };
       }

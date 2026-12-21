@@ -19,7 +19,7 @@ import {
 import { daysUntil, expiryOf, type Worker } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { onboardingState } from "@/lib/worker-onboarding";
-import { checkText } from "@/lib/hrw-worker";
+import { checkQueue, checkText } from "@/lib/hrw-worker";
 
 const FILTERS = ["All", "Needs attention", "On site"] as const;
 
@@ -51,6 +51,7 @@ export default function PeoplePage() {
           ? onSiteIds.has(w.id)
           : health(w, s.settings.warnDays) !== "ok")),
   );
+  const waiting = checkQueue(s.workers).length;
   const company = (id: string) =>
     id === "own"
       ? s.settings.company.name
@@ -62,9 +63,14 @@ export default function PeoplePage() {
         title="Workers and tickets"
         sub="Everyone who works on your sites, with their white card and licences. A lapsed ticket blocks sign-on at the gate."
         actions={
-          <Link href="/dashboard/people/new" className={btnDark}>
-            <Icon name="plus" className="h-4 w-4" /> Add worker
-          </Link>
+          <>
+            <Link href="/dashboard/people/checks" className={btnLight}>
+              Licence checks{waiting ? ` (${waiting})` : ""}
+            </Link>
+            <Link href="/dashboard/people/new" className={btnDark}>
+              <Icon name="plus" className="h-4 w-4" /> Add worker
+            </Link>
+          </>
         }
       />
       <Card>

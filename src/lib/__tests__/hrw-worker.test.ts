@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { addDays, approvalBlockers, roleBlockers, TICKET_KINDS, TICKET_KINDS_TO_PICK, type Ticket } from "../data";
+import { addDays, approvalBlockers, approvalWarnings, roleBlockers, signOnBlockers, TICKET_KINDS, TICKET_KINDS_TO_PICK, type Ticket } from "../data";
 import { todayISO } from "../format";
 import { CARD_KINDS, HRW_LICENCE_KIND } from "../hrw-data";
-import { checkText, hrwLicencesOf, isCardKind, isHrwKind, roleLicenceBlockers } from "../hrw-worker";
+import { checkQueue, checkText, hrwLicencesOf, hrwReminder, isCardKind, isHrwKind, roleLicenceBlockers } from "../hrw-worker";
 import { licenceState } from "../hrw";
 import { onboardingBlockers, ticketNeeds, ticketGaps, WHITE_CARD } from "../worker-onboarding";
 import { ALL_ROLE_NAMES, isListedRole } from "../worker-roles";
@@ -192,5 +192,96 @@ describe("the role list", () => {
   });
   it("reads a licence's own dates the same way as the rules", () => {
     expect(licenceState({ expires: past, status: "current", verification: checked }, today)).toBe("expired");
+  });
+});
+
+describe("approving a worker and signing them on (H4)", () => {
+  const unchecked = hrw(["RB"], { status: "pending_verification", verification: undefined });
+  const base = { role: "Rigger", tickets: [t(WHITE_CARD), unchecked], inducted: ["p1"] as string[] };
+  it("only warns at approval when a card has not been checked yet", () => {
+    expect(approvalBlockers(base)).toEqual([]);
+    expect(approvalWarnings(base)).toEqual(["High risk work licence not checked yet"]);
+  });
+  it("stops the sign-on until it has been checked", () => {
+    expect(signOnBlockers(base, "p1")).toEqual(["High risk work licence not checked yet"]);
+    expect(signOnBlockers({ ...base, tickets: [t(WHITE_CARD), hrw(["RB"])] }, "p1")).toEqual([]);
+  });
+  it("still blocks an approval for the wrong class, an expired card or no card", () => {
+    expect(approvalBlockers({ ...base, tickets: [t(WHITE_CARD), hrw(["SB"])] })).toHaveLength(1);
+    expect(approvalBlockers({ ...base, tickets: [t(WHITE_CARD), hrw(["RB"], { expires: past })] })).toEqual(["Expired ticket", "High risk work licence expired"]);
+    expect(approvalBlockers({ ...base, tickets: [t(WHITE_CARD)] })).toHaveLength(1);
+  });
+  it("does not list the warning twice", () => {
+    expect(signOnBlockers({ ...base, inducted: [] }, "p1")).toEqual(["High risk work licence not checked yet", "Needs a site induction first"]);
+  });
+  it("treats a card that is not checked yet as a warning too", () => {
+    const w = { role: "Scissor lift operator", tickets: [t(WHITE_CARD), t(CARD_KINDS.yellowCard, { status: "pending_verification" })], inducted: [] as string[] };
+    expect(approvalBlockers(w)).toEqual([]);
+    expect(approvalWarnings(w)).toEqual(["Yellow card not checked yet"]);
+  });
+  it("leaves older roles alone", () => {
+    expect(approvalWarnings({ role: "Electrician", tickets: [] })).toEqual([]);
+  });
+});
+
+describe("the list of cards to check (H4)", () => {
+  const w = (id: string, tickets: Ticket[]) => ({ id, name: `Worker ${id}`, tickets });
+  it("lists new and carried-over cards, newest additions first, and nothing that has been dealt with", () => {
+    const list = checkQueue([
+      w("a", [t("High risk work licence, rigging", { id: "old", expires: addDays(100, today) }), t("First aid")]),
+      w("b", [hrw(["RB"], { id: "new", status: "pending_verification", verification: undefined, expires: addDays(200, today) })]),
+      w("c", [hrw(["RB"], { id: "done" }), hrw(["RB"], { id: "no", status: "rejected" }), hrw(["RB"], { id: "tr", status: "interim_training" })]),
+    ]);
+    expect(list.map((i) => [i.ticket.id, i.group])).toEqual([
+      ["new", "new"],
+      ["old", "before"],
+    ]);
+  });
+  it("puts the card that lapses soonest first inside a group", () => {
+    const list = checkQueue([
+      w("a", [t(CARD_KINDS.goldCard, { id: "late", status: "pending_verification", expires: addDays(300, today) })]),
+      w("b", [t(CARD_KINDS.goldCard, { id: "soon", status: "pending_verification", expires: addDays(20, today) })]),
+    ]);
+    expect(list.map((i) => i.ticket.id)).toEqual(["soon", "late"]);
+  });
+});
+
+describe("expiry reminders (H4)", () => {
+  it("fall at 90, 30 and 7 days, for licences and cards only", () => {
+    const at = (n: number, kind = HRW_LICENCE_KIND) => hrwReminder({ kind, expires: addDays(n, today) }, today);
+    expect(at(91)).toMatchObject({ band: null, expired: false });
+    expect(at(90)?.band).toBe(90);
+    expect(at(31)?.band).toBe(90);
+    expect(at(30)?.band).toBe(30);
+    expect(at(8)?.band).toBe(30);
+    expect(at(7)?.band).toBe(7);
+    expect(at(0)?.band).toBe(7);
+    expect(at(-1)).toMatchObject({ band: null, expired: true });
+    expect(at(20, CARD_KINDS.goldCard)?.band).toBe(30);
+    expect(at(20, "High risk work licence, crane")?.band).toBe(30);
+    expect(at(20, "First aid")).toBeNull();
+    expect(hrwReminder({ kind: HRW_LICENCE_KIND, expires: null }, today)).toBeNull();
+  });
+});
+
+describe("a licence held in training or with an application lodged (H4)", () => {
+  const need = ticketNeeds("Rigger")[1];
+  const base = { number: "", expires: null, files: [] as unknown as Ticket["files"], classes: ["RB"], state: "NSW" };
+  it("needs the assessment date and a photo when the application is lodged, and no number or expiry", () => {
+    expect(ticketGaps({ ...base, status: "interim_application_lodged" }, need)).toEqual(["assessment date", "photo"]);
+    expect(ticketGaps({ ...base, status: "interim_application_lodged", assessmentDate: today, files: file }, need)).toEqual([]);
+  });
+  it("needs the supervisor when in training, and nothing else but the class", () => {
+    expect(ticketGaps({ ...base, status: "interim_training" }, need)).toEqual(["supervisor"]);
+    expect(ticketGaps({ ...base, status: "interim_training", supervisor: { name: "Jo Park", licenceNumber: "RI123" } }, need)).toEqual([]);
+  });
+  it("still needs the class and state", () => {
+    expect(ticketGaps({ ...base, classes: [], state: "", status: "interim_training", supervisor: { name: "a", licenceNumber: "b" } }, need)).toEqual(["state", "class"]);
+  });
+  it("lets onboarding finish, though the role is not covered until the card arrives", () => {
+    const lodged = hrw(["RB"], { status: "interim_application_lodged", assessmentDate: addDays(-10, today), number: "", expires: null, verification: undefined });
+    const w = { role: "Rigger", tickets: [t(WHITE_CARD), lodged] };
+    expect(onboardingBlockers(w)).toEqual([]);
+    expect(roleBlockers(w)).toEqual(["High risk work licence application lodged, card not issued yet"]);
   });
 });
