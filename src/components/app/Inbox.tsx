@@ -162,9 +162,7 @@ function Composer({ to, onSend }: { to: string; onSend: (text: string, files: At
   );
 }
 
-const headLink = "rounded-lg border border-line px-3 py-1.5 text-xs font-semibold transition-colors hover:border-ink/40";
-
-function Conversation({ subId, side, title, sub, back, phone, email }: { subId: string; side: Side; title: string; sub: string; back?: string; phone?: string; email?: string }) {
+function Conversation({ subId, side, title, sub, back }: { subId: string; side: Side; title: string; sub: string; back?: string }) {
   const s = useStore();
   const send = useSendMessage();
   const thread = threadFor(s.threads, subId);
@@ -194,16 +192,6 @@ function Conversation({ subId, side, title, sub, back, phone, email }: { subId: 
           <h2 className="truncate font-display text-base font-extrabold tracking-tight">{title}</h2>
           <p className="truncate text-xs text-ink-soft">{sub}</p>
         </div>
-        {phone && (
-          <a href={`tel:${phone.replace(/\s/g, "")}`} className={`${headLink} max-sm:hidden`}>
-            Call
-          </a>
-        )}
-        {email && (
-          <a href={`mailto:${email}`} className={`${headLink} max-sm:hidden`}>
-            Email
-          </a>
-        )}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto" data-lenis-prevent>
@@ -347,7 +335,7 @@ export function BuilderInbox({ subId }: { subId?: string }) {
       </div>
       <div className={`min-w-0 flex-1 flex-col md:flex ${subId ? "flex" : "hidden"}`}>
         {open ? (
-          <Conversation key={open.id} subId={open.id} side="builder" title={open.name} sub={[open.trade, open.contact, open.phone].filter(Boolean).join(" · ")} back="/dashboard/inbox" phone={open.phone} email={open.email} />
+          <Conversation key={open.id} subId={open.id} side="builder" title={open.name} sub={[open.trade, open.contact].filter(Boolean).join(" · ")} back="/dashboard/inbox" />
         ) : (
           <p className="m-auto px-6 text-center text-sm text-ink-soft">Choose New message to write to one of your subcontractors.</p>
         )}
@@ -363,7 +351,7 @@ export function SubInbox({ subId }: { subId: string }) {
   const c = s.settings.company;
   return (
     <Card className={frame}>
-      <Conversation subId={subId} side="sub" title={c.name} sub="Your builder" phone={c.phone} email={c.email} />
+      <Conversation subId={subId} side="sub" title={c.name} sub="Your builder" />
     </Card>
   );
 }
