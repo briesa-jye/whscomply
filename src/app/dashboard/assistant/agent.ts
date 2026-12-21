@@ -6,7 +6,7 @@ import { actionFrom } from "@/lib/links";
 import type { useStore } from "@/components/app/DemoStore";
 import { subCapReason, workerCapReason } from "@/lib/usage";
 import { toolByName } from "@/lib/agent-tools";
-import { ADMIN_ONLY_PROJECTS, canCreateProjects } from "@/lib/roles";
+import { ADMIN_ONLY_PROJECTS, canCreateProjects, canManageForms, FORMS_ADMIN_ONLY } from "@/lib/roles";
 import { matchByName, matchMaterial } from "@/lib/env/docket";
 import { adapterFor } from "@/lib/env/jurisdictions";
 import { captureMovement } from "@/lib/env/ops";
@@ -1425,6 +1425,7 @@ export async function executeTool(
         return { ok: true, text: rows.length ? json(rows) : "No forms match." };
       }
       case "draft_form": {
+        if (!canManageForms(store)) return fail(FORMS_ADMIN_ONLY);
         const r = draftFromTool(input, today);
         if (!r.ok) return fail(r.error);
         store.saveFormDef(r.def, "drafted");

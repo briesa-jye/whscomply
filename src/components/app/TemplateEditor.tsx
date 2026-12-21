@@ -10,6 +10,7 @@ import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/compon
 import type { MeetingKind } from "@/lib/data";
 import { allFields, archive, draftOf, isMeetingPurpose, toMeetingTemplate, unarchive, type FormDefinition } from "@/lib/form-engine";
 import { copyOf, newMeetingDraft } from "@/lib/form-library";
+import { canManageForms, FORMS_ADMIN_ONLY } from "@/lib/roles";
 
 const kindOf = (d: FormDefinition): MeetingKind => d.meetingKind ?? toMeetingTemplate(d).template.kind;
 
@@ -21,6 +22,7 @@ type View = { kind: "list" } | { kind: "import" } | { kind: "build"; initial: Fo
  */
 export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; base: string; noun: string }) {
   const s = useScope();
+  const can = canManageForms(s);
   const [view, setView] = useState<View>({ kind: "list" });
   const [showArchived, setShowArchived] = useState(false);
   const back = () => setView({ kind: "list" });
@@ -32,14 +34,14 @@ export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; ba
   const publishedOf = (d: FormDefinition) => mine.filter((x) => x.status === "published" && kindOf(x) === kindOf(d));
   const title = `${noun[0].toUpperCase()}${noun.slice(1)} templates`;
 
-  if (view.kind === "import")
+  if (can && view.kind === "import")
     return (
       <>
         <PageHeading title="Import a template" sub={`Bring in a ${noun} form your company already uses.`} />
         <FormImport purpose="meeting" kinds={kinds} backLabel={`Back to ${noun} templates`} onClose={back} onDraft={(d) => setView({ kind: "build", initial: d })} />
       </>
     );
-  if (view.kind === "build")
+  if (can && view.kind === "build")
     return (
       <>
         <PageHeading title={view.published ? "Edit template" : view.initial.name ? "Edit draft template" : "New template"} sub="The same builder as Forms. Meetings keep the version they started on." />
@@ -56,7 +58,7 @@ export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; ba
         title={title}
         sub="Decide what your crews record and answer. Add as many templates as you need, such as one per trade or project, and choose the default."
         actions={
-          <>
+          !can ? null : <>
             <button type="button" onClick={() => setView({ kind: "import" })} className={btnLight}>Import a template</button>
             <button type="button" onClick={() => setView({ kind: "build", initial: newMeetingDraft(kinds[0]) })} className={btnLight}>Blank template</button>
             <button
@@ -72,6 +74,7 @@ export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; ba
           </>
         }
       />
+      {!can && <p className="mb-3 text-sm text-ink-soft">{FORMS_ADMIN_ONLY}</p>}
       {shown.length === 0 ? (
         <EmptyState title="No templates yet." body="Start a new template to decide what is recorded." />
       ) : (
@@ -90,7 +93,7 @@ export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; ba
                   {d.isDefault && usable && <Pill tone="ok">Default</Pill>}
                   {d.status === "draft" && <Pill tone="amber">Draft</Pill>}
                   {d.status === "archived" && <Pill tone="neutral">Archived</Pill>}
-                  <div className="flex flex-wrap items-center gap-2">
+                  {can && <div className="flex flex-wrap items-center gap-2">
                     {usable && <button type="button" onClick={() => setView({ kind: "build", initial: draftOf(d), published: d })} className={btnLight}>Edit</button>}
                     {d.status === "draft" && <button type="button" onClick={() => setView({ kind: "build", initial: d })} className={btnDark}>Continue editing</button>}
                     {d.status === "archived" && <button type="button" onClick={() => s.saveFormDef(unarchive(d), "restored")} className={btnLight}>Restore</button>}
@@ -106,7 +109,7 @@ export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; ba
                     >
                       Delete
                     </button>
-                  </div>
+                  </div>}
                 </li>
               );
             })}
