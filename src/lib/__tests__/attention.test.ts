@@ -17,6 +17,7 @@ import {
   type Swms,
   type Worker,
 } from "../data";
+import type { InductionReminder } from "../induction";
 
 beforeAll(() => {
   vi.useFakeTimers();
@@ -106,6 +107,7 @@ const none = {
   inspections: [],
   requests: [],
   onboardings: [],
+  inductionReminders: [] as InductionReminder[],
   warnDays: 30,
   notify: { tickets: true, insurances: true, actions: true, incidents: true },
   projectName: (id: string) => `Project ${id}`,
@@ -203,6 +205,19 @@ describe("what needs attention", () => {
     const list = run({ workers: [w, lapsed], actions: [action(day(-40))] });
     expect(list.map((x) => x.id)[0]).toBe("licence-checks");
     expect(list.length).toBe(3);
+  });
+  it("lists workers who have to redo a site induction ahead of overdue things, and those whose runs out soon after", () => {
+    const list = run({
+      actions: [action(day(-40))],
+      inductionReminders: [{ projectId: "p1", redo: ["a", "b"], expired: ["c"], soon: [{ workerId: "d", expires: day(12) }, { workerId: "e", expires: day(5) }] }],
+    });
+    expect(list[0]).toMatchObject({ id: "induction-redo-p1", kind: "induction", title: "3 workers have to redo the site induction", href: "/dashboard/inductions", tone: "owed", due: "Before they sign on" });
+    expect(list[0].where).toContain("2 after a change, 1 expired");
+    const soon = list.find((x) => x.id === "induction-soon-p1");
+    expect(soon).toMatchObject({ title: "2 site inductions run out soon", due: "In 5 days", tone: "neutral" });
+    expect(soon?.where).toContain("and others");
+    expect(run({ inductionReminders: [] })).toEqual([]);
+    expect(run({ inductionReminders: [{ projectId: "p1", redo: ["a"], expired: [], soon: [] }] })[0].title).toBe("1 worker has to redo the site induction");
   });
   it("respects the settings switches for tickets, documents, actions and incidents", () => {
     const off = { tickets: false, insurances: false, actions: false, incidents: false };

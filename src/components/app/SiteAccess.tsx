@@ -1,10 +1,11 @@
 "use client";
 
 import { workerRequirementsFor } from "@/lib/requirements";
+import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
-import { InductModal } from "@/components/app/InductModal";
+import { InductionSummary } from "@/components/app/induction/InductionSummary";
 import { VisitorForm } from "@/components/app/forms2";
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
 import {
@@ -29,6 +30,7 @@ import {
   SELF_ID,
 } from "@/lib/data";
 import { fmtDate, todayISO } from "@/lib/format";
+import { workerInductionState } from "@/lib/induction";
 import { fmtDistance } from "@/lib/geo";
 
 const VISITOR_FILTERS = ["On site", "All"] as const;
@@ -64,8 +66,6 @@ export function SiteAccess({
   readOnly?: boolean;
 }) {
   const s = useScope();
-  const [target, setTarget] = useState<Worker | null>(null);
-  const [editing, setEditing] = useState(false);
   const [visiting, setVisiting] = useState(false);
   const [declining, setDeclining] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -224,15 +224,15 @@ export function SiteAccess({
         {blockerPills(why)}
         {warnPills(w)}
         {!readOnly && (
-          <button
-            type="button"
-            disabled={why.length > 0}
-            title={why.join(", ")}
-            onClick={() => setTarget(w)}
-            className={`${btnDark} !px-3 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40`}
-          >
-            Review and induct
-          </button>
+          why.length > 0 ? (
+            <button type="button" disabled title={why.join(", ")} className={`${btnDark} !px-3 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40`}>
+              Review and induct
+            </button>
+          ) : (
+            <Link href={`/dashboard/inductions/${project.id}/run/${w.id}`} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
+              Review and induct
+            </Link>
+          )
         )}
       </li>
     );
@@ -240,7 +240,7 @@ export function SiteAccess({
 
   const gateRow = (w: Worker, i: number) => {
     const on = project.onSite.includes(w.id);
-    const why = signOnBlockers(w, project.id, subOf(w), siteOk(w), reqsOf(w));
+    const why = signOnBlockers(w, project.id, subOf(w), siteOk(w), reqsOf(w), workerInductionState(s, w.id, project.id, todayISO()));
     const last = lastEvent(w.id);
     return (
       <li
@@ -410,69 +410,7 @@ export function SiteAccess({
           </div>
 
           <div className="p-5">
-            <div className="mb-2 flex items-center justify-between">
-              <Label>Induction content</Label>
-              {!readOnly && (
-                <button
-                  type="button"
-                  onClick={() => setEditing(!editing)}
-                  className="-mt-2 text-xs font-semibold underline"
-                >
-                  {editing ? "Done" : "Edit"}
-                </button>
-              )}
-            </div>
-            <ol className="space-y-1.5 text-sm">
-              {project.inductionTopics.map((t, i) => (
-                <li key={t} className="flex items-start gap-2">
-                  <span className="w-5 shrink-0 font-mono text-xs text-ink-soft">
-                    {i + 1}
-                  </span>
-                  <span className="flex-1">{t}</span>
-                  {editing && (
-                    <button
-                      type="button"
-                      aria-label={`Remove topic ${i + 1}`}
-                      onClick={() =>
-                        s.updateProject(project.id, {
-                          inductionTopics: project.inductionTopics.filter(
-                            (_, k) => k !== i,
-                          ),
-                        })
-                      }
-                      className="text-ink-soft hover:text-ink"
-                    >
-                      <Icon name="close" className="h-4 w-4" />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ol>
-            {editing && (
-              <form
-                className="mt-3 flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget;
-                  const v = String(new FormData(form).get("topic") ?? "").trim();
-                  if (v)
-                    s.updateProject(project.id, {
-                      inductionTopics: [...project.inductionTopics, v],
-                    });
-                  form.reset();
-                }}
-              >
-                <input
-                  name="topic"
-                  aria-label="New topic"
-                  placeholder="Add a topic specific to this site"
-                  className="w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm"
-                />
-                <button type="submit" className={`${btnLight} !px-3`}>
-                  Add
-                </button>
-              </form>
-            )}
+            <InductionSummary projectId={project.id} />
 
             <div className="mt-5">
               <Label>Signed records</Label>
@@ -615,13 +553,6 @@ export function SiteAccess({
         )}
       </Card>
 
-      {target && (
-        <InductModal
-          project={project}
-          worker={target}
-          onClose={() => setTarget(null)}
-        />
-      )}
       {visiting && (
         <VisitorForm projectId={project.id} onClose={() => setVisiting(false)} />
       )}

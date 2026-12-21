@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, contentProblems, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
+import { signOnBlockers } from "../data";
+import { canInductSelf } from "../roles";
+import { addMonths, contentProblems, daysBetween, inductionExpiry, inductionReminders, settleInducted, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
 
 const content = (over: Partial<InductionContent> = {}): InductionContent => ({
   title: "Marsh Ave induction",
@@ -180,5 +182,95 @@ describe("builder helpers", () => {
     expect(moveItem(list, 0, 9)).toEqual(["b", "c", "a"]);
     expect(moveItem(list, 5, 0)).toBe(list);
     expect(list).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("settleInducted: Worker.inducted follows the records", () => {
+  const today = "2026-12-22";
+  const w = (id: string, inducted: string[]) => ({ id, inducted });
+  const yearly = inductionWith({ version: 1, redo: false, validMonths: 12 });
+  const inds = [{ projectId: "p1", ...yearly }];
+  it("leaves people with no record alone, even when they are marked inducted", () => {
+    const crew = [w("a", ["p1"]), w("b", [])];
+    expect(settleInducted(crew, [rec({ workerId: "z" })], inds, today)).toBe(crew);
+    expect(settleInducted(crew, [], inds, today)).toBe(crew);
+  });
+  it("returns the same list when every record still counts", () => {
+    const crew = [w("a", ["p1"])];
+    expect(settleInducted(crew, [rec({ workerId: "a", date: "2026-06-01" })], inds, today)).toBe(crew);
+  });
+  it("takes a site off a worker whose induction has expired, and puts it back when it counts again", () => {
+    const crew = [w("a", ["p1", "p2"])];
+    const old = [rec({ workerId: "a", date: "2025-06-01" })];
+    const out = settleInducted(crew, old, inds, today);
+    expect(out[0].inducted).toEqual(["p2"]);
+    const longer = [{ projectId: "p1", ...inductionWith({ version: 1, redo: false, validMonths: 36 }) }];
+    expect(settleInducted(out, old, longer, today)[0].inducted).toEqual(["p2", "p1"]);
+  });
+  it("takes a site off a worker a later version asks to redo it, and leaves other sites alone", () => {
+    const ind = [{ projectId: "p1", ...inductionWith({ version: 1, redo: false }, { version: 2, redo: true }) }];
+    const crew = [w("a", ["p1", "p2"]), w("b", ["p1"])];
+    const out = settleInducted(crew, [rec({ workerId: "a", version: 1 }), rec({ workerId: "b", version: 2 })], ind, today);
+    expect(out.map((x) => x.inducted)).toEqual([["p2"], ["p1"]]);
+    expect(out[1]).toBe(crew[1]);
+  });
+  it("does not change the workers it was given", () => {
+    const crew = [w("a", ["p1"])];
+    settleInducted(crew, [rec({ workerId: "a", date: "2020-01-01" })], inds, today);
+    expect(crew[0].inducted).toEqual(["p1"]);
+  });
+});
+
+describe("expiry and reminders", () => {
+  const today = "2026-12-22";
+  it("finds when a record stops counting", () => {
+    expect(inductionExpiry({ date: "2026-03-01" }, inductionWith({ version: 1, redo: false, validMonths: 12 }))).toBe("2027-03-01");
+    expect(inductionExpiry({ date: "2026-03-01" }, inductionWith({ version: 1, redo: false }))).toBeNull();
+    expect(inductionExpiry({ date: "2026-03-01" }, undefined)).toBeNull();
+  });
+  it("counts whole days between dates", () => {
+    expect(daysBetween("2026-12-22", "2026-12-22")).toBe(0);
+    expect(daysBetween("2026-12-22", "2027-01-21")).toBe(30);
+    expect(daysBetween("2026-12-22", "2026-12-20")).toBe(-2);
+  });
+  it("lists who must redo it, whose has run out and whose runs out soon, for allocated workers with a record", () => {
+    const ind = [{ projectId: "p1", ...inductionWith({ version: 1, redo: false, validMonths: 12 }, { version: 2, redo: true, validMonths: 12 }) }];
+    const crew = [
+      { id: "redo", projects: ["p1"] },
+      { id: "expired", projects: ["p1"] },
+      { id: "soon", projects: ["p1"] },
+      { id: "fine", projects: ["p1"] },
+      { id: "none", projects: ["p1"] },
+      { id: "elsewhere", projects: ["p2"] },
+    ];
+    const records = [
+      rec({ workerId: "redo", version: 1, date: "2026-10-01" }),
+      rec({ workerId: "expired", version: 2, date: "2025-11-01" }),
+      rec({ workerId: "soon", version: 2, date: "2026-01-10" }),
+      rec({ workerId: "fine", version: 2, date: "2026-12-01" }),
+      rec({ workerId: "elsewhere", version: 1, date: "2020-01-01" }),
+    ];
+    const r = inductionReminders({ projects: [{ id: "p1" }, { id: "p2" }], workers: crew, records, inductions: ind, today, warnDays: 30 });
+    expect(r).toEqual([{ projectId: "p1", redo: ["redo"], expired: ["expired"], soon: [{ workerId: "soon", expires: "2027-01-10" }] }]);
+  });
+  it("is empty when the site's induction does not expire and nothing changed", () => {
+    expect(inductionReminders({ projects: [{ id: "p1" }], workers: [{ id: "a", projects: ["p1"] }], records: [rec({ workerId: "a" })], inductions: [{ projectId: "p1", ...inductionWith({ version: 1, redo: false }) }], today, warnDays: 30 })).toEqual([]);
+  });
+});
+
+describe("who may do an induction on a phone, and what the gate says", () => {
+  it("lets a worker do only their own, a subcontractor account nobody's, and the builder's shared device anyone's", () => {
+    expect(canInductSelf({ settings: { account: "worker", workerId: "w1" } }, "w1")).toBe(true);
+    expect(canInductSelf({ settings: { account: "worker", workerId: "w1" } }, "w2")).toBe(false);
+    expect(canInductSelf({ settings: { account: "subcontractor" } }, "w1")).toBe(false);
+    expect(canInductSelf({ settings: {} }, "w1")).toBe(true);
+  });
+  it("says why a worker is not inducted when it is known", () => {
+    const w = { tickets: [{ id: "t", kind: "General construction induction (white card)", number: "1", expires: null }], inducted: [] as string[] };
+    expect(signOnBlockers(w, "p1")).toEqual(["Needs a site induction first"]);
+    expect(signOnBlockers(w, "p1", undefined, true, [], "none")).toEqual(["Needs a site induction first"]);
+    expect(signOnBlockers(w, "p1", undefined, true, [], "redo")).toEqual(["Needs to redo the site induction, it has changed"]);
+    expect(signOnBlockers(w, "p1", undefined, true, [], "expired")).toEqual(["Site induction has expired"]);
+    expect(signOnBlockers({ ...w, inducted: ["p1"] }, "p1", undefined, true, [], "redo")).toEqual([]);
   });
 });

@@ -961,10 +961,13 @@ The worker does, from the link you send them. Or you enter it for them from thei
 A subcontractor asks for each worker through its portal. The request appears here. **Approve** is available once the subcontractor is approved, the worker has a white card on file and no ticket has expired. **Decline** needs a reason, which the subcontractor sees.
 
 ## Induction content
-Each project has its own list of induction topics. Choose **Edit** to add topics specific to that site, or remove any you do not need.
+Each project has its own induction, built by an Owner or Admin. Choose **Build or edit** to add slides and questions, or import a PowerPoint and check it slide by slide. Preview it, then publish it. When you publish a change you choose whether only new workers do it or everyone does it again.
 
 ## Inducting a worker
-Choose **Review and induct** next to a worker who is waiting. They tick each topic and type their full name to sign. The record shows who inducted them and when.
+A worker can do the induction on their own phone from the site's link or QR code, or from **Do the induction** on their profile. They read each slide, answer any questions and type their full name to sign. Or choose **Review and induct** next to a worker who is waiting and take them through it together. The record shows the version, the score, who inducted them and how.
+
+## When an induction has to be done again
+A worker has to redo the induction when a new version asks everyone to, or when it runs out (if the site sets a number of months). They show on the dashboard and cannot sign on until they have done it.
 
 ## Signing on and off
 **Sign on** is available once a worker is inducted, has a white card and has no expired ticket. **Sign off** when they leave. Each sign on and off is logged with the time, and the dashboard and the diary show who is on site.`,

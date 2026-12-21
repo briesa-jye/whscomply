@@ -5,6 +5,7 @@ import { attentionFor, type Attention } from "@/lib/attention";
 import { envAttention } from "@/lib/env/attention";
 import { addDay, shiftsFrom, sheetsFor, weekStart } from "@/lib/timesheets";
 import { todayISO } from "@/lib/format";
+import { inductionReminders } from "@/lib/induction";
 import { tally } from "@/lib/tenders";
 import { useScope, type Scope } from "./DemoStore";
 
@@ -53,6 +54,14 @@ export function attentionOfScope(s: Scope): Attention[] {
       submittals: s.submittalsIn,
       formRuns: s.formRunsIn,
       timesheetsToApprove: pendingTimesheets(s),
+      inductionReminders: inductionReminders({
+        projects: s.projectsIn,
+        workers: s.workersIn,
+        records: s.inductions,
+        inductions: s.siteInductions ?? [],
+        today: todayISO(),
+        warnDays: s.settings.warnDays,
+      }),
       schedules: s.schedulesIn,
       inspections: s.inspections,
       onboardings: s.all

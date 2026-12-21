@@ -35,6 +35,14 @@ export const INDUCTION_ADMIN_ONLY = "Only an Owner or Admin can build and publis
 /** Who may edit, import and publish a site's induction. Supervisors can run it with a worker (see `canDo` approve). A rule in the browser, not security. */
 export const canBuildInductions = (s: Who) => isCompanyAdmin(s);
 
+/**
+ * Whether the signed-in person may do this worker's site induction on their own phone. A worker only does their own. A subcontractor's
+ * account never signs for a worker. On the builder's own account it is a shared device at the gate, and the worker signs by typing their name.
+ * A rule in the browser, not security: real sign-in (with each worker's own phone) comes with the backend.
+ */
+export const canInductSelf = (s: { settings: { account?: string; workerId?: string } }, workerId: string) =>
+  s.settings.account === "subcontractor" ? false : s.settings.account === "worker" ? s.settings.workerId === workerId : true;
+
 /** What a role may do. Edit is adding and changing records; the rest are the steps that need someone senior. */
 export type Ability = "edit" | "approve" | "close" | "delete";
 

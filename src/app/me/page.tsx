@@ -25,7 +25,8 @@ import {
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
 import { meetingStatus } from "@/lib/data";
 import { myRole } from "@/lib/roles";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, todayISO } from "@/lib/format";
+import { workerInductionState } from "@/lib/induction";
 
 export default function MyProfile() {
   const s = useStore();
@@ -181,7 +182,12 @@ export default function MyProfile() {
                 {me.inducted.includes(id) ? (
                   <Pill tone="ok">Inducted</Pill>
                 ) : (
-                  <Pill tone="owed">Not inducted</Pill>
+                  <span className="flex items-center gap-2">
+                    <Pill tone="owed">{workerInductionState(s, me.id, id, todayISO()) === "none" ? "Not inducted" : "Redo the induction"}</Pill>
+                    <Link href={`/induct/${id}`} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
+                      Do the induction
+                    </Link>
+                  </span>
                 )}
               </li>
             ))}
