@@ -1,6 +1,6 @@
 # Form builder: design (C16)
 
-Status: **draft for review. No code written yet.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
+Status: **F1 (engine and converters) built; F2 onward not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
 
 ## What exists today
 
@@ -18,9 +18,9 @@ Three editors, three schemas, three sets of rules. A form built in one cannot us
 A single `FormDefinition` is a superset of the three schemas. A `purpose` says how it behaves when filled in, and everything else is the same.
 
 - `purpose`: `form` | `inspection` | `prestart` | `toolbox` | `meeting`.
-  - `inspection`: a failed pass/fail item can raise an action (as Forms does today).
+  - `inspection` and `form`: a failed pass/fail item can raise an action (as Forms does today). The engine does not treat the purposes differently here.
   - `prestart`, `toolbox`, `meeting`: workers sign on (existing attendance and signature flow, unchanged).
-- Field types: everything today plus **section heading / instruction text** (read-only), **time**, **pick several**, **repeating table** (rows of columns; WHSMS forms are full of hazard-and-control tables), and **attendee sign-on** (only on the meeting purposes).
+- Field types: everything today plus **section heading / instruction text** (read-only), **time**, **pick several**, **repeating table** (rows of columns; WHSMS forms are full of hazard-and-control tables), (attendee sign-on is not a field: the meeting purposes mean workers sign on, as they do today).
 - Field options: required, note allowed, photo on fail, **show only if** another answer is X (one level, no scripting), number range with unit.
 - Versioning: each save of a published form is a new version number. A run records the version and keeps its snapshot.
 - States: Draft (cannot be used), Published, Archived (kept for old runs, not offered).
@@ -63,3 +63,13 @@ A small library of basic forms per purpose (site safety walk, scaffold, excavati
 3. Whether a published form can be edited in place (new version, same form) or must be copied. Recommendation: new version in place; old runs keep their snapshot.
 4. Do builders' forms sit per workspace only, or can a form be shared across projects with different defaults? Recommendation: per workspace, chosen per project when started.
 5. Package for .docx.
+
+## F1 as built
+
+`src/lib/form-engine.ts` (pure, no screens use it yet) and `src/lib/__tests__/form-engine.test.ts`.
+
+- Parity: for every seeded form, the engine's problems, failed items, summary, answer wording and report equal the old `forms.ts` results.
+- Round trips: every seeded form, every seeded meeting template and every built-in inspection list goes into the engine and back unchanged. Going back from a new-style form reports what the old shape would lose (`lost`) instead of silently dropping it.
+- Old records: an inspection's results and a meeting's answers convert to engine answers and back (a ticked item is `done` in meetings and `yes` here). A blank meeting answer is treated as not answered.
+- New: show-only-if (one level, a hidden field hides what depends on it, loops cannot hang), pick several, tables with required and numeric cells, time, instruction text, number range and unit, plain-words problems, versioning (draft, publish, next version only when something changed, archive and restore), snapshots that are copies.
+- Not in F1: storing definitions (`formDefs`) and the v15 storage bump. They arrive with F2, when something first reads them.
