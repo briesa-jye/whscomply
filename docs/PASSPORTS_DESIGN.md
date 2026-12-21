@@ -1,6 +1,6 @@
 # Passports: what a person or company holds, and what a builder decides (C12, step 1)
 
-Status: **design, for Levi's decision. Nothing is built.** Step 2 (real accounts, invitations, sharing across builders) needs the backend and is out of scope here.
+Status: **P1 (data) built** on `overhaul/passports-data`, awaiting review. Decided by Levi: **option A, a second builder sees nothing of another builder's checks.** P2 (screens) is not built. Step 2 (real accounts, invitations, sharing across builders) needs the backend and is out of scope here.
 
 ## The problem
 
@@ -52,3 +52,12 @@ The licence check added in C17 is the clearest example: "Sam Kowalski saw the or
    - **C:** the second builder sees who checked it and when. This is more helpful but tells builders who else the person works for.
 2. **Who owns a card entered by an administrator on a worker's behalf?** I propose it belongs to the worker (it is on their passport), the administrator only records that they entered it, and the worker can correct it when they get an account. Say if you would rather the builder keep entries it typed in private.
 3. **Slice P1 changes the stored data format (v14 to v15), reversibly.** Happy to go ahead on that basis, or would you rather do the screens (P2) first with no migration?
+
+## P1 as built
+
+- `src/lib/checks.ts`: the `Check` type, `settleChecks` (the up migration and the rule applied on every save), `withChecks` (reads this builder's checks back onto the tickets), `withoutChecks`, `liveChecks`. `withChecks` takes a builder id and never reads another builder's checks, so option A holds by construction. Tests in `src/lib/__tests__/checks.test.ts` pin the split, the round trip back to the old shape (the down migration), builder isolation and the history.
+- `DemoStore.tsx`: saved data now holds clean tickets plus `checks`. In memory the decisions are read back onto the tickets, so every existing reader (`hrw-worker.ts`, `data.ts`, the checks page, the onboarding form, the Assistant) is unchanged. Any decision set on a ticket in memory (a licence ticked as seen in the form, Check or Rejected on the checks page) is turned into a check when the workspace is saved.
+- Storage key `whscomply-demo-v14` becomes `v15`. If `v15` is empty, `v14` is read once and migrated. `v14` is never changed or deleted, so going back to the old build loses nothing.
+- A licence rejected after being checked keeps both in the list; the latest decision counts. Checks for a ticket that is deleted are dropped.
+- Nothing changes on screen. Checked in the browser: an old save with a checked licence migrates (the licence stays checked and leaves the queue), a new check and a rejection are saved as checks and no ticket carries a decision.
+- Not browser-tested: onboarding a worker with "I have seen the original card" ticked (covered by `settleChecks` tests only).
