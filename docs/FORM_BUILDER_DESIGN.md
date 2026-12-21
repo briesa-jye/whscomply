@@ -1,0 +1,75 @@
+# Form builder: design (C16)
+
+Status: **F1 (engine and converters) built; F2 onward not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
+
+## What exists today
+
+| Module | Template type | Field types | Where |
+|---|---|---|---|
+| Forms | `FormTemplate` (sections, fields) | passfail, yesno, tick, text, number, date, choice, photo, signature | `forms/Builder.tsx`, `Fill.tsx`, `lib/forms.ts` |
+| Pre-starts, toolbox talks, meetings | `MeetingTemplate` (sections, items) | tick, yesno, text, number | `TemplateEditor.tsx` |
+| Inspections | `INSPECTION_TEMPLATES`, a hard-coded `Record<string, string[]>` | pass, fail or N/A only | `inspections/page.tsx` |
+| AI | `template` task turns pasted text, a photo or a PDF into a flat list of items | none | `api/ai/route.ts`, `TemplateModal` |
+
+Three editors, three schemas, three sets of rules. A form built in one cannot use the features of another (a pre-start cannot take a photo; an inspection cannot have a signature). Runs already keep a snapshot of the template, so editing a template never rewrites old records. That is kept.
+
+## One engine
+
+A single `FormDefinition` is a superset of the three schemas. A `purpose` says how it behaves when filled in, and everything else is the same.
+
+- `purpose`: `form` | `inspection` | `prestart` | `toolbox` | `meeting`.
+  - `inspection` and `form`: a failed pass/fail item can raise an action (as Forms does today). The engine does not treat the purposes differently here.
+  - `prestart`, `toolbox`, `meeting`: workers sign on (existing attendance and signature flow, unchanged).
+- Field types: everything today plus **section heading / instruction text** (read-only), **time**, **pick several**, **repeating table** (rows of columns; WHSMS forms are full of hazard-and-control tables), (attendee sign-on is not a field: the meeting purposes mean workers sign on, as they do today).
+- Field options: required, note allowed, photo on fail, **show only if** another answer is X (one level, no scripting), number range with unit.
+- Versioning: each save of a published form is a new version number. A run records the version and keeps its snapshot.
+- States: Draft (cannot be used), Published, Archived (kept for old runs, not offered).
+- Source: `built` | `template` (from the starter library) | `ai-import` (with the source file name), shown on the form so people know it was machine-read and reviewed.
+
+Pure functions in `src/lib/form-engine.ts` (validation, problems, summary, report, snapshot, version bump, show-if evaluation) so a server can run them unchanged later, like the requirements engine.
+
+## Migration (reversible, data-preserving)
+
+Nothing is deleted. The new `formDefs` list is built from the old data by pure adapters (`fromFormTemplate`, `fromMeetingTemplate`, `fromInspectionList`), with a round-trip test for each. Old arrays stay in storage and the old screens keep working until the cutover slice. The cutover moves the screens over; the old arrays remain for one release so it can be switched back. Storage key bump (v15) with a migrate-forward function, as for earlier changes. Old runs keep their snapshots and open as they do now.
+
+## AI import
+
+1. The user uploads a .docx, PDF or photo, or pastes text, from the builder (full page, not a modal).
+2. Server task `formImport` returns a draft in the engine schema: sections, questions, the answer type for each, which are required, and a per-item `confidence` plus a `source` snippet so the reviewer can check it against the original.
+3. **Review screen**: the original on one side (text of the .docx, the PDF page or photo), the proposed form on the other, with low-confidence items flagged. The builder fixes anything. Nothing is saved as usable until a person publishes it; AI-made forms are marked as such.
+4. The type decisions are explicit and shown: a column of boxes becomes a tick, "Yes / No / N/A" becomes yes-no, "Signature" becomes a signature, a table becomes a repeating table, a heading becomes a section, a printed instruction becomes instruction text.
+5. **No-AI fallback**: pasted text or a .docx is also parsed by a plain rule-based reader (numbered lines, lines with box characters, tables) so the feature works with no API key and can be tested without a model.
+
+What it will not do, and the screen says so: copy the look of the original page, read handwriting reliably, or know a company's rules. It rebuilds the questions as a digital form.
+
+Dependency: a .docx reader (one package, to be named to Levi before it is added; `mammoth` is the likely one). Needed because most WHSMS forms are Word and a PDF export loses the table structure. Limits: the current upload cap is 4 MB and one file; larger or multi-form files are split by the reviewer.
+
+## Starter templates
+
+A small library of basic forms per purpose (site safety walk, scaffold, excavation, pre-pour, daily pre-start, toolbox talk, hot work, and similar) as data, copied into the builder's own list when chosen. Wording is generic and plain. **Levi confirms the text before it ships**; I will not state what any regulation or scheme requires.
+
+## Slices (one branch and PR each, stop for review after each)
+
+- **F1. Engine and adapters.** `FormDefinition`, pure engine, adapters from the three old shapes, round-trip tests. No screen changes. *Done when the old data converts both ways in tests.*
+- **F2. Builder.** Full-page builder on the engine: all field types, show-if, repeating tables, preview, draft and publish, versions, starter library. Replaces `forms/Builder.tsx`.
+- **F3. Fill and cutover.** One fill screen for all four purposes; pre-starts, toolbox talks and inspections move onto the engine; `TemplateEditor` and `INSPECTION_TEMPLATES` retire (data kept for a release).
+- **F4. Import.** .docx, PDF, photo and text import, the review screen, the rule-based fallback, the `formImport` AI task. Tested with fixture documents and fixture model output; **not tested against a live model because there is no API key here** (it will be run once a key is set).
+- **F5. Assistant.** Agent tools to draft a form from a description, import a file, and put a form to a project.
+
+## Open items for Levi
+
+1. Which roles may build and publish forms (Owner and Admin only, or also safety managers)?
+2. Starter template list and wording (above).
+3. Whether a published form can be edited in place (new version, same form) or must be copied. Recommendation: new version in place; old runs keep their snapshot.
+4. Do builders' forms sit per workspace only, or can a form be shared across projects with different defaults? Recommendation: per workspace, chosen per project when started.
+5. Package for .docx.
+
+## F1 as built
+
+`src/lib/form-engine.ts` (pure, no screens use it yet) and `src/lib/__tests__/form-engine.test.ts`.
+
+- Parity: for every seeded form, the engine's problems, failed items, summary, answer wording and report equal the old `forms.ts` results.
+- Round trips: every seeded form, every seeded meeting template and every built-in inspection list goes into the engine and back unchanged. Going back from a new-style form reports what the old shape would lose (`lost`) instead of silently dropping it.
+- Old records: an inspection's results and a meeting's answers convert to engine answers and back (a ticked item is `done` in meetings and `yes` here). A blank meeting answer is treated as not answered.
+- New: show-only-if (one level, a hidden field hides what depends on it, loops cannot hang), pick several, tables with required and numeric cells, time, instruction text, number range and unit, plain-words problems, versioning (draft, publish, next version only when something changed, archive and restore), snapshots that are copies.
+- Not in F1: storing definitions (`formDefs`) and the v15 storage bump. They arrive with F2, when something first reads them.
