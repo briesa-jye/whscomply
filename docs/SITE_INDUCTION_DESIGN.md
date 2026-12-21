@@ -1,6 +1,13 @@
 # Site induction: a hold point, built by the builder, specific to each site (C18)
 
-Status: **design, for Levi's decision. Nothing is built.**
+Status: **design decided; I1 (data and rules) in build.**
+
+**Decided by Levi (22 Dec 2026):**
+1. Completed **both ways**: the worker on their own phone, or with a supervisor, one record.
+2. Questions are **optional per site**, with a pass mark the builder sets (default 80%, retries allowed).
+3. When a changed induction is published, **the builder chooses** each time: only new workers, or everyone must redo it (default only new).
+4. PowerPoint import as **text and pictures per slide, reviewed by the builder**. The PDF option is not built unless asked.
+The proposals in sections 1 and 6 (validity set by the builder, Owners and Admins build, supervisors run it) stand unless Levi says otherwise.
 
 ## What Levi asked for
 
