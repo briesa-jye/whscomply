@@ -530,8 +530,8 @@ export function GlobalSearch({
         text: `${x.number} ${x.title} ${x.spec} ${x.from} ${x.reviewer} ${x.status} ${pn(x.projectId)}`,
       });
 
-    for (const f of store.forms)
-      hits.push({ id: `fo-${f.id}`, group: "Forms", icon: "check", title: f.name, sub: "Form template", href: "/dashboard/forms", text: `${f.name} ${f.description ?? ""}` });
+    for (const f of store.formDefs.filter((x) => x.status !== "archived"))
+      hits.push({ id: `fo-${f.id}`, group: "Forms", icon: "check", title: f.name, sub: f.status === "draft" ? "Form, draft" : "Form template", href: "/dashboard/forms", text: `${f.name} ${f.description ?? ""}` });
     for (const f of store.formRuns)
       hits.push({ id: `fr-${f.id}`, group: "Forms", icon: "check", title: f.title, sub: `${f.status} · ${f.by} · ${pn(f.projectId)}`, href: "/dashboard/forms", text: `${f.title} ${f.by} ${f.location} ${pn(f.projectId)}` });
 

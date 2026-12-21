@@ -1,4 +1,7 @@
-/** Rules and reports for forms people build themselves. Pure functions over plain records. */
+/**
+ * Rules and reports for forms people build themselves, as the older Forms module had them. Kept so tests pin the
+ * behaviour the engine must match; the app now uses form-engine. Retire with the old template shapes.
+ */
 
 import type { FormAnswer, FormField, FormRun, FormSection } from "./data";
 import { fmtDate } from "./format";
@@ -61,7 +64,10 @@ export function answerText(f: FormField, a?: FormAnswer): string {
   return a.value;
 }
 
-export function runReport(run: FormRun, name: string, project: string): Report {
+/** A completed form as the older Forms module held it. New records are reported by form-engine. */
+type LegacyRun = Omit<FormRun, "snapshot" | "answers"> & { snapshot: FormSection[]; answers: Record<string, FormAnswer> };
+
+export function runReport(run: LegacyRun, name: string, project: string): Report {
   const sum = runSummary(run.snapshot, run.answers);
   return {
     title: run.title || name,

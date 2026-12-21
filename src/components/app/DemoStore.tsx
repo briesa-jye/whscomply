@@ -153,6 +153,8 @@ import { envActions, type OpCtx } from "@/lib/env/ops";
 import { emptyEnv, type EnvState } from "@/lib/env/types";
 import type { DemoUser } from "@/lib/demo-accounts";
 import { demoWorkspace } from "@/lib/demo-workspace";
+import type { FormDefinition } from "@/lib/form-engine";
+import { formDefsFromLegacy, legacyFromFormDefs } from "@/lib/form-library";
 
 const KEY = "whscomply-demo-v14";
 
@@ -190,7 +192,10 @@ type Saved = {
   notices: Notice[];
   drawings: Drawing[];
   /** forms people build themselves, and the forms filled in from them */
+  /** the older Forms list, kept in step with formDefs so this change can be rolled back */
   forms: FormTemplate[];
+  /** every form the builder has made: forms now, inspections and meeting templates later */
+  formDefs: FormDefinition[];
   formRuns: FormRun[];
   submittals: Submittal[];
   timesheets: TimesheetApproval[];
@@ -248,6 +253,7 @@ const SEED: Saved = {
   notices: seedNotices,
   drawings: seedDrawings,
   forms: seedForms,
+  formDefs: formDefsFromLegacy(seedForms),
   formRuns: [],
   submittals: seedSubmittals,
   timesheets: [],
@@ -342,6 +348,8 @@ function migrate(p: Saved): Saved {
       : p.members.map((m) => (m.name === me.name && m.role === "Site manager" ? { ...m, role: "Admin" as const } : m)),
     adminSeeded: true,
     forms: p.forms ?? seedForms,
+    // saves from before the form builder get their forms carried over, unchanged, as published version 1
+    formDefs: p.formDefs ?? formDefsFromLegacy(p.forms ?? seedForms),
     formRuns: p.formRuns ?? [],
     submittals: p.submittals ?? seedSubmittals,
     timesheets: p.timesheets ?? [],
@@ -855,6 +863,9 @@ type Store = Saved & {
     e?: Note,
   ) => void;
   remove: <K extends Coll>(k: K, id: string, e?: Note) => void;
+  /** make or change a form, with the audit line saying what happened */
+  saveFormDef: (d: FormDefinition, what: string) => void;
+  removeFormDef: (id: string) => void;
   recordInduction: (i: Omit<InductionRecord, "id" | "date">) => void;
   setPrequal: (sid: string, itemId: string, done: boolean) => void;
   setItemFiles: (id: string, itemId: string, files: Attachment[]) => void;
@@ -960,7 +971,6 @@ export type Coll =
   | "tasks"
   | "notices"
   | "drawings"
-  | "forms"
   | "formRuns"
   | "submittals"
   | "timesheets"
@@ -3549,6 +3559,20 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     if (e)
       act(apply, ev(e.area, e.projectId, e.act, e.from ?? "On record", e.to));
     else update(apply);
+  },
+  saveFormDef: (d, what) => {
+    act((s) => {
+      const formDefs = s.formDefs.some((x) => x.id === d.id) ? patchIn(s.formDefs, d.id, () => d) : [d, ...s.formDefs];
+      return { ...s, formDefs, forms: legacyFromFormDefs(formDefs) };
+    }, ev("Forms", "all", `${what} the form ${d.name}`, "Previous", "Saved"));
+  },
+  removeFormDef: (id) => {
+    const d = current().formDefs.find((x) => x.id === id);
+    if (!d) return;
+    act((s) => {
+      const formDefs = s.formDefs.filter((x) => x.id !== id);
+      return { ...s, formDefs, forms: legacyFromFormDefs(formDefs) };
+    }, ev("Forms", "all", `deleted the form ${d.name}`, "On record", "Deleted"));
   },
   recordInduction: (i) => {
     const s0 = current();

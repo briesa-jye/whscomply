@@ -6,6 +6,7 @@ import type { BuilderPlan } from "./plans";
 import type { Attachment } from "./files";
 import { workerRequirementBlockers, type Requirement } from "./requirements";
 import { todayISO } from "./format";
+import type { Answers as EngineAnswers, FormSection as EngineSection } from "./form-engine";
 
 /* ---------- helpers ---------- */
 
@@ -4153,12 +4154,14 @@ export type FormRun = {
   templateId: string;
   title: string;
   /** the form as it was when this one was started, so editing a form never rewrites old records */
-  snapshot: FormSection[];
+  snapshot: EngineSection[];
+  /** the version of the form this was started on. Absent on records made before forms were versioned. */
+  version?: number;
   location: string;
   by: string;
   date: string;
   status: "In progress" | "Complete";
-  answers: Record<string, FormAnswer>;
+  answers: EngineAnswers;
   completedAt?: string;
   /** how many failed items were raised as actions */
   raised?: number;
