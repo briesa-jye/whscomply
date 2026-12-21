@@ -12,8 +12,22 @@ export const isAdmin = (role: string) => role === "Owner" || role === "Admin";
 export const myRole = (members: Member[]): Role =>
   members.find((m) => m.name === me.name)?.role ?? (me.role as Role);
 
-export const canCreateProjects = (s: { members: Member[]; settings: { account?: string } }) =>
+type Who = { members: Member[]; settings: { account?: string } };
+
+/** An Owner or Admin of the builder's own company: not a subcontractor or worker account, and not a lower role. */
+export const isCompanyAdmin = (s: Who) =>
   s.settings.account !== "subcontractor" && s.settings.account !== "worker" && isAdmin(myRole(s.members));
+
+export const canCreateProjects = (s: Who) => isCompanyAdmin(s);
+
+/** Shown wherever someone without the right role sees the form builder. */
+export const FORMS_ADMIN_ONLY = "Only an Owner or Admin can build, import and publish forms. You can still fill them in.";
+
+/**
+ * Who may build, import, edit, publish, archive or delete forms, checklists and meeting templates. Forms belong to the
+ * whole company, so one set is shared by every project; anyone can fill them in. A rule in the browser, not security.
+ */
+export const canManageForms = (s: Who) => isCompanyAdmin(s);
 
 /** What a role may do. Edit is adding and changing records; the rest are the steps that need someone senior. */
 export type Ability = "edit" | "approve" | "close" | "delete";
