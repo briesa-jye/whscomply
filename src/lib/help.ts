@@ -961,7 +961,7 @@ The worker does, from the link you send them. Or you enter it for them from thei
 A subcontractor asks for each worker through its portal. The request appears here. **Approve** is available once the subcontractor is approved, the worker has a white card on file and no ticket has expired. **Decline** needs a reason, which the subcontractor sees.
 
 ## Induction content
-Each project has its own induction, built by an Owner or Admin. Choose **Build or edit** to add slides and questions, or import a PowerPoint and check it slide by slide. Preview it, then publish it. When you publish a change you choose whether only new workers do it or everyone does it again.
+Each project has its own induction, built by an Owner or Admin. Choose **Build or edit** to add slides and questions, or import a PowerPoint or a PDF and check it slide by slide. A PowerPoint stays in your browser. A PDF is sent to the AI to be read, so it needs the AI switched on, brings in text only (no pictures), and can make mistakes, so check every slide. Preview it, then publish it. When you publish a change you choose whether only new workers do it or everyone does it again.
 
 On the **Questions** tab, **Suggest 5 questions** asks the AI to write questions from your slide text. Nothing is added until you choose **Add to the induction**, and you can edit it after. Check each one against your slides. It needs the AI to be switched on for your account.
 

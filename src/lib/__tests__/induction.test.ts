@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signOnBlockers } from "../data";
 import { canInductSelf } from "../roles";
-import { questionsFromAi, inductionRegister, declarationText, DEFAULT_DECLARATION, OLD_PLACEHOLDER_DECLARATION, withSuppliedDeclaration, addMonths, contentProblems, daysBetween, inductionExpiry, inductionReminders, settleInducted, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
+import { slidesFromAi, questionsFromAi, inductionRegister, declarationText, DEFAULT_DECLARATION, OLD_PLACEHOLDER_DECLARATION, withSuppliedDeclaration, addMonths, contentProblems, daysBetween, inductionExpiry, inductionReminders, settleInducted, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
 
 const content = (over: Partial<InductionContent> = {}): InductionContent => ({
   title: "Marsh Ave induction",
@@ -373,5 +373,26 @@ describe("questionsFromAi", () => {
     expect(questionsFromAi({ questions: [many] })[0].options.filter((o) => o.correct)).toHaveLength(2);
     expect(questionsFromAi({ questions: [good, good, good] }, 2)).toHaveLength(2);
     for (const bad of [null, undefined, 5, "x", {}, { questions: "x" }, { questions: [null, 3, {}] }]) expect(questionsFromAi(bad)).toEqual([]);
+  });
+});
+
+describe("slidesFromAi", () => {
+  it("makes slides with new ids and no pictures, tidying the wording", () => {
+    const out = slidesFromAi({ title: " Site induction ", slides: [{ title: " Rules ", body: [" Hat on ", "", "Boots on"], notes: " Say this " }, { title: "Exits", body: ["North gate"] }], notes: ["Page 3 had a map"] });
+    expect(out.title).toBe("Site induction");
+    expect(out.slides.map((x) => [x.title, x.body, x.notes, x.images])).toEqual([["Rules", ["Hat on", "Boots on"], "Say this", []], ["Exits", ["North gate"], undefined, []]]);
+    expect(new Set(out.slides.map((x) => x.id)).size).toBe(2);
+    expect(out.notes).toEqual(["Page 3 had a map"]);
+  });
+  it("lets a slide with points and no title borrow its first point, and drops an empty slide", () => {
+    const out = slidesFromAi({ slides: [{ title: "", body: ["Assembly point", "North gate"] }, { title: " ", body: [] }, { title: "Only a title", body: [] }] });
+    expect(out.slides.map((x) => [x.title, x.body])).toEqual([["Assembly point", ["North gate"]], ["Only a title", []]]);
+  });
+  it("caps the number of slides and points, and copes with rubbish", () => {
+    const many = Array.from({ length: 50 }, (_, i) => ({ title: `S${i}`, body: Array.from({ length: 20 }, (_, k) => `p${k}`) }));
+    const out = slidesFromAi({ slides: many });
+    expect(out.slides).toHaveLength(40);
+    expect(out.slides[0].body).toHaveLength(12);
+    for (const bad of [null, undefined, 5, "x", {}, { slides: "x" }, { slides: [null, 3, {}] }]) expect(slidesFromAi(bad).slides).toEqual([]);
   });
 });

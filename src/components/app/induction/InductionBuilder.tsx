@@ -25,6 +25,7 @@ import {
 } from "@/lib/induction";
 import { canBuildInductions, INDUCTION_ADMIN_ONLY } from "@/lib/roles";
 import { InductionPlayer } from "./InductionPlayer";
+import { PdfImport } from "./PdfImport";
 import { PowerPointImport, type Imported } from "./PowerPointImport";
 import { SuggestQuestions } from "./SuggestQuestions";
 
@@ -42,7 +43,7 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
 
   const [draft, setDraft] = useState<InductionContent | undefined>(si?.draft);
   const [tab, setTab] = useState<Tab>("Slides");
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState<"pptx" | "pdf" | null>(null);
   const [saved, setSaved] = useState(true);
   const save = s.saveInductionDraft;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,7 +92,7 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
       slides: r.mode === "replace" ? r.slides : [...d.slides, ...r.slides],
       originalFile: r.original ?? d.originalFile,
     }));
-    setImporting(false);
+    setImporting(null);
     setTab("Slides");
   }
 
@@ -105,15 +106,19 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
         </div>
         {editable && (
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setImporting(true)} className={btnLight}>
+            <button type="button" onClick={() => setImporting("pptx")} className={btnLight}>
               Import a PowerPoint
+            </button>
+            <button type="button" onClick={() => setImporting("pdf")} className={btnLight}>
+              Import a PDF
             </button>
           </div>
         )}
       </div>
       {!editable && <p className="text-sm text-ink-soft">{INDUCTION_ADMIN_ONLY}</p>}
 
-      {importing && editable && <PowerPointImport hasSlides={draft.slides.length > 0} onImport={bringIn} onCancel={() => setImporting(false)} />}
+      {importing === "pptx" && editable && <PowerPointImport hasSlides={draft.slides.length > 0} onImport={bringIn} onCancel={() => setImporting(null)} />}
+      {importing === "pdf" && editable && <PdfImport hasSlides={draft.slides.length > 0} onImport={bringIn} onCancel={() => setImporting(null)} />}
 
       <TabBar label="Induction sections" value={tab} options={[...TABS]} onChange={setTab} />
 
@@ -122,7 +127,7 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
           {draft.slides.length === 0 && (
             <Card>
               <div className="space-y-3 p-5 text-sm">
-                <p>No slides yet. Import a PowerPoint, add slides by hand, or start from one of these.</p>
+                <p>No slides yet. Import a PowerPoint or a PDF, add slides by hand, or start from one of these.</p>
                 {editable && (
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={btnLight} onClick={() => edit((d) => ({ ...d, slides: INDUCTION_TOPICS.map((t) => ({ id: newId("s"), title: t, body: [], images: [] })) }))}>

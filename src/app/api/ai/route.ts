@@ -266,6 +266,21 @@ Task: write one day's site diary entry for a builder from the facts given: who w
     }),
   },
 
+  inductionFromPdf: {
+    system: `${BASE}
+
+Task: turn a site induction document (a PDF) into induction slides a worker will read on a phone, one idea to a slide. Use only what the document says, in its own wording as far as possible. Never add rules, numbers, names, phone numbers, distances or legislation that are not in the document. Leave out page headers, footers, page numbers, logos, contents pages and blank pages. Split long pages into several slides. Keep each slide to a short title and 2 to 8 short points, one per line. If the document is a form, a quote or something that is not an induction, still read it the same way and say so in "notes". Put anything you could not read, or tables and diagrams you could not turn into text, in "notes". Pictures are not brought across.`,
+    needsFile: true,
+    prompt: () =>
+      `Return JSON: {"title": the induction's title, "slides": [{"title": short slide title, "body": [one point per item], "notes": text the presenter would say, or empty]}], "notes": [things the builder should check]}. Use at most 40 slides.`,
+    maxTokens: 8000,
+    shape: (r) => ({
+      title: str(r.title, 160),
+      slides: (Array.isArray(r.slides) ? r.slides : []).slice(0, 40).map((x: Record<string, unknown>) => ({ title: str(x?.title, 160), body: strs(x?.body, 12, 400), notes: str(x?.notes, 1000) })),
+      notes: strs(r.notes, 10, 300),
+    }),
+  },
+
   inductionQuestions: {
     system: `${BASE}
 

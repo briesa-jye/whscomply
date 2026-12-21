@@ -21,7 +21,8 @@ export type AiTask =
   | "sds"
   | "diaryDraft"
   | "clientReport"
-  | "inductionQuestions";
+  | "inductionQuestions"
+  | "inductionFromPdf";
 
 export type IncidentDraft = {
   title: string;
@@ -80,6 +81,9 @@ export type DiaryDraft = { summary: string; workDone: string; delays: string; sa
 export type ClientReportDraft = { text: string };
 
 /** Questions the AI suggests from a site induction's slides. The builder reviews each one before it is used. */
+/** A PDF read into induction slides (text only). The builder checks every slide before it is used. */
+export type InductionPdfDraft = { title: string; slides: { title: string; body: string[]; notes: string }[]; notes: string[] };
+
 export type InductionQuestionsDraft = { questions: { text: string; options: { text: string; correct: boolean }[] }[] };
 
 export type Investigation = {
