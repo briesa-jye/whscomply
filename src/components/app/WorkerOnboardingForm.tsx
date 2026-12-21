@@ -8,15 +8,21 @@ import { useStore } from "@/components/app/DemoStore";
 import { RoleField } from "@/components/app/RoleField";
 import { Select } from "@/components/app/Select";
 import { btnDark, btnLight, Card, CardHead, EmptyState, Field, field, Pill } from "@/components/app/ui";
-import { expiryOf, TICKET_KINDS, type Ticket, type Worker } from "@/lib/data";
+import { expiryOf, me, TICKET_KINDS_TO_PICK, type Ticket, type Worker } from "@/lib/data";
 import type { Attachment } from "@/lib/files";
+import { todayISO } from "@/lib/format";
+import { classesIssuedBy, roleDef } from "@/lib/hrw";
+import { JURISDICTIONS, LICENCE_CLASSES, type RoleOptions } from "@/lib/hrw-data";
+import { classListText, isHrwKind } from "@/lib/hrw-worker";
 import { onboardingBlockers, ticketGaps, ticketNeeds, type TicketNeed } from "@/lib/worker-onboarding";
 import { minimumText } from "@/lib/worker-roles";
 
-type Draft = { number: string; expires: string; classes: string[]; files: Attachment[] };
-const blank: Draft = { number: "", expires: "", classes: [], files: [] };
+type Draft = { number: string; expires: string; classes: string[]; files: Attachment[]; state: string };
+const blank: Draft = { number: "", expires: "", classes: [], files: [], state: "" };
 const toDraft = (t?: Ticket): Draft =>
-  t ? { number: t.number, expires: t.expires ?? "", classes: t.classes ?? [], files: t.files ?? [] } : blank;
+  t ? { number: t.number, expires: t.expires ?? "", classes: t.classes ?? [], files: t.files ?? [], state: t.state ?? "" } : blank;
+
+const CATEGORIES = [...new Set(LICENCE_CLASSES.map((c) => c.category))];
 
 /** One card: its number, its classes if it carries them, its expiry, and a photo of it. All of it is required. */
 function TicketFields({
@@ -35,10 +41,12 @@ function TicketFields({
   onRemove?: () => void;
 }) {
   const lic = need?.licence;
+  const hrw = need?.hrw;
   const gaps = ticketGaps(
-    { number: draft.number, expires: draft.expires || null, files: draft.files, classes: lic?.classes ? draft.classes : undefined },
+    { number: draft.number, expires: draft.expires || null, files: draft.files, classes: lic?.classes || hrw ? draft.classes : undefined, state: draft.state },
     need,
   );
+  const issuable = draft.state ? classesIssuedBy(draft.state) : null;
   const lapsed = !!draft.expires && expiryOf(draft.expires, 0) === "expired";
   const bad = (k: string) => show && gaps.some((g) => g.startsWith(k));
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
@@ -49,9 +57,11 @@ function TicketFields({
         sub={
           need?.whiteCard
             ? "The general construction induction card. It does not expire."
-            : lic?.minimum
-              ? `${minimumText(lic)} is needed for this role.`
-              : undefined
+            : hrw
+              ? `${hrw.role.name} needs ${classListText(hrw.accepted)}. A higher class counts for a lower one. Licences from any Australian state or territory are accepted. You must be 18 or older to hold one.`
+              : lic?.minimum
+                ? `${minimumText(lic)} is needed for this role.`
+                : undefined
         }
         right={
           onRemove ? (
@@ -64,6 +74,59 @@ function TicketFields({
         }
       />
       <div className="grid gap-4 p-5 sm:grid-cols-2">
+        {hrw && (
+          <>
+            <Field label="Issued by">
+              <Select
+                value={draft.state}
+                onChange={(e) => set({ state: e.target.value, classes: draft.classes.filter((c) => classesIssuedBy(e.target.value).includes(c)) })}
+                className={field}
+              >
+                <option value="">Choose the state or territory</option>
+                {JURISDICTIONS.map((j) => (
+                  <option key={j.code} value={j.code}>
+                    {j.code}, {j.regulator}
+                  </option>
+                ))}
+              </Select>
+              {bad("state") && <span className="mt-1 block text-xs font-semibold">Choose who issued the card.</span>}
+            </Field>
+            <fieldset className="sm:col-span-2">
+              <legend className="text-sm font-medium">
+                Classes <span className="font-normal text-ink-soft">tick every one on the card</span>
+              </legend>
+              {CATEGORIES.map((cat) => (
+                <div key={cat} className="mt-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{cat}</p>
+                  <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+                    {LICENCE_CLASSES.filter((c) => c.category === cat).map((c) => {
+                      const off = !!issuable && !issuable.includes(c.code);
+                      return (
+                        <label key={c.code} title={off ? `${draft.state} does not issue this class` : undefined} className={`flex items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm ${off ? "opacity-40" : ""}`}>
+                          <input
+                            type="checkbox"
+                            disabled={off}
+                            checked={draft.classes.includes(c.code)}
+                            onChange={(e) => set({ classes: e.target.checked ? [...draft.classes, c.code] : draft.classes.filter((x) => x !== c.code) })}
+                            className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                          />
+                          <span>
+                            <span className="font-semibold">{c.code}</span> <span className="text-ink-soft">{c.name}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {bad("class") && (
+                <p role="alert" className="mt-1.5 text-xs font-semibold">
+                  {draft.classes.length ? `That card is not enough for ${hrw.role.name}: ${classListText(hrw.accepted)} needed.` : "Tick the classes on the card."}
+                </p>
+              )}
+            </fieldset>
+          </>
+        )}
         {lic?.classes && (
           <fieldset className="sm:col-span-2">
             <legend className="text-sm font-medium">
@@ -173,6 +236,9 @@ export function WorkerOnboardingForm({
   const [extraKinds, setExtraKinds] = useState<string[]>(() => (w?.tickets ?? []).map((t) => t.kind));
   const [adding, setAdding] = useState("");
   const [tried, setTried] = useState(false);
+  const [tonnes, setTonnes] = useState(w?.roleOptions?.tonnes !== undefined ? String(w.roleOptions.tonnes) : "");
+  const [advancedBoiler, setAdvancedBoiler] = useState(!!w?.roleOptions?.advancedBoiler);
+  const [sighted, setSighted] = useState(false);
 
   if (!s.ready) return <p className="py-10 text-center text-sm text-ink-soft">Loading</p>;
   if (!w)
@@ -182,32 +248,43 @@ export function WorkerOnboardingForm({
       </Card>
     );
 
-  const needs = ticketNeeds(role);
+  const def = roleDef(role);
+  const opts: RoleOptions = {
+    ...(def?.askTonnes && tonnes.trim() !== "" && Number.isFinite(Number(tonnes)) && Number(tonnes) >= 0 ? { tonnes: Number(tonnes) } : {}),
+    ...(def?.askAdvancedBoiler && advancedBoiler ? { advancedBoiler: true } : {}),
+  };
+  const needs = ticketNeeds(role, opts);
   const needKinds = new Set(needs.map((n) => n.kind));
   const extras = extraKinds.filter((k) => !needKinds.has(k) && drafts[k]);
   const draftOf = (k: string) => drafts[k] ?? blank;
   const setDraft = (k: string, d: Draft) => setDrafts((x) => ({ ...x, [k]: d }));
 
+  const self = mode === "worker";
+  // someone entering it from the card in front of them can record that they saw it; a worker's own entry is checked afterwards
+  const checked = !self && sighted;
   const build = (kind: string, need?: TicketNeed): Omit<Ticket, "id"> => {
     const d = draftOf(kind);
+    const checkable = !!(need?.hrw || need?.card);
     return {
       kind,
       number: d.number.trim(),
       expires: need?.whiteCard ? null : d.expires || null,
       files: d.files,
       ...(need?.licence?.classes ? { classes: d.classes } : {}),
+      ...(need?.hrw ? { classes: d.classes, state: d.state } : {}),
+      ...(checkable ? { status: checked ? ("current" as const) : ("pending_verification" as const) } : {}),
+      ...(checkable && checked ? { verification: { by: me.name, at: todayISO(), method: "sighted_original" as const } } : {}),
     };
   };
   const tickets = [...needs.map((n) => build(n.kind, n)), ...extras.map((k) => build(k))];
-  const left = onboardingBlockers({ role, tickets: tickets.map((t, i) => ({ ...t, id: String(i) })) });
-  const addable = TICKET_KINDS.filter((k) => !needKinds.has(k) && !extras.includes(k));
+  const left = onboardingBlockers({ role, roleOptions: opts, tickets: tickets.map((t, i) => ({ ...t, id: String(i) })) });
+  const addable = TICKET_KINDS_TO_PICK.filter((k) => !isHrwKind(k)).filter((k) => !needKinds.has(k) && !extras.includes(k));
   const first = w.name.split(" ")[0];
-  const self = mode === "worker";
 
   const finish = () => {
     setTried(true);
     if (left.length) return;
-    if (s.completeWorkerOnboarding(w.id, { role, phone, tickets })) router.push(doneHref);
+    if (s.completeWorkerOnboarding(w.id, { role, phone, tickets, roleOptions: opts })) router.push(doneHref);
   };
 
   return (
@@ -236,8 +313,34 @@ export function WorkerOnboardingForm({
           <Field label="Role" className="sm:col-span-2">
             <RoleField value={role} onChange={setRole} />
           </Field>
+          {def?.askTonnes && (
+            <Field label={def.askTonnes} className="sm:col-span-2">
+              <input type="number" min="0" step="any" value={tonnes} onChange={(e) => setTonnes(e.target.value)} className={field} />
+            </Field>
+          )}
+          {def?.askAdvancedBoiler && (
+            <label className="flex items-start gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" checked={advancedBoiler} onChange={(e) => setAdvancedBoiler(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+              <span>The boiler has an economiser, superheater, reheater or more than one fuel source</span>
+            </label>
+          )}
+          {def?.note && <p className="text-xs text-ink-soft sm:col-span-2">{def.note}</p>}
         </div>
       </Card>
+
+      {!self && needs.some((n) => n.hrw || n.card) && (
+        <Card>
+          <div className="p-5">
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={sighted} onChange={(e) => setSighted(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+              <span>
+                <span className="font-semibold">I have seen the original card.</span>{" "}
+                <span className="text-ink-soft">This records you as having checked the licence and cards below. Leave it unticked and they are checked later.</span>
+              </span>
+            </label>
+          </div>
+        </Card>
+      )}
 
       {needs.map((n) => (
         <TicketFields key={n.kind} title={n.title} need={n} draft={draftOf(n.kind)} onChange={(d) => setDraft(n.kind, d)} show={tried} />

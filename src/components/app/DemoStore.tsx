@@ -1,6 +1,9 @@
 "use client";
 
 import { mergeTickets, onboardingBlockers } from "@/lib/worker-onboarding";
+import { isCardKind, isHrwKind } from "@/lib/hrw-worker";
+import type { RoleOptions } from "@/lib/hrw-data";
+import type { VerificationMethod } from "@/lib/hrw";
 import { withRequirementDoc } from "@/lib/requirements";
 import { ownerKind, requirementsFor, subRequirementBlockers, workerRequirementsFor, type Requirement } from "@/lib/requirements";
 import { closeProblem } from "@/lib/registers";
@@ -709,10 +712,12 @@ type Store = Saved & {
   /** adds a worker who then completes onboarding. Pass `onboarding: false` for people who arrive with their tickets, such as an import. */
   addWorker: (i: NewWorker, opts?: { onboarding?: boolean }) => string;
   /** put a worker's role, white card and licences on file and finish their onboarding. False when something is still missing. */
-  completeWorkerOnboarding: (id: string, input: { role: string; phone?: string; tickets: Omit<Ticket, "id">[] }) => boolean;
+  completeWorkerOnboarding: (id: string, input: { role: string; phone?: string; tickets: Omit<Ticket, "id">[]; roleOptions?: RoleOptions }) => boolean;
   updateWorker: (id: string, patch: Partial<Worker>) => void;
   removeWorker: (id: string) => void;
   addTicket: (wid: string, t: Omit<Ticket, "id">) => void;
+  /** record that the card has been checked: someone saw the original, or looked it up on the regulator's register */
+  verifyTicket: (wid: string, tid: string, v: { method: VerificationMethod; notes?: string }) => boolean;
   removeTicket: (wid: string, tid: string) => void;
   induct: (wid: string, projectId: string) => void;
 
@@ -1343,7 +1348,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     if (!w) return false;
     const tickets = mergeTickets(w.tickets, input.tickets, () => uid());
     // the same rules the form shows: nothing is saved as finished while something is missing
-    if (onboardingBlockers({ role: input.role, tickets }).length) return false;
+    if (onboardingBlockers({ role: input.role, tickets, roleOptions: input.roleOptions }).length) return false;
     const by = actorName(s0);
     act(
       (s) => ({
@@ -1353,6 +1358,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           role: input.role.trim(),
           phone: input.phone?.trim() || x.phone,
           tickets,
+          roleOptions: input.roleOptions && Object.keys(input.roleOptions).length ? input.roleOptions : undefined,
           onboarding: {
             addedBy: x.onboarding?.addedBy ?? "On file",
             addedAt: x.onboarding?.addedAt ?? stamp(),
@@ -1392,12 +1398,15 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   },
   addTicket: (wid, t) => {
     const s0 = current();
+    // a high risk work licence or card added from now on has to be checked before it counts
+    const unchecked = (isHrwKind(t.kind) || isCardKind(t.kind)) && t.status === undefined;
+    const ticket: Ticket = { ...t, ...(unchecked ? { status: "pending_verification" as const } : {}), id: uid() };
     act(
       (s) => ({
         ...s,
         workers: patchIn(s.workers, wid, (w) => ({
           ...w,
-          tickets: [...w.tickets, { ...t, id: uid() }],
+          tickets: [...w.tickets, ticket],
         })),
       }),
       ev(
@@ -1408,6 +1417,24 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         t.expires ?? "No expiry",
       ),
     );
+  },
+  verifyTicket: (wid, tid, v) => {
+    const s0 = current();
+    if (!canDo(s0.members, "approve")) return false;
+    const t = s0.workers.find((w) => w.id === wid)?.tickets.find((x) => x.id === tid);
+    if (!t) return false;
+    const by = actorName(s0);
+    act(
+      (s) => ({
+        ...s,
+        workers: patchIn(s.workers, wid, (w) => ({
+          ...w,
+          tickets: w.tickets.map((x) => (x.id === tid ? { ...x, status: "current" as const, verification: { by, at: todayISO(), method: v.method, ...(v.notes ? { notes: v.notes } : {}) } } : x)),
+        })),
+      }),
+      ev("People", ALL, `checked ${t.kind} for ${workerName(s0, wid)}`, t.status === undefined ? "Not checked" : "Waiting to be checked", "Checked"),
+    );
+    return true;
   },
   removeTicket: (wid, tid) =>
     update((s) => ({

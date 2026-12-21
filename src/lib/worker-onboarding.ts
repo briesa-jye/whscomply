@@ -1,4 +1,8 @@
 import { expiryOf, TICKET_KINDS, type Ticket, type Worker } from "./data";
+import { HRW_LICENCE_KIND, type RoleDef, type RoleOptions } from "./hrw-data";
+import { todayISO } from "./format";
+import { isRoleSatisfied, roleStatus } from "./hrw";
+import { CARD_LABEL, classListText, hrwLicencesOf, roleNeeds } from "./hrw-worker";
 import { classesMeet, licencesForRole, minimumText, type RoleLicence } from "./worker-roles";
 
 /**
@@ -14,12 +18,25 @@ export type TicketNeed = {
   /** how it reads as a heading */
   title: string;
   whiteCard?: boolean;
-  /** present for a licence the role needs */
+  /** present for a licence the role needs, in the older shape: a kind of work with its own classes */
   licence?: RoleLicence;
+  /** present for the national high risk work card: the role, the classes that satisfy it, and the machine details */
+  hrw?: { role: RoleDef; minimum: string; accepted: string[]; opts: RoleOptions };
+  /** a yellow card, gold card or verification of competency */
+  card?: true;
 };
 
+const cap = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
+
 /** What the form asks for, in order: the white card, then the role's licences. */
-export function ticketNeeds(role: string | undefined): TicketNeed[] {
+export function ticketNeeds(role: string | undefined, opts: RoleOptions = {}): TicketNeed[] {
+  const known = roleNeeds(role, opts);
+  if (known)
+    return [
+      { kind: WHITE_CARD, title: "White card", whiteCard: true },
+      ...(known.hrw ? [{ kind: HRW_LICENCE_KIND, title: "High risk work licence", hrw: { role: known.def, ...known.hrw, opts } } as TicketNeed] : []),
+      ...known.cards.map((k) => ({ kind: k, title: cap(CARD_LABEL[k] ?? k), card: true as const })),
+    ];
   return [
     { kind: WHITE_CARD, title: "White card", whiteCard: true },
     ...licencesForRole(role).map((l) => ({
@@ -31,9 +48,13 @@ export function ticketNeeds(role: string | undefined): TicketNeed[] {
 }
 
 /** What is missing from one ticket, in the order a person fills it in. */
-export function ticketGaps(t: Pick<Ticket, "number" | "expires" | "files" | "classes">, need?: TicketNeed): string[] {
+export function ticketGaps(t: Pick<Ticket, "number" | "expires" | "files" | "classes" | "state">, need?: TicketNeed): string[] {
   const out: string[] = [];
-  if (need?.licence?.classes && !(t.classes ?? []).length) out.push("class");
+  if (need?.hrw) {
+    if (!t.state) out.push("state");
+    if (!(t.classes ?? []).length) out.push("class");
+    else if (!isRoleSatisfied(need.hrw.role, t.classes ?? [], need.hrw.opts).satisfied) out.push(`class (${classListText(need.hrw.accepted)} needed)`);
+  } else if (need?.licence?.classes && !(t.classes ?? []).length) out.push("class");
   else if (need?.licence && !classesMeet(need.licence, t.classes)) out.push(`class (${minimumText(need.licence)} is needed)`);
   if (!t.number.trim()) out.push("number");
   if (!need?.whiteCard && !t.expires) out.push("expiry date");
@@ -45,13 +66,15 @@ export function ticketGaps(t: Pick<Ticket, "number" | "expires" | "files" | "cla
  * Everything still missing before a worker's onboarding can be finished. Empty means it is complete.
  * Other tickets they add (first aid, working at heights) need their number and photo too.
  */
-export function onboardingBlockers(w: Pick<Worker, "role" | "tickets">): string[] {
+export function onboardingBlockers(w: Pick<Worker, "role" | "tickets"> & { roleOptions?: RoleOptions }): string[] {
   const out: string[] = [];
   if (!w.role.trim()) out.push("Their role");
-  const needs = ticketNeeds(w.role);
+  const needs = ticketNeeds(w.role, w.roleOptions);
   for (const need of needs) {
     const held = w.tickets.filter((t) => t.kind === need.kind);
     if (held.length === 0) {
+      // a worker who already holds a licence recorded the older way, that covers the role, does not have to put it in again
+      if (need.hrw && roleStatus(need.hrw.role, hrwLicencesOf(w.tickets), todayISO(), need.hrw.opts).satisfied) continue;
       out.push(`${need.title}: add it`);
       continue;
     }

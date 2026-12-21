@@ -4,6 +4,8 @@
  * High risk work classes follow the national classes (the codes on a licence card).
  */
 
+import { ROLES } from "./hrw-data";
+
 export type LicenceClass = { code: string; label: string };
 
 export type RoleLicence = {
@@ -75,7 +77,8 @@ export const WORK_ROLES: { group: string; names: string[] }[] = [
       "Electrician",
     ],
   },
-  { group: "High risk work", names: ["Scaffolder", "Rigger", "Dogman", "Crane operator", "EWP operator (boom type)", "Forklift operator"] },
+  { group: "High risk work", names: ROLES.filter((r) => r.group === "High risk work").map((r) => r.name) },
+  { group: "Cards and competencies", names: ROLES.filter((r) => r.group === "Cards and competencies").map((r) => r.name) },
   { group: "Plant", names: ["Plant operator"] },
 ];
 
