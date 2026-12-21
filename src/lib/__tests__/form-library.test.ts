@@ -3,7 +3,7 @@
  * and carrying the older Forms list across to the new one.
  */
 import { describe, expect, it } from "vitest";
-import { seedForms, seedMeetingTemplates } from "../data";
+import { INSPECTION_TEMPLATES, seedForms, seedMeetingTemplates } from "../data";
 import { allFields, definitionProblems, publish, runProblems, toFormTemplate, type FormDefinition, type FormField } from "../form-engine";
 import {
   blankField,
@@ -12,7 +12,14 @@ import {
   copyOf,
   dependentsOf,
   formDefsFromLegacy,
+  BUILT_IN_INSPECTIONS,
+  inspectionTemplateNamed,
+  inspectionTemplatesOf,
+  legacyChecklistsFromDefs,
   legacyFromFormDefs,
+  mergeInspectionDefs,
+  newInspectionDraft,
+  templateGroup,
   legacyMeetingsFromDefs,
   mergeMeetingDefs,
   meetingTemplatesOf,
@@ -294,5 +301,61 @@ describe("meeting templates in the stored list", () => {
     d.name = "Wet weather";
     d.sections[0].fields[0].label = "Briefed on the wet weather plan";
     expect(publish(d)).toMatchObject({ ok: true });
+  });
+});
+
+describe("inspection checklists in the stored list", () => {
+  const forms = formDefsFromLegacy(seedForms);
+
+  it("the built-in checklists are added once, with the saved ones, unchanged", () => {
+    const all = mergeInspectionDefs(forms, [{ id: "ct-1", name: "Crane lift", items: ["Tag line fitted", "Exclusion zone set"] }]);
+    const names = inspectionTemplatesOf(all).map((d) => d.name);
+    expect(names).toEqual([...Object.keys(INSPECTION_TEMPLATES), "Crane lift"]);
+    expect(inspectionTemplateNamed(all, "Crane lift")?.id).toBe("ct-1");
+    expect(inspectionTemplateNamed(all, "Daily site walk")?.sections[0].fields).toHaveLength(INSPECTION_TEMPLATES["Daily site walk"].length);
+    // run again and nothing changes
+    expect(mergeInspectionDefs(all, [])).toBe(all);
+  });
+
+  it("a built-in checklist that is deleted does not come back", () => {
+    const all = mergeInspectionDefs(forms, []);
+    const gone = all.filter((d) => d.name !== "Excavation");
+    expect(mergeInspectionDefs(gone, [])).toBe(gone);
+  });
+
+  it("the older saved list is rebuilt for rollback: published, and not the built-in ones", () => {
+    const all = mergeInspectionDefs(forms, [{ id: "ct-1", name: "Crane lift", items: ["Tag line fitted"] }]);
+    expect(legacyChecklistsFromDefs(all)).toEqual([{ id: "ct-1", name: "Crane lift", items: ["Tag line fitted"] }]);
+    const drafted = all.map((d) => (d.id === "ct-1" ? { ...d, status: "draft" as const } : d));
+    expect(legacyChecklistsFromDefs(drafted)).toEqual([]);
+  });
+
+  it("drafts and archived checklists are not offered, and a lookup is by name", () => {
+    const all = mergeInspectionDefs(forms, []);
+    const archived = all.map((d) => (d.name === "Scaffold inspection" ? { ...d, status: "archived" as const } : d));
+    expect(inspectionTemplatesOf(archived).map((d) => d.name)).not.toContain("Scaffold inspection");
+    expect(inspectionTemplateNamed(archived, "Scaffold inspection")).toBeUndefined();
+    expect(inspectionTemplateNamed(all, "Nope")).toBeUndefined();
+  });
+
+  it("built-in checklists never share an id with a starter on the Forms page", () => {
+    const ids = new Set(BUILT_IN_INSPECTIONS.map((d) => d.id));
+    for (const st of STARTERS) expect(ids.has(startFrom(st).id)).toBe(false);
+  });
+
+  it("a new blank checklist is an inspection draft that can be published once it has a name and wording", () => {
+    const d = newInspectionDraft();
+    expect(d).toMatchObject({ purpose: "inspection", status: "draft", version: 0 });
+    expect(publish(d).ok).toBe(false);
+    d.name = "Crane lift";
+    d.sections[0].fields[0].label = "Tag line fitted";
+    expect(publish(d)).toMatchObject({ ok: true });
+  });
+
+  it("each kind of meeting and inspections are separate groups that keep one template", () => {
+    const all = mergeInspectionDefs(mergeMeetingDefs(forms, seedMeetingTemplates), []);
+    expect(templateGroup(all.find((d) => d.purpose === "inspection")!)).toBe("inspection");
+    expect(templateGroup(all.find((d) => d.meetingKind === "Toolbox talk")!)).toBe("meeting:Toolbox talk");
+    expect(templateGroup(forms[0])).toBeNull();
   });
 });

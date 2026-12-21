@@ -225,6 +225,7 @@ export function FormAnswers({ sections, answers }: { sections: FormSection[]; an
                     <dd className="whitespace-pre-wrap font-semibold">
                       {answerText(f, a) || "No answer"}
                       {a?.note && <span className="block text-xs font-normal text-ink-soft">{a.note}</span>}
+                      {(a?.files?.length ?? 0) > 0 && <span className="mt-1 block font-normal"><AttachField compact disabled label="Photos" files={a!.files!} onChange={() => {}} /></span>}
                       {rows.length > 0 && (
                         <ul className="mt-1 space-y-0.5 text-xs font-normal text-ink-soft">
                           {rows.map((r, i) => <li key={i}>{(f.columns ?? []).map((c) => r[c.id]).filter(Boolean).join(" · ")}</li>)}

@@ -22,9 +22,12 @@ import {
   fromFormTemplate,
   fromInspectionList,
   fromMeetingTemplate,
+  inspectionAnswerPatch,
+  inspectionForm,
   inspectionItemsFromAnswers,
   isMeetingPurpose,
   isUsable,
+  newlyFailed,
   isVisible,
   noteAllowed,
   publish,
@@ -481,5 +484,46 @@ describe("meetings on the engine", () => {
     expect(isMeetingPurpose("prestart")).toBe(true);
     expect(isMeetingPurpose("form")).toBe(false);
     expect(isMeetingPurpose("inspection")).toBe(false);
+  });
+});
+
+describe("inspections on the engine", () => {
+  const old = { kind: "Daily site walk", items: [{ id: "i0", text: "Walkways clear", result: "pass" as const, note: "" }, { id: "i1", text: "Edges guarded", result: null, note: "" }] };
+
+  it("an older inspection is read from its items", () => {
+    const { snapshot, answers } = inspectionForm(old);
+    expect(snapshot.sections[0].fields.map((x) => [x.id, x.type])).toEqual([["i0", "passfail"], ["i1", "passfail"]]);
+    expect(answers).toEqual({ i0: { value: "pass" } });
+  });
+
+  it("a new inspection reads from its own copy of the checklist", () => {
+    const formSnapshot = { definitionId: "d", version: 3, name: "N", purpose: "inspection" as const, sections: [sec([f({ id: "q", type: "passfail" })])] };
+    expect(inspectionForm({ ...old, formSnapshot, formAnswers: { q: { value: "fail" } } })).toEqual({ snapshot: formSnapshot, answers: { q: { value: "fail" } } });
+  });
+
+  it("changing an answer keeps the older items in step with the pass, fail or N/A questions only", () => {
+    const formSnapshot = { definitionId: "d", version: 1, name: "N", purpose: "inspection" as const, sections: [sec([f({ id: "a", type: "passfail" }), f({ id: "r", type: "number" }), f({ id: "b", type: "passfail" })])] };
+    const patch = inspectionAnswerPatch({ ...old, formSnapshot }, { a: { value: "fail", note: "Loose", files: [] }, r: { value: "12" } });
+    expect(patch.items.map((i) => [i.id, i.result, i.note])).toEqual([["a", "fail", "Loose"], ["b", null, ""]]);
+    expect(patch.formAnswers?.r).toEqual({ value: "12" });
+  });
+
+  it("only a pass or fail question newly failed raises an action, and not twice", () => {
+    const snap = { definitionId: "d", version: 1, name: "N", purpose: "inspection" as const, sections: [sec([f({ id: "a", type: "passfail" }), f({ id: "b", type: "passfail" }), f({ id: "c", type: "yesno" })])] };
+    expect(newlyFailed(snap, {}, { a: { value: "fail" }, c: { value: "no" } }).map((x) => x.id)).toEqual(["a"]);
+    expect(newlyFailed(snap, { a: { value: "fail" } }, { a: { value: "fail", note: "x" }, b: { value: "fail" } }).map((x) => x.id)).toEqual(["b"]);
+    expect(newlyFailed(snap, { a: { value: "fail" } }, { a: { value: "pass" } })).toEqual([]);
+  });
+
+  it("a question hidden by show-only-if cannot raise an action", () => {
+    const snap = { definitionId: "d", version: 1, name: "N", purpose: "inspection" as const, sections: [sec([f({ id: "gate", type: "yesno" }), f({ id: "a", type: "passfail", showIf: { fieldId: "gate", equals: "yes" } })])] };
+    expect(newlyFailed(snap, {}, { gate: { value: "no" }, a: { value: "fail" } })).toEqual([]);
+  });
+
+  it("a checklist needs at least one pass or fail question to be published", () => {
+    const d = { ...fromInspectionList("Plant check", ["Guards fitted"]), sections: [sec([f({ id: "r", type: "number" })])] };
+    expect(definitionProblems(d).join(" ")).toMatch(/pass or fail/);
+    expect(definitionProblems({ ...d, purpose: "form" }).join(" ")).not.toMatch(/pass or fail/);
+    expect(definitionProblems(fromInspectionList("Plant check", ["Guards fitted"]))).toEqual([]);
   });
 });

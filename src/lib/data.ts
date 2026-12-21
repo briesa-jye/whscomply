@@ -397,6 +397,10 @@ export type Inspection = {
     note: string;
     files?: Attachment[];
   }[];
+  /** the checklist as it was when the inspection started, with every kind of question. Older inspections have only items. */
+  formSnapshot?: EngineSnapshot;
+  /** answers to formSnapshot. items above keep the pass, fail or N/A results in step. */
+  formAnswers?: EngineAnswers;
   status: "In progress" | "Complete";
 };
 

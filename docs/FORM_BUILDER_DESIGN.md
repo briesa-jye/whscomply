@@ -1,6 +1,6 @@
 # Form builder: design (C16)
 
-Status: **F1 (engine), F2 (builder) and F3a (meeting templates) built; F3b (inspections), F4 and F5 not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
+Status: **F1 (engine), F2 (builder) and F3a (meeting templates) and F3b (inspections) built; F4 and F5 not started.** Decisions from Levi: one engine for all four modules, Word (.docx) import, AI output is a draft that a person reviews before it can be used.
 
 ## What exists today
 
@@ -95,3 +95,11 @@ F3 is split. F3a (this) is pre-starts, toolbox talks and meetings. F3b is inspec
 - **Meetings:** a meeting still copies its template when it starts. It now keeps the form as it was (`formSnapshot`) and the answers (`formAnswers`) with every kind of answer, and keeps the older `snapshot` and string `answers` in step for the questions they can hold, so the change can be rolled back. Meetings made before this have only the older fields and are read through the converters, so they open as they did; the first change to one writes both copies.
 - **Fill screen:** the meeting record uses the same form body as Forms: tables, photos, pick several, show-only-if and headings now work in a pre-start or toolbox talk, and completing checks every required question (not only the old four types). The completed view shows tables and notes.
 - **Known limits:** a pass or fail question can be added to a meeting template but a failed item does not raise an action there (it does in Forms). The completed view now says "Ticked" and "No answer" where it said "Done" and "Not ticked".
+
+## F3b as built
+
+- **Checklists:** the stored list now holds inspection checklists (purpose inspection). Once, when a saved workspace has none, the six built-in checklists and any saved ones (including those made with the AI checklist builder) are added unchanged. After that the stored list is the truth, so a deleted built-in stays deleted. The older `customTemplates` list is rebuilt from it on every save (published checklists that are not built in) for rollback. `INSPECTION_TEMPLATES` stays in code as the source for those seeds, the Forms starters and a fallback.
+- **Checklist page** (`/dashboard/inspections/template`, linked from Inspections as Customise checklists): the same builder as Forms. List with drafts, versions, archive and restore, duplicate, delete. At least one published checklist is kept. A checklist must have at least one pass or fail question to be published, so a failed item can raise an action. A name cannot be shared with another published checklist, because schedules and the assistant find a checklist by name; renaming one moves its schedules with it.
+- **Inspections:** a new inspection copies its checklist when it starts (`formSnapshot`, `formAnswers`). `items` is kept in step for the pass, fail or N/A questions, because reports, search, photos, the dashboard and the assistant read it and did not change. Inspections made before this are read through the converters and open as they did; the first change to one writes both copies.
+- **Fill screen:** uses the shared form body, so a checklist can also ask for readings, photos, a table or a sign-off. A newly failed pass or fail question raises one corrective action (not twice), as before. Completing checks every required question. The completed view is read-only and shows photos and notes.
+- **Known limits:** answers other than pass, fail or N/A are kept on the inspection but are not in reports or the dashboard yet. A checklist renamed in the builder keeps older inspections' titles. A copy of a checklist is a draft until published.

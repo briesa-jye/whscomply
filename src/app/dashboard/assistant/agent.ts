@@ -1,3 +1,4 @@
+import { inspectionTemplatesOf } from "@/lib/form-library";
 import { workerRequirementsFor } from "@/lib/requirements";
 import { actionFrom } from "@/lib/links";
 import type { useStore } from "@/components/app/DemoStore";
@@ -18,7 +19,6 @@ import {
   expiryOf,
   HAZARD_CLASSES,
   INCIDENT_FLOW,
-  INSPECTION_TEMPLATES,
   me,
   meetingHref,
   plantApproval,
@@ -1390,10 +1390,7 @@ export async function executeTool(
       case "start_inspection": {
         const projectId = pidIn(store, input);
         if (!projectId) return fail(BAD_PROJECT);
-        const names = [
-          ...Object.keys(INSPECTION_TEMPLATES),
-          ...store.customTemplates.map((t) => t.name),
-        ];
+        const names = inspectionTemplatesOf(store.formDefs).map((d) => d.name);
         const kind = names.find((n) => norm(n) === norm(s(input.kind)));
         if (!kind)
           return fail(`The checklist must be one of: ${names.join(", ")}.`);

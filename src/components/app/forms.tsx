@@ -19,7 +19,6 @@ import {
   DOC_KINDS,
   EMPTY_REQUIREMENTS,
   HRCW_CATEGORIES,
-  INSPECTION_TEMPLATES,
   LIKELIHOOD,
   RISK_CATEGORIES,
   SWMS_REVIEW_REASONS,
@@ -51,6 +50,7 @@ import type {
 import { AI_NOTE, aiBtn, AiPanel, AiProblem, Busy, FileButton, Sparkle, TextTools, useAi, AiFilled, useAiFill, filledItems } from "./ai";
 import { Icon } from "../Icons";
 import { useScope, type NewAction } from "./DemoStore";
+import { inspectionTemplatesOf } from "@/lib/form-library";
 import {
   emptyIncident,
   incidentFromValues,
@@ -846,7 +846,7 @@ export function InspectionStartForm({
   onClose: () => void;
   onStarted: (id: string) => void;
 }) {
-  const { startInspection, customTemplates } = useScope();
+  const { startInspection, formDefs } = useScope();
   return (
     <Shell
       title="Start an inspection"
@@ -865,11 +865,8 @@ export function InspectionStartForm({
         <ProjectField />
         <Field label="Checklist">
           <Select name="kind" className={field} defaultValue="Daily site walk">
-            {[
-              ...Object.keys(INSPECTION_TEMPLATES),
-              ...customTemplates.map((t) => t.name),
-            ].map((k) => (
-              <option key={k}>{k}</option>
+            {inspectionTemplatesOf(formDefs).map((d) => (
+              <option key={d.id}>{d.name}</option>
             ))}
           </Select>
         </Field>

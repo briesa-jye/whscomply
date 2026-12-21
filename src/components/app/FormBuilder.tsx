@@ -143,7 +143,7 @@ function Question({ sections, f, k, last, onChange, onMove, onRemove }: { sectio
  * published. Editing a published form makes the next version when it is published; forms already started keep
  * the version they began on.
  */
-export function FormBuilder({ initial, published, onClose, kinds, backLabel = "Back to forms" }: { initial: FormDefinition; /** the published form being edited, if any */ published?: FormDefinition; onClose: () => void; /** for a pre-start, toolbox talk or meeting template: the types it can be */ kinds?: MeetingKind[]; backLabel?: string }) {
+export function FormBuilder({ initial, published, onClose, kinds, backLabel = "Back to forms", takenNames }: { initial: FormDefinition; /** the published form being edited, if any */ published?: FormDefinition; onClose: () => void; /** for a pre-start, toolbox talk or meeting template: the types it can be */ kinds?: MeetingKind[]; backLabel?: string; /** names already used by other published templates of the same kind, which this one cannot share */ takenNames?: string[] }) {
   const s = useScope();
   const [def, setDef] = useState<FormDefinition>(initial);
   const [problems, setProblems] = useState<string[]>([]);
@@ -171,6 +171,7 @@ export function FormBuilder({ initial, published, onClose, kinds, backLabel = "B
   const doPublish = () => {
     const res = publish(tidy(def), published);
     if (!res.ok) return setProblems(res.problems);
+    if (takenNames?.some((n) => n.trim().toLowerCase() === res.def.name.trim().toLowerCase())) return setProblems(["Another checklist already has this name. Inspections and schedules find a checklist by its name."]);
     s.saveFormDef(res.def, published ? (res.def.version === published.version ? "saved" : `published version ${res.def.version} of`) : "published");
     onClose();
   };
