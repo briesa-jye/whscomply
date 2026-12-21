@@ -26,11 +26,14 @@ function RegisterNote({ state }: { state?: string }) {
   const j = jurisdictionDef(state);
   if (!j) return <span>Check it with the regulator that issued it.</span>;
   return j.verifyUrl ? (
-    <a href={j.verifyUrl} target="_blank" rel="noreferrer" className="font-semibold underline">
-      Open the {j.code} register ({j.regulator})
-    </a>
+    <span>
+      <a href={j.verifyUrl} target="_blank" rel="noreferrer" className="font-semibold underline">
+        Open the {j.code} register ({j.regulator})
+      </a>
+      {j.verifyNote ? <span className="block">{j.verifyNote}</span> : null}
+    </span>
   ) : (
-    <span>No register page is set up for {j.code} yet. Check with {j.regulator}.</span>
+    <span>{j.verifyNote ?? `No register page is set up for ${j.code} yet. Check with ${j.regulator}.`}</span>
   );
 }
 

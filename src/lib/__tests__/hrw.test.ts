@@ -75,9 +75,13 @@ describe("the reference data", () => {
     }
   });
 
-  it("has the eight regulators, with only the Queensland register address filled in", () => {
+  it("has the eight regulators, every one but Tasmania with a register address", () => {
     expect(JURISDICTIONS.map((j) => j.code)).toEqual(["NSW", "VIC", "QLD", "WA", "SA", "TAS", "NT", "ACT"]);
-    expect(JURISDICTIONS.filter((j) => j.verifyUrl).map((j) => j.code)).toEqual(["QLD"]);
+    expect(JURISDICTIONS.filter((j) => j.verifyUrl).map((j) => j.code)).toEqual(["NSW", "VIC", "QLD", "WA", "SA", "NT", "ACT"]);
+    for (const j of JURISDICTIONS) if (j.verifyUrl) expect(j.verifyUrl).toMatch(/^https:\/\//);
+    // Tasmania has no online check as supplied; the phone line is a note, not a link. South Australia is reached through its site.
+    expect(jurisdictionDef("TAS")).toMatchObject({ verifyUrl: null, verifyNote: expect.stringContaining("1300 366 322") });
+    expect(jurisdictionDef("SA")?.verifyNote).toMatch(/High Risk Work Licence Check/);
     expect(JURISDICTIONS.find((j) => j.code === "VIC")?.classesIssued).toBe(30);
   });
 
