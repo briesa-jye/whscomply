@@ -1,9 +1,8 @@
-"use client";
+import type { Metadata } from "next";
+import { Inbox } from "@/components/app/Inbox";
 
-import { SubInbox } from "@/components/app/Inbox";
-import { usePortal } from "@/components/portal/usePortal";
+export const metadata: Metadata = { title: "Inbox" };
 
-export default function PortalInboxPage() {
-  const p = usePortal();
-  return <SubInbox subId={p.subId} />;
+export default function InboxPage() {
+  return <Inbox side="sub" />;
 }

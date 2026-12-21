@@ -53,7 +53,7 @@ function Request({ t, open }: { t: Tender; open: boolean }) {
 
   const save = (a: { price: number; note: string } | "Declined") => {
     p.patch("tenders", t.id, { invites: answer(t.invites, p.subId, a, "subcontractor", todayISO()) }, { area: "Quotes", projectId: "", act: `${p.sub?.name} ${a === "Declined" ? "passed on" : "priced"} ${t.title}`, to: a === "Declined" ? "Declined" : money(a.price) });
-    message(p.subId, "sub", a === "Declined" ? `We will not be pricing ${t.title}.` : `Price sent: ${money(a.price)} before GST for ${t.title}.${a.note.trim() ? ` ${a.note.trim()}` : ""}`, { tenderId: t.id });
+    message({ kind: "sub", ref: p.subId }, `sub:${p.subId}`, a === "Declined" ? `We will not be pricing ${t.title}.` : `Price sent: ${money(a.price)} before GST for ${t.title}.${a.note.trim() ? ` ${a.note.trim()}` : ""}`, { tenderId: t.id });
     setEditing(false);
   };
 

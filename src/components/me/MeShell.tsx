@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { signInAs, useStore } from "@/components/app/DemoStore";
 import { PhotoCaptureHost } from "@/components/app/PhotoCapture";
 import { Avatar } from "@/components/app/ui";
 import { InstallBanner } from "@/components/Pwa";
 import { ThemeToggle } from "@/components/Theme";
+import { InboxButton } from "@/components/app/Inbox";
 
 /**
  * A worker's own profile. In the demo there are no real logins, so the builder's
@@ -16,6 +17,7 @@ import { ThemeToggle } from "@/components/Theme";
 export function MeShell({ children }: { children: ReactNode }) {
   const s = useStore();
   const router = useRouter();
+  const path = usePathname();
   const me = s.workers.find((w) => w.id === s.settings.workerId);
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export function MeShell({ children }: { children: ReactNode }) {
         </Link>
         <span className="flex items-center gap-3">
           <ThemeToggle />
+          <InboxButton side="worker" />
           <span className="hidden text-sm font-semibold sm:block">{name}</span>
           <Avatar
             initials={name
@@ -63,7 +66,7 @@ export function MeShell({ children }: { children: ReactNode }) {
           Back to the builder dashboard
         </button>
       </div>
-      <main className="mx-auto max-w-3xl p-4 sm:p-8">
+      <main className={`mx-auto p-4 sm:p-8 ${path.startsWith("/me/inbox") ? "max-w-6xl" : "max-w-3xl"}`}>
         <InstallBanner />
         {s.ready ? (
           children

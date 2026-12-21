@@ -160,7 +160,7 @@ import { formDefsFromLegacy, inspectionTemplateNamed, legacyChecklistsFromDefs, 
 
 import { normalizeStage, type Lead, type Quote, type RateItem } from "@/lib/quotes";
 import { seedLeads, seedQuotes, seedRates, seedTenders, seedThreads } from "@/lib/quotes-seed";
-import type { Thread } from "@/lib/messages";
+import { upgradeThread, type Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
 
@@ -386,7 +386,7 @@ function migrate(p: Saved): Saved {
     quotes: p.quotes ?? seedQuotes,
     rates: p.rates ?? seedRates,
     tenders: p.tenders ?? seedTenders,
-    threads: p.threads ?? seedThreads,
+    threads: (p.threads ?? seedThreads).map(upgradeThread),
     timesheets: p.timesheets ?? [],
     gateLog: p.gateLog ?? [],
     siteRequests: p.siteRequests ?? [],

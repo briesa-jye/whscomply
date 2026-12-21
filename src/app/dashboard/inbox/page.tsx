@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { BuilderInbox } from "@/components/app/Inbox";
+import { Inbox } from "@/components/app/Inbox";
 
 export const metadata: Metadata = { title: "Inbox" };
 
 export default function InboxPage() {
-  return <BuilderInbox />;
+  return <Inbox side="builder" />;
 }

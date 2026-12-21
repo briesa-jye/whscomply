@@ -89,15 +89,19 @@ export const seedTenders: Tender[] = [
 
 export const seedThreads: Thread[] = [
   {
-    id: "th-volt", subId: "s-volt", seenByBuilder: 2, seenBySub: 3,
+    id: "th-volt", kind: "sub", ref: "s-volt", seen: { builder: 2, "sub:s-volt": 3 },
     messages: [
-      { id: "m1", from: "builder", by: owner, text: "Hi Priya, can you price the electrical for the Bay Street extension?", at: `${addDays(-14)}T08:40`, tenderId: "tn-2" },
-      { id: "m2", from: "sub", by: "Priya Nair", text: "Price sent: $14,800 before GST. Allows for a new switchboard.", at: `${addDays(-11)}T15:05`, tenderId: "tn-2" },
-      { id: "m3", from: "sub", by: "Priya Nair", text: "Is the client supplying the light fittings?", at: `${addDays(-1)}T11:20` },
+      { id: "m1", who: "builder", by: owner, text: "Hi Priya, can you price the electrical for the Bay Street extension?", at: `${addDays(-14)}T08:40`, tenderId: "tn-2" },
+      { id: "m2", who: "sub:s-volt", by: "Priya Nair", text: "Price sent: $14,800 before GST. Allows for a new switchboard.", at: `${addDays(-11)}T15:05`, tenderId: "tn-2" },
+      { id: "m3", who: "sub:s-volt", by: "Priya Nair", text: "Is the client supplying the light fittings?", at: `${addDays(-1)}T11:20` },
     ],
   },
   {
-    id: "th-apex", subId: "s-apex", seenByBuilder: 1, seenBySub: 0,
-    messages: [{ id: "m4", from: "builder", by: owner, text: "Hi Luca, we would like your price for the scaffold on Orchard Lane.", at: `${addDays(-1)}T09:15`, tenderId: "tn-1" }],
+    id: "th-apex", kind: "sub", ref: "s-apex", seen: { builder: 1 },
+    messages: [{ id: "m4", who: "builder", by: owner, text: "Hi Luca, we would like your price for the scaffold on Orchard Lane.", at: `${addDays(-1)}T09:15`, tenderId: "tn-1" }],
+  },
+  {
+    id: "th-marsh", kind: "project", ref: "p-marsh", seen: { builder: 1 },
+    messages: [{ id: "m5", who: "builder", by: owner, text: "Concrete pour is booked for Thursday 7am. Keep the Level 3 access clear from Wednesday afternoon.", at: `${addDays(-1)}T14:30` }],
   },
 ];

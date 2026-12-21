@@ -89,7 +89,7 @@ export default function NewTenderPage() {
 
   const send = () => {
     const note = (trade: string) => `Can you price the ${trade.toLowerCase()} works for ${lead.name}? Prices are due ${fmtDate(due)}.`;
-    const tell = (trade: string, tenderId: string) => chosen(trade).forEach((x) => message(x.id, "builder", note(trade), { tenderId }));
+    const tell = (trade: string, tenderId: string) => chosen(trade).forEach((x) => message({ kind: "sub", ref: x.id }, "builder", note(trade), { tenderId }));
     const ids = requests.map((trade) => {
       const have = open(trade);
       if (have) {

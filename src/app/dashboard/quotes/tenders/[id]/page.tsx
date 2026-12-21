@@ -74,7 +74,7 @@ function Compare({ t }: { t: Tender }) {
                     {[sub?.contact, sub?.phone].filter(Boolean).join(" · ")}
                     {i.respondedOn ? ` · answered ${fmtDate(i.respondedOn)}${i.by === "builder" ? ", entered by you" : ""}` : ""}
                   </p>
-                  <Link href={`/dashboard/inbox/${i.subId}`} className="mt-1 inline-block text-xs font-semibold underline">
+                  <Link href={`/dashboard/inbox/sub_${i.subId}`} className="mt-1 inline-block text-xs font-semibold underline">
                     Message
                   </Link>
                   {i.note && <p className="mt-1.5 text-sm text-ink-soft">{i.note}</p>}
@@ -115,7 +115,7 @@ function Compare({ t }: { t: Tender }) {
                   <span className="min-w-0 flex-1 truncate font-semibold">{x.name}</span>
                   <button type="button" onClick={() => {
                       s.patch("tenders", t.id, { invites: invite(t.invites, [x.id]) }, { area: "Quotes", projectId: "", act: `asked ${x.name} to price ${t.title}`, to: "Invited" });
-                      message(x.id, "builder", `Can you price the ${t.trade.toLowerCase()} works for ${t.title}? Prices are due ${fmtDate(t.due)}.`, { tenderId: t.id });
+                      message({ kind: "sub", ref: x.id }, "builder", `Can you price the ${t.trade.toLowerCase()} works for ${t.title}? Prices are due ${fmtDate(t.due)}.`, { tenderId: t.id });
                     }} className={`${btnLight} !px-3 !py-1.5 text-xs`}>
                     Ask them
                   </button>
