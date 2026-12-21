@@ -78,8 +78,30 @@ export function useSales() {
   const s = useStore();
   const router = useRouter();
 
+  const stageOf = (stage: LeadStage) => (stage === "Accepted" ? "Accepted" : "Job in progress");
+
+  /**
+   * Makes sure a won job is a real project, so it shows on the normal dashboard. Accepted jobs are projects that are
+   * starting; jobs in progress are live. Returns the project's id, or "" when the person may not create projects.
+   */
+  const ensureProject = (lead: Lead, status: "Starting" | "Live", silent = false) => {
+    const stage = stageOf(status === "Starting" ? "Accepted" : "Job in progress");
+    if (lead.projectId && s.projects.some((p) => p.id === lead.projectId)) {
+      const p = s.projects.find((x) => x.id === lead.projectId)!;
+      if (p.status !== status) s.updateProject(p.id, { status }, "its status from the pipeline");
+      return p.id;
+    }
+    const id = s.addProject({ ...projectFromLead(lead, me.name), status });
+    if (!id) {
+      if (!silent) window.alert("Only an Admin can create projects. Ask an Admin to move this job.");
+      return "";
+    }
+    s.patch("leads", lead.id, { projectId: id }, note(`made a project from ${lead.name}`, stage));
+    return id;
+  };
+
   /** A quote the client has said yes to, whether they used the link, rang up or the builder dragged the card. */
-  const acceptQuote = (q: Quote, by: string, how: "link" | "builder") => {
+  const acceptQuote = (q: Quote, by: string, how: "link" | "builder", opts?: { skipProject?: boolean }) => {
     s.patch(
       "quotes",
       q.id,
@@ -90,6 +112,7 @@ export function useSales() {
     if (lead) {
       const next = stageAfter("Accepted", lead.stage);
       if (next !== lead.stage) s.patch("leads", lead.id, { stage: next });
+      if (!opts?.skipProject && !lead.projectId) ensureProject(lead, "Starting", true);
     }
   };
 
@@ -103,12 +126,22 @@ export function useSales() {
     }
   };
 
-  const setStage = (lead: Lead, stage: LeadStage, reason?: string) => {
-    if (lead.stage === stage && reason === undefined) return;
+  /** Moves a job to another stage. Returns false when it could not move, for example a live project can not go back to Lead. */
+  const setStage = (lead: Lead, stage: LeadStage, reason?: string): boolean => {
+    if (lead.stage === stage && reason === undefined) return true;
+    const isProject = !!lead.projectId && s.projects.some((p) => p.id === lead.projectId);
+    if (isProject && (stage === "Lead" || stage === "Quoted" || stage === "Lost")) {
+      window.alert("This job is already a project. Close the project from its own page instead of moving it back.");
+      return false;
+    }
+    if (stage === "Accepted" || stage === "Job in progress") {
+      // moving a card to Accepted is the client saying yes by phone: the quote follows, and the project is created
+      if (!ensureProject(lead, stage === "Accepted" ? "Starting" : "Live")) return false;
+      const q = liveQuote(s.quotes, lead.id);
+      if (stage === "Accepted" && q?.status === "Sent") acceptQuote(q, lead.contact || lead.client, "builder", { skipProject: true });
+    }
     s.patch("leads", lead.id, { stage, ...(stage === "Lost" ? { lostReason: reason ?? lead.lostReason ?? "" } : {}) }, note(`moved ${lead.name}`, stage, lead.stage));
-    // moving a card to Accepted by hand is the client saying yes by phone: the quote follows
-    const q = liveQuote(s.quotes, lead.id);
-    if (stage === "Accepted" && q?.status === "Sent") acceptQuote(q, lead.contact || lead.client, "builder");
+    return true;
   };
 
   const newQuote = (lead: Lead) => {
@@ -135,16 +168,13 @@ export function useSales() {
   };
 
   const makeProject = (lead: Lead) => {
-    const id = s.addProject(projectFromLead(lead, me.name));
-    if (!id) {
-      window.alert("Only an Admin can create projects. Ask an Admin to create it from this job.");
-      return;
-    }
-    s.patch("leads", lead.id, { projectId: id, stage: "Job in progress" }, note(`made a project from ${lead.name}`, "Job in progress"));
+    const id = ensureProject(lead, "Starting");
+    if (!id) return;
+    s.patch("leads", lead.id, { stage: "Accepted" }, note(`made a project from ${lead.name}`, "Accepted", lead.stage));
     router.push(`/dashboard/projects/${id}`);
   };
 
-  return { s, setStage, newQuote, makeProject, acceptQuote, markSent };
+  return { s, setStage, newQuote, makeProject, acceptQuote, markSent, ensureProject };
 }
 
 const Heading = ({ children }: { children: React.ReactNode }) => <h3 className="mt-3 border-t border-line pt-5 text-xs font-semibold uppercase tracking-wide text-ink-soft first:mt-0 first:border-0 first:pt-0 sm:col-span-2">{children}</h3>;
@@ -259,7 +289,14 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
                 }
               : {}),
           };
-          if (lead) s.patch("leads", lead.id, rec, note(`updated ${rec.name}`, lead.stage));
+          if (lead) {
+            s.patch("leads", lead.id, rec, note(`updated ${rec.name}`, lead.stage));
+            // the project follows the plan for its start
+            if (won && lead.projectId && s.projects.some((p) => p.id === lead.projectId)) {
+              const plan = rec as { plannedStart?: string; manager?: string };
+              s.updateProject(lead.projectId, { ...(plan.plannedStart ? { start: plan.plannedStart } : {}), ...(plan.manager?.trim() ? { manager: plan.manager.trim() } : {}) }, "its start date and manager from the pipeline");
+            }
+          }
           else s.add("leads", { ...rec, stage: "Lead", createdOn: todayISO() }, note(`added the lead ${rec.name}`, "Lead"));
           onClose();
         }}
