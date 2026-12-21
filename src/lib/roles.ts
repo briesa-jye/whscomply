@@ -29,6 +29,12 @@ export const FORMS_ADMIN_ONLY = "Only an Owner or Admin can build, import and pu
  */
 export const canManageForms = (s: Who) => isCompanyAdmin(s);
 
+/** Shown wherever someone without the right role sees the site induction builder. */
+export const INDUCTION_ADMIN_ONLY = "Only an Owner or Admin can build and publish a site induction. You can still preview it.";
+
+/** Who may edit, import and publish a site's induction. Supervisors can run it with a worker (see `canDo` approve). A rule in the browser, not security. */
+export const canBuildInductions = (s: Who) => isCompanyAdmin(s);
+
 /** What a role may do. Edit is adding and changing records; the rest are the steps that need someone senior. */
 export type Ability = "edit" | "approve" | "close" | "delete";
 

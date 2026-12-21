@@ -1,6 +1,6 @@
 # Site induction: a hold point, built by the builder, specific to each site (C18)
 
-Status: **design decided; I1 (data and rules) built, awaiting review. I2 and I3 not started.**
+Status: **design decided; I1 (data and rules) built and merged (#28). I2 (builder screens) built, awaiting review. I3 not started.**
 
 **Decided by Levi (22 Dec 2026):**
 1. Completed **both ways**: the worker on their own phone, or with a supervisor, one record.
@@ -85,6 +85,18 @@ No visible change. It adds the data and the rules, with tests, and leaves the ho
 
 **Known until I2:** the old `/dashboard/inductions` page still edits the topic list, not the new induction, so topics added there do not reach the induction's version 1. I2 replaces that editor.
 
+## I2 as built (branch `overhaul/induction-builder`)
+
+- **Builder page** `/dashboard/inductions/[projectId]`: a full page with tabs Slides, Questions, Settings, Preview, Publish. The draft saves as you type; nothing reaches workers until it is published. Slides have a title, one point per line, and pictures; questions have several answers with one or more correct; settings are the name, pass mark, months valid (blank = life of the site) and the declaration.
+- **PowerPoint import**: choose a .pptx, check every slide (untick, fix wording), then add to or replace the slides. Charts, SmartArt, video and unusable picture formats are named so the builder checks those slides. Tried on a deck made with python-pptx (title, bullets, notes, picture, table), which came in as expected.
+- **Starting points** for an empty induction: the standard topics, or copy another site's induction. (No separate template library yet.)
+- **Preview**: runs the induction as a worker sees it (slides, questions with retry below the pass mark, declaration) and records nothing.
+- **Publish**: lists what stops publishing; the builder chooses each time between "only new workers" and "everyone, including the N inducted now" (they cannot sign on until they redo it; records are kept), with a note on what changed. Audit event written.
+- **Permissions**: Owner or Admin of the builder's company (`canBuildInductions`); everyone else sees it read only.
+- The old topic list on the Inductions page is now a read-only summary with a "Build or edit" link. Publishing keeps each site's old topic list in step with the slides, so the supervisor's tick-list (`InductModal`) still works and now records the version and "supervised". The worker's own phone induction is I3.
+
+Not tested: a real deck from PowerPoint itself; the Assistant; a worker account.
+
 ## Next
 
-I2, the builder screens: a full page to build the induction (slides, questions, declaration, validity), import a PowerPoint with a review screen, preview, and publish with the "everyone redoes it" choice; and a template library.
+I3, the worker side: the induction on the worker's own phone (link or QR), supervised mode using the same slides and questions, records with version and score, "needs re-induction" on the dashboard and at sign-on.
