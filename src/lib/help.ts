@@ -800,10 +800,10 @@ Use the arrows to move between weeks. Press a person to see their shifts. If som
     title: "Plant and equipment",
     category: "Plant and materials",
     icon: "settings",
-    summary: "Onboard plant, then track pre-starts, services, test and tag, and defects.",
+    summary: "Onboard plant from Plant onboarding, then track pre-starts, services, test and tag, and defects.",
     open: { href: "/dashboard/plant", label: "Open plant" },
     body: `## Onboarding comes first
-Plant is not added straight to the register. Choose **Onboard plant** (or open **Plant onboarding**) and put it forward for a site, whether it is yours or a subcontractor's. You then verify each document, inspect the plant when it arrives, and choose **Approve for site**. You can decline it with a reason. Plant that is not approved cannot be used and does not appear in the register.
+Plant is not added straight to the register. Open **Plant onboarding**, choose **Onboard plant** and put it forward for a site, whether it is yours or a subcontractor's. You then verify each document, inspect the plant when it arrives, and choose **Approve for site**. You can decline it with a reason. Plant that is not approved cannot be used and does not appear in the register.
 
 Subcontractors put their own plant forward from their portal under **My plant**. They can only choose a site they have been allocated to, and they see why anything is declined, so they can correct it and send it again.
 
@@ -818,7 +818,7 @@ Pick the type of plant first and the form asks for what that type needs. Every f
 Service is the scheduled check-up, fluid and part changes, or a call-out to fix a fault. Maintenance is routine care. Each has its own due date and, for plant with a meter, its own due reading in hours or kilometres.
 
 ## The register
-Approved plant is grouped by site, with company plant and contractor plant shown separately, the project on every row and the plant's photo. Contractor plant is labelled. Choose **Take off site** when it leaves, and **Return to site** to bring it back.
+Approved plant is grouped by site, with company plant and contractor plant shown separately, the project on every row and the plant's photo. Contractor plant is labelled. Choose **Take off site** when it leaves; it stays on record and is not on any site's register. To bring it back, or to send it to another site, choose **Assign to a site**. Nothing is uploaded again, but the site staff inspect it on arrival and approve it, because it may have been damaged while it was working elsewhere. Subcontractors can do the same from **My plant** in their portal.
 
 ## Operators and the daily pre-start
 Open a piece of plant to choose its operators. They are picked from people inducted to that site, including labour hire, and each needs the right licence or competency for the plant type. Plant cannot be pre-started until it has an operator.

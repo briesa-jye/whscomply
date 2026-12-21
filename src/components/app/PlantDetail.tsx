@@ -213,7 +213,9 @@ export function PlantDetail({ id }: { id: string }) {
                 >
                   {p.move?.status === "Requested"
                     ? "Review the move"
-                    : "Move to another site"}
+                    : p.status === "Off site"
+                      ? "Assign to a site"
+                      : "Move to another site"}
                 </Link>
               </div>
             )}
