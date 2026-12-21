@@ -1,5 +1,6 @@
 "use client";
 
+import { requirementsFor, subRequirementBlockers } from "@/lib/requirements";
 import Link from "next/link";
 import { useState } from "react";
 import { AttachmentStrip } from "@/components/app/Attachments";
@@ -64,7 +65,12 @@ export function SiteOnboardingReview({
 
   const sub = s.subs.find((x) => x.id === o.subId);
   const project = s.projects.find((x) => x.id === o.projectId);
-  const blockers = siteOnboardingBlockers(o);
+  const blockers = [
+    ...siteOnboardingBlockers(o),
+    ...(sub
+      ? subRequirementBlockers(requirementsFor(s.settings.requirements, "subcontractor", o.projectId), sub)
+      : []),
+  ];
   const open = o.status === "Submitted";
   const plant = s.plant.filter(
     (x) => x.ownerId === o.subId && x.projectId === o.projectId && x.onboarding,

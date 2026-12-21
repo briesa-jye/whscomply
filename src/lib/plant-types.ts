@@ -1,3 +1,4 @@
+import { plantRequirementBlockers, type Requirement } from "./requirements";
 import { todayISO } from "./format";
 import type {
   Plant,
@@ -392,6 +393,8 @@ export function plantDocSpecs(
   typeKey: string,
   flags: PlantFlags,
   capacityT: number | null,
+  /** documents the builder asks for on top of the standard ones, from its own requirements */
+  extra: PlantDocSpec[] = [],
 ): PlantDocSpec[] {
   const t = plantTypeByKey(typeKey) ?? OTHER;
   const out = [...COMMON];
@@ -403,7 +406,7 @@ export function plantDocSpecs(
   if (t.road === "always" || (t.road === "ask" && flags.roadRegistered))
     out.push(D.roadReg);
   if (flags.electrical && !out.some((d) => d.key === "tag")) out.push(D.tag);
-  return out;
+  return [...out, ...extra];
 }
 
 /** The arrival inspection for a type of plant. */
@@ -443,7 +446,12 @@ export function contractorPl(
 /** What still stops plant being approved. Empty means it can be approved. */
 export function plantBlockers(
   o: PlantOnboarding,
-  ctx: { photo: boolean; pl: ReturnType<typeof contractorPl> },
+  ctx: {
+    photo: boolean;
+    pl: ReturnType<typeof contractorPl>;
+    /** the builder's own requirements for this plant, already narrowed to the site and the owner */
+    extra?: Requirement[];
+  },
 ): string[] {
   const out: string[] = [];
   if (!ctx.photo) out.push("No photo of the plant");
@@ -462,6 +470,7 @@ export function plantBlockers(
     out.push("Arrival inspection not finished");
   if (o.inspection.some((c) => c.result === "fail"))
     out.push("Arrival inspection has a failed item");
+  out.push(...plantRequirementBlockers(ctx.extra ?? [], o.docs));
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { workerRequirementsFor } from "@/lib/requirements";
 import { actionFrom } from "@/lib/links";
 import type { useStore } from "@/components/app/DemoStore";
 import { subCapReason, workerCapReason } from "@/lib/usage";
@@ -1266,6 +1267,7 @@ export async function executeTool(
           sub,
           w.company === "own" ||
             siteOnboardingOk(store.siteOnboardings, w.company, projectId),
+          workerRequirementsFor(store.settings.requirements, projectId, w.company),
         );
         if (blockers.length)
           return fail(

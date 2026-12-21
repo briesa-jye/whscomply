@@ -10,6 +10,7 @@ import { InstallCard } from "@/components/Pwa";
 import { type Settings } from "@/lib/data";
 import { BillingSection } from "./BillingSection";
 import { ImportSection } from "./ImportSection";
+import { RequirementsSection } from "./RequirementsSection";
 import { AccountSection } from "./AccountSection";
 import { UsageSection } from "./UsageSection";
 import { UsersSection } from "./UsersSection";
@@ -27,6 +28,7 @@ const SECTIONS: { id: string; label: string; blurb: string; admin?: boolean }[] 
   { id: "billing", label: "Billing", blurb: "Your plan, invoices and payment method." },
   { id: "company", label: "Company", blurb: "Business details and optional modules." },
   { id: "notifications", label: "Notifications", blurb: "Which reminders you receive." },
+  { id: "requirements", label: "Requirements", blurb: "What you ask of subcontractors, workers and plant before they can start.", admin: true },
   { id: "import", label: "Import data", blurb: "Bring records across from other software.", admin: true },
   { id: "app", label: "App and display", blurb: "Light or dark, and WHSCOMPLY on your phone or computer." },
   { id: "account", label: "Account", blurb: "Your profile, your data and signing out." },
@@ -119,6 +121,7 @@ export default function SettingsPage() {
         {tab === "users" && <UsersSection />}
         {tab === "usage" && <UsageSection />}
         {tab === "import" && <ImportSection />}
+        {tab === "requirements" && <RequirementsSection />}
         {tab === "app" && (
           <div className="space-y-6">
             <AppearanceCard />

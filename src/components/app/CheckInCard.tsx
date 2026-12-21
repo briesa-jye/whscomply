@@ -1,5 +1,6 @@
 "use client";
 
+import { workerRequirementsFor } from "@/lib/requirements";
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { SELF_ID, signOnBlockers, siteOnboardingOk, type Project } from "@/lib/data";
@@ -138,6 +139,7 @@ export function CheckInCard() {
                     site.id,
                     worker.company === "own" ? undefined : s.subs.find((x) => x.id === worker.company),
                     worker.company === "own" || siteOnboardingOk(s.siteOnboardings, worker.company, site.id),
+                    workerRequirementsFor(s.settings.requirements, site.id, worker.company),
                   )
                 : [];
               return (

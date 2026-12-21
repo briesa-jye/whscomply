@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerKind, requirementsFor } from "@/lib/requirements";
 import Link from "next/link";
 import { useState } from "react";
 import { AttachmentStrip, Thumb } from "@/components/app/Attachments";
@@ -65,7 +66,11 @@ export function PlantReview({ id, base }: { id: string; base: string }) {
   const ownerSub =
     o.ownerId === "own" ? undefined : s.subs.find((x) => x.id === o.ownerId);
   const pl = contractorPl(ownerSub);
-  const blockers = plantBlockers(o, { photo: !!p.photo?.length, pl });
+  const blockers = plantBlockers(o, {
+    photo: !!p.photo?.length,
+    pl,
+    extra: requirementsFor(s.settings.requirements, "plant", p.projectId, ownerKind(o.ownerId)),
+  });
   const service = readingLeft(p, "service");
   const maint = readingLeft(p, "maintenance");
   const open = o.status === "Submitted";
