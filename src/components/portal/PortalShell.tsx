@@ -8,6 +8,7 @@ import { signInAs, useStore } from "../app/DemoStore";
 import { InstallBanner } from "../Pwa";
 import { AccountMenu } from "../app/AccountMenu";
 import { usePortal } from "./usePortal";
+import { InboxButton } from "../app/Inbox";
 
 type NavItem = {
   href: string;
@@ -200,6 +201,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
             <span className="hidden rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft xl:inline">
               Sample data
             </span>
+            <InboxButton side="sub" subId={p.subId} />
             <AccountMenu
               name={p.sub?.contact || name}
               initials={initials(p.sub?.contact ?? name)}

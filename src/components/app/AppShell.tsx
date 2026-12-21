@@ -15,6 +15,7 @@ import { PhotoCaptureHost } from "./PhotoCapture";
 import { GlobalSearch } from "./GlobalSearch";
 import { setSidebarHidden, useSidebarHidden } from "./useSidebarHidden";
 import { NotificationsBell } from "./NotificationsBell";
+import { InboxButton } from "./Inbox";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { AccountMenu } from "./AccountMenu";
 
@@ -440,6 +441,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon name="clipboard" className="h-4 w-4" />
               <span className="max-sm:hidden">Quotes</span>
             </Link>
+            <InboxButton side="builder" />
             <NotificationsBell />
             <AccountMenu
               name={me.name}

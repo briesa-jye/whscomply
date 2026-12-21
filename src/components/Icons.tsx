@@ -170,6 +170,7 @@ const paths: Record<string, ReactNode> = {
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  chat: <path d="M4 5h16v11H10l-4.5 4v-4H4V5zM8 9.5h8M8 12.5h5" />,
   book: (
     <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5zM4 19a2 2 0 012-2h13" />
   ),

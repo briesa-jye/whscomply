@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AttachmentStrip } from "@/components/app/Attachments";
+import { useSendMessage } from "@/components/app/Inbox";
 import { usePortal } from "@/components/portal/usePortal";
 import { btnDark, btnLight, Card, EmptyState, Field, field, PageHeading, Pill } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
@@ -35,6 +36,7 @@ export default function PortalPricingPage() {
 
 function Request({ t, open }: { t: Tender; open: boolean }) {
   const p = usePortal();
+  const message = useSendMessage();
   const mine = t.invites.find((i) => i.subId === p.subId)!;
   const [editing, setEditing] = useState(false);
   const [price, setPrice] = useState(mine.price ? String(mine.price) : "");
@@ -51,6 +53,7 @@ function Request({ t, open }: { t: Tender; open: boolean }) {
 
   const save = (a: { price: number; note: string } | "Declined") => {
     p.patch("tenders", t.id, { invites: answer(t.invites, p.subId, a, "subcontractor", todayISO()) }, { area: "Quotes", projectId: "", act: `${p.sub?.name} ${a === "Declined" ? "passed on" : "priced"} ${t.title}`, to: a === "Declined" ? "Declined" : money(a.price) });
+    message(p.subId, "sub", a === "Declined" ? `We will not be pricing ${t.title}.` : `Price sent: ${money(a.price)} before GST for ${t.title}.${a.note.trim() ? ` ${a.note.trim()}` : ""}`, { tenderId: t.id });
     setEditing(false);
   };
 

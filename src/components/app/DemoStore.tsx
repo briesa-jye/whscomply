@@ -159,7 +159,8 @@ import { fromInspectionList, inspectionAnswerPatch, inspectionForm, inspectionIt
 import { formDefsFromLegacy, inspectionTemplateNamed, legacyChecklistsFromDefs, legacyFromFormDefs, legacyMeetingsFromDefs, mergeInspectionDefs, mergeMeetingDefs, templateForMeeting, templateGroup, withDefault } from "@/lib/form-library";
 
 import { normalizeStage, type Lead, type Quote, type RateItem } from "@/lib/quotes";
-import { seedLeads, seedQuotes, seedRates, seedTenders } from "@/lib/quotes-seed";
+import { seedLeads, seedQuotes, seedRates, seedTenders, seedThreads } from "@/lib/quotes-seed";
+import type { Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
 
@@ -218,6 +219,8 @@ type Saved = {
   rates: RateItem[];
   /** subcontractors asked to price part of a job */
   tenders: Tender[];
+  /** conversations between the builder and each subcontractor */
+  threads: Thread[];
   timesheets: TimesheetApproval[];
   schedules: InspectionSchedule[];
   invites: Invite[];
@@ -280,6 +283,7 @@ const SEED: Saved = {
   quotes: seedQuotes,
   rates: seedRates,
   tenders: seedTenders,
+  threads: seedThreads,
   timesheets: [],
   schedules: seedSchedules,
   invites: seedInvites,
@@ -382,6 +386,7 @@ function migrate(p: Saved): Saved {
     quotes: p.quotes ?? seedQuotes,
     rates: p.rates ?? seedRates,
     tenders: p.tenders ?? seedTenders,
+    threads: p.threads ?? seedThreads,
     timesheets: p.timesheets ?? [],
     gateLog: p.gateLog ?? [],
     siteRequests: p.siteRequests ?? [],
@@ -1018,6 +1023,7 @@ export type Coll =
   | "quotes"
   | "rates"
   | "tenders"
+  | "threads"
   | "timesheets"
   | "schedules";
 type Rec<K extends Coll> = Saved[K][number];

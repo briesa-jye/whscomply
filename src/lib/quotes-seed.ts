@@ -1,4 +1,5 @@
 import { addDays } from "@/lib/data";
+import type { Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
 import { DEFAULT_EXCLUSIONS, DEFAULT_TERMS, type Lead, type Quote, type RateItem } from "@/lib/quotes";
 
@@ -83,5 +84,20 @@ export const seedTenders: Tender[] = [
   {
     id: "tn-2", leadId: "ld-1", trade: "Electrical", title: "Rear extension and deck, 14 Bay Street", scope: "New board upgrade, power and lighting to the extension, two outdoor points on the deck.", due: addDays(5), createdOn: addDays(-14), from: "Northgate Builders", files: [],
     invites: [{ subId: "s-volt", status: "Priced", price: 14800, note: "Allows for a new switchboard. Excludes light fittings.", respondedOn: addDays(-11), by: "subcontractor" }],
+  },
+];
+
+export const seedThreads: Thread[] = [
+  {
+    id: "th-volt", subId: "s-volt", seenByBuilder: 2, seenBySub: 3,
+    messages: [
+      { id: "m1", from: "builder", by: owner, text: "Hi Priya, can you price the electrical for the Bay Street extension?", at: `${addDays(-14)}T08:40`, tenderId: "tn-2" },
+      { id: "m2", from: "sub", by: "Priya Nair", text: "Price sent: $14,800 before GST. Allows for a new switchboard.", at: `${addDays(-11)}T15:05`, tenderId: "tn-2" },
+      { id: "m3", from: "sub", by: "Priya Nair", text: "Is the client supplying the light fittings?", at: `${addDays(-1)}T11:20` },
+    ],
+  },
+  {
+    id: "th-apex", subId: "s-apex", seenByBuilder: 1, seenBySub: 0,
+    messages: [{ id: "m4", from: "builder", by: owner, text: "Hi Luca, we would like your price for the scaffold on Orchard Lane.", at: `${addDays(-1)}T09:15`, tenderId: "tn-1" }],
   },
 ];
