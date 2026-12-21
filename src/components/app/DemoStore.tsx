@@ -159,7 +159,8 @@ import { fromInspectionList, inspectionAnswerPatch, inspectionForm, inspectionIt
 import { formDefsFromLegacy, inspectionTemplateNamed, legacyChecklistsFromDefs, legacyFromFormDefs, legacyMeetingsFromDefs, mergeInspectionDefs, mergeMeetingDefs, templateForMeeting, templateGroup, withDefault } from "@/lib/form-library";
 
 import { normalizeStage, type Lead, type Quote, type RateItem } from "@/lib/quotes";
-import { seedLeads, seedQuotes, seedRates } from "@/lib/quotes-seed";
+import { seedLeads, seedQuotes, seedRates, seedTenders } from "@/lib/quotes-seed";
+import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
 
 const KEY = "whscomply-demo-v15";
@@ -215,6 +216,8 @@ type Saved = {
   leads: Lead[];
   quotes: Quote[];
   rates: RateItem[];
+  /** subcontractors asked to price part of a job */
+  tenders: Tender[];
   timesheets: TimesheetApproval[];
   schedules: InspectionSchedule[];
   invites: Invite[];
@@ -276,6 +279,7 @@ const SEED: Saved = {
   leads: seedLeads,
   quotes: seedQuotes,
   rates: seedRates,
+  tenders: seedTenders,
   timesheets: [],
   schedules: seedSchedules,
   invites: seedInvites,
@@ -377,6 +381,7 @@ function migrate(p: Saved): Saved {
     leads: (p.leads ?? seedLeads).map((l) => ({ ...l, stage: normalizeStage(l.stage) })),
     quotes: p.quotes ?? seedQuotes,
     rates: p.rates ?? seedRates,
+    tenders: p.tenders ?? seedTenders,
     timesheets: p.timesheets ?? [],
     gateLog: p.gateLog ?? [],
     siteRequests: p.siteRequests ?? [],
@@ -1012,6 +1017,7 @@ export type Coll =
   | "leads"
   | "quotes"
   | "rates"
+  | "tenders"
   | "timesheets"
   | "schedules";
 type Rec<K extends Coll> = Saved[K][number];

@@ -134,6 +134,7 @@ const QUOTE_GROUPS: { label?: string; items: NavItem[] }[] = [
     items: [
       { href: "/dashboard/quotes/pipeline", label: "Leads and jobs", icon: "users" },
       { href: "/dashboard/quotes/list", label: "Quotes", icon: "file" },
+      { href: "/dashboard/quotes/tenders", label: "Trade pricing", icon: "building" },
     ],
   },
   { label: "Library", items: [{ href: "/dashboard/quotes/rates", label: "Rate library", icon: "list" }] },
@@ -211,7 +212,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // a quote open for editing belongs under Quotes in the quoting menu
   const quoteHref =
-    pathname === "/dashboard/quotes" ? "/dashboard/quotes" : pathname.startsWith("/dashboard/quotes/pipeline") ? "/dashboard/quotes/pipeline" : pathname.startsWith("/dashboard/quotes/rates") ? "/dashboard/quotes/rates" : "/dashboard/quotes/list";
+    pathname === "/dashboard/quotes" ? "/dashboard/quotes" : pathname.startsWith("/dashboard/quotes/pipeline") ? "/dashboard/quotes/pipeline" : pathname.startsWith("/dashboard/quotes/rates") ? "/dashboard/quotes/rates" : pathname.startsWith("/dashboard/quotes/tenders") ? "/dashboard/quotes/tenders" : "/dashboard/quotes/list";
   const isActive = (href: string) =>
     inQuotes ? href === quoteHref : href === "/dashboard" ? pathname === href : pathname.startsWith(href);
   // The Environment and waste link is always shown. Until the module is switched on, its page explains it and offers the switch.

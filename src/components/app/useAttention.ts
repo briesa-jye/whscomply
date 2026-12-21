@@ -5,6 +5,7 @@ import { attentionFor, type Attention } from "@/lib/attention";
 import { envAttention } from "@/lib/env/attention";
 import { addDay, shiftsFrom, sheetsFor, weekStart } from "@/lib/timesheets";
 import { todayISO } from "@/lib/format";
+import { tally } from "@/lib/tenders";
 import { useScope, type Scope } from "./DemoStore";
 
 /** earlier weeks with every shift closed that nobody has approved yet */
@@ -66,14 +67,21 @@ export function attentionOfScope(s: Scope): Attention[] {
       workerName: (id) => people.get(id) ?? "A worker",
       subName: (id) => companies.get(id) ?? "A subcontractor",
     });
-    if (!s.settings.modules?.environment) return base;
+    // prices in from trades and not yet used; jobs are not projects yet, so these show across all projects only
+    const priced: Attention[] = !s.all
+      ? []
+      : s.tenders
+          .filter((t) => !t.awardedSubId && t.invites.some((i) => i.status === "Priced"))
+          .map((t) => ({ id: `tender-${t.id}`, kind: "tender", title: `${t.trade} price in`, where: t.title, due: `${tally(t).priced} of ${tally(t).asked}`, href: `/dashboard/quotes/tenders/${t.id}`, tone: "neutral", rank: 50, who: t.trade.slice(0, 2).toUpperCase() }));
+    const all = priced.length ? [...base, ...priced] : base;
+    if (!s.settings.modules?.environment) return all.sort((x, y) => x.rank - y.rank);
     const env = envAttention(s.env, {
       projects: s.projects,
       subs: s.subs,
       warnDays: s.settings.warnDays || 30,
       inScope: (pid) => s.all || pid === s.scopeId,
     });
-    return [...base, ...env].sort((x, y) => x.rank - y.rank);
+    return [...all, ...env].sort((x, y) => x.rank - y.rank);
   }
 }
 

@@ -7,6 +7,7 @@ const TABS = [
   ["/dashboard/quotes", "Overview"],
   ["/dashboard/quotes/pipeline", "Pipeline"],
   ["/dashboard/quotes/list", "Quotes"],
+  ["/dashboard/quotes/tenders", "Trades"],
   ["/dashboard/quotes/rates", "Rates"],
 ] as const;
 

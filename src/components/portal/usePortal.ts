@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { expiryOf } from "@/lib/data";
 import { useStore } from "@/components/app/DemoStore";
+import { todayISO } from "@/lib/format";
+import { waitingFor } from "@/lib/tenders";
 
 /**
  * Everything the subcontractor portal shows, narrowed to one subcontractor:
@@ -27,6 +29,8 @@ export function usePortal() {
       ),
     );
     const myInvites = invites.filter((i) => i.subId === subId);
+    const priceRequests = store.tenders.filter((t) => t.invites.some((i) => i.subId === subId));
+    const toPrice = waitingFor(store.tenders, subId, todayISO());
     const pending = myInvites.filter((i) => i.status === "Pending");
     const mySwms = swms.filter(
       (x) =>
@@ -78,6 +82,8 @@ export function usePortal() {
       crew,
       pending,
       myInvites,
+      priceRequests,
+      toPrice,
       mySwms,
       unsigned,
       names: [...names],

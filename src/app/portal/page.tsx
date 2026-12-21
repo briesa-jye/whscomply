@@ -17,6 +17,12 @@ const left = (iso: string | null) => {
 export default function PortalOverview() {
   const p = usePortal();
   const todo: { key: string; text: string; sub: string; href: string }[] = [
+    ...p.toPrice.map((t) => ({
+      key: `p-${t.id}`,
+      text: `${t.from} wants your price: ${t.title}`,
+      sub: `${t.trade} · due ${fmtDate(t.due)}`,
+      href: "/portal/pricing",
+    })),
     ...p.unsigned.map((u) => ({
       key: `s-${u.swms.id}-${u.worker.id}`,
       text: `${u.worker.name} has not signed ${u.swms.title}`,

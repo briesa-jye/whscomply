@@ -8,6 +8,7 @@ import { LeadSheet, quoteTone, stageTone, useSales } from "@/components/app/Quot
 import { Avatar, btnDark, btnLight, Card, EmptyState, field, PageHeading, Pill, Segmented } from "@/components/app/ui";
 import { daysUntil, initialsOf, type Project } from "@/lib/data";
 import { fmtDate, todayISO } from "@/lib/format";
+import { tally, tendersFor } from "@/lib/tenders";
 import { followState, LEAD_STAGES, leadValue, liveQuote, moneyShort, startGaps, type Lead, type LeadStage } from "@/lib/quotes";
 
 const BOARD: LeadStage[] = ["Lead", "Quoted", "Accepted", "Job in progress"];
@@ -183,6 +184,9 @@ export default function PipelinePage() {
                       const client = l?.client ?? p!.client;
                       const who = l?.owner ?? p!.manager;
                       const q = l ? liveQuote(s.quotes, l.id) : undefined;
+                      const trades = l && (stage === "Lead" || stage === "Quoted") ? tendersFor(s.tenders, l.id).map(tally) : [];
+                      const asked = trades.reduce((n, x) => n + x.asked, 0);
+                      const priced = trades.reduce((n, x) => n + x.priced, 0);
                       const gaps = l ? startGaps(l).filter((g) => g !== "Start date") : [];
                       const body = (
                         <>
@@ -192,6 +196,7 @@ export default function PipelinePage() {
                             <span className="font-display text-lg font-bold leading-none tabular-nums tracking-tight">{l ? moneyShort(leadValue(l, s.quotes)) : <span className="text-xs font-medium text-ink-soft">{p!.manager}</span>}</span>
                             <Avatar initials={initialsOf(who)} tone={1} />
                           </span>
+                          {asked > 0 && <span className="mt-2 block text-[11px] font-medium text-ink-soft">{priced} of {asked} trade price{asked === 1 ? "" : "s"} in</span>}
                         </>
                       );
                       const wrap = "block w-full rounded-t-xl px-3.5 pt-3.5 text-left";

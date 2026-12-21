@@ -64,7 +64,8 @@ export type Attention = {
     | "task"
     | "submittal"
     | "form"
-    | "timesheet";
+    | "timesheet"
+    | "tender";
   title: string;
   where: string;
   due: string;

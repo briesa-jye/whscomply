@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Select } from "@/components/app/Select";
 import { useStore } from "@/components/app/DemoStore";
+import { TradePrices } from "@/components/app/TenderUi";
 import { Actions, fd, Shell } from "@/components/app/forms";
 import { btnDark, btnLight, Chips, Field, field, Pill, type Tone } from "@/components/app/ui";
 import { me } from "@/lib/data";
@@ -144,7 +145,7 @@ export function useSales() {
     return true;
   };
 
-  const newQuote = (lead: Lead) => {
+  const newQuote = (lead: Lead, lines?: Quote["lines"]) => {
     const number = nextQuoteNumber(s.quotes);
     const id = s.add(
       "quotes",
@@ -156,7 +157,7 @@ export function useSales() {
         status: "Draft",
         issuedOn: todayISO(),
         validDays: 30,
-        lines: [newLine("Preliminaries", uid())],
+        lines: lines ?? [newLine("Preliminaries", uid())],
         markupPct: 15,
         message: "",
         terms: DEFAULT_TERMS,
@@ -231,6 +232,8 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
               </ul>
             )}
           </div>
+
+          <TradePrices leadId={lead.id} />
 
           {won && (
             <div className="space-y-3 rounded-xl border border-line bg-tint px-4 py-3.5 text-sm">
@@ -401,6 +404,7 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
               onClick={() => {
                 if (!window.confirm("Delete this lead and its quotes?")) return;
                 mine.forEach((q) => s.remove("quotes", q.id));
+                s.tenders.filter((x) => x.leadId === lead.id).forEach((x) => s.remove("tenders", x.id));
                 s.remove("leads", lead.id, note(`deleted the lead ${lead.name}`, "Deleted", lead.stage));
                 onClose();
               }}

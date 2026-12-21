@@ -59,6 +59,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
             (o.status === "Draft" || o.status === "Declined"),
         ).length,
     },
+    { href: "/portal/pricing", label: "Price requests", icon: "file", badge: p.toPrice.length },
     {
       href: "/portal/swms",
       label: "SWMS to sign",

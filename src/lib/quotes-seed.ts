@@ -1,4 +1,5 @@
 import { addDays } from "@/lib/data";
+import type { Tender } from "@/lib/tenders";
 import { DEFAULT_EXCLUSIONS, DEFAULT_TERMS, type Lead, type Quote, type RateItem } from "@/lib/quotes";
 
 const owner = "Sam Kowalski";
@@ -72,4 +73,15 @@ export const seedRates: RateItem[] = [
   R("ra-16", "08", "Electrical rough-in and fit-off", "lump sum", 14500, "Subcontract"),
   R("ra-17", "08", "Plumbing rough-in and fit-off", "lump sum", 12800, "Subcontract"),
   R("ra-18", "09", "Scaffold hire, per week", "wk", 1450, "Plant"),
+];
+
+export const seedTenders: Tender[] = [
+  {
+    id: "tn-1", leadId: "ld-2", trade: "Scaffolding", title: "Four-unit townhouse, 7 Orchard Lane", scope: "Perimeter scaffold to two storeys, stair access, and a loading bay at the front. Hire for 14 weeks.", due: addDays(9), createdOn: addDays(-1), from: "Northgate Builders", files: [],
+    invites: [{ subId: "s-apex", status: "Invited" }],
+  },
+  {
+    id: "tn-2", leadId: "ld-1", trade: "Electrical", title: "Rear extension and deck, 14 Bay Street", scope: "New board upgrade, power and lighting to the extension, two outdoor points on the deck.", due: addDays(5), createdOn: addDays(-14), from: "Northgate Builders", files: [],
+    invites: [{ subId: "s-volt", status: "Priced", price: 14800, note: "Allows for a new switchboard. Excludes light fittings.", respondedOn: addDays(-11), by: "subcontractor" }],
+  },
 ];

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { Select } from "@/components/app/Select";
 import { Cell, quoteTone, ShareSheet, uid, useSales } from "@/components/app/QuotesUi";
+import { TradePrices } from "@/components/app/TenderUi";
 import { btnDark, btnLight, Card, CardHead, EmptyState, Field, field, Pill } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
 import {
@@ -350,6 +351,8 @@ export default function QuotePage() {
             </div>
           )}
         </Card>
+
+        <TradePrices leadId={q.leadId} className="mt-5" />
 
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
           <Card>
