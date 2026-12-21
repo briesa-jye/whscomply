@@ -42,6 +42,7 @@ const plans: Plan[] = [
     icon: "users",
     price: 249,
     blurb: "For a builder with a small crew.",
+    badge: "Popular",
     top: [
       "Up to 10 active workers",
       "Up to 15 active subcontractors",
@@ -61,7 +62,6 @@ const plans: Plan[] = [
     icon: "store",
     price: 549,
     blurb: "For a growing builder with a bigger team.",
-    badge: "Popular",
     top: [
       "11 to 30 active workers",
       "Up to 50 active subcontractors",
@@ -92,7 +92,7 @@ const plans: Plan[] = [
   },
 ];
 
-const DEFAULT = "Medium";
+const DEFAULT = "Small";
 
 export function PricingGrid() {
   const [active, setActive] = useState(DEFAULT);
