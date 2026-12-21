@@ -8,15 +8,16 @@
  * later version asks everyone to redo it. Nothing here changes the hold point yet: `signOnBlockers` still reads `Worker.inducted`.
  */
 
-import type { InductionRecord } from "./data";
+import type { InductionRecord, Worker } from "./data";
+import type { Attachment } from "./files";
 
 export type Slide = {
   id: string;
   title: string;
   /** one entry per paragraph or bullet */
   body: string[];
-  /** ids of pictures in the browser file store */
-  images: string[];
+  /** pictures, kept in the browser file store */
+  images: Attachment[];
   notes?: string;
 };
 
@@ -36,6 +37,8 @@ export type InductionContent = {
   declaration: string;
   /** months an induction stays valid, or null for as long as the site runs */
   validMonths: number | null;
+  /** the PowerPoint this was imported from, kept for reference */
+  originalFile?: Attachment;
 };
 
 export type PublishedVersion = {
@@ -180,4 +183,35 @@ export function ensureInductions(projects: { id: string; name: string; induction
   const have = existing ?? [];
   const missing = projects.filter((p) => !have.some((i) => i.projectId === p.id)).map((p) => inductionFromTopics(p.id, p.name, p.inductionTopics, today));
   return missing.length ? [...have, ...missing] : have;
+}
+
+/* ---------- publishing changes who is inducted ---------- */
+
+/** The workers inducted to a site now: the ones a "redo" publish sends back through it. */
+export const inductedTo = <W extends Pick<Worker, "inducted">>(workers: W[], projectId: string): W[] => workers.filter((w) => w.inducted.includes(projectId));
+
+/** Workers after a publish that asks everyone to redo the induction: none of them is inducted to the site until they do it again. Their old records stay as history. */
+export const withRedoneSite = <W extends Pick<Worker, "inducted">>(workers: W[], projectId: string): W[] =>
+  workers.map((w) => (w.inducted.includes(projectId) ? { ...w, inducted: w.inducted.filter((p) => p !== projectId) } : w));
+
+/** Whether the draft differs from what workers see now (or nothing has been published). */
+export function hasUnpublishedChanges(si: Pick<SiteInduction, "draft" | "versions">): boolean {
+  const last = latestVersion(si);
+  return !last || JSON.stringify(last.content) !== JSON.stringify(si.draft);
+}
+
+/** A blank slide or question, for the builder's Add buttons. */
+export const newId = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 8)}`;
+export const blankSlide = (): Slide => ({ id: newId("s"), title: "", body: [], images: [] });
+export const blankQuestion = (): Question => ({ id: newId("q"), text: "", options: [{ id: newId("o"), text: "", correct: true }, { id: newId("o"), text: "", correct: false }] });
+export const blankOption = (): Option => ({ id: newId("o"), text: "", correct: false });
+
+/** Moves the item at `from` to `to` (both clamped), without changing the list passed in. */
+export function moveItem<T>(list: T[], from: number, to: number): T[] {
+  if (from < 0 || from >= list.length) return list;
+  const target = Math.max(0, Math.min(list.length - 1, to));
+  const next = [...list];
+  const [x] = next.splice(from, 1);
+  next.splice(target, 0, x);
+  return next;
 }

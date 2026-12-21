@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, contentProblems, ensureInductions, inductionFromTopics, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
+import { addMonths, contentProblems, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
 
 const content = (over: Partial<InductionContent> = {}): InductionContent => ({
   title: "Marsh Ave induction",
@@ -146,5 +146,39 @@ describe("ensureInductions", () => {
     const once = ensureInductions(projects, undefined, "2026-12-22");
     expect(ensureInductions(projects, once, "2026-12-23")).toBe(once);
     expect(ensureInductions([], undefined, "2026-12-22")).toEqual([]);
+  });
+});
+
+describe("a publish that asks everyone to redo it", () => {
+  const w = (id: string, inducted: string[]) => ({ id, inducted });
+  const crew = [w("a", ["p1", "p2"]), w("b", ["p2"]), w("c", [])];
+  it("lists who is inducted to the site now", () => {
+    expect(inductedTo(crew, "p1").map((x) => x.id)).toEqual(["a"]);
+    expect(inductedTo(crew, "p2").map((x) => x.id)).toEqual(["a", "b"]);
+  });
+  it("takes only that site off the workers, and leaves the rest as they were", () => {
+    const after = withRedoneSite(crew, "p1");
+    expect(after.map((x) => x.inducted)).toEqual([["p2"], ["p2"], []]);
+    expect(after[1]).toBe(crew[1]);
+    expect(crew[0].inducted).toEqual(["p1", "p2"]);
+  });
+});
+
+describe("builder helpers", () => {
+  it("knows when the draft differs from what workers see", () => {
+    expect(hasUnpublishedChanges(draftOnly())).toBe(true);
+    const first = publishVersion(draftOnly(), "Sam", "2026-12-22", { redo: false });
+    if (!first.ok) throw new Error("expected ok");
+    expect(hasUnpublishedChanges(first.induction)).toBe(false);
+    expect(hasUnpublishedChanges({ ...first.induction, draft: content({ title: "Other" }) })).toBe(true);
+  });
+  it("moves items without changing the original list", () => {
+    const list = ["a", "b", "c"];
+    expect(moveItem(list, 2, 0)).toEqual(["c", "a", "b"]);
+    expect(moveItem(list, 0, 1)).toEqual(["b", "a", "c"]);
+    expect(moveItem(list, 0, -1)).toEqual(["a", "b", "c"]);
+    expect(moveItem(list, 0, 9)).toEqual(["b", "c", "a"]);
+    expect(moveItem(list, 5, 0)).toBe(list);
+    expect(list).toEqual(["a", "b", "c"]);
   });
 });

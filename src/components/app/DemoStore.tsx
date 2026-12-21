@@ -116,7 +116,7 @@ import {
   type Ticket,
   type Worker,
 } from "@/lib/data";
-import { canCreateProjects, canDo, canManageForms, NOT_ALLOWED, type Ability } from "@/lib/roles";
+import { canBuildInductions, canCreateProjects, canDo, canManageForms, INDUCTION_ADMIN_ONLY, NOT_ALLOWED, type Ability } from "@/lib/roles";
 import {
   operatorCheck,
   plantCommissioned,
@@ -163,7 +163,7 @@ import { seedLeads, seedQuotes, seedRates, seedTenders, seedThreads } from "@/li
 import { upgradeThread, type Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
-import { ensureInductions, type SiteInduction } from "@/lib/induction";
+import { ensureInductions, inductedTo, latestVersion, publishVersion, withRedoneSite, type InductionContent, type SiteInduction } from "@/lib/induction";
 
 const KEY = "whscomply-demo-v15";
 /** The key before checks were kept apart from tickets. Read once when the new key has nothing, never changed or removed. */
@@ -928,6 +928,10 @@ type Store = Saved & {
   removeFormDef: (id: string) => void;
   setDefaultFormDef: (id: string) => void;
   recordInduction: (i: Omit<InductionRecord, "id" | "date">) => void;
+  /** Owner or Admin: keep the draft of a site's induction. Nothing is shown to workers until it is published. */
+  saveInductionDraft: (projectId: string, draft: InductionContent) => boolean;
+  /** Owner or Admin: publish the draft as the next version. With `redo`, everyone inducted to the site has to do it again. */
+  publishInduction: (projectId: string, opts: { redo: boolean; note?: string }) => { ok: true; version: number; redone: number } | { ok: false; problems: string[] };
   setPrequal: (sid: string, itemId: string, done: boolean) => void;
   setDocFiles: (sid: string, did: string, files: Attachment[]) => void;
   updateDocument: (id: string, patch: Partial<Doc>) => void;
@@ -3630,13 +3634,42 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     if (!canManageForms(current())) return;
     update((s) => syncForms(s, withDefault(s.formDefs, id)));
   },
+  saveInductionDraft: (projectId, draft) => {
+    if (!canBuildInductions(current())) return false;
+    if (!current().siteInductions?.some((x) => x.projectId === projectId)) return false;
+    update((s) => ({ ...s, siteInductions: (s.siteInductions ?? []).map((x) => (x.projectId === projectId ? { ...x, draft } : x)) }));
+    return true;
+  },
+  publishInduction: (projectId, opts) => {
+    const s0 = current();
+    if (!canBuildInductions(s0)) return { ok: false, problems: [INDUCTION_ADMIN_ONLY] };
+    const si = s0.siteInductions?.find((x) => x.projectId === projectId);
+    if (!si) return { ok: false, problems: ["This site has no induction."] };
+    const r = publishVersion(si, actorName(s0), todayISO(), opts);
+    if (!r.ok) return r;
+    const version = latestVersion(r.induction)!.version;
+    const redone = opts.redo ? inductedTo(s0.workers, projectId).length : 0;
+    act(
+      (s) => ({
+        ...s,
+        siteInductions: (s.siteInductions ?? []).map((x) => (x.projectId === projectId ? r.induction : x)),
+        // the older topic list follows the published slides, so the screens that still read it agree
+        projects: s.projects.map((p) => (p.id === projectId ? { ...p, inductionTopics: r.induction.draft.slides.map((x) => x.title).filter((t) => t.trim()) } : p)),
+        workers: opts.redo ? withRedoneSite(s.workers, projectId) : s.workers,
+      }),
+      ev("Inductions", projectId, `published version ${version} of the ${projectName(s0, projectId)} induction${redone > 0 ? `; ${redone} ${redone === 1 ? "worker has" : "workers have"} to redo it` : ""}`, version > 1 ? `Version ${version - 1}` : "Not published", `Version ${version}`),
+    );
+    return { ok: true, version, redone };
+  },
   recordInduction: (i) => {
     const s0 = current();
+    // the record names the version the worker did, so a later change can tell who has done the current one
+    const version = latestVersion(s0.siteInductions?.find((x) => x.projectId === i.projectId) ?? { versions: [] })?.version;
     act(
       (s) => ({
         ...s,
         inductions: [
-          { ...i, id: `ind-${uid()}`, date: todayISO() },
+          { ...i, ...(version ? { version } : {}), mode: i.mode ?? ("supervised" as const), id: `ind-${uid()}`, date: todayISO() },
           ...s.inductions,
         ],
         workers: patchIn(s.workers, i.workerId, (w) =>
