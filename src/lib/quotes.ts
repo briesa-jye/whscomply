@@ -47,7 +47,24 @@ export type Lead = {
   lostReason?: string;
   /** set when the job was won and turned into a project */
   projectId?: string;
+  /** who the client is: a person or a company */
+  clientType?: "Individual" | "Company";
+  abn?: string;
+  /** where the invoices go, when it is not the site */
+  billingAddress?: string;
+  /** the kind of job, for example Extension or Fit-out */
+  projectType?: string;
+  /* planning the start, once the job is accepted */
+  plannedStart?: string;
+  durationWeeks?: number;
+  /** who will run the job */
+  manager?: string;
+  contractSigned?: boolean;
+  depositReceived?: boolean;
+  startNotes?: string;
 };
+
+export const PROJECT_TYPES = ["New home", "Extension", "Renovation", "Multi-unit", "Commercial fit-out", "Industrial", "Other"];
 
 export type QuoteLine = {
   id: string;
@@ -77,6 +94,8 @@ export type Quote = {
   markupPct: number;
   terms: string;
   exclusions: string;
+  /** a few words to the client, shown at the top of the quote they receive */
+  message?: string;
   sentOn?: string;
   decidedOn?: string;
   /** who accepted it for the client */
@@ -256,9 +275,23 @@ export function projectFromLead(lead: Lead, manager: string) {
     address: lead.address,
     client: lead.client,
     stage: "Preconstruction",
-    manager,
+    manager: lead.manager?.trim() || manager,
     status: "Starting" as const,
+    ...(lead.plannedStart ? { start: lead.plannedStart } : {}),
   };
+}
+
+/** The date a job is due to finish, from its planned start and length. */
+export const plannedFinish = (l: Pick<Lead, "plannedStart" | "durationWeeks">) =>
+  l.plannedStart && Number(l.durationWeeks) > 0 ? plusDays(l.plannedStart, Math.round(Number(l.durationWeeks) * 7)) : "";
+
+/** What is still to settle before an accepted job can start. */
+export function startGaps(l: Lead): string[] {
+  const out: string[] = [];
+  if (!l.plannedStart) out.push("Start date");
+  if (!l.contractSigned) out.push("Contract");
+  if (!l.depositReceived) out.push("Deposit");
+  return out;
 }
 
 /** The stage a quote moves its lead to when the quote changes. */

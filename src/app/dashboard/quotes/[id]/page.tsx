@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { Select } from "@/components/app/Select";
-import { Cell, quoteTone, uid, useSales } from "@/components/app/QuotesUi";
+import { Cell, quoteTone, ShareSheet, uid, useSales } from "@/components/app/QuotesUi";
 import { btnDark, btnLight, Card, CardHead, EmptyState, Field, field, Pill } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
 import {
@@ -22,7 +22,6 @@ import {
   quoteTotals,
   revise,
   sectionsOf,
-  stageAfter,
   UNITS,
   validUntil,
   type CostType,
@@ -33,12 +32,13 @@ import {
 export default function QuotePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { s, makeProject } = useSales();
+  const { s, makeProject, acceptQuote, markSent } = useSales();
   const q = s.quotes.find((x) => x.id === id);
   const [picker, setPicker] = useState(false);
   const [find, setFind] = useState("");
   const [target, setTarget] = useState("");
   const [accepting, setAccepting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [by, setBy] = useState("");
   const today = todayISO();
 
@@ -70,19 +70,12 @@ export default function QuotePage() {
   const editLine = (lid: string, p: Partial<QuoteLine>) => setLines(q.lines.map((l) => (l.id === lid ? { ...l, ...p } : l)));
   const num = (v: string) => Math.max(0, Number(v.replace(/[$,\s]/g, "")) || 0);
 
-  const moveLead = (status: Quote["status"]) => {
-    if (lead) {
-      const next = stageAfter(status, lead.stage);
-      if (next !== lead.stage) s.patch("leads", lead.id, { stage: next });
-    }
-  };
   const send = () => {
-    s.patch("quotes", q.id, { status: "Sent", sentOn: today, issuedOn: today }, note(`sent quote ${q.number}`, "Sent", "Draft"));
-    moveLead("Sent");
+    markSent(q);
+    setSharing(true);
   };
   const accept = () => {
-    s.patch("quotes", q.id, { status: "Accepted", decidedOn: today, acceptedBy: by.trim() }, note(`recorded quote ${q.number} as accepted`, "Accepted", q.status));
-    moveLead("Accepted");
+    acceptQuote(q, by.trim() || lead?.contact || lead?.client || "The client", "builder");
     setAccepting(false);
   };
   const decline = () => {
@@ -123,13 +116,18 @@ export default function QuotePage() {
             </button>
             {q.status === "Draft" && (
               <button type="button" disabled={!canSend(q)} onClick={send} className={`${btnDark} disabled:cursor-not-allowed disabled:opacity-40`}>
-                Mark as sent
+                Send to client
+              </button>
+            )}
+            {(q.status === "Sent" || q.status === "Accepted") && (
+              <button type="button" onClick={() => setSharing(true)} className={q.status === "Sent" ? btnDark : btnLight}>
+                <Icon name="arrow" className="h-4 w-4 -rotate-45" /> Client link
               </button>
             )}
             {q.status === "Sent" && (
               <>
-                <button type="button" onClick={() => setAccepting(true)} className={btnDark}>
-                  Client accepted
+                <button type="button" onClick={() => setAccepting(true)} className={btnLight}>
+                  Client accepted by phone
                 </button>
                 <button type="button" onClick={decline} className={btnLight}>
                   Client declined
@@ -183,6 +181,9 @@ export default function QuotePage() {
             <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
               <Field label="Quote title" className="sm:col-span-2">
                 <input key={q.title} defaultValue={q.title} disabled={locked} onBlur={(e) => e.currentTarget.value !== q.title && patch({ title: e.currentTarget.value })} className={field} />
+              </Field>
+              <Field label="A message to the client (shown at the top of their quote)" className="sm:col-span-2">
+                <textarea key={q.message} rows={3} defaultValue={q.message ?? ""} disabled={locked} onBlur={(e) => e.currentTarget.value !== (q.message ?? "") && patch({ message: e.currentTarget.value })} className={field} placeholder="Thanks for the chance to quote. Here is what we have allowed for, and what happens next." />
               </Field>
               <Field label="Price holds for (days)">
                 <input key={q.validDays} type="number" min="1" defaultValue={q.validDays} disabled={locked} onBlur={(e) => patch({ validDays: Math.max(1, Number(e.currentTarget.value) || 30) })} className={field} />
@@ -376,10 +377,11 @@ export default function QuotePage() {
           </Card>
         )}
         {q.status === "Draft" && (
-          <p className="mt-4 text-xs text-ink-soft">Marking it as sent records it and moves the job to Quoted. Use Print or save as PDF to send the document to the client.</p>
+          <p className="mt-4 text-xs text-ink-soft">Send to client marks the quote as sent, moves the job to Quoted and gives you a link the client can read and accept. You can also print it or save it as a PDF.</p>
         )}
       </div>
 
+      {sharing && <ShareSheet q={q} onClose={() => setSharing(false)} />}
       <QuoteDocument q={q} />
     </>
   );

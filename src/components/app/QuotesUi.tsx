@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Select } from "@/components/app/Select";
 import { useStore } from "@/components/app/DemoStore";
 import { Actions, fd, Shell } from "@/components/app/forms";
@@ -17,12 +17,21 @@ import {
   moneyShort,
   newLine,
   nextQuoteNumber,
+  plannedFinish,
+  PROJECT_TYPES,
   projectFromLead,
   quoteTotals,
+  stageAfter,
+  startGaps,
+  validUntil,
   type Lead,
   type LeadStage,
+  liveQuote,
+  type Quote,
   type QuoteStatus,
 } from "@/lib/quotes";
+import { encodeShare, shareUrl, snapshot } from "@/lib/quote-share";
+import { fmtDate } from "@/lib/format";
 
 export const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -69,9 +78,37 @@ export function useSales() {
   const s = useStore();
   const router = useRouter();
 
+  /** A quote the client has said yes to, whether they used the link, rang up or the builder dragged the card. */
+  const acceptQuote = (q: Quote, by: string, how: "link" | "builder") => {
+    s.patch(
+      "quotes",
+      q.id,
+      { status: "Accepted", decidedOn: todayISO(), acceptedBy: by },
+      note(how === "link" ? `the client accepted quote ${q.number} through the link` : `recorded quote ${q.number} as accepted`, "Accepted", q.status),
+    );
+    const lead = s.leads.find((l) => l.id === q.leadId);
+    if (lead) {
+      const next = stageAfter("Accepted", lead.stage);
+      if (next !== lead.stage) s.patch("leads", lead.id, { stage: next });
+    }
+  };
+
+  const markSent = (q: Quote) => {
+    const today = todayISO();
+    s.patch("quotes", q.id, { status: "Sent", sentOn: today, issuedOn: today }, note(`sent quote ${q.number}`, "Sent", "Draft"));
+    const lead = s.leads.find((l) => l.id === q.leadId);
+    if (lead) {
+      const next = stageAfter("Sent", lead.stage);
+      if (next !== lead.stage) s.patch("leads", lead.id, { stage: next });
+    }
+  };
+
   const setStage = (lead: Lead, stage: LeadStage, reason?: string) => {
     if (lead.stage === stage && reason === undefined) return;
     s.patch("leads", lead.id, { stage, ...(stage === "Lost" ? { lostReason: reason ?? lead.lostReason ?? "" } : {}) }, note(`moved ${lead.name}`, stage, lead.stage));
+    // moving a card to Accepted by hand is the client saying yes by phone: the quote follows
+    const q = liveQuote(s.quotes, lead.id);
+    if (stage === "Accepted" && q?.status === "Sent") acceptQuote(q, lead.contact || lead.client, "builder");
   };
 
   const newQuote = (lead: Lead) => {
@@ -88,6 +125,7 @@ export function useSales() {
         validDays: 30,
         lines: [newLine("Preliminaries", uid())],
         markupPct: 15,
+        message: "",
         terms: DEFAULT_TERMS,
         exclusions: DEFAULT_EXCLUSIONS,
       },
@@ -106,8 +144,10 @@ export function useSales() {
     router.push(`/dashboard/projects/${id}`);
   };
 
-  return { s, setStage, newQuote, makeProject };
+  return { s, setStage, newQuote, makeProject, acceptQuote, markSent };
 }
+
+const Heading = ({ children }: { children: React.ReactNode }) => <h3 className="mt-3 border-t border-line pt-5 text-xs font-semibold uppercase tracking-wide text-ink-soft first:mt-0 first:border-0 first:pt-0 sm:col-span-2">{children}</h3>;
 
 /** The form for a new lead, or for changing one. Changing one also shows its stage, quotes and the project it became. */
 export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -115,9 +155,13 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
   const lead = id ? s.leads.find((l) => l.id === id) : undefined;
   const mine = lead ? s.quotes.filter((q) => q.leadId === lead.id).sort((a, b) => b.number.localeCompare(a.number)) : [];
   const [reason, setReason] = useState(lead?.lostReason ?? "");
+  const [kind, setKind] = useState<"Individual" | "Company">(lead?.clientType ?? "Individual");
+  const won = lead?.stage === "Accepted" || lead?.stage === "Job in progress";
+  const accepted = mine.find((q) => q.status === "Accepted");
+  const gaps = lead && won ? startGaps(lead) : [];
 
   return (
-    <Shell title={lead ? lead.name : "New lead"} sub={lead ? `${lead.client} · added ${lead.createdOn}` : "A job you are chasing. Quote it when you are ready."} onClose={onClose}>
+    <Shell title={lead ? lead.name : "New lead"} sub={lead ? `${lead.client} · added ${fmtDate(lead.createdOn)}` : "Everything you need to know about the client and the job. Quote it when you are ready."} onClose={onClose}>
       {lead && (
         <div className="mb-6 space-y-5">
           <div>
@@ -141,7 +185,7 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
               </button>
             </div>
             {mine.length === 0 ? (
-              <p className="text-sm text-ink-soft">No quote yet.</p>
+              <p className="text-sm text-ink-soft">No quote yet. Press New quote to price the job and send the client a link.</p>
             ) : (
               <ul className="divide-y divide-line rounded-xl border border-line">
                 {mine.map((q) => (
@@ -158,22 +202,27 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
             )}
           </div>
 
-          {(lead.stage === "Accepted" || lead.stage === "Job in progress") && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-tint px-4 py-3 text-sm">
+          {won && (
+            <div className="space-y-3 rounded-xl border border-line bg-tint px-4 py-3.5 text-sm">
+              {accepted && (
+                <p>
+                  <span className="font-semibold">Accepted</span> by {accepted.acceptedBy || "the client"} on {fmtDate(accepted.decidedOn ?? lead.createdOn)}.
+                </p>
+              )}
               {lead.projectId ? (
-                <>
+                <p className="flex flex-wrap items-center gap-3">
                   <span>This job is now a project.</span>
                   <Link href={`/dashboard/projects/${lead.projectId}`} className="font-semibold underline">
                     Open the project
                   </Link>
-                </>
+                </p>
               ) : (
-                <>
-                  <span>Won. Start the project with the client, address and job name filled in.</span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="min-w-0 flex-1">{gaps.length ? `Still to settle before starting: ${gaps.join(", ").toLowerCase()}. Fill them in below.` : "Ready to start. Create the project when you are."}</span>
                   <button type="button" onClick={() => makeProject(lead)} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
                     Create project
                   </button>
-                </>
+                </div>
               )}
             </div>
           )}
@@ -186,15 +235,29 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
           const rec = {
             name: g("name"),
             client: g("client"),
+            clientType: kind,
+            abn: kind === "Company" ? g("abn") : "",
             contact: g("contact"),
             phone: g("phone"),
             email: g("email"),
             address: g("address"),
+            billingAddress: g("billingAddress"),
+            projectType: g("projectType"),
             source: g("source") || "Other",
             value: Number(g("value")) || 0,
             owner: g("owner") || me.name,
             due: g("due"),
             notes: g("notes"),
+            ...(won
+              ? {
+                  plannedStart: g("plannedStart"),
+                  durationWeeks: Number(g("durationWeeks")) || 0,
+                  manager: g("manager"),
+                  contractSigned: g("contractSigned") === "on",
+                  depositReceived: g("depositReceived") === "on",
+                  startNotes: g("startNotes"),
+                }
+              : {}),
           };
           if (lead) s.patch("leads", lead.id, rec, note(`updated ${rec.name}`, lead.stage));
           else s.add("leads", { ...rec, stage: "Lead", createdOn: todayISO() }, note(`added the lead ${rec.name}`, "Lead"));
@@ -202,20 +265,50 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
         }}
         className="grid gap-4 sm:grid-cols-2"
       >
-        <Field label="Job" className="sm:col-span-2">
-          <input name="name" required defaultValue={lead?.name} className={field} placeholder="Rear extension, 14 Bay Street" />
+        <Heading>The client</Heading>
+        <Field label="Client name">
+          <input name="client" required defaultValue={lead?.client} className={field} placeholder="Priya and Daniel Shah, or a company" />
         </Field>
-        <Field label="Client">
-          <input name="client" required defaultValue={lead?.client} className={field} />
+        <Field label="Client is">
+          <Select value={kind} onChange={(e) => setKind(e.target.value as "Individual" | "Company")} className={field}>
+            <option>Individual</option>
+            <option>Company</option>
+          </Select>
         </Field>
         <Field label="Contact person">
           <input name="contact" defaultValue={lead?.contact} className={field} />
         </Field>
+        {kind === "Company" ? (
+          <Field label="ABN">
+            <input name="abn" defaultValue={lead?.abn} inputMode="numeric" className={field} placeholder="12 345 678 901" />
+          </Field>
+        ) : (
+          <span className="max-sm:hidden" />
+        )}
         <Field label="Phone">
           <input name="phone" defaultValue={lead?.phone} className={field} />
         </Field>
         <Field label="Email">
           <input name="email" type="email" defaultValue={lead?.email} className={field} />
+        </Field>
+        <Field label="Billing address (if not the site)" className="sm:col-span-2">
+          <input name="billingAddress" defaultValue={lead?.billingAddress} className={field} />
+        </Field>
+
+        <Heading>The job</Heading>
+        <Field label="Job" className="sm:col-span-2">
+          <input name="name" required defaultValue={lead?.name} className={field} placeholder="Rear extension, 14 Bay Street" />
+        </Field>
+        <Field label="Type of work">
+          <Select name="projectType" defaultValue={lead?.projectType ?? ""} className={field}>
+            <option value="">Choose</option>
+            {PROJECT_TYPES.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Expected value before GST ($)">
+          <input name="value" type="number" min="0" step="1" defaultValue={lead?.value ?? ""} className={field} />
         </Field>
         <Field label="Site address" className="sm:col-span-2">
           <input name="address" defaultValue={lead?.address} className={field} />
@@ -227,9 +320,6 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
             ))}
           </Select>
         </Field>
-        <Field label="Expected value before GST ($)">
-          <input name="value" type="number" min="0" step="1" defaultValue={lead?.value ?? ""} className={field} />
-        </Field>
         <Field label="Owner">
           <input name="owner" defaultValue={lead?.owner ?? me.name} className={field} />
         </Field>
@@ -239,6 +329,34 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
         <Field label="Notes" className="sm:col-span-2">
           <textarea name="notes" rows={3} defaultValue={lead?.notes} className={field} />
         </Field>
+
+        {won && (
+          <>
+            <Heading>Planning the start</Heading>
+            <Field label="Estimated start">
+              <input name="plannedStart" type="date" defaultValue={lead?.plannedStart} className={field} />
+            </Field>
+            <Field label="Estimated length (weeks)">
+              <input name="durationWeeks" type="number" min="0" step="1" defaultValue={lead?.durationWeeks || ""} className={field} />
+            </Field>
+            <Field label="Project manager">
+              <input name="manager" defaultValue={lead?.manager ?? me.name} className={field} />
+            </Field>
+            <Field label="Estimated finish">
+              <input readOnly value={lead ? (plannedFinish(lead) ? fmtDate(plannedFinish(lead)) : "Set a start and length") : ""} className={`${field} bg-tint`} aria-label="Estimated finish" />
+            </Field>
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input name="contractSigned" type="checkbox" defaultChecked={lead?.contractSigned} className="h-4 w-4 accent-[var(--accent)]" /> Contract signed
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input name="depositReceived" type="checkbox" defaultChecked={lead?.depositReceived} className="h-4 w-4 accent-[var(--accent)]" /> Deposit received
+            </label>
+            <Field label="Notes for the start" className="sm:col-span-2">
+              <textarea name="startNotes" rows={2} defaultValue={lead?.startNotes} className={field} placeholder="Access, neighbours, long-lead items, anything the site team needs" />
+            </Field>
+          </>
+        )}
+
         <div className="flex items-center justify-between gap-3 sm:col-span-2">
           {lead ? (
             <button
@@ -261,6 +379,69 @@ export function LeadSheet({ id, onClose }: { id: string | null; onClose: () => v
           </div>
         </div>
       </form>
+    </Shell>
+  );
+}
+
+/** The link to send the client, with ways to send it. Opening it marks nothing; the quote is already marked as sent. */
+export function ShareSheet({ q, onClose }: { q: Quote; onClose: () => void }) {
+  const s = useStore();
+  const lead = s.leads.find((l) => l.id === q.leadId);
+  const c = s.settings.company;
+  const [url, setUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    encodeShare(snapshot(q, lead, { name: c.name, abn: c.abn, email: c.email, phone: c.phone })).then((code) => live && setUrl(shareUrl(window.location.origin, code)));
+    return () => {
+      live = false;
+    };
+  }, [q, lead, c.name, c.abn, c.email, c.phone]);
+
+  const subject = `Quote ${q.number} for ${q.title}`;
+  const body = `Hi ${lead?.contact || lead?.client || ""},\n\nHere is your quote from ${c.name}. You can read it and accept it online:\n\n${url}\n\nIt holds until ${fmtDate(validUntil(q))}. Call or reply if you have any questions.\n\nKind regards\n${me.name}\n${c.name}`;
+  const mail = `mailto:${lead?.email ?? ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  return (
+    <Shell title="Send the quote" sub={`${q.number} for ${lead?.client ?? "the client"}. They get a page they can read and accept.`} onClose={onClose}>
+      <div className="space-y-5">
+        <Field label="Link for the client">
+          <div className="flex gap-2">
+            <input readOnly value={url || "Preparing the link"} onFocus={(e) => e.currentTarget.select()} className={`${field} min-w-0 flex-1 font-mono text-xs`} aria-label="Quote link" />
+            <button
+              type="button"
+              disabled={!url}
+              onClick={() => {
+                void navigator.clipboard?.writeText(url);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 2000);
+              }}
+              className={`${btnDark} disabled:opacity-40`}
+            >
+              {copied ? "Copied" : "Copy link"}
+            </button>
+          </div>
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          <a href={url ? mail : undefined} aria-disabled={!url} className={`${btnLight} ${url ? "" : "pointer-events-none opacity-40"}`}>
+            Email it to {lead?.email ? lead.email : "the client"}
+          </a>
+          <a href={url || undefined} target="_blank" rel="noreferrer" aria-disabled={!url} className={`${btnLight} ${url ? "" : "pointer-events-none opacity-40"}`}>
+            Preview what the client sees
+          </a>
+        </div>
+        <ul className="space-y-1.5 rounded-xl border border-line bg-tint px-4 py-3 text-sm text-ink-soft">
+          <li>The client sees prices with your margin built in, never your costs.</li>
+          <li>When they press Accept, the job moves to Accepted. If they ring instead, drag the card there yourself.</li>
+          <li>Demo: acceptance reaches your pipeline when the link is opened in this browser. Once your backend is connected it works from any device.</li>
+        </ul>
+        <div className="flex justify-end">
+          <button type="button" onClick={onClose} className={btnLight}>
+            Done
+          </button>
+        </div>
+      </div>
     </Shell>
   );
 }

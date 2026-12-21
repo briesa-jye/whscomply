@@ -6,7 +6,7 @@ import { LeadSheet, quoteTone, stageTone, useSales } from "@/components/app/Quot
 import { Avatar, btnDark, btnLight, Card, EmptyState, field, PageHeading, Pill, Segmented } from "@/components/app/ui";
 import { daysUntil, initialsOf } from "@/lib/data";
 import { fmtDate, todayISO } from "@/lib/format";
-import { followState, LEAD_STAGES, leadValue, liveQuote, moneyShort, pipelineByStage, type Lead, type LeadStage } from "@/lib/quotes";
+import { followState, LEAD_STAGES, leadValue, liveQuote, moneyShort, pipelineByStage, startGaps, type Lead, type LeadStage } from "@/lib/quotes";
 
 const BOARD: LeadStage[] = ["Lead", "Quoted", "Accepted", "Job in progress"];
 const HINT: Record<LeadStage, string> = {
@@ -78,8 +78,8 @@ export default function PipelinePage() {
     const lead = s.leads.find((l) => l.id === id);
     if (!lead || lead.stage === stage) return;
     setStage(lead, stage);
-    // a lost job needs its reason, a job in progress needs its project
-    if (stage === "Lost" || (stage === "Job in progress" && !lead.projectId)) setOpen(id);
+    // a lost job needs its reason, an accepted job its start details, a job in progress its project
+    if (stage === "Lost" || stage === "Accepted" || (stage === "Job in progress" && !lead.projectId)) setOpen(id);
   };
 
   return (
@@ -166,6 +166,11 @@ export default function PipelinePage() {
                               {q && <span className="ml-auto text-[11px] font-semibold text-ink-soft">{q.number}</span>}
                               {l.projectId && <span className="ml-auto text-[11px] font-bold text-emerald-700 dark:text-emerald-400">Project</span>}
                             </span>
+                            {l.stage === "Accepted" && (
+                              <span className="mt-1.5 block text-[11px] font-semibold text-ink-soft">
+                                {l.plannedStart ? `Starts ${fmtDate(l.plannedStart)}${startGaps(l).length ? ` · needs ${startGaps(l).filter((g) => g !== "Start date").join(", ").toLowerCase()}`.replace(/ · needs $/, "") : ""}` : "Set a start date"}
+                              </span>
+                            )}
                             {st !== "none" && <span className={`mt-1.5 block text-[11px] font-semibold ${st === "overdue" ? "text-red-700 dark:text-red-400" : "text-ink-soft"}`}>{st === "overdue" ? `${-daysUntil(l.due)} day${daysUntil(l.due) === -1 ? "" : "s"} late` : `Follow up ${fmtDate(l.due)}`}</span>}
                           </button>
                           <FollowUp lead={l} today={today} />
