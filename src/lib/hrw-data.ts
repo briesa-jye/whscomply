@@ -67,19 +67,21 @@ export type JurisdictionDef = {
   classesIssued: number;
   /** how a licence is checked with the regulator */
   verification: string;
-  /** the exact page of the regulator's register. Null until Levi supplies it: never guessed. */
+  /** the exact page of the regulator's register. Null where there is none or Levi has not supplied it: never guessed. */
   verifyUrl: string | null;
+  /** how to reach the check where the address is not the check itself (a path through the site, or a phone line). As supplied by Levi. */
+  verifyNote?: string;
 };
 
 export const JURISDICTIONS: JurisdictionDef[] = [
-  { code: "NSW", regulator: "SafeWork NSW", legislation: "WHS Regulation 2017 (NSW)", classesIssued: 29, verification: "Verify NSW public register (via the SafeWork NSW \"Check a licence\" page). A digital licence is available in the Service NSW app.", verifyUrl: null },
-  { code: "VIC", regulator: "WorkSafe Victoria", legislation: "OHS Regulations 2017 (Vic)", classesIssued: 30, verification: "WorkSafe \"Validate a licence\" service.", verifyUrl: null },
+  { code: "NSW", regulator: "SafeWork NSW", legislation: "WHS Regulation 2017 (NSW)", classesIssued: 29, verification: "Verify NSW public register (via the SafeWork NSW \"Check a licence\" page). A digital licence is available in the Service NSW app.", verifyUrl: "https://www.service.nsw.gov.au/transaction/check-a-high-risk-work-licence" },
+  { code: "VIC", regulator: "WorkSafe Victoria", legislation: "OHS Regulations 2017 (Vic)", classesIssued: 30, verification: "WorkSafe \"Validate a licence\" service.", verifyUrl: "https://www.worksafe.vic.gov.au/digital-licences" },
   { code: "QLD", regulator: "Workplace Health and Safety Queensland (WHSQ)", legislation: "WHS Regulation 2011 (Qld)", classesIssued: 29, verification: "WHSQ HRW licence register. A digital licence is in the Service Queensland app since December 2026; employers can accept a digital or a physical licence.", verifyUrl: "https://fswqap.worksafe.qld.gov.au/hrwor/search" },
-  { code: "WA", regulator: "WorkSafe WA", legislation: "WHS (General) Regulations 2022 (WA)", classesIssued: 29, verification: "WorkSafe WA licence check.", verifyUrl: null },
-  { code: "SA", regulator: "SafeWork SA", legislation: "WHS Regulations 2012 (SA)", classesIssued: 29, verification: "SafeWork SA licence check.", verifyUrl: null },
-  { code: "TAS", regulator: "WorkSafe Tasmania", legislation: "WHS Regulations 2022 (Tas)", classesIssued: 29, verification: "WorkSafe Tasmania licence check.", verifyUrl: null },
-  { code: "NT", regulator: "NT WorkSafe", legislation: "WHS (National Uniform Legislation) Regulations (NT)", classesIssued: 29, verification: "NT WorkSafe licence check.", verifyUrl: null },
-  { code: "ACT", regulator: "WorkSafe ACT", legislation: "WHS Regulation 2011 (ACT)", classesIssued: 29, verification: "WorkSafe ACT licence check.", verifyUrl: null },
+  { code: "WA", regulator: "WorkSafe WA", legislation: "WHS (General) Regulations 2022 (WA)", classesIssued: 29, verification: "WorkSafe WA licence check.", verifyUrl: "https://www.commerce.wa.gov.au/worksafe/worksafe-licence-and-registration-search" },
+  { code: "SA", regulator: "SafeWork SA", legislation: "WHS Regulations 2012 (SA)", classesIssued: 29, verification: "SafeWork SA licence check.", verifyUrl: "https://www.safework.sa.gov.au", verifyNote: "From the home page go to Licence & Registration, then High Risk Work Licence Check." },
+  { code: "TAS", regulator: "WorkSafe Tasmania", legislation: "WHS Regulations 2022 (Tas)", classesIssued: 29, verification: "WorkSafe Tasmania licence check.", verifyUrl: null, verifyNote: "No online check has been found. Call WorkSafe Tasmania on 1300 366 322." },
+  { code: "NT", regulator: "NT WorkSafe", legislation: "WHS (National Uniform Legislation) Regulations (NT)", classesIssued: 29, verification: "NT WorkSafe licence check.", verifyUrl: "https://service.nt.gov.au/services/work-employment/high-risk-work/check-high-risk-work-licence" },
+  { code: "ACT", regulator: "WorkSafe ACT", legislation: "WHS Regulation 2011 (ACT)", classesIssued: 29, verification: "WorkSafe ACT licence check.", verifyUrl: "https://www.accesscanberra.act.gov.au/business-and-work/high-risk-work-licences" },
 ];
 
 /** The ticket kind for a national HRW licence card: one card, with every class on it. Older cards were one ticket per kind of work. */
