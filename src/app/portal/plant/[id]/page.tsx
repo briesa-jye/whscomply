@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AttachField, AttachmentStrip } from "@/components/app/Attachments";
 import { PlantDocRenew } from "@/components/app/PlantDocRenew";
+import { PlantRequiredDocs } from "@/components/app/PlantRequiredDocs";
 import { PlantSubmitForm } from "@/components/app/PlantSubmitForm";
 import {
   btnLight,
@@ -278,6 +279,15 @@ export default function PortalPlantDetail() {
                 ))}
             </ul>
           </Card>
+        )}
+
+        {o.status === "Approved" && (
+          <PlantRequiredDocs
+            plantId={x.id}
+            title="Asked for by the builder"
+            sub="The builder asks for these on top of the standard documents. This plant keeps working, but cannot move to a site that asks for one until it is on file."
+            hideWhenMet
+          />
         )}
 
         <Card>

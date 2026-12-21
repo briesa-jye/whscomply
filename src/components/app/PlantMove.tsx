@@ -1,5 +1,6 @@
 "use client";
 
+import { PlantRequiredDocs } from "@/components/app/PlantRequiredDocs";
 import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import {
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
 import { siteOnboardingOk } from "@/lib/data";
 import { fmtDate, todayISO } from "@/lib/format";
+import { ownerKind, requirementsFor } from "@/lib/requirements";
 import {
   contractorPl,
   plantDestinations,
@@ -73,7 +75,10 @@ export function PlantMove({
   const pl = contractorPl(ownerSub);
   const m = p.move;
   const open = m?.status === "Requested";
-  const startBlockers = plantMoveBlockers(p, { pl });
+  // what the builder asks of plant at the site it is going to, on top of the standard documents
+  const asked = (site: string) =>
+    requirementsFor(s.settings.requirements, "plant", site, ownerKind(p.ownerId));
+  const startBlockers = plantMoveBlockers(p, { pl, extra: to ? asked(to) : [] });
 
   // where it can go: open sites, and for contractor plant only sites the contractor is approved for
   const offSite = p.status === "Off site";
@@ -90,7 +95,7 @@ export function PlantMove({
   const later = plantLaterDocs(p);
 
   const approvalBlockers = open
-    ? plantMoveApprovalBlockers(p, { pl })
+    ? plantMoveApprovalBlockers(p, { pl, extra: m ? asked(m.toProjectId) : [] })
     : [];
   const answered = m ? m.inspection.filter((c) => c.result !== null).length : 0;
 
@@ -395,6 +400,19 @@ export function PlantMove({
                   />
                 </Field>
               </div>
+              {to && (
+                <PlantRequiredDocs
+                  plantId={p.id}
+                  onlyFor={[to]}
+                  title={`Asked for at ${siteName(to)}`}
+                  sub={
+                    mode === "builder"
+                      ? "Add what is missing here. The site staff check it before the move is approved."
+                      : "The builder asks for these at this site. Add what is missing, then ask again."
+                  }
+                  hideWhenMet
+                />
+              )}
               {startBlockers.length > 0 && (
                 <ul className="space-y-1 rounded-xl bg-accent/15 px-4 py-3 text-sm font-medium">
                   {startBlockers.map((b) => (

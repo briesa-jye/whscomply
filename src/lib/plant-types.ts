@@ -480,7 +480,11 @@ export function plantBlockers(
  */
 export function plantMoveBlockers(
   p: Pick<Plant, "onboarding" | "move">,
-  ctx: { pl: ReturnType<typeof contractorPl> },
+  ctx: {
+    pl: ReturnType<typeof contractorPl>;
+    /** what the builder asks of plant at the destination, already narrowed to that site and this plant's owner */
+    extra?: Requirement[];
+  },
 ): string[] {
   const o = p.onboarding;
   if (!o)
@@ -501,6 +505,7 @@ export function plantMoveBlockers(
     else if (!d.verified)
       out.push(`${d.kind} is waiting to be checked by the site staff`);
   }
+  out.push(...plantRequirementBlockers(ctx.extra ?? [], o.docs));
   return out;
 }
 
@@ -522,7 +527,7 @@ export function plantDestinations<T extends { id: string; closedAt?: string }>(
 /** What still stops a requested move being approved at the destination. */
 export function plantMoveApprovalBlockers(
   p: Pick<Plant, "onboarding" | "move">,
-  ctx: { pl: ReturnType<typeof contractorPl> },
+  ctx: { pl: ReturnType<typeof contractorPl>; extra?: Requirement[] },
 ): string[] {
   const m = p.move;
   if (!m) return [];

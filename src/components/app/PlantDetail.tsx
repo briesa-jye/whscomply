@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AttachField, AttachmentStrip, Thumb } from "@/components/app/Attachments";
 import { useStore } from "@/components/app/DemoStore";
+import { PlantRequiredDocs } from "@/components/app/PlantRequiredDocs";
 import { PlantDocRenew } from "@/components/app/PlantDocRenew";
 import {
   btnDark,
@@ -520,6 +521,14 @@ export function PlantDetail({ id }: { id: string }) {
             ))}
           </div>
         </Card>
+
+        {approved && (
+          <PlantRequiredDocs
+            plantId={p.id}
+            sub="Your requirements ask for these on top of the standard documents. Plant already approved keeps working, but cannot move to a site that asks for one until it is on file."
+            hideWhenMet
+          />
+        )}
 
         <Card>
           <CardHead

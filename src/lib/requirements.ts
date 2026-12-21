@@ -63,15 +63,13 @@ const daysLeft = (iso: string) => {
   return Math.round((new Date(y, m - 1, d).getTime() - new Date(ty, tm - 1, td).getTime()) / 86400000);
 };
 
-/** What is wrong with each requirement, given what is held. Empty means all of them are met. */
-export function requirementBlockers(reqs: Requirement[], held: Held[]): string[] {
-  const out: string[] = [];
-  for (const r of reqs) {
+/** How each requirement stands, given what is held: whether anything answers it, and what is still wrong. */
+export type RequirementStatus = { req: Requirement; found: boolean; problems: string[] };
+
+export function requirementStatus(reqs: Requirement[], held: Held[]): RequirementStatus[] {
+  return reqs.map((r) => {
     const mine = held.filter((h) => norm(h.kind) === norm(r.label));
-    if (!mine.length) {
-      out.push(`Missing: ${r.label}`);
-      continue;
-    }
+    if (!mine.length) return { req: r, found: false, problems: [`Missing: ${r.label}`] };
     // if there are several, the one with the fewest problems counts
     const problems = mine.map((h) => {
       const p: string[] = [];
@@ -80,10 +78,13 @@ export function requirementBlockers(reqs: Requirement[], held: Held[]): string[]
       if (h.expires && daysLeft(h.expires) < 0) p.push(`${r.label} has expired`);
       return p;
     });
-    out.push(...problems.reduce((a, b) => (b.length < a.length ? b : a)));
-  }
-  return out;
+    return { req: r, found: true, problems: problems.reduce((a, b) => (b.length < a.length ? b : a)) };
+  });
 }
+
+/** What is wrong with each requirement, given what is held. Empty means all of them are met. */
+export const requirementBlockers = (reqs: Requirement[], held: Held[]): string[] =>
+  requirementStatus(reqs, held).flatMap((x) => x.problems);
 
 export const workerRequirementBlockers = (reqs: Requirement[], w: { tickets: Held[] }) =>
   requirementBlockers(reqs, w.tickets);
@@ -112,6 +113,42 @@ export const plantRequirementBlockers = (
     reqs,
     docs.filter((d) => !d.later),
   );
+
+/** What the builder asks of this plant: for the site it is on, and for the site it is being moved to. */
+export function plantRequirementsFor(
+  list: Requirement[] | undefined,
+  p: { projectId: string; ownerId?: string; move?: { status: string; toProjectId: string } },
+  extraSiteIds: string[] = [],
+): Requirement[] {
+  const sites = [p.projectId, ...(p.move?.status === "Requested" ? [p.move.toProjectId] : []), ...extraSiteIds];
+  const out = new Map<string, Requirement>();
+  for (const site of sites)
+    for (const r of requirementsFor(list, "plant", site, ownerKind(p.ownerId))) out.set(r.id, r);
+  return [...out.values()];
+}
+
+/** The requirements for plant going to a site, as they stand against the documents the plant already has. */
+export const plantRequirementStatus = (reqs: Requirement[], docs: (Held & { later?: boolean })[]) =>
+  requirementStatus(
+    reqs,
+    docs.filter((d) => !d.later),
+  );
+
+/**
+ * Put a document answering a requirement on a plant's list. A document of the same name is replaced, so a
+ * lapsed one can be renewed the same way. It starts unverified: the site staff check it.
+ */
+export function withRequirementDoc<D extends { id: string; kind: string; expires: string | null; files?: unknown[]; verified: boolean; key?: string; later?: boolean }>(
+  docs: D[],
+  req: Pick<Requirement, "id" | "label">,
+  input: { expires: string | null; files: D["files"] },
+  newId: () => string,
+): D[] {
+  const same = (d: D) => !d.later && norm(d.kind) === norm(req.label);
+  if (docs.some(same))
+    return docs.map((d) => (same(d) ? { ...d, key: d.key ?? requirementKey(req), expires: input.expires, files: input.files, verified: false } : d));
+  return [...docs, { id: newId(), kind: req.label, key: requirementKey(req), expires: input.expires, files: input.files, verified: false } as D];
+}
 
 /** A short line for the list: who it applies to and where. */
 export function requirementScope(r: Requirement, projectName: (id: string) => string): string {
