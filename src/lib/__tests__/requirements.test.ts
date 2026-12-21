@@ -4,6 +4,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   plantRequirementBlockers,
+  plantRequirementStatus,
+  plantRequirementsFor,
+  withRequirementDoc,
   plantRequirementSpecs,
   requirementBlockers,
   requirementKey,
@@ -33,7 +36,7 @@ const req = (o: Partial<Requirement> = {}): Requirement => ({
   addedAt: "2026-06-01 09:00",
   ...o,
 });
-const file = [{ id: "f", name: "a.pdf" }];
+const file = [{ id: "f", name: "a.pdf", mime: "application/pdf", size: 10 }];
 
 describe("which requirements apply", () => {
   const list = [
@@ -148,5 +151,44 @@ describe("how a requirement reads in the list", () => {
       "our own workers, on 14 Marsh Ave, 8 Quarry Rd",
     );
     expect(requirementScope(req({ subject: "plant", who: "contractor" }), name)).toBe("contractor plant, on every project");
+  });
+});
+
+describe("supplying a document for plant that is already approved", () => {
+  const ofsc = req({ id: "o1", subject: "plant", label: "OFSC plant accreditation", who: "all", projectIds: ["b"] });
+  const doc = (o = {}) => ({ id: "d1", kind: "Insurance", expires: null, verified: true, files: file, ...o });
+  let n = 0;
+  const newId = () => `new-${++n}`;
+
+  it("reports a requirement as missing, then as met once a document answers it", () => {
+    expect(plantRequirementStatus([ofsc], [doc()])).toEqual([
+      { req: ofsc, found: false, problems: ["Missing: OFSC plant accreditation"] },
+    ]);
+    const added = withRequirementDoc([doc()], ofsc, { expires: "2027-01-01", files: file }, newId);
+    expect(plantRequirementStatus([ofsc], added)[0]).toMatchObject({ found: true, problems: [] });
+  });
+  it("adds the document unverified, tagged with the requirement, and leaves the others alone", () => {
+    const added = withRequirementDoc([doc()], ofsc, { expires: "2027-01-01", files: file }, newId);
+    expect(added).toHaveLength(2);
+    expect(added[0]).toEqual(doc());
+    expect(added[1]).toMatchObject({ kind: ofsc.label, key: requirementKey(ofsc), verified: false, expires: "2027-01-01" });
+  });
+  it("replaces a document of the same name, so a lapsed one can be renewed the same way", () => {
+    const lapsed = doc({ id: "d2", kind: "ofsc plant accreditation", expires: "2026-01-01" });
+    const out = withRequirementDoc([lapsed], ofsc, { expires: "2027-01-01", files: file }, newId);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ id: "d2", expires: "2027-01-01", verified: false });
+  });
+  it("does not count paperwork due after onboarding", () => {
+    expect(plantRequirementStatus([ofsc], [doc({ kind: ofsc.label, later: true })])[0].found).toBe(false);
+  });
+  it("asks about the site the plant is on and the one it is moving to, once each", () => {
+    const here = req({ id: "h", subject: "plant", label: "Here", who: "all", projectIds: ["a"] });
+    const all = req({ id: "x", subject: "plant", label: "Everywhere", who: "all", projectIds: [] });
+    const list = [here, ofsc, all];
+    const p = { projectId: "a", ownerId: "own" };
+    expect(plantRequirementsFor(list, p).map((r) => r.id)).toEqual(["h", "x"]);
+    expect(plantRequirementsFor(list, { ...p, move: { status: "Requested", toProjectId: "b" } }).map((r) => r.id)).toEqual(["h", "x", "o1"]);
+    expect(plantRequirementsFor(list, { ...p, move: { status: "Declined", toProjectId: "b" } }).map((r) => r.id)).toEqual(["h", "x"]);
   });
 });

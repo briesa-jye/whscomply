@@ -90,3 +90,27 @@ describe("approving the arrival at the new site", () => {
     expect(plantMoveApprovalBlockers(move(passed), { pl: "ok" })).toEqual([]);
   });
 });
+
+describe("a builder's requirements on a move", () => {
+  const ask = [
+    { id: "o1", subject: "plant" as const, label: "OFSC plant accreditation", needsExpiry: true, who: "all" as const, projectIds: ["b"], note: "", addedBy: "Sam", addedAt: "2026-06-01 09:00" },
+  ];
+  it("stops approved plant moving to a site that asks for a document it does not hold", () => {
+    expect(plantMoveBlockers(plant(), { pl: "ok", extra: ask })).toEqual(["Missing: OFSC plant accreditation"]);
+  });
+  it("lets it move once the document is on file, and still checks it was verified", () => {
+    const held = { id: "d2", kind: "OFSC plant accreditation", expires: "2027-03-01", verified: false, files: [{ id: "f", name: "a.pdf", mime: "application/pdf", size: 10 }] };
+    const withDoc = plant({ onboarding: { ...approved, docs: [...approved.docs, held] } });
+    expect(plantMoveBlockers(withDoc, { pl: "ok", extra: ask })).toEqual(["OFSC plant accreditation is waiting to be checked by the site staff"]);
+    const checked = plant({ onboarding: { ...approved, docs: [...approved.docs, { ...held, verified: true }] } });
+    expect(plantMoveBlockers(checked, { pl: "ok", extra: ask })).toEqual([]);
+  });
+  it("changes nothing when no requirements are passed", () => {
+    expect(plantMoveBlockers(plant(), { pl: "ok" })).toEqual([]);
+    expect(plantMoveBlockers(plant(), { pl: "ok", extra: [] })).toEqual([]);
+  });
+  it("is checked again when the move is approved", () => {
+    const moving = plant({ move: { id: "m", fromProjectId: "a", toProjectId: "b", status: "Requested", requestedAt: "2026-06-15 09:00", requestedBy: "Sam", onSiteFrom: "2026-06-16", inspection: [] } });
+    expect(plantMoveApprovalBlockers(moving, { pl: "ok", extra: ask })).toContain("Missing: OFSC plant accreditation");
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { mergeTickets, onboardingBlockers } from "@/lib/worker-onboarding";
+import { withRequirementDoc } from "@/lib/requirements";
 import { ownerKind, requirementsFor, subRequirementBlockers, workerRequirementsFor, type Requirement } from "@/lib/requirements";
 import { closeProblem } from "@/lib/registers";
 import { makeSignature } from "@/lib/swms";
@@ -727,6 +728,8 @@ type Store = Saved & {
   completePlant: (id: string, i: NewPlantSubmission) => void;
   withdrawPlant: (id: string) => void;
   verifyPlantDoc: (id: string, docId: string, verified: boolean) => void;
+  /** supply (or replace) the document one of the builder's requirements asks for. It is checked by the site staff afterwards. */
+  addPlantRequirementDoc: (id: string, requirementId: string, input: { expires: string | null; files: Attachment[] }) => boolean;
   setPlantCheck: (
     id: string,
     checkId: string,
@@ -2776,6 +2779,31 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ),
     );
   },
+  addPlantRequirementDoc: (id, requirementId, input) => {
+    const s0 = current();
+    const x = s0.plant.find((p) => p.id === id);
+    const req = s0.settings.requirements?.find((r) => r.id === requirementId && r.subject === "plant");
+    if (!x?.onboarding || !req || !input.files.length) return false;
+    if (req.needsExpiry && !input.expires) return false;
+    act(
+      (s) => ({
+        ...s,
+        plant: patchIn(s.plant, id, (p) =>
+          p.onboarding
+            ? {
+                ...p,
+                onboarding: {
+                  ...p.onboarding,
+                  docs: withRequirementDoc(p.onboarding.docs, req, { expires: input.expires, files: input.files }, () => uid()),
+                },
+              }
+            : p,
+        ),
+      }),
+      ev("Plant", x.projectId, `added ${req.label} for ${x.name}`, "Missing", "Waiting to be checked"),
+    );
+    return true;
+  },
   setPlantDocFiles: (id, docId, files) =>
     update((s) => ({
       ...s,
@@ -2828,7 +2856,13 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     if (!x || !to || to.closedAt || !i.onSiteFrom) return;
     if (x.projectId === to.id && x.status !== "Off site") return;
     const sub = s0.subs.find((c) => c.id === x.ownerId);
-    if (plantMoveBlockers(x, { pl: contractorPl(sub) }).length) return;
+    if (
+      plantMoveBlockers(x, {
+        pl: contractorPl(sub),
+        extra: requirementsFor(s0.settings.requirements, "plant", to.id, ownerKind(x.ownerId)),
+      }).length
+    )
+      return;
     // contractor plant can only go where the contractor is allocated and approved
     if (
       sub &&
@@ -2915,6 +2949,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       decision === "Approved" &&
       plantMoveApprovalBlockers(x, {
         pl: contractorPl(s0.subs.find((c) => c.id === x.ownerId)),
+        extra: requirementsFor(s0.settings.requirements, "plant", m.toProjectId, ownerKind(x.ownerId)),
       }).length
     )
       return;
