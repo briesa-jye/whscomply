@@ -20,8 +20,14 @@ describe("what each role is asked for", () => {
     expect(ticketNeeds("Labourer").map((n) => n.kind)).toEqual([WHITE_CARD]);
     expect(ticketNeeds("").map((n) => n.kind)).toEqual([WHITE_CARD]);
   });
-  it("asks a rigger for a rigging licence with RB as the lowest class", () => {
+  it("asks a rigger for the national high risk work licence, with RB as the lowest class", () => {
     const [, rig] = ticketNeeds("Rigger");
+    expect(rig.kind).toBe("High risk work licence");
+    expect(rig.hrw?.minimum).toBe("RB");
+    expect(rig.hrw?.accepted).toEqual(["RB", "RI", "RA"]);
+  });
+  it("still asks an older, free-typed rigging role the older way", () => {
+    const [, rig] = ticketNeeds("Senior rigger");
     expect(rig.licence?.kind).toBe("High risk work licence, rigging");
     expect(rig.licence?.minimum).toBe("RB");
     expect(minimumText(rig.licence!)).toBe("RB or higher");
@@ -59,17 +65,17 @@ describe("licence classes", () => {
 });
 
 describe("role blockers with classes", () => {
-  it("blocks a rigger whose card carries no class", () => {
-    const w = { role: "Rigger", tickets: [t("High risk work licence, rigging", { classes: [] })] };
+  it("blocks a rigging supervisor whose card carries no class", () => {
+    const w = { role: "Senior rigger", tickets: [t("High risk work licence, rigging", { classes: [] })] };
     expect(roleBlockers(w)).toEqual(["Rigging licence class is below RB or higher"]);
   });
-  it("is clear for a rigger with RB", () => {
-    const w = { role: "Rigger", tickets: [t("High risk work licence, rigging", { classes: ["RB"] })] };
+  it("is clear for a rigging supervisor with RB", () => {
+    const w = { role: "Senior rigger", tickets: [t("High risk work licence, rigging", { classes: ["RB"] })] };
     expect(roleBlockers(w)).toEqual([]);
   });
-  it("leaves a legacy card with no classes field alone", () => {
-    const w = { role: "Rigger", tickets: [t("High risk work licence, rigging")] };
-    expect(roleBlockers(w)).toEqual([]);
+  it("leaves a legacy card with no classes field alone, for the older roles and the listed ones", () => {
+    expect(roleBlockers({ role: "Senior rigger", tickets: [t("High risk work licence, rigging")] })).toEqual([]);
+    expect(roleBlockers({ role: "Rigger", tickets: [t("High risk work licence, rigging")] })).toEqual([]);
   });
   it("asks for a crane class when the card has none", () => {
     const w = { role: "Crane operator", tickets: [t("High risk work licence, crane", { classes: [] })] };
@@ -81,6 +87,12 @@ describe("finishing onboarding", () => {
   it("lists the white card and the role licence for a new rigger", () => {
     expect(onboardingBlockers({ role: "Rigger", tickets: [] })).toEqual([
       "White card: add it",
+      "High risk work licence: add it",
+    ]);
+  });
+  it("lists the white card and the older licence for a role typed in", () => {
+    expect(onboardingBlockers({ role: "Senior rigger", tickets: [] })).toEqual([
+      "White card: add it",
       "Rigging licence: add it",
     ]);
   });
@@ -90,13 +102,13 @@ describe("finishing onboarding", () => {
   });
   it("wants class, expiry and photo on a licence", () => {
     const w = {
-      role: "Rigger",
+      role: "Senior rigger",
       tickets: [t(WHITE_CARD), t("High risk work licence, rigging", { expires: null, files: [], classes: [] })],
     };
     expect(onboardingBlockers(w)).toEqual(["Rigging licence: class, expiry date, photo"]);
   });
   it("is complete with everything in", () => {
-    const w = { role: "Rigger", tickets: [t(WHITE_CARD), t("High risk work licence, rigging", { classes: ["RB"] })] };
+    const w = { role: "Rigger", tickets: [t(WHITE_CARD), t("High risk work licence", { classes: ["RB"], state: "NSW" })] };
     expect(onboardingBlockers(w)).toEqual([]);
   });
   it("asks for the role first when it is blank", () => {

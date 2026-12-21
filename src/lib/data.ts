@@ -1,4 +1,7 @@
 import { classesMeet, licencesForRole, minimumText } from "./worker-roles";
+import { CARD_KINDS, HRW_LICENCE_KIND, type RoleOptions } from "./hrw-data";
+import type { LicenceStatus, VerificationMethod } from "./hrw";
+import { roleLicenceBlockers } from "./hrw-worker";
 import type { ProjectDetails } from "./projects";
 import type { Invoice } from "./billing";
 import { newPlantChecks } from "./plant-types";
@@ -98,6 +101,19 @@ export type Ticket = {
   files?: Attachment[];
   /** the licence classes on the card, for example ["RB", "RI"]. Absent on cards recorded before classes were asked for. */
   classes?: string[];
+  /** high risk work licences: the state or territory that issued it. It says where to check the card, not where it is accepted. */
+  state?: string;
+  /**
+   * Where the card is in being checked. Absent on tickets recorded before checks were: those stay accepted, and show as not
+   * checked yet until someone checks them.
+   */
+  status?: LicenceStatus;
+  /** for the interim statuses: the date of the assessment (Statement of Attainment or Notice of Assessment) */
+  assessmentDate?: string;
+  /** for a licence held in training: who supervises, and their licence number */
+  supervisor?: { name: string; licenceNumber: string };
+  /** who checked the card, when, and how. The person conducting the business has to see it before the work. */
+  verification?: { by: string; at: string; method: VerificationMethod; notes?: string };
 };
 
 /** A worker who was added through onboarding. The record stays "not finished" until their details are in. */
@@ -121,6 +137,8 @@ export type Worker = {
   inducted: string[];
   /** absent for workers who were on file before onboarding existed */
   onboarding?: WorkerOnboarding;
+  /** what the role needs to know about the machine to work out the licence: the crane's or telehandler's tonnes, an advanced boiler */
+  roleOptions?: RoleOptions;
 };
 
 export type SubDoc = {
@@ -1550,8 +1568,12 @@ export function approvalBlockers(
 }
 
 /** Licences the person's role needs that they do not hold, or that have expired. Empty when they are covered. */
-export function roleBlockers(w: Partial<Pick<Worker, "role">> & Pick<Worker, "tickets">): string[] {
+export function roleBlockers(w: Partial<Pick<Worker, "role" | "roleOptions">> & Pick<Worker, "tickets">): string[] {
   if (!w.role) return [];
+  // a role on the high risk work list is judged by the national classes and by who checked the card
+  const listed = roleLicenceBlockers(w);
+  if (listed) return listed;
+  // anything else (an electrician, a plumber, a role typed in) keeps the older rule: a ticket of the kind the role's words call for
   const out: string[] = [];
   for (const r of licencesForRole(w.role)) {
     const name = `${r.label[0].toUpperCase()}${r.label.slice(1)}`;
@@ -1595,6 +1617,9 @@ export const TICKET_KINDS = [
   "High risk work licence, crane",
   "High risk work licence, EWP",
   "High risk work licence, forklift",
+  HRW_LICENCE_KIND,
+  CARD_KINDS.yellowCard,
+  CARD_KINDS.goldCard,
   "Verification of competency, earthmoving plant",
   "Verification of competency, piling rig",
   "Verification of competency, concrete placing boom",
@@ -1605,6 +1630,12 @@ export const TICKET_KINDS = [
   "First aid",
   "Asbestos awareness",
 ];
+
+/**
+ * The kinds a person can pick when typing a ticket in by hand. The national high risk work card is left out: it carries
+ * classes and an issuing state, which only the onboarding form asks for.
+ */
+export const TICKET_KINDS_TO_PICK: string[] = TICKET_KINDS.filter((k) => k !== HRW_LICENCE_KIND);
 
 export const DOC_KINDS = [
   "Public liability insurance",

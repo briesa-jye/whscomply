@@ -23,6 +23,7 @@ import {
   RISK_CATEGORIES,
   SWMS_REVIEW_REASONS,
   TICKET_KINDS,
+  TICKET_KINDS_TO_PICK,
   rating,
   type ControlLevel,
   type IncidentType,
@@ -1379,7 +1380,7 @@ export function TicketForm({
   const scan = async (f: AiFile) => {
     const r = await ai.run<ScanResult>("scan", {}, f);
     if (!r) return;
-    const match = nearest(r.kind, TICKET_KINDS);
+    const match = nearest(r.kind, TICKET_KINDS_TO_PICK);
     setKind(match || r.kind || TICKET_KINDS[0]);
     setNumber(r.number);
     setExpires(r.expires ?? "");
@@ -1435,8 +1436,8 @@ export function TicketForm({
             className={field}
           >
             {[
-              ...(TICKET_KINDS.includes(kind) ? [] : [kind]),
-              ...TICKET_KINDS,
+              ...(TICKET_KINDS_TO_PICK.includes(kind) ? [] : [kind]),
+              ...TICKET_KINDS_TO_PICK,
             ].map((k) => (
               <option key={k}>{k}</option>
             ))}

@@ -19,6 +19,7 @@ import {
 import { daysUntil, expiryOf, type Worker } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { onboardingState } from "@/lib/worker-onboarding";
+import { checkText } from "@/lib/hrw-worker";
 
 const FILTERS = ["All", "Needs attention", "On site"] as const;
 
@@ -180,6 +181,7 @@ export default function PeoplePage() {
                                     {t.kind}
                                   </span>
                                   <span className="block truncate text-xs text-ink-soft">
+                                    {t.state ? `${t.state} · ` : ""}
                                     {t.classes?.length ? `Class ${t.classes.join(", ")} · ` : ""}No. {t.number} ·{" "}
                                     {t.expires
                                       ? `exp. ${fmtDate(t.expires)}`
@@ -206,6 +208,7 @@ export default function PeoplePage() {
                                       ? `${daysUntil(t.expires as string)}d`
                                       : "Valid"}
                                 </Pill>
+                                {checkText(t) && <span className="text-xs text-ink-soft">{checkText(t)}</span>}
                                 <button
                                   type="button"
                                   aria-label={`Remove ${t.kind}`}

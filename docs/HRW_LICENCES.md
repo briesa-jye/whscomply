@@ -45,6 +45,19 @@ Edit `ROLES` in `src/lib/hrw-data.ts` and nothing else.
 
 An admin screen for editing these is not planned until there is a backend.
 
+## The worker record (H2)
+
+`src/lib/hrw-worker.ts` is the bridge between a worker's tickets and the rules in `hrw.ts`. Everything in it is pure.
+
+- **New fields on `Ticket`**, all optional: `state` (who issued the licence), `status`, `assessmentDate`, `supervisor`, `verification` (who, when, how). On `Worker`: `roleOptions` (`tonnes`, `advancedBoiler`), for the roles that ask.
+- **New ticket kinds:** `High risk work licence` (the national card: one ticket, every class on it), `Yellow card (EWP under 11 m)` and `Gold card (telehandler)`. The national card is not in the hand-typed pick list (`TICKET_KINDS_TO_PICK`); only onboarding records it, because it needs the state and the classes.
+- **Roles on the list in `hrw-data.ts`** are judged by the new rules: the class must cover the role, in date, and checked. Any other role (Electrician, Plumber, Crane operator, a role typed in) keeps the older rule in `worker-roles.ts`, so nothing there changes.
+- **Cards** (yellow, gold, VOCs) count when held, in date and, if recorded now, checked.
+- **Old tickets are read, never rewritten.** The six per-kind tickets ("High risk work licence, rigging" and so on) are read as licences with `carriedOver`. They stay accepted exactly as before, and show "Not verified yet" until someone checks them. Where no class was recorded they are read as the top class of the family (for example RA for rigging), which is what they were accepted as. Cards and tickets recorded before checks existed (no `status`) are treated the same way.
+- **New entries are not accepted until checked.** `addTicket` stamps a national card or card with `pending_verification`. Onboarding done by an administrator has a tick box, "I have seen the original card", which records them as the checker (method: sighted original). A worker's own entry is checked afterwards. `verifyTicket` (Owner, Admin, Site manager) records a check. The screen for it is H4.
+- **Warn or block:** a role the worker does not hold the right class for shows as a role blocker, as it did. Sign-on blocking and the warnings follow the same blockers as before; H4 refines them.
+- **Onboarding:** a worker who already holds a licence recorded the old way that covers the role is not asked to put it in again. The form is the existing one with the national card section and a capacity box for the roles that need it. H3 replaces it with the planned screens.
+
 ## Reminders still to do before this goes live
 
 - **Register addresses.** Only Queensland's is filled in (`https://fswqap.worksafe.qld.gov.au/hrwor/search`, from Levi's file). NSW, VIC, WA, SA, TAS, NT and ACT have `verifyUrl: null`. Levi supplies the exact pages; they are not guessed.
@@ -53,12 +66,12 @@ An admin screen for editing these is not planned until there is a backend.
 
 ## Slices
 
-1. **H1 (this one):** data and rules, with tests. Nothing visible changes.
-2. **H2:** the worker record (`Ticket` gets optional fields for issuing state, status, interim details and verification), the old per-kind HRW tickets read through a compatibility map, and `roleBlockers` and `onboardingBlockers` using these rules. Licences already on file stay accepted and are flagged "not verified yet". The two new ticket kinds (yellow card, gold card) join the list.
+1. **H1 (built):** data and rules, with tests. Nothing visible changes.
+2. **H2 (built, see "The worker record (H2)" below):** the worker record (`Ticket` gets optional fields for issuing state, status, interim details and verification), the old per-kind HRW tickets read through a compatibility map, and `roleBlockers` and `onboardingBlockers` using these rules. Licences already on file stay accepted and are flagged "not verified yet". The two new ticket kinds (yellow card, gold card) join the list.
 3. **H3:** onboarding screens: role, requirement cards, one licence upload form.
 4. **H4:** verification list for admins, expiry reminders at 90, 30 and 7 days, sign-on blocking and the Assistant.
 
 ## Things to know about the existing data
 
-- The existing ticket kind "Verification of competency, concrete placing boom" is a VOC, but the new rules treat a concrete placing boom as the HRW class PB. H2 keeps old cards of that kind readable.
+- The existing ticket kind "Verification of competency, concrete placing boom" is a VOC, but the new rules treat a concrete placing boom as the HRW class PB. H2 keeps old cards of that kind readable on the worker's record, but a concrete placing boom operator is now asked for the national PB class and the old VOC does not count for it.
 - A worker whose role is the old free-typed "Crane operator" has no single class to match. H2 keeps today's rule for them (any crane class) until their role is changed to one of the specific crane roles.

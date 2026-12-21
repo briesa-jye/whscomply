@@ -139,7 +139,7 @@ export function licenceState(l: Pick<HrwLicence, "status" | "expires" | "assessm
   if (l.status === "expired" || (l.expires && l.expires < today)) return "expired";
   if (l.status === "pending_verification") return "pending_verification";
   // a licence marked current counts only once someone has checked it, or when it was on file before checks were recorded
-  if (!l.expires || (!l.verification && !l.carriedOver)) return "pending_verification";
+  if ((!l.expires || !l.verification) && !l.carriedOver) return "pending_verification";
   return "compliant";
 }
 

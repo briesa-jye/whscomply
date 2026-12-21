@@ -3,12 +3,18 @@
 import { useState } from "react";
 import { Select } from "@/components/app/Select";
 import { field } from "@/components/app/ui";
+import { classListText } from "@/lib/hrw-worker";
 import { ticketNeeds } from "@/lib/worker-onboarding";
 import { minimumText, OTHER_ROLE, isListedRole, WORK_ROLES } from "@/lib/worker-roles";
 
 /** What a role will be asked for, in a sentence: the white card, and each licence with its lowest class. */
 export function roleAsks(role: string): string {
-  const lic = ticketNeeds(role).filter((n) => n.licence);
+  const needs = ticketNeeds(role);
+  const national = needs.flatMap((n) =>
+    n.hrw ? [`a high risk work licence (${classListText(n.hrw.accepted)})`] : n.card ? [`a ${n.title.toLowerCase()}`] : [],
+  );
+  if (national.length) return `a white card, and ${national.join(" and ")}.`;
+  const lic = needs.filter((n) => n.licence);
   if (lic.length === 0) return "a white card.";
   const parts = lic.map((n) => {
     const min = n.licence ? minimumText(n.licence) : "";

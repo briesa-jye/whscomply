@@ -82,6 +82,9 @@ export const JURISDICTIONS: JurisdictionDef[] = [
   { code: "ACT", regulator: "WorkSafe ACT", legislation: "WHS Regulation 2011 (ACT)", classesIssued: 29, verification: "WorkSafe ACT licence check.", verifyUrl: null },
 ];
 
+/** The ticket kind for a national HRW licence card: one card, with every class on it. Older cards were one ticket per kind of work. */
+export const HRW_LICENCE_KIND = "High risk work licence";
+
 /** The ticket kinds that hold a card which is not a national HRW licence. They also sit in the pick list of ticket kinds. */
 export const CARD_KINDS = {
   yellowCard: "Yellow card (EWP under 11 m)",

@@ -37,7 +37,7 @@ describe("due dates by risk", () => {
 describe("licences a role needs", () => {
   const ticket = (kind: string, expires: string | null) => ({ id: "t", kind, number: "1", expires });
   it("asks a scaffolder for a scaffolding licence", () => {
-    expect(roleBlockers({ role: "Scaffolder", tickets: [] })).toEqual(["No scaffolding licence on file"]);
+    expect(roleBlockers({ role: "Scaffolder", tickets: [] })).toEqual(["No high risk work licence on file (SB, SI or SA needed)"]);
   });
   it("is clear when they hold a valid one", () => {
     expect(roleBlockers({ role: "Scaffolder", tickets: [ticket("High risk work licence, scaffolding", "2099-01-01")] })).toEqual([]);

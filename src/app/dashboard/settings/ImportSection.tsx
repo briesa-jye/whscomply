@@ -4,7 +4,7 @@ import { useState, type DragEvent } from "react";
 import { useStore } from "@/components/app/DemoStore";
 import { Select } from "@/components/app/Select";
 import { btnDark, btnLight, Card, CardHead, field, Pill } from "@/components/app/ui";
-import { DOC_KINDS, me, TICKET_KINDS } from "@/lib/data";
+import { DOC_KINDS, me, TICKET_KINDS_TO_PICK } from "@/lib/data";
 import { prepareImage, saveAttachment } from "@/lib/files";
 import { applyImport, type ImportResult } from "@/lib/import-apply";
 import {
@@ -343,7 +343,7 @@ export function ImportSection() {
                           What it is
                           <Select value={d.kind} onChange={(e) => setDoc(d.id, { kind: e.target.value })} className={field}>
                             <option value="">Choose…</option>
-                            {(person ? TICKET_KINDS : DOC_KINDS).map((k) => (
+                            {(person ? TICKET_KINDS_TO_PICK : DOC_KINDS).map((k) => (
                               <option key={k} value={k}>{k}</option>
                             ))}
                           </Select>
