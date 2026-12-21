@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AiFile, AiTask } from "@/lib/ai-types";
+import { normaliseImport } from "@/lib/form-import";
 import { ADG_CLASSES, HAZARD_CLASSES, hCodes } from "@/lib/data";
 import {
   apiError,
@@ -330,6 +331,32 @@ Task: turn a checklist, inspection form or ITP (as pasted text, a photo or a PDF
       name: str(r.name, 100) || "Custom checklist",
       items: strs(r.items, 40, 200),
     }),
+  },
+
+  formImport: {
+    system: `${BASE}
+
+Task: read a company's own form (as text, a photo or a PDF) and rebuild it as a digital form. Rebuild the questions, not the look of the page. Keep the original order and wording. Never invent a question that is not in the source, and never fill in answers. Handwriting that you cannot read is not a question.
+
+Choose the kind of answer for each question and say why in a few words:
+- tick: a box to tick or a statement to confirm.
+- passfail: a check that is pass, fail or not applicable (columns or words like Pass / Fail, Satisfactory / Unsatisfactory, Compliant / Non-compliant).
+- yesno: yes, no or not applicable (Yes / No / N/A columns, or a question).
+- text: a line or box to write on, names, comments, notes.
+- number: a count or a measurement, with the unit in "unit".
+- date, time: a date or a time.
+- choice: pick one of a few listed answers, with the answers in "options". multichoice: pick several.
+- photo: a place for a photo or attachment.
+- signature: a signature line.
+- heading: printed instructions or a title with no place to answer, in "help".
+- table: a table to fill in with rows that can be added, with its columns in "columns" (each with a label and a type of text, number, date, choice or yesno).
+A column of boxes becomes a tick or passfail or yesno per row. A section title becomes a section. Mark required true for checks and fields that must be completed, false for comments, notes and instructions. Set "confidence" to high when the source clearly shows the kind of answer, medium when you inferred it, and low when you are guessing, and put the original wording in "source". Put anything you could not read or were unsure about in "notes".`,
+    needsFile: false,
+    fileOptional: true,
+    prompt: (i) =>
+      `The form is for: ${pick(i.purpose, ["form", "inspection", "prestart", "toolbox", "meeting"] as const, "form")}. An inspection is a list of checks that are pass, fail or not applicable. A pre-start, toolbox talk or meeting records what was covered, answered and signed.\nReturn JSON: {"name": the form's title, "sections": [{"title": section title, "fields": [{"label": question wording, "type": one of tick | passfail | yesno | text | number | date | time | choice | multichoice | photo | signature | heading | table, "required": true or false, "options": answers for choice or multichoice, "columns": [{"label": heading, "type": text | number | date | choice | yesno, "options": answers for a choice column}] for a table, "help": instruction text for a heading, "unit": unit for a number, "confidence": high | medium | low, "source": the original wording, "why": why this kind of answer}]}], "notes": [things you could not read or were unsure about]}\n\nINPUT\n${j(i.text)}`,
+    maxTokens: 8000,
+    shape: (r, i) => normaliseImport(r, str(i.fileName, 120)),
   },
 
   beautify: {

@@ -5,11 +5,12 @@ import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { FormBuilder } from "@/components/app/FormBuilder";
+import { FormImport } from "@/components/app/FormImport";
 import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
 import { allFields, archive, draftOf, unarchive, type FormDefinition } from "@/lib/form-engine";
 import { copyOf, newInspectionDraft } from "@/lib/form-library";
 
-type View = { kind: "list" } | { kind: "build"; initial: FormDefinition; published?: FormDefinition };
+type View = { kind: "list" } | { kind: "import" } | { kind: "build"; initial: FormDefinition; published?: FormDefinition };
 
 /**
  * Each client decides what an inspection checks, using the same form builder as Forms. An inspection keeps the
@@ -27,6 +28,13 @@ export function InspectionTemplates() {
   const shown = showArchived ? [...live, ...archived] : live;
   const usable = mine.filter((d) => d.status === "published");
 
+  if (view.kind === "import")
+    return (
+      <>
+        <PageHeading title="Import a checklist" sub="Bring in an inspection form your company already uses. Each check becomes a pass, fail or N/A item." />
+        <FormImport purpose="inspection" backLabel="Back to checklists" onClose={back} onDraft={(d) => setView({ kind: "build", initial: d })} />
+      </>
+    );
   if (view.kind === "build")
     return (
       <>
@@ -42,9 +50,12 @@ export function InspectionTemplates() {
         title="Inspection checklists"
         sub="Decide what each inspection checks. Add pass or fail items, and anything else you need to record such as readings, photos or a sign-off. A failed item raises a corrective action."
         actions={
-          <button type="button" onClick={() => setView({ kind: "build", initial: newInspectionDraft() })} className={btnDark}>
-            <Icon name="plus" className="h-4 w-4" /> New checklist
-          </button>
+          <>
+            <button type="button" onClick={() => setView({ kind: "import" })} className={btnLight}>Import a checklist</button>
+            <button type="button" onClick={() => setView({ kind: "build", initial: newInspectionDraft() })} className={btnDark}>
+              <Icon name="plus" className="h-4 w-4" /> New checklist
+            </button>
+          </>
         }
       />
       {shown.length === 0 ? (

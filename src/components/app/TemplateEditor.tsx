@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { FormBuilder } from "@/components/app/FormBuilder";
+import { FormImport } from "@/components/app/FormImport";
 import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
 import type { MeetingKind } from "@/lib/data";
 import { allFields, archive, draftOf, isMeetingPurpose, toMeetingTemplate, unarchive, type FormDefinition } from "@/lib/form-engine";
@@ -12,7 +13,7 @@ import { copyOf, newMeetingDraft } from "@/lib/form-library";
 
 const kindOf = (d: FormDefinition): MeetingKind => d.meetingKind ?? toMeetingTemplate(d).template.kind;
 
-type View = { kind: "list" } | { kind: "build"; initial: FormDefinition; published?: FormDefinition };
+type View = { kind: "list" } | { kind: "import" } | { kind: "build"; initial: FormDefinition; published?: FormDefinition };
 
 /**
  * Each client decides what a pre-start, toolbox talk or meeting records, using the same form builder as the Forms
@@ -31,6 +32,13 @@ export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; ba
   const publishedOf = (d: FormDefinition) => mine.filter((x) => x.status === "published" && kindOf(x) === kindOf(d));
   const title = `${noun[0].toUpperCase()}${noun.slice(1)} templates`;
 
+  if (view.kind === "import")
+    return (
+      <>
+        <PageHeading title="Import a template" sub={`Bring in a ${noun} form your company already uses.`} />
+        <FormImport purpose="meeting" kinds={kinds} backLabel={`Back to ${noun} templates`} onClose={back} onDraft={(d) => setView({ kind: "build", initial: d })} />
+      </>
+    );
   if (view.kind === "build")
     return (
       <>
@@ -49,6 +57,7 @@ export function TemplateEditor({ kinds, base, noun }: { kinds: MeetingKind[]; ba
         sub="Decide what your crews record and answer. Add as many templates as you need, such as one per trade or project, and choose the default."
         actions={
           <>
+            <button type="button" onClick={() => setView({ kind: "import" })} className={btnLight}>Import a template</button>
             <button type="button" onClick={() => setView({ kind: "build", initial: newMeetingDraft(kinds[0]) })} className={btnLight}>Blank template</button>
             <button
               type="button"
