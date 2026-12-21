@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerKind, plantRequirementSpecs, requirementsFor } from "@/lib/requirements";
 import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useState } from "react";
@@ -135,6 +136,7 @@ export function PlantSubmitForm({
       peopleLifting: !!t.asks?.includes("peopleLifting") && flags.peopleLifting,
     },
     capacityT,
+    plantRequirementSpecs(requirementsFor(s.settings.requirements, "plant", projectId, ownerKind(ownerId))),
   );
   // road registration needs the plate and its expiry, wherever the type asks for it
   const roadOn = specs.some((d) => d.key === "roadReg");

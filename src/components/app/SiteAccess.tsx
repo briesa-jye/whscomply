@@ -1,5 +1,6 @@
 "use client";
 
+import { workerRequirementsFor } from "@/lib/requirements";
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
@@ -69,6 +70,7 @@ export function SiteAccess({
   const [reason, setReason] = useState("");
   const [vf, setVf] = useState<(typeof VISITOR_FILTERS)[number]>("On site");
 
+  const reqsOf = (w: { company: string }) => workerRequirementsFor(s.settings.requirements, project.id, w.company);
   const crew = s.workers.filter((w) => w.projects.includes(project.id));
   const subOf = (w: Worker) =>
     w.company === "own" ? undefined : s.subs.find((x) => x.id === w.company);
@@ -124,7 +126,7 @@ export function SiteAccess({
   const requestRow = (id: string) => {
     const r = openRequests.find((x) => x.id === id)!;
     const w = workerById(r.workerId)!;
-    const why = approvalBlockers(w, subOf(w), siteOk(w));
+    const why = approvalBlockers(w, subOf(w), siteOk(w), reqsOf(w));
     return (
       <li key={r.id} className="py-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -199,7 +201,7 @@ export function SiteAccess({
   };
 
   const pendingRow = (w: Worker, i: number) => {
-    const why = approvalBlockers(w, subOf(w), siteOk(w));
+    const why = approvalBlockers(w, subOf(w), siteOk(w), reqsOf(w));
     return (
       <li key={w.id} className="flex flex-wrap items-center gap-3 py-2">
         <Avatar initials={initials(w.name)} tone={(i % 3) as 0 | 1 | 2} />
@@ -227,7 +229,7 @@ export function SiteAccess({
 
   const gateRow = (w: Worker, i: number) => {
     const on = project.onSite.includes(w.id);
-    const why = signOnBlockers(w, project.id, subOf(w), siteOk(w));
+    const why = signOnBlockers(w, project.id, subOf(w), siteOk(w), reqsOf(w));
     const last = lastEvent(w.id);
     return (
       <li

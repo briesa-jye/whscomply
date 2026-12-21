@@ -1,5 +1,6 @@
 "use client";
 
+import { requirementsFor, subRequirementBlockers } from "@/lib/requirements";
 import { passportFor } from "@/lib/passport";
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
@@ -28,6 +29,9 @@ import { fmtDate } from "@/lib/format";
 export default function SubsPage() {
   const s = useScope();
   const all = useStore();
+  // what this builder adds for every subcontractor, which has to be supplied before approval
+  const unmet = (x: Parameters<typeof subRequirementBlockers>[1]) =>
+    subRequirementBlockers(requirementsFor(all.settings.requirements, "subcontractor"), x).length > 0;
   const [adding, setAdding] = useState(false);
   const [docFor, setDocFor] = useState<Subcontractor | null>(null);
 
@@ -305,6 +309,13 @@ export default function SubsPage() {
                       })}
                   </ul>
                 )}
+                {!x.approved && subRequirementBlockers(requirementsFor(all.settings.requirements, "subcontractor"), x).length > 0 && (
+                  <ul className="space-y-1 border-t border-line bg-accent/15 px-5 py-3 text-sm font-medium">
+                    {subRequirementBlockers(requirementsFor(all.settings.requirements, "subcontractor"), x).map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-bg px-5 py-3">
                   <button
                     type="button"
@@ -315,13 +326,15 @@ export default function SubsPage() {
                   </button>
                   <button
                     type="button"
-                    disabled={!x.approved && (lapsed || !ready)}
+                    disabled={!x.approved && (lapsed || !ready || unmet(x))}
                     title={
                       !x.approved && lapsed
                         ? "Renew the lapsed documents first"
                         : !x.approved && !ready
                           ? "Complete the prequalification checks first"
-                          : ""
+                          : !x.approved && unmet(x)
+                            ? "Supply what is listed above first"
+                            : ""
                     }
                     onClick={() => s.setApproved(x.id, !x.approved)}
                     className="text-xs font-semibold underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-40"

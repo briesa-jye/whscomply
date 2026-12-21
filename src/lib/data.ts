@@ -3,6 +3,7 @@ import type { Invoice } from "./billing";
 import { newPlantChecks } from "./plant-types";
 import type { BuilderPlan } from "./plans";
 import type { Attachment } from "./files";
+import { workerRequirementBlockers, type Requirement } from "./requirements";
 import { todayISO } from "./format";
 
 /* ---------- helpers ---------- */
@@ -658,6 +659,8 @@ export type Settings = {
    * The key is a worker id, or "user" for whoever owns the account in the dashboard.
    */
   signatures?: Record<string, string>;
+  /** what this builder asks for on top of the standard onboarding rules. Missing means nothing extra. */
+  requirements?: Requirement[];
 };
 
 /* ---------- permits, plant, chemicals, emergency, visitors, documents ---------- */
@@ -1503,6 +1506,8 @@ export function approvalBlockers(
   sub?: Pick<Subcontractor, "approved">,
   /** false when the subcontractor's SWMS and SDS onboarding for this site is not approved */
   siteOk = true,
+  /** what this builder asks for on top of the standard rules, already narrowed to the project and the worker */
+  extra: Requirement[] = [],
 ): string[] {
   const out: string[] = [];
   if (sub && !sub.approved) out.push("Contractor not approved");
@@ -1511,6 +1516,7 @@ export function approvalBlockers(
   const lapsed = w.tickets.filter((t) => expiryOf(t.expires, 0) === "expired");
   if (lapsed.length) out.push(lapsed.length === 1 ? "Expired ticket" : "Expired tickets");
   out.push(...roleBlockers(w));
+  out.push(...workerRequirementBlockers(extra, w));
   return out;
 }
 
@@ -1545,8 +1551,9 @@ export function signOnBlockers(
   projectId: string,
   sub?: Pick<Subcontractor, "approved">,
   siteOk = true,
+  extra: Requirement[] = [],
 ): string[] {
-  const out = approvalBlockers(w, sub, siteOk);
+  const out = approvalBlockers(w, sub, siteOk, extra);
   if (!w.inducted.includes(projectId)) out.push("Needs a site induction first");
   return out;
 }

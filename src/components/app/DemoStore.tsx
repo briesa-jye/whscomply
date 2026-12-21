@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerKind, requirementsFor, subRequirementBlockers, workerRequirementsFor, type Requirement } from "@/lib/requirements";
 import { closeProblem } from "@/lib/registers";
 import { makeSignature } from "@/lib/swms";
 import {
@@ -633,6 +634,7 @@ export type NewIncident = Omit<
   "id" | "status" | "notifiable" | "cause"
 >;
 export type NewAction = Omit<Action, "id" | "status">;
+export type RequirementInput = Omit<Requirement, "id" | "addedBy" | "addedAt"> & { id?: string };
 
 type Store = Saved & {
   ready: boolean;
@@ -905,6 +907,9 @@ type Store = Saved & {
   updateCompany: (patch: Partial<Settings["company"]>) => void;
   setNotify: (patch: Partial<Settings["notify"]>) => void;
   setWarnDays: (n: number) => void;
+  /** add a requirement this builder asks for on top of the standard onboarding rules, or change one. Returns its id. */
+  saveRequirement: (r: RequirementInput) => string;
+  removeRequirement: (id: string) => void;
   /** keeps a person's signature so they can adopt it next time. `null` removes it. */
   saveSignature: (key: string, path: string | null) => void;
   /** switch plan during the free trial: nothing is charged */
@@ -1076,6 +1081,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         projectId,
         own ? undefined : s0.subs.find((x) => x.id === w.company),
         own || siteOnboardingOk(s0.siteOnboardings, w.company, projectId),
+        workerRequirementsFor(s0.settings.requirements, projectId, w.company),
       );
       if (why.length) return;
     }
@@ -1395,6 +1401,14 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   setApproved: (id, approved) => {
     const name =
       current().subs.find((x) => x.id === id)?.name ?? "A subcontractor";
+    const sub = current().subs.find((x) => x.id === id);
+    // what this builder asks of every subcontractor has to be in before it can approve one
+    if (
+      approved &&
+      sub &&
+      subRequirementBlockers(requirementsFor(current().settings.requirements, "subcontractor"), sub).length
+    )
+      return;
     act(
       (s) => ({ ...s, subs: patchIn(s.subs, id, (x) => ({ ...x, approved })) }),
       ev(
@@ -2253,6 +2267,48 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     })),
   setWarnDays: (n) =>
     update((s) => ({ ...s, settings: { ...s.settings, warnDays: n } })),
+  saveRequirement: (r) => {
+    const id = r.id ?? `rq-${uid()}`;
+    const have = current().settings.requirements?.find((x) => x.id === id);
+    const next: Requirement = {
+      ...r,
+      id,
+      label: r.label.trim(),
+      note: r.note.trim(),
+      addedBy: have?.addedBy ?? me.name,
+      addedAt: have?.addedAt ?? stamp(),
+    };
+    act(
+      (s) => ({
+        ...s,
+        settings: {
+          ...s.settings,
+          requirements: have
+            ? (s.settings.requirements ?? []).map((x) => (x.id === id ? next : x))
+            : [...(s.settings.requirements ?? []), next],
+        },
+      }),
+      ev(
+        "Settings",
+        ALL,
+        `${have ? "changed" : "added"} the ${r.subject} requirement "${next.label}"`,
+        have ? "Changed" : "None",
+        have ? "Updated" : "Required",
+      ),
+    );
+    return id;
+  },
+  removeRequirement: (id) => {
+    const x = current().settings.requirements?.find((r) => r.id === id);
+    if (!x) return;
+    act(
+      (s) => ({
+        ...s,
+        settings: { ...s.settings, requirements: (s.settings.requirements ?? []).filter((r) => r.id !== id) },
+      }),
+      ev("Settings", ALL, `removed the ${x.subject} requirement "${x.label}"`, "Required", "Removed"),
+    );
+  },
   saveSignature: (key, path) =>
     update((s) => {
       const next = { ...(s.settings.signatures ?? {}) };
@@ -2650,6 +2706,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       plantBlockers(x.onboarding, {
         photo: !!x.photo?.length,
         pl: contractorPl(s0.subs.find((c) => c.id === x.ownerId)),
+        extra: requirementsFor(s0.settings.requirements, "plant", x.projectId, ownerKind(x.ownerId)),
       }).length
     )
       return;
@@ -3146,8 +3203,13 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     const s0 = current();
     const o = s0.siteOnboardings.find((x) => x.id === id);
     if (!o || o.status !== "Submitted") return;
-    if (decision === "Approved" && siteOnboardingBlockers(o).length) return;
     const sub = s0.subs.find((x) => x.id === o.subId);
+    if (
+      decision === "Approved" &&
+      (siteOnboardingBlockers(o).length ||
+        (sub && subRequirementBlockers(requirementsFor(s0.settings.requirements, "subcontractor", o.projectId), sub).length))
+    )
+      return;
     act(
       (s) => ({
         ...s,

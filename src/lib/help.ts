@@ -148,6 +148,31 @@ Drop a batch of PDFs and photos, for example "Apex Scaffolding public liability 
 - It has only been tested on made-up files so far. Check the preview carefully with your first real export.`,
   },
   {
+    id: "onboard-requirements",
+    title: "Ask for more at onboarding",
+    category: "Onboarding",
+    icon: "check",
+    summary: "Add your own requirements for subcontractors, workers and plant, such as an accreditation on the projects that need one.",
+    open: { href: "/dashboard/settings?tab=requirements", label: "Open requirements" },
+    body: `## Where it is
+**Settings, Requirements**. Only Owners and Admins see it.
+
+## What it does
+The standard rules always apply: the white card, each plant type's registrations, the contractor's insurance. Here you add what your business asks for on top. Each requirement is a ticket, licence, document or accreditation, and it is **mandatory with its file**.
+
+## Setting one up
+Press **Add requirement**. Choose who it is asked of (subcontractors, workers or plant), name it, say whether it has an expiry date, and choose the projects it applies to. Leave every project unticked to ask for it everywhere. Before you save, WHSCOMPLY tells you how many people or items already on file do not meet it.
+
+## What changes
+- **Subcontractors** cannot be approved, or approved for a site, until the document is on file and current. Anyone already approved stays approved.
+- **Workers** cannot be approved or signed on to an affected project until they hold it.
+- **Plant** is asked for the document when it is onboarded, and it is checked when you approve it. Plant that is already approved keeps working.
+
+## Good to know
+- A requirement is matched by name against what is on file, ignoring capital letters and spacing. Use the name the person will use when they upload it.
+- Removing a requirement does not delete anything already supplied.`,
+  },
+  {
     id: "onboard-project",
     title: "Start your first project",
     category: "Onboarding",
