@@ -100,15 +100,11 @@ function Quote({ q }: { q: SharedQuote }) {
               Issued {fmtDate(q.issuedOn)} · {expired ? "expired" : "holds until"} {fmtDate(q.validUntil)}
             </p>
           </div>
-          {accepted ? (
-            <p className="flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-bold text-white">
-              <Check /> Accepted
-            </p>
-          ) : open ? (
+          {open && (
             <a href="#accept" className="rounded-full bg-accent px-7 py-3.5 text-center text-base font-bold text-ink transition-colors hover:bg-accent/85 print:hidden">
               Accept this quote
             </a>
-          ) : null}
+          )}
         </section>
 
         {replaced && <p className="mt-5 rounded-2xl border border-amber-400/50 bg-amber-50 px-5 py-4 text-sm text-amber-900">A newer version of this quote has been issued. Please ask {c.name} for the latest link.</p>}
