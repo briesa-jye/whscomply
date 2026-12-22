@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { TicketForm } from "@/components/app/forms";
+import { InvitedWorkers } from "@/components/app/WorkerInvites";
 import { ExpiryPill } from "@/components/portal/ExpiryPill";
 import { usePortal } from "@/components/portal/usePortal";
 import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
@@ -20,10 +21,14 @@ export default function PortalCrew() {
         sub="Your workers, their tickets, and which sites they are approved for and inducted to. Request site access for each worker; the builder approves it."
         actions={
           <Link href="/portal/crew/new" className={btnDark}>
-            Add a worker
+            Invite a worker
           </Link>
         }
       />
+
+      <div className="mb-6 empty:hidden">
+        <InvitedWorkers company={p.subId} />
+      </div>
 
       {p.crew.length ? (
         <div className="grid gap-6 md:grid-cols-2">

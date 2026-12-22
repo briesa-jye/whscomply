@@ -918,8 +918,11 @@ Choose **Record drill or check** for evacuation drills, warden checks, first aid
     icon: "id",
     summary: "Keep every white card and licence on file, with expiry alerts.",
     open: { href: "/dashboard/people", label: "Open workers" },
-    body: `## Add a worker
-Choose **Add worker**. Enter their name, mobile and role, choose their employer (your own staff or a subcontractor) and the projects they work on. Adding a worker starts their onboarding: see **Worker onboarding**.
+    body: `## Invite a worker
+Choose **Invite a worker**. Enter their mobile, choose their employer (your own staff or a subcontractor) and the projects they work on, then **Create invite**. The worker opens the link on their phone, puts in their own name and role, then their white card and licences: see **Worker onboarding**. WHSCOMPLY does not send the text itself yet: **Text it to them** opens your phone's messages with the invite ready, or use **Copy link**. Invites waiting for a worker show under **Invited** on the workers page, where you can send the link again or cancel it.
+
+## Add a worker by hand
+If you would rather enter someone's details yourself, choose **Add a worker by hand instead** on the invite page. Enter their name, mobile and role, and their onboarding starts straight away for you to fill in from their cards.
 
 ## Tickets
 Open a worker and choose **Add ticket**. You can photograph a white card or licence and the AI reads the type, number and expiry, and warns you if the name does not match. White cards do not expire: leave the date blank.
@@ -986,7 +989,10 @@ A worker has to redo the induction when a new version asks everyone to, or when 
     icon: "store",
     summary: "Check their paperwork before they start, and keep it current.",
     open: { href: "/dashboard/subcontractors", label: "Open subcontractors" },
-    body: `## Add a subcontractor
+    body: `## The subcontractors list
+Each subcontractor shows how they stand (**Approved**, **Pending** or **Paperwork lapsed**), what needs attention, how many workers they have and the projects they are on. Open one to see their documents, prequalification, projects and approval.
+
+## Add a subcontractor
 Choose **Add subcontractor**, enter their email and choose the projects to invite them to. They join when they sign up with that email and accept. They start as **Pending**.
 
 ## When their work is done

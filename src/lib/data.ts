@@ -1453,6 +1453,30 @@ export type SiteNote = {
   files?: Attachment[];
 };
 
+/**
+ * An invitation sent to a worker's mobile. The worker opens the link and puts in their own name, role, white card and licences,
+ * and only then does a worker record exist (`workerId`). `company` is the employer, "own" or a subcontractor's id, so an invite
+ * belongs to its subcontractor the way a worker does.
+ */
+export type WorkerInvite = {
+  id: string;
+  /** the mobile the invite was sent to, as normaliseMobile keeps it */
+  mobile: string;
+  /** the employer: "own" or a subcontractor's id */
+  company: string;
+  /** builder: projects the worker is assigned to when they finish. portal: projects the subcontractor asks site access for. */
+  projects: string[];
+  via: "builder" | "portal";
+  invitedBy: string;
+  /** "yyyy-mm-dd hh:mm" */
+  invitedAt: string;
+  status: "Sent" | "Opened" | "Done" | "Cancelled";
+  openedAt?: string;
+  /** the worker made from this invite, once they have put in their details */
+  workerId?: string;
+  doneAt?: string;
+};
+
 /** A subcontractor asking for one of its workers to be allowed onto a project. */
 export type SiteRequest = {
   id: string;

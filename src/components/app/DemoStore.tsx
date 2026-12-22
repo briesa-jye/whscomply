@@ -94,6 +94,7 @@ import {
   type PlantCheck,
   type PlantDoc,
   type SiteRequest,
+  type WorkerInvite,
   type AuditArea,
   type AuditEvent,
   type Incident,
@@ -163,6 +164,7 @@ import { seedLeads, seedQuotes, seedRates, seedTenders, seedThreads } from "@/li
 import { upgradeThread, type Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
+import { inviteIsOpen, inviteProblems, maskMobile, normaliseMobile } from "@/lib/worker-invites";
 import { ensureInductions, inductedTo, settleInducted, workerInductionState, latestVersion, publishVersion, withRedoneSite, type InductionContent, type SiteInduction } from "@/lib/induction";
 
 const KEY = "whscomply-demo-v15";
@@ -179,6 +181,8 @@ type Saved = {
   checks?: Check[];
   /** one induction per site, built by the builder. Every site has one (see `ensureInductions`); the old topic list is kept as it was. */
   siteInductions?: SiteInduction[];
+  /** invitations sent to workers' mobiles, kept against the employer. Absent in a workspace saved before they existed. */
+  workerInvites?: WorkerInvite[];
   /** the project picked in the top bar, or "all" */
   projectId: string;
   projects: Project[];
@@ -751,6 +755,16 @@ type Store = Saved & {
 
   /** adds a worker who then completes onboarding. Pass `onboarding: false` for people who arrive with their tickets, such as an import. */
   addWorker: (i: NewWorker, opts?: { onboarding?: boolean }) => string;
+  /**
+   * Invite a worker by mobile. Nothing is added to the workforce yet: the worker puts in their own name and role from the link
+   * (`acceptWorkerInvite`). `via: "portal"` is a subcontractor inviting its own crew, with `projects` the sites to ask access for.
+   */
+  inviteWorker: (i: { mobile: string; company: string; projects: string[]; via: "builder" | "portal" }) => { ok: true; id: string } | { ok: false; problems: string[] };
+  cancelWorkerInvite: (id: string) => void;
+  /** the worker opened their link. Quiet: no audit entry. */
+  openWorkerInvite: (id: string) => void;
+  /** the worker gave their name and role. Makes the worker and returns their id, or "" when the invite is gone or there is no room. */
+  acceptWorkerInvite: (id: string, who: { name: string; role: string }) => string;
   /** put a worker's role, white card and licences on file and finish their onboarding. False when something is still missing. */
   completeWorkerOnboarding: (id: string, input: { role: string; phone?: string; tickets: Omit<Ticket, "id">[]; roleOptions?: RoleOptions }) => boolean;
   updateWorker: (id: string, patch: Partial<Worker>) => void;
@@ -1375,6 +1389,60 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     );
   },
 
+  inviteWorker: (i) => {
+    const s0 = current();
+    const problems = inviteProblems(i, { workers: s0.workers, invites: s0.workerInvites ?? [] });
+    if (problems.length) return { ok: false, problems };
+    if (i.via === "builder") {
+      const reason = workerCapReason(s0, i.company, i.projects);
+      if (reason) return { ok: false, problems: [reason] };
+    }
+    const mobile = normaliseMobile(i.mobile) as string;
+    const id = `wi-${uid()}`;
+    act(
+      (s) => ({
+        ...s,
+        workerInvites: [{ id, mobile, company: i.company, projects: i.projects, via: i.via, invitedBy: actorName(s), invitedAt: stamp(), status: "Sent" as const }, ...(s.workerInvites ?? [])],
+      }),
+      ev("People", i.projects[0] ?? ALL, `invited a worker to set up their profile (${maskMobile(mobile)})${i.company === "own" ? "" : ` for ${s0.subs.find((x) => x.id === i.company)?.name ?? "a subcontractor"}`}`, "No record", "Invited"),
+    );
+    return { ok: true, id };
+  },
+  cancelWorkerInvite: (id) => {
+    const inv = current().workerInvites?.find((x) => x.id === id);
+    if (!inv || !inviteIsOpen(inv)) return;
+    act(
+      (s) => ({ ...s, workerInvites: (s.workerInvites ?? []).map((x) => (x.id === id ? { ...x, status: "Cancelled" as const } : x)) }),
+      ev("People", inv.projects[0] ?? ALL, `cancelled the worker invite to ${maskMobile(inv.mobile)}`, "Invited", "Cancelled"),
+    );
+  },
+  openWorkerInvite: (id) => {
+    if (current().workerInvites?.find((x) => x.id === id)?.status !== "Sent") return;
+    update((s) => ({ ...s, workerInvites: (s.workerInvites ?? []).map((x) => (x.id === id && x.status === "Sent" ? { ...x, status: "Opened" as const, openedAt: stamp() } : x)) }));
+  },
+  acceptWorkerInvite: (id, who) => {
+    const s0 = current();
+    const inv = s0.workerInvites?.find((x) => x.id === id);
+    const name = who.name.trim();
+    const role = who.role.trim();
+    if (!inv || !inviteIsOpen(inv) || name.length < 2 || !role) return "";
+    if (inv.via === "builder" && workerCapReason(s0, inv.company, inv.projects)) return "";
+    const wid = `w-${uid()}`;
+    act(
+      (s) => ({
+        ...s,
+        workers: [
+          ...s.workers,
+          { id: wid, name, role, company: inv.company, phone: inv.mobile, projects: inv.via === "builder" ? inv.projects : [], tickets: [], inducted: [], onboarding: { addedBy: name, addedAt: stamp() } },
+        ],
+        workerInvites: (s.workerInvites ?? []).map((x) => (x.id === id ? { ...x, status: "Done" as const, workerId: wid, doneAt: stamp() } : x)),
+      }),
+      ev("People", inv.projects[0] ?? ALL, `${name} set up their profile from an invite`, "Invited", "Details given"),
+    );
+    // a subcontractor's crew are asked for site by site, and the builder approves each
+    if (inv.via === "portal") for (const pid of inv.projects) actions.requestSiteAccess(wid, pid);
+    return wid;
+  },
   addWorker: (i, opts) => {
     if (workerCapReason(current(), i.company, i.projects)) return "";
     const id = `w-${uid()}`;

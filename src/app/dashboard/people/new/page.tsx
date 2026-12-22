@@ -2,25 +2,38 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { PageHeading } from "@/components/app/ui";
 import { WorkerAddForm } from "@/components/app/WorkerAddForm";
+import { WorkerInviteForm } from "@/components/app/WorkerInvites";
+
+const never = () => () => {};
 
 export default function AddWorkerPage() {
   const router = useRouter();
+  // ?manual=1 is the second way: the supervisor enters the worker's details themselves
+  const manual = useSyncExternalStore(never, () => new URLSearchParams(window.location.search).get("manual") === "1", () => false);
   return (
     <>
       <Link href="/dashboard/people" className="mb-3 inline-block text-xs font-semibold underline">
         Back to workers
       </Link>
-      <PageHeading
-        title="Add a worker"
-        sub="Your own staff or a subcontractor's. Their white card and the licences their role needs are put on file next, by them or by you."
-      />
-      <WorkerAddForm
-        mode="builder"
-        cancelHref="/dashboard/people"
-        onDone={(id) => router.push(`/dashboard/people/${id}/onboarding`)}
-      />
+      {manual ? (
+        <>
+          <PageHeading title="Add a worker by hand" sub="You enter their details yourself. It is usually quicker to invite them, so they fill in their own." />
+          <WorkerAddForm mode="builder" cancelHref="/dashboard/people" onDone={(id) => router.push(`/dashboard/people/${id}/onboarding`)} />
+          <p className="mt-4 text-sm">
+            <Link href="/dashboard/people/new" className="font-semibold underline">
+              Invite them by mobile instead
+            </Link>
+          </p>
+        </>
+      ) : (
+        <>
+          <PageHeading title="Invite a worker" sub="Send an invite to their mobile. They put in their own name, role, white card and licences, on their phone." />
+          <WorkerInviteForm mode="builder" backHref="/dashboard/people" manualHref="/dashboard/people/new?manual=1" />
+        </>
+      )}
     </>
   );
 }
