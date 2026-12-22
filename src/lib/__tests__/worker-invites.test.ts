@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMobile, inviteIsOpen, inviteMessage, inviteProblems, inviteStatusText, maskMobile, normaliseMobile, smsHref, workerInvitePath } from "../worker-invites";
+import { formatMobile, inviteIsOpen, inviteMessage, inviteProblems, inviteStatusText, inviteTarget, inviteTargetMasked, maskMobile, normaliseMobile, smsHref, workerInvitePath } from "../worker-invites";
 
 describe("normaliseMobile", () => {
   it("keeps an Australian mobile as 04xxxxxxxx however it was typed", () => {
@@ -60,5 +60,36 @@ describe("the message", () => {
     expect(inviteIsOpen({ status: "Opened" })).toBe(true);
     expect(inviteIsOpen({ status: "Done" })).toBe(false);
     expect(inviteIsOpen({ status: "Cancelled" })).toBe(false);
+  });
+});
+
+describe("inviting by email", () => {
+  const ctx = {
+    workers: [{ id: "w1", name: "Lena Petrov", company: "own", phone: "0412 345 678", email: "Lena@Example.com" }],
+    invites: [{ mobile: "", email: "kai@example.com", company: "own", status: "Sent" as const }],
+  };
+  it("passes an email alone, a mobile alone, or both", () => {
+    expect(inviteProblems({ mobile: "", email: "new@example.com", company: "own" }, ctx)).toEqual([]);
+    expect(inviteProblems({ mobile: "0400 000 001", email: "", company: "own" }, ctx)).toEqual([]);
+    expect(inviteProblems({ mobile: "0400 000 001", email: "new@example.com", company: "own" }, ctx)).toEqual([]);
+  });
+  it("needs at least one", () => expect(inviteProblems({ mobile: " ", email: " ", company: "own" }, ctx)).toEqual(["Enter a mobile number or an email address."]));
+  it("says which one is wrong, and both when both are", () => {
+    expect(inviteProblems({ mobile: "", email: "nope", company: "own" }, ctx)).toEqual(["Enter an email address, such as name@company.com.au."]);
+    expect(inviteProblems({ mobile: "x", email: "nope", company: "own" }, ctx)).toHaveLength(2);
+  });
+  it("finds a worker already on file by email, whatever the case", () => {
+    expect(inviteProblems({ mobile: "", email: "lena@example.com", company: "own" }, ctx)).toEqual(["Lena Petrov is already on file with that email."]);
+    expect(inviteProblems({ mobile: "", email: "lena@example.com", company: "s-apex" }, ctx)).toEqual([]);
+  });
+  it("finds an invite already waiting for that email, but only for the same employer", () => {
+    expect(inviteProblems({ mobile: "", email: " KAI@example.com", company: "own" }, ctx)).toHaveLength(1);
+    expect(inviteProblems({ mobile: "", email: "kai@example.com", company: "s-apex" }, ctx)).toEqual([]);
+  });
+  it("shows who it went to, with the middle hidden for the audit log", () => {
+    expect(inviteTarget({ mobile: "0412345678", email: "kai@example.com" })).toBe("0412 345 678 · kai@example.com");
+    expect(inviteTarget({ mobile: "", email: "kai@example.com" })).toBe("kai@example.com");
+    expect(inviteTargetMasked({ mobile: "0412345678", email: "kai@example.com" })).toBe("04** *** 678 and k***@example.com");
+    expect(inviteTargetMasked({ mobile: "", email: "kai@example.com" })).toBe("k***@example.com");
   });
 });

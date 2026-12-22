@@ -8,6 +8,7 @@ import { RoleField } from "@/components/app/RoleField";
 import { Select } from "@/components/app/Select";
 import { usePortal } from "@/components/portal/usePortal";
 import { btnDark, btnLight, Card, CardHead, Field, field } from "@/components/app/ui";
+import { normaliseEmail } from "@/lib/invite-email";
 import { workerCapReason } from "@/lib/usage";
 
 const noSubscribe = () => () => {};
@@ -40,6 +41,7 @@ export function WorkerAddForm({
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
   const [pickedCompany, setCompany] = useState<string | null>(null);
   const company = pickedCompany ?? (subs.some((x) => x.id === asked) ? asked : "own");
@@ -55,12 +57,13 @@ export function WorkerAddForm({
     !name.trim() && "Their full name",
     !phone.trim() && "Their mobile, so they can be sent their onboarding",
     !role.trim() && "Their role",
+    !!email.trim() && !normaliseEmail(email) && "A real email address, or leave it blank",
   ].filter((x): x is string => !!x);
 
   const save = () => {
     setTried(true);
     if (problems.length) return;
-    const who = { name: name.trim(), role: role.trim(), phone: phone.trim() };
+    const who = { name: name.trim(), role: role.trim(), phone: phone.trim(), ...(email.trim() ? { email: normaliseEmail(email) as string } : {}) };
     if (mode === "builder") {
       const reason = workerCapReason(store, company, projectIds);
       if (reason) return setFull(reason);
@@ -77,6 +80,7 @@ export function WorkerAddForm({
 
   return (
     <form
+      noValidate
       className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
@@ -96,6 +100,9 @@ export function WorkerAddForm({
           </Field>
           <Field label="Mobile" hint="their onboarding link goes here">
             <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="off" className={field} />
+          </Field>
+          <Field label="Email" hint="optional, for reminders" className="sm:col-span-2">
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="off" className={field} />
           </Field>
           <Field label="Role" className="sm:col-span-2">
             <RoleField value={role} onChange={setRole} />

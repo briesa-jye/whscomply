@@ -8,6 +8,7 @@ import { btnDark, btnLight, Card, CardHead, Field, field, PageHeading } from "@/
 import { AppearanceCard } from "@/components/app/AppearanceCard";
 import { InstallCard } from "@/components/Pwa";
 import { type Settings } from "@/lib/data";
+import { AlertsSection } from "./AlertsSection";
 import { BillingSection } from "./BillingSection";
 import { ImportSection } from "./ImportSection";
 import { RequirementsSection } from "./RequirementsSection";
@@ -323,6 +324,7 @@ export default function SettingsPage() {
           </div>
         </Card>
       )}
+      {tab === "notifications" && <AlertsSection />}
       </div>
     </>
   );

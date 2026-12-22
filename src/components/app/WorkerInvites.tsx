@@ -10,7 +10,8 @@ import { usePortal } from "@/components/portal/usePortal";
 import { btnDark, btnLight, Card, CardHead, Field, field, Pill } from "@/components/app/ui";
 import type { WorkerInvite } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
-import { formatMobile, inviteIsOpen, inviteMessage, inviteStatusText, smsHref, workerInvitePath } from "@/lib/worker-invites";
+import { mailtoHref, workerInviteEmail } from "@/lib/invite-email";
+import { inviteIsOpen, inviteMessage, inviteStatusText, inviteTarget, smsHref, workerInvitePath } from "@/lib/worker-invites";
 
 const never = () => () => {};
 
@@ -23,29 +24,42 @@ function useCompanyName() {
 /** Who the text comes from: the builder, or the subcontractor when it is inviting its own crew. */
 const senderOf = (i: Pick<WorkerInvite, "company" | "via">, name: (c: string) => string) => (i.via === "builder" ? name("own") : name(i.company));
 
-/** Copy the link, or open the phone's messaging app with the invite ready to send. The demo cannot send a text by itself. */
-export function InviteActions({ invite }: { invite: Pick<WorkerInvite, "id" | "mobile" | "company" | "via"> }) {
+/** Copy the link, or open the messages or mail app with the invite ready to send. The demo cannot send a text or an email by itself. */
+export function InviteActions({ invite }: { invite: Pick<WorkerInvite, "id" | "mobile" | "email" | "company" | "via"> }) {
   const origin = useOrigin();
   const name = useCompanyName();
   const url = origin ? `${origin}${workerInvitePath(invite.id)}` : "";
+  const from = senderOf(invite, name);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <a
-        href={url ? smsHref(invite.mobile, inviteMessage(senderOf(invite, name), url)) : undefined}
-        aria-disabled={!url}
-        className={btnDark}
-        title="Opens your messages with the invite ready to send"
-      >
-        Text it to them
-      </a>
+      {invite.mobile && (
+        <a
+          href={url ? smsHref(invite.mobile, inviteMessage(from, url)) : undefined}
+          aria-disabled={!url}
+          className={btnDark}
+          title="Opens your messages with the invite ready to send"
+        >
+          Text it to them
+        </a>
+      )}
+      {invite.email && (
+        <a
+          href={url ? mailtoHref(invite.email, workerInviteEmail(from, url)) : undefined}
+          aria-disabled={!url}
+          className={invite.mobile ? btnLight : btnDark}
+          title="Opens your email with the invite ready to send"
+        >
+          Email it to them
+        </a>
+      )}
       <CopyLink url={url} />
     </div>
   );
 }
 
 /**
- * Invite a worker by mobile. The supervisor enters only a mobile, the employer and the projects: the worker puts in their own
- * name, role, white card and licences from the link. A subcontractor invites its own crew and asks for site access instead.
+ * Invite a worker by mobile or email. The supervisor enters only where to send it, the employer and the projects: the worker puts
+ * in their own name, role, white card and licences from the link. A subcontractor invites its own crew and asks for site access instead.
  */
 export function WorkerInviteForm({ mode, backHref, manualHref }: { mode: "builder" | "portal"; backHref: string; manualHref: string }) {
   const store = useScope();
@@ -56,6 +70,7 @@ export function WorkerInviteForm({ mode, backHref, manualHref }: { mode: "builde
   const asked = useSyncExternalStore(never, () => new URLSearchParams(window.location.search).get("sub") ?? "", () => "");
 
   const [mobile, setMobile] = useState("");
+  const [email, setEmail] = useState("");
   const [pickedCompany, setCompany] = useState<string | null>(null);
   const company = mode === "portal" ? portal.subId : (pickedCompany ?? (subs.some((x) => x.id === asked) ? asked : "own"));
   const [builderProjects, setBuilderProjects] = useState<string[] | null>(null);
@@ -66,7 +81,7 @@ export function WorkerInviteForm({ mode, backHref, manualHref }: { mode: "builde
   const projectIds = mode === "builder" ? (builderProjects ?? (all ? [] : [scopeId])) : (siteIds ?? portal.myProjects.map((p) => p.id));
 
   function send() {
-    const r = store.inviteWorker({ mobile, company, projects: projectIds, via: mode });
+    const r = store.inviteWorker({ mobile, email, company, projects: projectIds, via: mode });
     if (!r.ok) return setProblems(r.problems);
     setProblems([]);
     setSent(r.id);
@@ -77,10 +92,10 @@ export function WorkerInviteForm({ mode, backHref, manualHref }: { mode: "builde
     return (
       <div className="space-y-6">
         <Card>
-          <CardHead title={`Invite ready for ${formatMobile(invite.mobile)}`} sub="They open the link on their phone, put in their name and role, then their white card and licences." />
+          <CardHead title={`Invite ready for ${inviteTarget(invite)}`} sub="They open the link on their phone, put in their name and role, then their white card and licences." />
           <div className="space-y-4 p-5">
             <InviteActions invite={invite} />
-            <p className="text-xs text-ink-soft">WHSCOMPLY does not send the text for you yet. On a phone, Text it to them opens your messages with the invite ready. Otherwise copy the link and send it yourself. It shows under Invited, waiting for them to finish.</p>
+            <p className="text-xs text-ink-soft">WHSCOMPLY does not send the text or email for you yet. Text it and Email it open your messages or mail app with the invite ready to send. Otherwise copy the link and send it yourself. It shows under Invited, waiting for them to finish.</p>
           </div>
         </Card>
         <div className="flex flex-wrap justify-end gap-2">
@@ -93,6 +108,7 @@ export function WorkerInviteForm({ mode, backHref, manualHref }: { mode: "builde
             onClick={() => {
               setSent(null);
               setMobile("");
+              setEmail("");
             }}
           >
             Invite another worker
@@ -103,6 +119,7 @@ export function WorkerInviteForm({ mode, backHref, manualHref }: { mode: "builde
 
   return (
     <form
+      noValidate
       className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
@@ -110,13 +127,16 @@ export function WorkerInviteForm({ mode, backHref, manualHref }: { mode: "builde
       }}
     >
       <Card>
-        <CardHead title="Their mobile" sub="The worker fills in their own name, role, white card and licences. You only say where to send it." />
+        <CardHead title="Where to send it" sub="A mobile, an email or both. The worker fills in their own name, role, white card and licences. You only say where to send it." />
         <div className="grid gap-4 p-5 sm:grid-cols-2">
-          <Field label="Mobile" hint="the invite is sent here" className={mode === "builder" ? "" : "sm:col-span-2"}>
+          <Field label="Mobile">
             <input value={mobile} onChange={(e) => setMobile(e.target.value)} inputMode="tel" autoComplete="off" placeholder="0412 345 678" className={field} />
           </Field>
+          <Field label="Email">
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="off" placeholder="name@company.com.au" className={field} />
+          </Field>
           {mode === "builder" && (
-            <Field label="Employer">
+            <Field label="Employer" className="sm:col-span-2">
               <Select value={company} onChange={(e) => setCompany(e.target.value)} className={field}>
                 <option value="own">Direct employee</option>
                 {subs.map((x) => (
@@ -177,12 +197,12 @@ export function InvitedWorkers({ company }: { company?: string }) {
   if (mine.length === 0) return null;
   return (
     <Card>
-      <CardHead title="Invited" sub="Sent to a worker's mobile. They are added to your workers once they have put in their details." />
+      <CardHead title="Invited" sub="Sent to a worker's mobile or email. They are added to your workers once they have put in their details." />
       <ul className="divide-y divide-line">
         {mine.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{formatMobile(i.mobile)}</span>
+              <span className="block text-sm font-semibold">{inviteTarget(i)}</span>
               <span className="block text-xs text-ink-soft">
                 {name(i.company)} · invited {fmtDate(i.invitedAt.slice(0, 10))} by {i.invitedBy}
               </span>

@@ -5,6 +5,7 @@
  * owned by that subcontractor, when there is a backend.
  */
 import type { Worker, WorkerInvite } from "./data";
+import { maskEmail, normaliseEmail } from "./invite-email";
 
 /** Where a worker's invite opens. */
 export const workerInvitePath = (inviteId: string) => `/invite/worker/${inviteId}`;
@@ -35,21 +36,36 @@ export const maskMobile = (m: string) => (/^04\d{8}$/.test(m) ? `04** *** ${m.sl
 /** An invite that can still be used. */
 export const inviteIsOpen = (i: Pick<WorkerInvite, "status">) => i.status === "Sent" || i.status === "Opened";
 
+/** Who an invite went to, for a list: the mobile, the email, or both. */
+export const inviteTarget = (i: Pick<WorkerInvite, "mobile" | "email">) => [i.mobile ? formatMobile(i.mobile) : "", i.email ?? ""].filter(Boolean).join(" · ");
+
 export type InviteContext = {
-  workers: Pick<Worker, "id" | "name" | "company" | "phone">[];
-  invites: Pick<WorkerInvite, "mobile" | "company" | "status">[];
+  workers: Pick<Worker, "id" | "name" | "company" | "phone" | "email">[];
+  invites: Pick<WorkerInvite, "mobile" | "email" | "company" | "status">[];
 };
 
-/** What stops an invite being sent, in plain words. Empty when it can go. */
-export function inviteProblems(input: { mobile: string; company: string }, ctx: InviteContext): string[] {
+/**
+ * What stops an invite being sent, in plain words. Empty when it can go. A mobile, an email or both is needed, and whichever is
+ * given has to be real. The same person is not invited twice for the same employer.
+ */
+export function inviteProblems(input: { mobile: string; email?: string; company: string }, ctx: InviteContext): string[] {
   const out: string[] = [];
-  const m = normaliseMobile(input.mobile);
-  if (!m) return ["Enter a mobile number, such as 0412 345 678."];
-  const onFile = ctx.workers.find((w) => w.company === input.company && normaliseMobile(w.phone) === m);
-  if (onFile) out.push(`${onFile.name} is already on file with that mobile.`);
-  if (ctx.invites.some((i) => i.company === input.company && i.mobile === m && inviteIsOpen(i))) out.push("That mobile has already been sent an invite. Use Copy link or Text again from the list.");
+  const hasMobile = !!input.mobile.trim();
+  const hasEmail = !!input.email?.trim();
+  if (!hasMobile && !hasEmail) return ["Enter a mobile number or an email address."];
+  const m = hasMobile ? normaliseMobile(input.mobile) : null;
+  const e = hasEmail ? normaliseEmail(input.email as string) : null;
+  if (hasMobile && !m) out.push("Enter a mobile number, such as 0412 345 678.");
+  if (hasEmail && !e) out.push("Enter an email address, such as name@company.com.au.");
+  if (out.length) return out;
+  const onFile = ctx.workers.find((w) => w.company === input.company && ((m && normaliseMobile(w.phone) === m) || (e && w.email && normaliseEmail(w.email) === e)));
+  if (onFile) out.push(`${onFile.name} is already on file with ${m && normaliseMobile(onFile.phone) === m ? "that mobile" : "that email"}.`);
+  if (ctx.invites.some((i) => i.company === input.company && inviteIsOpen(i) && ((m && i.mobile === m) || (e && i.email === e)))) out.push("That person has already been sent an invite. Use Copy link, Text or Email again from the list.");
   return out;
 }
+
+/** Who an invite went to for the audit log, with the middle of each hidden. */
+export const inviteTargetMasked = (i: Pick<WorkerInvite, "mobile" | "email">) => [i.mobile ? maskMobile(i.mobile) : "", i.email ? maskEmail(i.email) : ""].filter(Boolean).join(" and ");
 
 /** The text message. The link is the only thing the worker needs to act on. */
 export const inviteMessage = (companyName: string, link: string) =>

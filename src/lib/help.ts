@@ -455,7 +455,7 @@ The bell shows a count of items that need action. Open it to see each one and go
 - Chemicals with no safety data sheet, emergency drills and document reviews that are due.
 
 ## Choosing what you see
-Go to **Settings**, then **Notifications**. You can switch groups on or off and set how many days of warning you want before something expires.`,
+Go to **Settings**, then **Notifications**. You can switch groups on or off, choose which also go by email or text, and set how many days of warning you want before something expires.`,
   },
 
   /* ---------- site safety ---------- */
@@ -919,7 +919,7 @@ Choose **Record drill or check** for evacuation drills, warden checks, first aid
     summary: "Keep every white card and licence on file, with expiry alerts.",
     open: { href: "/dashboard/people", label: "Open workers" },
     body: `## Invite a worker
-Choose **Invite a worker**. Enter their mobile, choose their employer (your own staff or a subcontractor) and the projects they work on, then **Create invite**. The worker opens the link on their phone, puts in their own name and role, then their white card and licences: see **Worker onboarding**. WHSCOMPLY does not send the text itself yet: **Text it to them** opens your phone's messages with the invite ready, or use **Copy link**. Invites waiting for a worker show under **Invited** on the workers page, where you can send the link again or cancel it.
+Choose **Invite a worker**. Enter their mobile, their email or both, choose their employer (your own staff or a subcontractor) and the projects they work on, then **Create invite**. The worker opens the link on their phone, puts in their own name and role, then their white card and licences: see **Worker onboarding**. WHSCOMPLY does not send the text itself yet: **Text it to them** opens your phone's messages with the invite ready, **Email it to them** opens your mail app with the invite written. Or use **Copy link**. Invites waiting for a worker show under **Invited** on the workers page, where you can send the link again or cancel it.
 
 ## Add a worker by hand
 If you would rather enter someone's details yourself, choose **Add a worker by hand instead** on the invite page. Enter their name, mobile and role, and their onboarding starts straight away for you to fill in from their cards.
@@ -993,6 +993,9 @@ A worker has to redo the induction when a new version asks everyone to, or when 
     open: { href: "/dashboard/subcontractors", label: "Open subcontractors" },
     body: `## The subcontractors list
 Each subcontractor shows how they stand (**Approved**, **Pending** or **Paperwork lapsed**), what needs attention, how many workers they have and the projects they are on. Open one to see their documents, prequalification, projects and approval.
+
+## Sending an invitation
+Each project invitation shows on the subcontractor's page. **Email it** opens your mail app with the invitation written to their representative, at the email you entered. Or choose **Copy invite link** and send it yourself.
 
 ## Add a subcontractor
 Choose **Add subcontractor**, enter their email and choose the projects to invite them to. They join when they sign up with that email and accept. They start as **Pending**.
@@ -1181,7 +1184,7 @@ Your plan, invoices and card. See "Changing your plan and billing".
 Your business name, ABN, phone and safety contact email, which appear on audit packs, and the optional modules. **Reset demo** here returns the workspace to its starting data.
 
 ## Notifications
-Switch reminders on or off and set how many days of warning you want before tickets and documents expire.
+Switch reminders on or off and set how many days of warning you want before tickets and documents expire. Under **Email and text**, choose which reminders also go by email or text, and whether to tell each worker and each subcontractor about their own. WHSCOMPLY does not send email or text yet: **What would go out today** shows the message each person would get.
 
 ## Import data
 Bring records across from other software. Only Owners and Admins see it. See "Bring your data across".
