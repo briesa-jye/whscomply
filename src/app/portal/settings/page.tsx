@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { usePortal } from "@/components/portal/usePortal";
 import { AppearanceCard } from "@/components/app/AppearanceCard";
 import { InstallCard } from "@/components/Pwa";
+import { AlertChoices } from "@/components/app/AlertChoices";
+import { SUB_KEYS } from "@/lib/alerts";
 import { btnDark, Card, CardHead, Field, field, PageHeading } from "@/components/app/ui";
 
 export default function PortalSettings() {
@@ -65,6 +67,9 @@ export default function PortalSettings() {
         Your account is always free. Builders pay for the projects they invite
         you to.
       </p>
+      <div className="mt-4">
+        <AlertChoices keys={SUB_KEYS} prefs={p.sub?.alertPrefs} onPrefs={(alertPrefs) => p.updateSub(p.subId, { alertPrefs })} />
+      </div>
       <AppearanceCard className="mt-4 max-w-2xl" />
       <InstallCard className="mt-4 max-w-2xl" />
     </>

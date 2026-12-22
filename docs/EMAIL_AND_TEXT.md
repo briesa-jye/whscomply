@@ -15,10 +15,16 @@ Asked for by Levi (22 Dec 2026): invites by email as well as mobile, for workers
 - **What would go out today** shows each message: to whom, the address, subject and text. People with no address for a switched-on channel are listed as not reachable.
 - The rules are one pure function, `planAlerts` (`src/lib/alerts.ts`), tested. It stores nothing: it is worked out from what is due now.
 
+**Four more reminders, and everyone's own choice (follow-up, 22 Dec)**
+- SWMS sign-offs and permit sign-offs go **by text** by default; site inductions and plant go **by email** by default. These are Levi's defaults (`DEFAULT_CHANNELS` in `src/lib/alerts.ts`); the original four stay off until switched on.
+- The builder's table in Settings is the default for everyone. A **worker** (on their profile) and a **subcontractor's representative** (portal Settings) can choose email, text or both for themselves, and **Use the default** goes back. Workers choose for tickets, SWMS to sign and inductions; subcontractors for their documents and their crew's tickets, SWMS and inductions. Permits and plant go to the builder's team only, because nobody outside signs those off.
+- Workers can also put their own email and mobile on their profile there.
+- The new defaults only reach workers and subcontractors when "Also tell each worker / each subcontractor" is switched on, which is still off by default.
+
 ## Not done, and said on screen
 
 - **Nothing is sent.** No email or text service exists in the demo. Mail and messages open in the person's own app, and the alerts are previewed.
-- **"Site alerts"** are the open incidents and corrective actions reminders. There is no separate site-alert type yet. Other things in the bell (SWMS, permits, plant, inductions) are not on the email and text choices yet; say which are wanted.
+- **"Site alerts"** are the open incidents and corrective actions reminders. There is no separate site-alert type. Things in the bell that are still not on the email and text choices: risks, toolbox talks, chemicals, drills, documents, visitors, defects, RFIs, inspections, tenders, timesheets.
 - Reminders are previewed for the signed-in user only; there are no per-user settings for other team members until there are real logins.
 - Workers' and subcontractors' emails can be entered where described above, but there is no stand-alone place to edit a worker's email on their profile yet.
 
@@ -26,7 +32,7 @@ Asked for by Levi (22 Dec 2026): invites by email as well as mobile, for workers
 
 | Today (browser) | Supabase |
 | --- | --- |
-| `settings.alerts` (channels, your email and mobile, toWorkers, toSubs) | `notification_preferences` per user (channels per reminder, address), plus organisation switches for workers and subcontractors; workers and subcontractor contacts keep their own `email` and `mobile` |
+| `settings.alerts` (default channels, your email and mobile, toWorkers, toSubs), `Worker.alertPrefs`, `Subcontractor.alertPrefs` (a person's own choices) | `notification_preferences` per user (channels per reminder, address), plus organisation switches for workers and subcontractors; workers and subcontractor contacts keep their own `email` and `mobile` |
 | `Worker.email`, `WorkerInvite.email` | `workers.email`, `worker_invites.email`, with the mobile (null allowed when invited by email) |
 | `planAlerts` previewed in Settings | the same function run by a scheduled job (B4), one run a day, writing each message to an `outbox` table with a key such as `kind:entity:threshold:date` so a reminder is sent once per stage |
 | Email it / Text it open the person's own app | `Mailer` and `Sms` interfaces behind a server action (decision 4); delivery status written back to the outbox, and bounces or unsubscribes honoured |

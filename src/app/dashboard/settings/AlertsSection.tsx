@@ -4,25 +4,13 @@ import { useState } from "react";
 import { ALL, useStore } from "@/components/app/DemoStore";
 import { useAttention } from "@/components/app/useAttention";
 import { Card, CardHead, Field, field, Pill } from "@/components/app/ui";
-import { alertSettingsOf, ALERT_KEYS, planAlerts } from "@/lib/alerts";
+import { Toggle } from "@/components/app/AlertChoices";
+import { alertSettingsOf, ALERT_KEYS, ALERT_LABELS, planAlerts } from "@/lib/alerts";
+import { todayISO } from "@/lib/format";
+import { inductionReminders } from "@/lib/induction";
 import { me, type AlertKey } from "@/lib/data";
 import { normaliseEmail } from "@/lib/invite-email";
 import { normaliseMobile } from "@/lib/worker-invites";
-
-const LABEL: Record<AlertKey, { label: string; sub: string }> = {
-  tickets: { label: "Tickets and licences", sub: "White cards and high risk work licences nearing expiry" },
-  insurances: { label: "Subcontractor documents", sub: "Insurances, WorkCover and licences nearing expiry" },
-  actions: { label: "Corrective actions", sub: "Actions that are overdue or due this week" },
-  incidents: { label: "Open incidents and site alerts", sub: "Incidents that have not been closed out" },
-};
-
-function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? "bg-ink" : "bg-line"}`}>
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow transition-all ${on ? "left-[1.375rem]" : "left-0.5"}`} />
-    </button>
-  );
-}
 
 /**
  * Which reminders also go by email or text, to whom, and a preview of what would go out today. There is no server in the demo, so
@@ -47,6 +35,9 @@ export function AlertsSection() {
     attention,
     workers: s.workers,
     subs: s.subs,
+    swms: s.swms,
+    inductionReminders: inductionReminders({ projects: s.projects, workers: s.workers, records: s.inductions, inductions: s.siteInductions ?? [], today: todayISO(), warnDays: s.settings.warnDays }),
+    projectName: (id) => s.projects.find((p) => p.id === id)?.name ?? "a project",
     warnDays: s.settings.warnDays,
   });
   const setChannel = (key: AlertKey, channel: "email" | "text", v: boolean) => s.setAlerts({ channels: { ...a.channels, [key]: { ...a.channels[key], [channel]: v } } });
@@ -54,7 +45,7 @@ export function AlertsSection() {
   return (
     <>
       <Card className="max-w-2xl">
-        <CardHead title="Email and text" sub="The bell and dashboard always show what is on above. Choose which reminders also go by email or text." />
+        <CardHead title="Email and text" sub="The bell and dashboard always show what is on above. These are the defaults for everyone, and what you are sent. Workers and subcontractors can choose their own, from their profile and settings." />
         <div className="grid gap-4 border-b border-line p-5 sm:grid-cols-2">
           <Field label="Your email" hint="your reminders go here">
             <input value={shownEmail} onChange={(e) => setEmail(e.target.value)} onBlur={() => !emailBad && email !== null && (s.setAlerts({ email: email.trim() }), setEmail(null))} type="email" autoComplete="off" className={field} />
@@ -66,7 +57,7 @@ export function AlertsSection() {
           </Field>
         </div>
         <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b border-line px-5 py-2 text-xs font-semibold text-ink-soft">
-          <span>Reminder</span>
+          <span>Reminder (default)</span>
           <span className="w-11 text-center">Email</span>
           <span className="w-11 text-center">Text</span>
         </div>
@@ -74,11 +65,11 @@ export function AlertsSection() {
           {ALERT_KEYS.map((k) => (
             <li key={k} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b border-line px-5 py-4">
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">{LABEL[k].label}</span>
-                <span className="block text-xs text-ink-soft">{LABEL[k].sub}</span>
+                <span className="block text-sm font-semibold">{ALERT_LABELS[k].label}</span>
+                <span className="block text-xs text-ink-soft">{ALERT_LABELS[k].sub}</span>
               </span>
-              <Toggle on={a.channels[k].email} label={`${LABEL[k].label} by email`} onChange={(v) => setChannel(k, "email", v)} />
-              <Toggle on={a.channels[k].text} label={`${LABEL[k].label} by text`} onChange={(v) => setChannel(k, "text", v)} />
+              <Toggle on={a.channels[k].email} label={`${ALERT_LABELS[k].label} by email`} onChange={(v) => setChannel(k, "email", v)} />
+              <Toggle on={a.channels[k].text} label={`${ALERT_LABELS[k].label} by text`} onChange={(v) => setChannel(k, "text", v)} />
             </li>
           ))}
         </ul>
