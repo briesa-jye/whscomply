@@ -11,6 +11,8 @@ import { useStore } from "@/components/app/DemoStore";
 import { SignatureView } from "@/components/app/SignaturePad";
 import { SignatureEditor } from "@/components/app/SignatureCapture";
 import { SharedWith } from "@/components/app/SharedWith";
+import { AlertChoices } from "@/components/app/AlertChoices";
+import { WORKER_KEYS } from "@/lib/alerts";
 import { holdersOf } from "@/lib/shared-with";
 import {
   Avatar,
@@ -194,6 +196,13 @@ export default function MyProfile() {
           </ul>
         )}
       </Card>
+
+      <AlertChoices
+        keys={WORKER_KEYS}
+        prefs={me.alertPrefs}
+        onPrefs={(alertPrefs) => s.updateWorker(me.id, { alertPrefs })}
+        contact={{ email: me.email ?? "", mobile: me.phone, onSave: (c) => s.updateWorker(me.id, { ...(c.email ? { email: c.email } : {}), ...(c.mobile ? { phone: c.mobile } : {}) }) }}
+      />
 
       <Card>
         <CardHead title="Your signature" sub="Draw it once. Wherever you sign after that, you adopt it with one press." />

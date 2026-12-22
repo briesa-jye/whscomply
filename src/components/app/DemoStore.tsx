@@ -1040,7 +1040,7 @@ type Store = Saved & {
   inviteSub: (subId: string, projectId: string) => void;
   updateSub: (
     id: string,
-    patch: Partial<Pick<Subcontractor, "name" | "trade" | "contact" | "phone">>,
+    patch: Partial<Pick<Subcontractor, "name" | "trade" | "contact" | "phone" | "alertPrefs">>,
   ) => void;
   resetDemo: () => void;
 };

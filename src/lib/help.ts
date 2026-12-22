@@ -1184,7 +1184,7 @@ Your plan, invoices and card. See "Changing your plan and billing".
 Your business name, ABN, phone and safety contact email, which appear on audit packs, and the optional modules. **Reset demo** here returns the workspace to its starting data.
 
 ## Notifications
-Switch reminders on or off and set how many days of warning you want before tickets and documents expire. Under **Email and text**, choose which reminders also go by email or text, and whether to tell each worker and each subcontractor about their own. WHSCOMPLY does not send email or text yet: **What would go out today** shows the message each person would get.
+Switch reminders on or off and set how many days of warning you want before tickets and documents expire. Under **Email and text**, choose which reminders also go by email or text, and whether to tell each worker and each subcontractor about their own. These are the defaults: SWMS and permit sign-offs by text, inductions and plant by email. Workers and subcontractors can choose their own from their profile or settings. WHSCOMPLY does not send email or text yet: **What would go out today** shows the message each person would get.
 
 ## Import data
 Bring records across from other software. Only Owners and Admins see it. See "Bring your data across".

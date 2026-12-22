@@ -5,28 +5,58 @@
  *
  * Three audiences, each only if switched on:
  *  - you: a digest of what is in the bell, for each reminder you chose email or text for
- *  - each worker: their own tickets and licences that are expiring or expired
- *  - each subcontractor's representative: the company's documents and its crew's tickets
+ *  - each worker: their own tickets and licences that are expiring or expired, SWMS they have to sign and site inductions to do again
+ *  - each subcontractor's representative: the company's documents, and its crew's tickets, SWMS and inductions
+ *
+ * The builder sets the default channels. A worker or a subcontractor can choose their own (`alertPrefs`), and whatever they have
+ * not chosen follows the default.
  */
 import type { Attention } from "./attention";
 import { fmtDate } from "./format";
 import { hrwReminder } from "./hrw-worker";
-import { daysUntil, expiryOf, type AlertKey, type AlertSettings, type Settings, type Subcontractor, type Ticket, type Worker } from "./data";
+import { daysUntil, expiryOf, type AlertKey, type AlertPrefs, type AlertSettings, type Settings, type Subcontractor, type Swms, type Ticket, type Worker } from "./data";
+import type { InductionReminder } from "./induction";
 
 export type Channel = "email" | "text";
-export const ALERT_KEYS: AlertKey[] = ["tickets", "insurances", "actions", "incidents"];
+export const ALERT_KEYS: AlertKey[] = ["tickets", "insurances", "actions", "incidents", "swms", "permits", "inductions", "plant"];
+
+/** What each reminder does until someone changes it: SWMS and permit sign-offs by text, inductions and plant by email. Nothing else is sent. */
+export const DEFAULT_CHANNELS: Record<AlertKey, { email: boolean; text: boolean }> = {
+  tickets: { email: false, text: false },
+  insurances: { email: false, text: false },
+  actions: { email: false, text: false },
+  incidents: { email: false, text: false },
+  swms: { email: false, text: true },
+  permits: { email: false, text: true },
+  inductions: { email: true, text: false },
+  plant: { email: true, text: false },
+};
+
+/** How each reminder is named on screen. */
+export const ALERT_LABELS: Record<AlertKey, { label: string; sub: string }> = {
+  tickets: { label: "Tickets and licences", sub: "White cards and high risk work licences nearing expiry" },
+  insurances: { label: "Subcontractor documents", sub: "Insurances, WorkCover and licences nearing expiry" },
+  actions: { label: "Corrective actions", sub: "Actions that are overdue or due this week" },
+  incidents: { label: "Open incidents and site alerts", sub: "Incidents that have not been closed out" },
+  swms: { label: "SWMS sign-offs", sub: "SWMS waiting to be signed before work starts" },
+  permits: { label: "Permit sign-offs", sub: "Permits to approve, and permits still open after they expired" },
+  inductions: { label: "Site inductions", sub: "Inductions to do again, ran out or running out" },
+  plant: { label: "Plant", sub: "Plant to review, out of service, or due for service, tag and test" },
+};
+
+/** Which reminders a worker, and which a subcontractor's representative, can choose for themselves. */
+export const WORKER_KEYS = ["tickets", "swms", "inductions"] as const satisfies readonly AlertKey[];
+export const SUB_KEYS = ["insurances", "tickets", "swms", "inductions"] as const satisfies readonly AlertKey[];
+
+/** A person's channels for a reminder: their own choice, or else the builder's default. */
+export const channelsFor = (defaults: AlertSettings["channels"], prefs: AlertPrefs | undefined, key: AlertKey) => prefs?.[key] ?? defaults[key];
 
 /** The settings with everything filled in. Nothing is sent until someone switches it on. */
 export function alertSettingsOf(settings: Pick<Settings, "alerts" | "company" | "user">): AlertSettings {
   const a = settings.alerts ?? {};
-  const off = { email: false, text: false };
+  const channels = Object.fromEntries(ALERT_KEYS.map((k) => [k, { ...DEFAULT_CHANNELS[k], ...a.channels?.[k] }])) as AlertSettings["channels"];
   return {
-    channels: {
-      tickets: { ...off, ...a.channels?.tickets },
-      insurances: { ...off, ...a.channels?.insurances },
-      actions: { ...off, ...a.channels?.actions },
-      incidents: { ...off, ...a.channels?.incidents },
-    },
+    channels,
     email: a.email ?? settings.user?.email ?? settings.company.email ?? "",
     mobile: a.mobile ?? "",
     toWorkers: !!a.toWorkers,
@@ -57,17 +87,20 @@ export type AlertPlan = {
 
 export type AlertInput = {
   settings: AlertSettings;
-  /** which reminders are switched on at all (the existing bell switches) */
+  /** which of the first four reminders are switched on at all (the bell switches). The others have no switch and are always on. */
   notify: Settings["notify"];
   company: string;
   yourName: string;
   attention: Attention[];
   workers: Worker[];
   subs: Subcontractor[];
+  swms: Pick<Swms, "id" | "title" | "projectId" | "status" | "required" | "signed">[];
+  inductionReminders: InductionReminder[];
+  projectName: (projectId: string) => string;
   warnDays: number;
 };
 
-const KIND_KEY: Partial<Record<Attention["kind"], AlertKey>> = { ticket: "tickets", insurance: "insurances", action: "actions", incident: "incidents" };
+const KIND_KEY: Partial<Record<Attention["kind"], AlertKey>> = { ticket: "tickets", insurance: "insurances", action: "actions", incident: "incidents", swms: "swms", permit: "permits", induction: "inductions", plant: "plant" };
 
 type Expiring = { label: string; days: number; expired: boolean };
 
@@ -95,61 +128,90 @@ function compose(channel: Channel, company: string, lines: { text: string; days:
   return { subject: "", body: `${company}: ${plural(sorted.length, "thing needs", "things need")} attention. ${first}${sorted.length > 1 ? ` and ${sorted.length - 1} more` : ""}. Open WHSCOMPLY.` };
 }
 
+type Line = { text: string; days: number };
+
+/** What a worker has to do, as lines: unsigned SWMS and site inductions to do again. Nothing about tickets, which have their own rules. */
+function workerLines(i: AlertInput, w: Worker, key: "swms" | "inductions"): Line[] {
+  if (key === "swms")
+    return i.swms.filter((x) => x.status === "Active" && x.required.includes(w.id) && !x.signed.includes(w.id)).map((x) => ({ text: `SWMS to sign: ${x.title} (${i.projectName(x.projectId)})`, days: -1 }));
+  return i.inductionReminders.flatMap((r) => {
+    const where = i.projectName(r.projectId);
+    if (r.redo.includes(w.id)) return [{ text: `Site induction to do again: ${where}`, days: -600 }];
+    if (r.expired.includes(w.id)) return [{ text: `Site induction ran out: ${where}`, days: -500 }];
+    const soon = r.soon.find((x) => x.workerId === w.id);
+    if (soon) {
+      const d = daysUntil(soon.expires);
+      return [{ text: `Site induction runs out in ${d} ${d === 1 ? "day" : "days"}, on ${fmtDate(soon.expires)}: ${where}`, days: d }];
+    }
+    return [];
+  });
+}
+
 export function planAlerts(i: AlertInput): AlertPlan {
   const messages: PlannedMessage[] = [];
   const skipped: AlertPlan["skipped"] = [];
   const channels: Channel[] = ["email", "text"];
-  const on = (key: AlertKey, c: Channel) => i.settings.channels[key][c];
+  const bellOn = (key: AlertKey) => (key in i.notify ? i.notify[key as keyof Settings["notify"]] : true);
   const add = (m: Omit<PlannedMessage, "blocked">) => messages.push(m.address ? m : { ...m, blocked: m.channel === "email" ? "No email address yet" : "No mobile yet" });
+  const subject = (m: { subject: string }) => m.subject && `${i.company}: ${m.subject}`;
 
   // you: what is in the bell, for each reminder you chose this channel for
   for (const c of channels) {
     const items = i.attention.filter((a) => {
       const key = KIND_KEY[a.kind];
-      return key && i.notify[key] && on(key, c);
+      return key && bellOn(key) && i.settings.channels[key][c];
     });
     if (!items.length) continue;
     const lines = items.map((a) => ({ text: `${a.title}: ${a.where}. ${a.due}`, days: a.rank }));
     const m = compose(c, i.company, lines, `Hi ${i.yourName.split(" ")[0] || "there"}, these need attention:`);
-    add({ id: `you-${c}`, audience: "you", channel: c, toName: i.yourName, address: (c === "email" ? i.settings.email : i.settings.mobile).trim(), ...m, subject: m.subject && `${i.company}: ${m.subject}`, count: items.length });
+    add({ id: `you-${c}`, audience: "you", channel: c, toName: i.yourName, address: (c === "email" ? i.settings.email : i.settings.mobile).trim(), ...m, subject: subject(m), count: items.length });
   }
 
-  // each worker: their own tickets and licences, if switched on
-  if (i.settings.toWorkers && i.notify.tickets)
-    for (const w of i.workers) {
-      const lines = w.tickets.flatMap((t) => {
-        const e = expiring(t, i.warnDays);
-        return e ? [{ text: `${t.kind} ${e.label}`, days: e.days }] : [];
-      });
-      if (!lines.length) continue;
+  // each worker: their own tickets, SWMS to sign and inductions to do again, each on the channels they chose (or the default)
+  if (i.settings.toWorkers)
+    for (const w of i.workers)
       for (const c of channels) {
-        if (!on("tickets", c)) continue;
+        const lines: Line[] = [];
+        for (const key of WORKER_KEYS) {
+          if (!bellOn(key) || !channelsFor(i.settings.channels, w.alertPrefs, key)[c]) continue;
+          if (key === "tickets")
+            for (const t of w.tickets) {
+              const e = expiring(t, i.warnDays);
+              if (e) lines.push({ text: `${t.kind} ${e.label}`, days: e.days });
+            }
+          else lines.push(...workerLines(i, w, key));
+        }
+        if (!lines.length) continue;
         const address = (c === "email" ? w.email : w.phone)?.trim() ?? "";
         if (!address) {
           skipped.push({ who: w.name, channel: c });
           continue;
         }
-        const m = compose(c, i.company, lines, `Hi ${w.name.split(" ")[0]}, these need your attention before you are back on site:`);
-        add({ id: `w-${w.id}-${c}`, audience: "worker", channel: c, toName: w.name, address, ...m, subject: m.subject && `${i.company}: ${m.subject}`, count: lines.length });
+        const m = compose(c, i.company, lines, `Hi ${w.name.split(" ")[0]}, these need your attention:`);
+        add({ id: `w-${w.id}-${c}`, audience: "worker", channel: c, toName: w.name, address, ...m, subject: subject(m), count: lines.length });
       }
-    }
 
-  // each subcontractor's representative: the company's documents, and its crew's tickets
+  // each subcontractor's representative: the company's documents, and its crew's tickets, SWMS and inductions
   if (i.settings.toSubs)
     for (const s of i.subs) {
+      const crew = i.workers.filter((x) => x.company === s.id);
       for (const c of channels) {
-        const lines: { text: string; days: number }[] = [];
-        if (i.notify.insurances && on("insurances", c))
-          for (const d of s.docs) {
-            const e = expiring({ kind: d.kind, expires: d.expires }, i.warnDays);
-            if (e) lines.push({ text: `${d.kind} ${e.label}`, days: e.days });
-          }
-        if (i.notify.tickets && on("tickets", c))
-          for (const w of i.workers.filter((x) => x.company === s.id))
-            for (const t of w.tickets) {
-              const e = expiring(t, i.warnDays);
-              if (e) lines.push({ text: `${w.name}, ${t.kind} ${e.label}`, days: e.days });
+        const lines: Line[] = [];
+        for (const key of SUB_KEYS) {
+          if (!bellOn(key) || !channelsFor(i.settings.channels, s.alertPrefs, key)[c]) continue;
+          if (key === "insurances")
+            for (const d of s.docs) {
+              const e = expiring({ kind: d.kind, expires: d.expires }, i.warnDays);
+              if (e) lines.push({ text: `${d.kind} ${e.label}`, days: e.days });
             }
+          else if (key === "tickets")
+            for (const w of crew)
+              for (const t of w.tickets) {
+                const e = expiring(t, i.warnDays);
+                if (e) lines.push({ text: `${w.name}, ${t.kind} ${e.label}`, days: e.days });
+              }
+          else if (key === "swms" || key === "inductions") for (const w of crew) for (const l of workerLines(i, w, key)) lines.push({ ...l, text: `${w.name}: ${l.text}` });
+        }
         if (!lines.length) continue;
         const address = (c === "email" ? s.email : s.phone)?.trim() ?? "";
         if (!address) {
@@ -157,7 +219,7 @@ export function planAlerts(i: AlertInput): AlertPlan {
           continue;
         }
         const m = compose(c, i.company, lines, `Hi ${s.contact.split(" ")[0] || "there"}, these need attention for ${s.name}:`);
-        add({ id: `s-${s.id}-${c}`, audience: "subcontractor", channel: c, toName: `${s.contact} (${s.name})`, address, ...m, subject: m.subject && `${i.company}: ${m.subject}`, count: lines.length });
+        add({ id: `s-${s.id}-${c}`, audience: "subcontractor", channel: c, toName: `${s.contact} (${s.name})`, address, ...m, subject: subject(m), count: lines.length });
       }
     }
 

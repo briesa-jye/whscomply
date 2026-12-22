@@ -134,6 +134,8 @@ export type Worker = {
   phone: string;
   /** where their reminders and invites go by email. Optional: a worker may only have a mobile. */
   email?: string;
+  /** how this worker chose to be told. Anything not chosen follows the builder's defaults. */
+  alertPrefs?: AlertPrefs;
   projects: string[];
   tickets: Ticket[];
   inducted: string[];
@@ -160,6 +162,8 @@ export type Subcontractor = {
   approved: boolean;
   /** the email the subcontractor signs up with, to join the builder that added them */
   email?: string;
+  /** how the representative chose to be told. Anything not chosen follows the builder's defaults. */
+  alertPrefs?: AlertPrefs;
   /** true once the subcontractor has an account */
   claimed?: boolean;
   docs: SubDoc[];
@@ -670,15 +674,18 @@ export type Member = {
   projects?: string[];
 };
 
-/** Which of the four reminders can go by email or text, as well as showing in the bell. */
-export type AlertKey = "tickets" | "insurances" | "actions" | "incidents";
+/** The reminders that can go by email or text, as well as showing in the bell. SWMS and permits are sign-offs; inductions and plant are the site's checks. */
+export type AlertKey = "tickets" | "insurances" | "actions" | "incidents" | "swms" | "permits" | "inductions" | "plant";
+
+/** One person's own choice of email and text for some reminders. What they have not chosen follows the builder's defaults. */
+export type AlertPrefs = Partial<Record<AlertKey, { email: boolean; text: boolean }>>;
 
 /**
  * How the reminders reach people outside the app. Nothing goes out by default. There is no server in the demo, so these are kept
  * and previewed (see lib/alerts.ts) and sent once there is one.
  */
 export type AlertSettings = {
-  /** per reminder: send it by email, by text, or both */
+  /** per reminder: send it by email, by text, or both. These are the defaults for everyone; a worker or subcontractor can choose their own. */
   channels: Record<AlertKey, { email: boolean; text: boolean }>;
   /** where the signed-in user's own reminders go. Email falls back to the account email. */
   email: string;
