@@ -62,6 +62,7 @@ export default function WorkerInductionPage() {
       signedAs: r.signedAs,
       mode: "self",
       ...(live?.content.questions.length ? { score: r.percent } : {}),
+      ...(Object.keys(r.detailAnswers).length ? { detailAnswers: r.detailAnswers } : {}),
     });
     setSaved(ok);
     setRefused(!ok);

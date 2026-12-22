@@ -163,7 +163,7 @@ import { seedLeads, seedQuotes, seedRates, seedTenders, seedThreads } from "@/li
 import { upgradeThread, type Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
-import { ensureInductions, inductedTo, settleInducted, workerInductionState, latestVersion, publishVersion, withRedoneSite, type InductionContent, type SiteInduction } from "@/lib/induction";
+import { detailProblems, ensureInductions, inductedTo, settleInducted, workerInductionState, latestVersion, publishVersion, withRedoneSite, type InductionContent, type SiteInduction } from "@/lib/induction";
 
 const KEY = "whscomply-demo-v15";
 /** The key before checks were kept apart from tickets. Read once when the new key has nothing, never changed or removed. */
@@ -3675,6 +3675,8 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     if (!live) return false;
     const mode = i.mode ?? "supervised";
     if (mode === "supervised" ? !canDo(s0.members, "approve") : !canInductSelf(s0, i.workerId)) return false;
+    // what the induction asked for has to be answered, the same rule as any form
+    if (detailProblems(live.content, i.detailAnswers ?? {}).length) return false;
     act(
       (s) => ({
         ...s,

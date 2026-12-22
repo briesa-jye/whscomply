@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { signOnBlockers } from "../data";
 import { canInductSelf } from "../roles";
-import { slidesFromAi, questionsFromAi, inductionRegister, declarationText, DEFAULT_DECLARATION, OLD_PLACEHOLDER_DECLARATION, withSuppliedDeclaration, addMonths, contentProblems, daysBetween, inductionExpiry, inductionReminders, settleInducted, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
+import type { FormField } from "../form-engine";
+import { detailProblems, detailSections, detailSummary, DETAIL_TYPES, slidesFromAi, questionsFromAi, inductionRegister, declarationText, DEFAULT_DECLARATION, OLD_PLACEHOLDER_DECLARATION, withSuppliedDeclaration, addMonths, contentProblems, daysBetween, inductionExpiry, inductionReminders, settleInducted, ensureInductions, hasUnpublishedChanges, inductedTo, moveItem, inductionFromTopics, withRedoneSite, inductionState, publishVersion, scoreAttempt, topicsOfInduction, type InductionContent, type Question, type SiteInduction } from "../induction";
 
 const content = (over: Partial<InductionContent> = {}): InductionContent => ({
   title: "Marsh Ave induction",
@@ -316,13 +317,13 @@ describe("the induction register for an audit", () => {
   it("lists every record for the site, oldest first, saying how, which version, the score and until when", () => {
     const t = rep.blocks[0];
     if (t.kind !== "table") throw new Error("expected a table");
-    expect(t.columns).toEqual(["Date", "Worker", "Version", "How", "Score", "Signed as", "Inducted by", "Valid until", "Status now"]);
-    expect(t.rows.map((r) => [r[1], r[2], r[3], r[4], r[8]])).toEqual([
+    expect(t.columns).toEqual(["Date", "Worker", "Version", "How", "Score", "Details", "Signed as", "Inducted by", "Valid until", "Status now"]);
+    expect(t.rows.map((r) => [r[1], r[2], r[3], r[4], r[9]])).toEqual([
       ["Bob", "1", "With a supervisor", "No questions", "Has to redo it (new version)"],
       ["Ann", "1", "With a supervisor", "No questions", "Earlier record"],
       ["Ann", "2", "Own phone", "90%", "Current"],
     ]);
-    expect(t.rows[2][7]).toBe("1 Nov 2027");
+    expect(t.rows[2][8]).toBe("1 Nov 2027");
   });
   it("lists who is not inducted now with the reason, and mentions people marked inducted with no record", () => {
     const w = rep.blocks[1];
@@ -394,5 +395,61 @@ describe("slidesFromAi", () => {
     expect(out.slides).toHaveLength(40);
     expect(out.slides[0].body).toHaveLength(12);
     for (const bad of [null, undefined, 5, "x", {}, { slides: "x" }, { slides: [null, 3, {}] }]) expect(slidesFromAi(bad).slides).toEqual([]);
+  });
+});
+
+describe("details the worker fills in", () => {
+  const f = (over: Partial<FormField>): FormField => ({ id: "f1", label: "Emergency contact", type: "text", required: true, ...over });
+  const details = [f({}), f({ id: "f2", label: "Medical conditions", required: false, type: "text" }), f({ id: "f3", label: "Dietary", type: "choice", options: ["None", "Vegan"], required: false })];
+
+  it("has no details by default, and an empty list is the same as none when checking for changes", () => {
+    expect(detailSections(content())).toEqual([]);
+    expect(detailProblems(content(), {})).toEqual([]);
+    const si = { draft: content({ details: [] }), versions: [{ version: 1, publishedAt: "2026-01-01", by: "Sam", redo: false, content: content() }] };
+    expect(hasUnpublishedChanges(si)).toBe(false);
+    expect(hasUnpublishedChanges({ ...si, draft: content({ details }) })).toBe(true);
+  });
+  it("makes one section called Your details", () => {
+    expect(detailSections(content({ details }))).toEqual([{ id: "details", title: "Your details", fields: details }]);
+  });
+  it("needs a required question answered, with the form engine's wording", () => {
+    const c = content({ details });
+    expect(detailProblems(c, {}).map((p) => p.message)).toEqual(["Emergency contact: needs an answer."]);
+    expect(detailProblems(c, { f1: { value: "Jo 0400 000 000" } })).toEqual([]);
+    expect(detailProblems(c, { f1: { value: "Jo" }, f3: { value: "Meat" } }).map((p) => p.message)).toEqual(["Dietary: pick one of the listed answers."]);
+  });
+  it("publishing needs sound details: wording, at least two answers to pick from, and kinds an induction allows", () => {
+    expect(contentProblems(content({ details }))).toEqual([]);
+    const probs = contentProblems(content({ details: [f({ label: "" }), f({ id: "f2", label: "Pick", type: "choice", options: ["Only one"] }), f({ id: "f3", label: "Sign here", type: "signature" }), f({ id: "f4", label: "Checks", type: "passfail" })] }));
+    expect(probs).toContain("Details: Every question needs wording.");
+    expect(probs).toContain("Details: Pick: give at least two answers to pick from.");
+    expect(probs).toContain("Details: Sign here: that kind of answer is not available in an induction.");
+    expect(probs).toContain("Details: Checks: that kind of answer is not available in an induction.");
+    expect(probs.some((p) => p.includes("Add at least one question"))).toBe(false);
+    expect(DETAIL_TYPES).not.toContain("signature");
+  });
+  it("summarises answers in words, leaving out what was not answered", () => {
+    const c = content({ details });
+    expect(detailSummary(c, { f1: { value: "Jo 0400 000 000" }, f2: { value: "" }, f3: { value: "Vegan" } })).toBe("Emergency contact: Jo 0400 000 000; Dietary: Vegan");
+    expect(detailSummary(c, undefined)).toBe("");
+    expect(detailSummary(undefined, { f1: { value: "x" } })).toBe("");
+  });
+  it("shows the answers in the register, by the version the worker did", () => {
+    const ind = { versions: [{ version: 1, publishedAt: "2026-01-01", by: "Sam", redo: false, content: content() }, { version: 2, publishedAt: "2026-06-01", by: "Sam", redo: false, content: content({ details }) }] };
+    const rep = inductionRegister({
+      projectId: "p1",
+      projectName: "X",
+      workers: [{ id: "a", name: "Ann", projects: ["p1"], inducted: ["p1"] }, { id: "b", name: "Bob", projects: ["p1"], inducted: ["p1"] }],
+      records: [
+        { id: "r1", projectId: "p1", workerId: "a", date: "2026-02-01", by: "Sam", topics: 1, signedAs: "Ann", version: 1 },
+        { id: "r2", projectId: "p1", workerId: "b", date: "2026-07-01", by: "Bob", topics: 1, signedAs: "Bob", version: 2, mode: "self", detailAnswers: { f1: { value: "Cy 0411 111 111" } } },
+      ],
+      induction: ind,
+      today: "2026-12-22",
+    });
+    const t = rep.blocks[0];
+    if (t.kind !== "table") throw new Error("expected a table");
+    expect(t.columns[5]).toBe("Details");
+    expect(t.rows.map((r) => [r[1], r[5]])).toEqual([["Ann", ""], ["Bob", "Emergency contact: Cy 0411 111 111"]]);
   });
 });
