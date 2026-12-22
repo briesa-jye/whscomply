@@ -382,3 +382,23 @@ export function questionsFromAi(raw: unknown, max = 10): Question[] {
   }
   return out;
 }
+
+/**
+ * Turns the AI's reading of a PDF into slides for the builder to check. A slide with no title and no points is dropped; a slide with
+ * points but no title borrows its first point. At most 40 slides, each with at most 12 points. Pictures are never brought across.
+ */
+export function slidesFromAi(raw: unknown, max = 40): { title: string; slides: Slide[]; notes: string[] } {
+  const r = (raw && typeof raw === "object" ? raw : {}) as { title?: unknown; slides?: unknown; notes?: unknown };
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const slides: Slide[] = [];
+  for (const x of Array.isArray(r.slides) ? (r.slides as { title?: unknown; body?: unknown; notes?: unknown }[]) : []) {
+    const body = (Array.isArray(x?.body) ? x.body : []).map(text).filter(Boolean).slice(0, 12);
+    let title = text(x?.title);
+    if (!title && body.length) title = body.shift() as string;
+    if (!title && !body.length) continue;
+    const notes = text(x?.notes);
+    slides.push({ id: newId("s"), title, body, images: [], ...(notes ? { notes } : {}) });
+    if (slides.length >= max) break;
+  }
+  return { title: text(r.title), slides, notes: (Array.isArray(r.notes) ? r.notes : []).map(text).filter(Boolean).slice(0, 10) };
+}
