@@ -96,7 +96,8 @@ function ShowIf({ sections, f, set }: { sections: FormSection[]; f: FormField; s
   );
 }
 
-function Question({ sections, f, k, last, onChange, onMove, onRemove }: { sections: FormSection[]; f: FormField; k: number; last: boolean; onChange: (f: FormField) => void; onMove: (by: -1 | 1) => void; onRemove: () => void }) {
+/** One question in the builder. `types` limits the kinds of answer offered (the induction builder leaves out signature, pass or fail and table). */
+export function Question({ sections, f, k, last, onChange, onMove, onRemove, types }: { sections: FormSection[]; f: FormField; k: number; last: boolean; onChange: (f: FormField) => void; onMove: (by: -1 | 1) => void; onRemove: () => void; types?: FieldType[] }) {
   const set = (p: Partial<FormField>) => onChange({ ...f, ...p });
   const heading = f.type === "heading";
   return (
@@ -104,7 +105,7 @@ function Question({ sections, f, k, last, onChange, onMove, onRemove }: { sectio
       <input aria-label={heading ? "Heading" : "Question"} className={`${field} ${heading ? "font-bold" : ""}`} value={f.label} onChange={(e) => set({ label: e.target.value })} placeholder={heading ? "Heading, such as Before work starts" : "What is being checked or asked"} />
       <div className="flex items-center gap-2">
         <Select aria-label="Kind of answer" value={f.type} onChange={(e) => onChange(changeType(f, e.target.value as FieldType))} className={`${field} !py-2 w-full max-w-[16rem]`}>
-          {FIELD_TYPE_LIST.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          {FIELD_TYPE_LIST.filter((t) => !types || types.includes(t.id)).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </Select>
         <div className="ml-auto flex items-center gap-1">
           <button type="button" aria-label="Move up" disabled={k === 0} onClick={() => onMove(-1)} className={iconBtn}><Icon name="arrow" className="h-4 w-4 -rotate-90" /></button>

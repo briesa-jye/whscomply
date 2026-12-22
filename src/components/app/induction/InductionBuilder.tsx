@@ -6,6 +6,8 @@ import { Icon } from "@/components/Icons";
 import { AttachField } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
 import { btnDark, btnLight, Card, CardHead, Field, field, Pill, TabBar } from "@/components/app/ui";
+import { Question as DetailQuestion } from "@/components/app/FormBuilder";
+import { blankField } from "@/lib/form-library";
 import { INDUCTION_TOPICS } from "@/lib/data";
 import {
   blankOption,
@@ -14,6 +16,8 @@ import {
   contentProblems,
   declarationText,
   DEFAULT_PASS_MARK,
+  DETAIL_TYPES,
+  detailSections,
   hasUnpublishedChanges,
   inductedTo,
   latestVersion,
@@ -29,7 +33,7 @@ import { PdfImport } from "./PdfImport";
 import { PowerPointImport, type Imported } from "./PowerPointImport";
 import { SuggestQuestions } from "./SuggestQuestions";
 
-const TABS = ["Slides", "Questions", "Settings", "Preview", "Publish"] as const;
+const TABS = ["Slides", "Questions", "Details", "Settings", "Preview", "Publish"] as const;
 type Tab = (typeof TABS)[number];
 
 const small = "rounded-lg border border-line bg-surface px-2 py-1 text-xs font-semibold disabled:opacity-30";
@@ -238,6 +242,45 @@ export function InductionBuilder({ projectId }: { projectId: string }) {
             <button type="button" className={btnLight} onClick={() => edit((d) => ({ ...d, questions: [...d.questions, blankQuestion()] }))}>
               Add a question
             </button>
+          )}
+        </div>
+      )}
+
+      {tab === "Details" && (
+        <div className="space-y-4">
+          <Card>
+            <p className="p-5 text-sm text-ink-soft">
+              Details are optional. Add a question here and every worker answers it after the slides and questions, before they sign the declaration. Use it for things like an emergency contact, medical conditions the site should know about, or a licence number. The answers are kept with the worker&apos;s induction record and shown in the register. A change to these questions is part of a new version when you publish.
+            </p>
+          </Card>
+          {(draft.details ?? []).length > 0 && (
+            <Card>
+              <ul className="divide-y divide-line">
+                {(draft.details ?? []).map((f, i, all) => (
+                  <DetailQuestion
+                    key={f.id}
+                    sections={detailSections(draft)}
+                    f={f}
+                    k={i}
+                    last={i === all.length - 1}
+                    types={DETAIL_TYPES}
+                    onChange={(nf) => edit((d) => ({ ...d, details: (d.details ?? []).map((x) => (x.id === f.id ? nf : x)) }))}
+                    onMove={(by) => edit((d) => ({ ...d, details: moveItem(d.details ?? [], i, i + by) }))}
+                    onRemove={() => edit((d) => ({ ...d, details: (d.details ?? []).filter((x) => x.id !== f.id) }))}
+                  />
+                ))}
+              </ul>
+            </Card>
+          )}
+          {editable && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btnLight} onClick={() => edit((d) => ({ ...d, details: [...(d.details ?? []), blankField("text")] }))}>
+                Add a question
+              </button>
+              <button type="button" className={btnLight} onClick={() => edit((d) => ({ ...d, details: [...(d.details ?? []), blankField("heading")] }))}>
+                Add a heading or instruction
+              </button>
+            </div>
           )}
         </div>
       )}

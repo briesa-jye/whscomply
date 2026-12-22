@@ -968,6 +968,8 @@ Each project has its own induction, built by an Owner or Admin. Choose **Build o
 
 On the **Questions** tab, **Suggest 5 questions** asks the AI to write questions from your slide text. Nothing is added until you choose **Add to the induction**, and you can edit it after. Check each one against your slides. It needs the AI to be switched on for your account.
 
+On the **Details** tab you can ask the worker for things like an emergency contact or medical conditions. They answer after the questions and before the declaration, and the answers are kept with their induction record and shown in the register.
+
 The declaration a worker signs reads: I agree to follow the site rules outlined by your company name, and declare that I have completed this induction. You can change the wording on the **Settings** tab. Write (Builder) where your company name should go.
 
 ## Inducting a worker
