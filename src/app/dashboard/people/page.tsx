@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope } from "@/components/app/DemoStore";
 import { TicketForm } from "@/components/app/forms";
+import { InvitedWorkers } from "@/components/app/WorkerInvites";
 import {
   Avatar,
   btnDark,
@@ -68,11 +69,14 @@ export default function PeoplePage() {
               Licence checks{waiting ? ` (${waiting})` : ""}
             </Link>
             <Link href="/dashboard/people/new" className={btnDark}>
-              <Icon name="plus" className="h-4 w-4" /> Add worker
+              <Icon name="plus" className="h-4 w-4" /> Invite a worker
             </Link>
           </>
         }
       />
+      <div className="mb-4 empty:hidden">
+        <InvitedWorkers />
+      </div>
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-3">
           <label className="flex min-w-[12rem] flex-1 items-center gap-2 rounded-full bg-bg px-3 py-2 text-sm text-ink-soft focus-within:ring-2 focus-within:ring-accent">
