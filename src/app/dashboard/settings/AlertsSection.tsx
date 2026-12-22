@@ -5,7 +5,8 @@ import { ALL, useStore } from "@/components/app/DemoStore";
 import { useAttention } from "@/components/app/useAttention";
 import { Card, CardHead, Field, field, Pill } from "@/components/app/ui";
 import { Toggle } from "@/components/app/AlertChoices";
-import { alertSettingsOf, ALERT_KEYS, ALERT_LABELS, planAlerts } from "@/lib/alerts";
+import { alertSettingsOf, ALERT_KEYS, ALERT_LABELS, EXPIRY_KEYS, planAlerts } from "@/lib/alerts";
+import { STAGE_CHOICES } from "@/lib/expiries";
 import { todayISO } from "@/lib/format";
 import { inductionReminders } from "@/lib/induction";
 import { me, type AlertKey } from "@/lib/data";
@@ -38,9 +39,35 @@ export function AlertsSection() {
     swms: s.swms,
     inductionReminders: inductionReminders({ projects: s.projects, workers: s.workers, records: s.inductions, inductions: s.siteInductions ?? [], today: todayISO(), warnDays: s.settings.warnDays }),
     projectName: (id) => s.projects.find((p) => p.id === id)?.name ?? "a project",
-    warnDays: s.settings.warnDays,
+    plant: s.plant,
+    projects: s.projects,
+    docs: s.docs,
+    chemicals: s.chemicals,
+    carriers: s.env.carriers,
   });
   const setChannel = (key: AlertKey, channel: "email" | "text", v: boolean) => s.setAlerts({ channels: { ...a.channels, [key]: { ...a.channels[key], [channel]: v } } });
+
+  const rows = (title: string, keys: readonly AlertKey[]) => (
+    <div>
+      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b border-line bg-tint/50 px-5 py-2 text-xs font-semibold text-ink-soft">
+        <span>{title}</span>
+        <span className="w-11 text-center">Email</span>
+        <span className="w-11 text-center">Text</span>
+      </div>
+      <ul>
+        {keys.map((k) => (
+          <li key={k} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b border-line px-5 py-4">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{ALERT_LABELS[k].label}</span>
+              <span className="block text-xs text-ink-soft">{ALERT_LABELS[k].sub}</span>
+            </span>
+            <Toggle on={a.channels[k].email} label={`${ALERT_LABELS[k].label} by email`} onChange={(v) => setChannel(k, "email", v)} />
+            <Toggle on={a.channels[k].text} label={`${ALERT_LABELS[k].label} by text`} onChange={(v) => setChannel(k, "text", v)} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 
   return (
     <>
@@ -56,23 +83,29 @@ export function AlertsSection() {
             {mobileBad && <span role="alert" className="mt-1 block text-xs font-semibold">Enter a real mobile number.</span>}
           </Field>
         </div>
-        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b border-line px-5 py-2 text-xs font-semibold text-ink-soft">
-          <span>Reminder (default)</span>
-          <span className="w-11 text-center">Email</span>
-          <span className="w-11 text-center">Text</span>
+        {rows("Documents with an expiry", EXPIRY_KEYS)}
+        {rows("Everything else", ALERT_KEYS.filter((k) => !(EXPIRY_KEYS as readonly AlertKey[]).includes(k)))}
+        <div className="border-b border-line p-5">
+          <p className="text-sm font-semibold">When to remind</p>
+          <p className="mt-1 text-xs text-ink-soft">Days before a document runs out. There is also a notice on the day, and one every week while it stays expired. White cards do not expire, so they are never flagged.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {STAGE_CHOICES.map((d) => {
+              const on = a.stages.includes(d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  // at least one stage stays on, so a document is never left with no warning at all
+                  onClick={() => (on && a.stages.length === 1 ? undefined : s.setAlerts({ stages: on ? a.stages.filter((x) => x !== d) : [...a.stages, d].sort((x, y) => y - x) }))}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${on ? "border-ink bg-ink text-bg" : "border-line bg-surface"}`}
+                >
+                  {d} {d === 1 ? "day" : "days"}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <ul>
-          {ALERT_KEYS.map((k) => (
-            <li key={k} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b border-line px-5 py-4">
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold">{ALERT_LABELS[k].label}</span>
-                <span className="block text-xs text-ink-soft">{ALERT_LABELS[k].sub}</span>
-              </span>
-              <Toggle on={a.channels[k].email} label={`${ALERT_LABELS[k].label} by email`} onChange={(v) => setChannel(k, "email", v)} />
-              <Toggle on={a.channels[k].text} label={`${ALERT_LABELS[k].label} by text`} onChange={(v) => setChannel(k, "text", v)} />
-            </li>
-          ))}
-        </ul>
         <div className="space-y-4 p-5">
           <p className="text-sm font-semibold">Also tell</p>
           <div className="flex items-center gap-4">

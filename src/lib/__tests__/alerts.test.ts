@@ -8,11 +8,12 @@ const worker = (over: Partial<Worker> = {}): Worker => ({ id: "w1", name: "Lena 
 const sub = (over: Partial<Subcontractor> = {}): Subcontractor => ({ id: "s1", name: "Apex Scaffolding", trade: "Scaffolding", contact: "Luca Romano", phone: "0400111222", email: "luca@apex.com.au", projects: [], approved: true, docs: [], ...over });
 const OFF = { email: false, text: false };
 const settings = (over: Partial<AlertInput["settings"]> = {}): AlertInput["settings"] => ({
-  channels: { tickets: OFF, insurances: OFF, actions: OFF, incidents: OFF, swms: OFF, permits: OFF, inductions: OFF, plant: OFF },
+  channels: { tickets: OFF, insurances: OFF, actions: OFF, incidents: OFF, swms: OFF, permits: OFF, inductions: OFF, plant: OFF, plantDocs: OFF, ownDocs: OFF, sds: OFF },
   email: "sam@example.com",
   mobile: "0455000111",
   toWorkers: false,
   toSubs: false,
+  stages: [90, 30, 7],
   ...over,
 });
 const input = (over: Partial<AlertInput> = {}): AlertInput => ({
@@ -26,15 +27,19 @@ const input = (over: Partial<AlertInput> = {}): AlertInput => ({
   swms: [],
   inductionReminders: [],
   projectName: (id) => (id === "p1" ? "Harbour St" : "A project"),
-  warnDays: 30,
+  plant: [],
+  projects: [],
+  docs: [],
+  chemicals: [],
+  carriers: [],
   ...over,
 });
 
 describe("alertSettingsOf", () => {
-  it("sends nothing until it is switched on, and falls back to the account email", () => {
+  it("sends documents by email until someone chooses otherwise, tells workers and subcontractors, and falls back to the account email", () => {
     const a = alertSettingsOf({ company: { name: "N", abn: "", email: "safety@example.com", phone: "" } });
-    expect(a.channels.tickets).toEqual({ email: false, text: false });
-    expect(a).toMatchObject({ email: "safety@example.com", mobile: "", toWorkers: false, toSubs: false });
+    expect(a.channels.tickets).toEqual({ email: true, text: false });
+    expect(a).toMatchObject({ email: "safety@example.com", mobile: "", toWorkers: true, toSubs: true, stages: [90, 30, 7] });
   });
   it("keeps what was saved and fills the rest", () => {
     const a = alertSettingsOf({ company: { name: "N", abn: "", email: "x@y.com", phone: "" }, alerts: { channels: { tickets: { email: true, text: false } } as never, mobile: "0400" } });
@@ -47,11 +52,11 @@ describe("alertSettingsOf", () => {
 describe("planAlerts, to you", () => {
   it("is empty when nothing is switched on", () => expect(planAlerts(input({ attention: [att("ticket", "Lena, White card", -1)] })).messages).toEqual([]));
   it("makes one email listing only the reminders that have email on, soonest first", () => {
-    const p = planAlerts(input({ settings: settings({ channels: { ...settings().channels, tickets: { email: true, text: false } } }), attention: [att("ticket", "B ticket", 5), att("ticket", "A ticket", -2), att("action", "An action", 1)] }));
+    const p = planAlerts(input({ settings: settings({ channels: { ...settings().channels, swms: { email: true, text: false } } }), attention: [att("swms", "B swms", 5), att("swms", "A swms", -2), att("action", "An action", 1)] }));
     expect(p.messages).toHaveLength(1);
     const m = p.messages[0];
     expect(m).toMatchObject({ audience: "you", channel: "email", address: "sam@example.com", count: 2, subject: "Northgate Builders: 2 things need attention" });
-    expect(m.body.indexOf("A ticket")).toBeLessThan(m.body.indexOf("B ticket"));
+    expect(m.body.indexOf("A swms")).toBeLessThan(m.body.indexOf("B swms"));
     expect(m.body).not.toContain("An action");
   });
   it("makes one short text with the first item and how many more", () => {
@@ -76,19 +81,20 @@ describe("planAlerts, to workers", () => {
   const lena = worker({ tickets: [{ id: "t1", kind: "Working at heights", number: "1", expires: addDays(10), verified: true } as never, { id: "t2", kind: "Forklift", number: "2", expires: addDays(400) } as never] });
   it("tells a worker only about their own tickets that are running out, by email and by text", () => {
     const p = planAlerts(input({ settings: ticketsOn, workers: [lena] }));
-    expect(p.messages.map((m) => [m.audience, m.channel, m.address])).toEqual([["worker", "email", "lena@example.com"], ["worker", "text", "0412345678"]]);
-    expect(p.messages[0].body).toContain("Working at heights expires in 10 days");
-    expect(p.messages[0].body).not.toContain("Forklift");
+    expect(p.messages.filter((m) => m.audience === "worker").map((m) => [m.audience, m.channel, m.address])).toEqual([["worker", "email", "lena@example.com"], ["worker", "text", "0412345678"]]);
+    const mine = p.messages.find((m) => m.audience === "worker" && m.channel === "email")!;
+    expect(mine.body).toContain("Working at heights expires in 10 days");
+    expect(mine.body).not.toContain("Forklift");
   });
-  it("does nothing unless workers are switched on", () => expect(planAlerts(input({ settings: { ...ticketsOn, toWorkers: false }, workers: [lena] })).messages).toEqual([]));
+  it("does not tell workers unless that is switched on", () => expect(planAlerts(input({ settings: { ...ticketsOn, toWorkers: false }, workers: [lena] })).messages.filter((m) => m.audience === "worker")).toEqual([]));
   it("lists a worker with no email as skipped, and still texts them", () => {
     const p = planAlerts(input({ settings: ticketsOn, workers: [{ ...lena, email: undefined }] }));
-    expect(p.messages.map((m) => m.channel)).toEqual(["text"]);
+    expect(p.messages.filter((m) => m.audience === "worker").map((m) => m.channel)).toEqual(["text"]);
     expect(p.skipped).toEqual([{ who: "Lena Petrov", channel: "email" }]);
   });
   it("says expired for an expired one", () => {
     const p = planAlerts(input({ settings: ticketsOn, workers: [worker({ tickets: [{ id: "t", kind: "Forklift", number: "1", expires: addDays(-3) } as never] })] }));
-    expect(p.messages[0].body).toContain("Forklift expired 3 days ago");
+    expect(p.messages.find((m) => m.audience === "worker")!.body).toContain("Forklift expired 3 days ago");
   });
 });
 
@@ -98,28 +104,31 @@ describe("planAlerts, to subcontractors", () => {
   const crew = worker({ id: "w9", name: "Kai Anderson", company: "s1", tickets: [{ id: "t", kind: "White card", number: "1", expires: addDays(-1) } as never] });
   it("sends the representative one email with the company's documents and the crew's tickets", () => {
     const p = planAlerts(input({ settings: on, subs: [apex], workers: [crew] }));
-    expect(p.messages).toHaveLength(1);
-    expect(p.messages[0]).toMatchObject({ audience: "subcontractor", channel: "email", address: "luca@apex.com.au", count: 2 });
-    expect(p.messages[0].body).toContain("Public liability insurance expires in 5 days");
-    expect(p.messages[0].body).toContain("Kai Anderson, White card expired 1 day ago");
-    expect(p.messages[0].body).not.toContain("Licence");
-    expect(p.messages[0].body.startsWith("Hi Luca")).toBe(true);
+    const toSub = p.messages.filter((m) => m.audience === "subcontractor");
+    expect(toSub).toHaveLength(1);
+    expect(toSub[0]).toMatchObject({ channel: "email", address: "luca@apex.com.au", count: 2 });
+    expect(toSub[0].body).toContain("Public liability insurance expires in 5 days");
+    expect(toSub[0].body).toContain("Kai Anderson, White card expired 1 day ago");
+    expect(toSub[0].body).not.toContain("Licence");
+    expect(toSub[0].body.startsWith("Hi Luca")).toBe(true);
   });
   it("sends nothing for a subcontractor whose paperwork is fine, or when it is switched off", () => {
-    expect(planAlerts(input({ settings: on, subs: [sub()] })).messages).toEqual([]);
-    expect(planAlerts(input({ settings: { ...on, toSubs: false }, subs: [apex] })).messages).toEqual([]);
+    const toSubs = (x: ReturnType<typeof planAlerts>) => x.messages.filter((m) => m.audience === "subcontractor");
+    expect(toSubs(planAlerts(input({ settings: on, subs: [sub()] })))).toEqual([]);
+    expect(toSubs(planAlerts(input({ settings: { ...on, toSubs: false }, subs: [apex] })))).toEqual([]);
   });
 });
 
 describe("the defaults", () => {
   const base = { company: { name: "N", abn: "", email: "x@y.com", phone: "" } };
-  it("send SWMS and permit sign-offs by text, inductions and plant by email, and nothing else", () => {
+  it("send SWMS and permit sign-offs by text, inductions, plant and every document with an expiry by email, and not actions or incidents", () => {
     const c = alertSettingsOf(base).channels;
     expect(c.swms).toEqual({ email: false, text: true });
     expect(c.permits).toEqual({ email: false, text: true });
     expect(c.inductions).toEqual({ email: true, text: false });
     expect(c.plant).toEqual({ email: true, text: false });
-    for (const k of ["tickets", "insurances", "actions", "incidents"] as const) expect(c[k]).toEqual({ email: false, text: false });
+    for (const k of ["tickets", "insurances", "plantDocs", "ownDocs", "sds"] as const) expect(c[k]).toEqual({ email: true, text: false });
+    for (const k of ["actions", "incidents"] as const) expect(c[k]).toEqual({ email: false, text: false });
   });
   it("let what was saved win over the default", () => {
     const c = alertSettingsOf({ ...base, alerts: { channels: { swms: { email: true, text: true } } as never } }).channels;
@@ -176,3 +185,46 @@ describe("SWMS, permits, inductions and plant", () => {
     expect(p.messages.filter((m) => m.audience === "subcontractor")).toHaveLength(1);
   });
 });
+
+describe("documents with an expiry", () => {
+  const defaults = alertSettingsOf({ company: { name: "N", abn: "", email: "sam@example.com", phone: "" } });
+  const apex = sub({ docs: [{ id: "d1", kind: "Public liability insurance", expires: addDays(25) }] });
+  const onboarding = { status: "Approved" as const, ownerId: "s1", submittedAt: "", submittedBy: "", operator: "", onSiteFrom: "", docs: [{ id: "pd1", kind: "Registration", expires: addDays(6), verified: true }], inspection: [] };
+  const crane = { id: "pl1", name: "Franna crane", projectId: "p1", status: "In service" as const, ownerId: "s1", onboarding };
+  const projects = [{ id: "p1", name: "Harbour St" }];
+  const both = (over: Partial<AlertInput> = {}) => planAlerts(input({ settings: defaults, subs: [apex], plant: [crane], projects, ...over }));
+  it("tells the builder about every subcontractor document, plant documents included, by email unless chosen otherwise", () => {
+    const m = both().messages.find((x) => x.audience === "you")!;
+    expect(m.channel).toBe("email");
+    expect(m.body).toContain("Apex Scaffolding, Public liability insurance expires in 25 days");
+    expect(m.body).toContain("Franna crane (Apex Scaffolding), Registration expires in 6 days");
+  });
+  it("follows the builder's channel for each kind of document", () => {
+    const text = { ...defaults, mobile: "0455000111", channels: { ...defaults.channels, plantDocs: { email: false, text: true } } };
+    const p = both({ settings: text }).messages.filter((x) => x.audience === "you");
+    expect(p.find((x) => x.channel === "text")!.body).toContain("Franna crane");
+    expect(p.find((x) => x.channel === "email")!.body).not.toContain("Franna crane");
+  });
+  it("leaves out plant that is off site", () => {
+    const m = both({ plant: [{ ...crane, status: "Off site" as const }] }).messages.find((x) => x.audience === "you")!;
+    expect(m.body).not.toContain("Franna crane");
+  });
+  it("tells the subcontractor's representative about their own documents and plant, by default", () => {
+    const m = both().messages.find((x) => x.audience === "subcontractor")!;
+    expect(m).toMatchObject({ channel: "email", address: "luca@apex.com.au" });
+    expect(m.body).toContain("Public liability insurance expires in 25 days");
+    expect(m.body).toContain("Franna crane, Registration expires in 6 days");
+  });
+  it("lets the representative choose text for plant documents", () => {
+    const s = sub({ docs: apex.docs, alertPrefs: { plantDocs: { email: false, text: true } } });
+    const p = both({ subs: [s] }).messages.filter((x) => x.audience === "subcontractor");
+    expect(p.find((x) => x.channel === "text")!.body).toContain("Registration");
+    expect(p.find((x) => x.channel === "email")!.body).not.toContain("Registration");
+  });
+  it("repeats nothing it has said: an expired document is one line", () => {
+    const m = both({ subs: [sub({ docs: [{ id: "d", kind: "Workers' compensation", expires: addDays(-9) }] })] }).messages.find((x) => x.audience === "you")!;
+    expect(m.body.match(/Workers' compensation/g)).toHaveLength(1);
+    expect(m.body).toContain("expired 9 days ago (1 week expired)");
+  });
+});
+

@@ -6,35 +6,43 @@
  * Three audiences, each only if switched on:
  *  - you: a digest of what is in the bell, for each reminder you chose email or text for
  *  - each worker: their own tickets and licences that are expiring or expired, SWMS they have to sign and site inductions to do again
- *  - each subcontractor's representative: the company's documents, and its crew's tickets, SWMS and inductions
+ *  - each subcontractor's representative: the company's documents and plant documents, and its crew's tickets, SWMS and inductions
+ *
+ * Every document with an expiry is covered (see `expiries.ts`), at the stages the user set, on the day, and weekly while expired.
+ * The builder is told about all of them, subcontractors' documents and the documents of their plant that is working on site included.
  *
  * The builder sets the default channels. A worker or a subcontractor can choose their own (`alertPrefs`), and whatever they have
  * not chosen follows the default.
  */
 import type { Attention } from "./attention";
 import { fmtDate } from "./format";
-import { hrwReminder } from "./hrw-worker";
-import { daysUntil, expiryOf, type AlertKey, type AlertPrefs, type AlertSettings, type Settings, type Subcontractor, type Swms, type Ticket, type Worker } from "./data";
+import { daysUntil, type AlertKey, type AlertPrefs, type AlertSettings, type Chemical, type Doc, type Plant, type Settings, type Subcontractor, type Swms, type Worker } from "./data";
+import { DEFAULT_STAGES, expiringItems, stageText, whenText, type ExpiringItem } from "./expiries";
+import type { Cover } from "./projects";
 import type { InductionReminder } from "./induction";
 
 export type Channel = "email" | "text";
-export const ALERT_KEYS: AlertKey[] = ["tickets", "insurances", "actions", "incidents", "swms", "permits", "inductions", "plant"];
+export const ALERT_KEYS: AlertKey[] = ["tickets", "insurances", "plantDocs", "ownDocs", "sds", "actions", "incidents", "swms", "permits", "inductions", "plant"];
 
-/** What each reminder does until someone changes it: SWMS and permit sign-offs by text, inductions and plant by email. Nothing else is sent. */
+/** What each reminder does until someone changes it: documents with an expiry and inductions and plant by email, SWMS and permit sign-offs by text. Actions and incidents are not sent. */
 export const DEFAULT_CHANNELS: Record<AlertKey, { email: boolean; text: boolean }> = {
-  tickets: { email: false, text: false },
-  insurances: { email: false, text: false },
+  tickets: { email: true, text: false },
+  insurances: { email: true, text: false },
   actions: { email: false, text: false },
   incidents: { email: false, text: false },
   swms: { email: false, text: true },
   permits: { email: false, text: true },
   inductions: { email: true, text: false },
   plant: { email: true, text: false },
+  // every document with an expiry goes by email, unless the person chooses otherwise
+  plantDocs: { email: true, text: false },
+  ownDocs: { email: true, text: false },
+  sds: { email: true, text: false },
 };
 
 /** How each reminder is named on screen. */
 export const ALERT_LABELS: Record<AlertKey, { label: string; sub: string }> = {
-  tickets: { label: "Tickets and licences", sub: "White cards and high risk work licences nearing expiry" },
+  tickets: { label: "Tickets and licences", sub: "Tickets, cards and high risk work licences nearing expiry (white cards do not expire)" },
   insurances: { label: "Subcontractor documents", sub: "Insurances, WorkCover and licences nearing expiry" },
   actions: { label: "Corrective actions", sub: "Actions that are overdue or due this week" },
   incidents: { label: "Open incidents and site alerts", sub: "Incidents that have not been closed out" },
@@ -42,11 +50,16 @@ export const ALERT_LABELS: Record<AlertKey, { label: string; sub: string }> = {
   permits: { label: "Permit sign-offs", sub: "Permits to approve, and permits still open after they expired" },
   inductions: { label: "Site inductions", sub: "Inductions to do again, ran out or running out" },
   plant: { label: "Plant", sub: "Plant to review, out of service, or due for service, tag and test" },
+  plantDocs: { label: "Plant documents", sub: "Registration, insurance and certificates of plant working on site" },
+  ownDocs: { label: "Your own insurances and reviews", sub: "Project insurances, and policies and procedures due for review" },
+  sds: { label: "Safety data sheets", sub: "Sheets of chemicals in use that are expiring or out of date" },
 };
 
 /** Which reminders a worker, and which a subcontractor's representative, can choose for themselves. */
 export const WORKER_KEYS = ["tickets", "swms", "inductions"] as const satisfies readonly AlertKey[];
-export const SUB_KEYS = ["insurances", "tickets", "swms", "inductions"] as const satisfies readonly AlertKey[];
+export const SUB_KEYS = ["insurances", "plantDocs", "tickets", "swms", "inductions"] as const satisfies readonly AlertKey[];
+/** The reminders about a document with an expiry. These are listed together in settings, under what expires. */
+export const EXPIRY_KEYS = ["tickets", "insurances", "plantDocs", "ownDocs", "sds"] as const satisfies readonly AlertKey[];
 
 /** A person's channels for a reminder: their own choice, or else the builder's default. */
 export const channelsFor = (defaults: AlertSettings["channels"], prefs: AlertPrefs | undefined, key: AlertKey) => prefs?.[key] ?? defaults[key];
@@ -59,8 +72,10 @@ export function alertSettingsOf(settings: Pick<Settings, "alerts" | "company" | 
     channels,
     email: a.email ?? settings.user?.email ?? settings.company.email ?? "",
     mobile: a.mobile ?? "",
-    toWorkers: !!a.toWorkers,
-    toSubs: !!a.toSubs,
+    // telling workers and subcontractors about their own documents is a requirement, so it is on until someone switches it off
+    toWorkers: a.toWorkers ?? true,
+    toSubs: a.toSubs ?? true,
+    stages: a.stages?.length ? a.stages : DEFAULT_STAGES,
   };
 }
 
@@ -97,22 +112,14 @@ export type AlertInput = {
   swms: Pick<Swms, "id" | "title" | "projectId" | "status" | "required" | "signed">[];
   inductionReminders: InductionReminder[];
   projectName: (projectId: string) => string;
-  warnDays: number;
+  plant: Pick<Plant, "id" | "name" | "projectId" | "status" | "ownerId" | "onboarding">[];
+  projects: { id: string; name: string; closedAt?: string; details?: { publicLiability?: Cover; contractWorks?: Cover; workersComp?: Cover } }[];
+  docs: Pick<Doc, "id" | "projectId" | "title" | "reviewDue">[];
+  chemicals: Pick<Chemical, "id" | "name" | "projectId" | "status" | "sdsDate" | "sdsExpiry" | "onboarding" | "ownerId">[];
+  carriers: { subId: string; eplNo: string; eplExpires: string | null }[];
 };
 
 const KIND_KEY: Partial<Record<Attention["kind"], AlertKey>> = { ticket: "tickets", insurance: "insurances", action: "actions", incident: "incidents", swms: "swms", permit: "permits", induction: "inductions", plant: "plant" };
-
-type Expiring = { label: string; days: number; expired: boolean };
-
-/** A ticket that is expiring or has expired, by the same rules as the bell: licences and cards on their own reminder stages. */
-function expiring(t: Pick<Ticket, "kind" | "expires">, warnDays: number): Expiring | null {
-  if (!t.expires) return null;
-  const hrw = hrwReminder(t);
-  const state = hrw ? (hrw.expired ? "expired" : hrw.band ? "soon" : "valid") : expiryOf(t.expires, warnDays);
-  if (state !== "soon" && state !== "expired") return null;
-  const days = daysUntil(t.expires);
-  return { label: days < 0 ? `expired ${-days} ${-days === 1 ? "day" : "days"} ago` : days === 0 ? "expires today" : `expires in ${days} ${days === 1 ? "day" : "days"}, on ${fmtDate(t.expires)}`, days, expired: days < 0 };
-}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -154,17 +161,21 @@ export function planAlerts(i: AlertInput): AlertPlan {
   const bellOn = (key: AlertKey) => (key in i.notify ? i.notify[key as keyof Settings["notify"]] : true);
   const add = (m: Omit<PlannedMessage, "blocked">) => messages.push(m.address ? m : { ...m, blocked: m.channel === "email" ? "No email address yet" : "No mobile yet" });
   const subject = (m: { subject: string }) => m.subject && `${i.company}: ${m.subject}`;
+  const expiring = expiringItems({ ...i, stages: i.settings.stages });
+  const docLine = (x: ExpiringItem, owned = false): Line => ({ text: `${owned ? x.what : x.title} ${whenText(x.days, x.expires, fmtDate)} (${stageText(x.stage)})`, days: x.days });
 
   // you: what is in the bell, for each reminder you chose this channel for
   for (const c of channels) {
+    // documents come from the expiry list; the bell's own ticket and insurance items are left out so nothing is said twice
     const items = i.attention.filter((a) => {
       const key = KIND_KEY[a.kind];
-      return key && bellOn(key) && i.settings.channels[key][c];
+      return key && bellOn(key) && i.settings.channels[key][c] && !((a.kind === "ticket" || a.kind === "insurance") && a.id !== "licence-checks");
     });
-    if (!items.length) continue;
-    const lines = items.map((a) => ({ text: `${a.title}: ${a.where}. ${a.due}`, days: a.rank }));
+    const docs = expiring.filter((x) => bellOn(x.key) && i.settings.channels[x.key][c]);
+    if (!items.length && !docs.length) continue;
+    const lines = [...items.map((a) => ({ text: `${a.title}: ${a.where}. ${a.due}`, days: a.rank })), ...docs.map((x) => docLine(x))];
     const m = compose(c, i.company, lines, `Hi ${i.yourName.split(" ")[0] || "there"}, these need attention:`);
-    add({ id: `you-${c}`, audience: "you", channel: c, toName: i.yourName, address: (c === "email" ? i.settings.email : i.settings.mobile).trim(), ...m, subject: subject(m), count: items.length });
+    add({ id: `you-${c}`, audience: "you", channel: c, toName: i.yourName, address: (c === "email" ? i.settings.email : i.settings.mobile).trim(), ...m, subject: subject(m), count: lines.length });
   }
 
   // each worker: their own tickets, SWMS to sign and inductions to do again, each on the channels they chose (or the default)
@@ -174,11 +185,7 @@ export function planAlerts(i: AlertInput): AlertPlan {
         const lines: Line[] = [];
         for (const key of WORKER_KEYS) {
           if (!bellOn(key) || !channelsFor(i.settings.channels, w.alertPrefs, key)[c]) continue;
-          if (key === "tickets")
-            for (const t of w.tickets) {
-              const e = expiring(t, i.warnDays);
-              if (e) lines.push({ text: `${t.kind} ${e.label}`, days: e.days });
-            }
+          if (key === "tickets") for (const x of expiring.filter((e) => e.key === "tickets" && e.workerId === w.id)) lines.push(docLine(x, true));
           else lines.push(...workerLines(i, w, key));
         }
         if (!lines.length) continue;
@@ -199,17 +206,8 @@ export function planAlerts(i: AlertInput): AlertPlan {
         const lines: Line[] = [];
         for (const key of SUB_KEYS) {
           if (!bellOn(key) || !channelsFor(i.settings.channels, s.alertPrefs, key)[c]) continue;
-          if (key === "insurances")
-            for (const d of s.docs) {
-              const e = expiring({ kind: d.kind, expires: d.expires }, i.warnDays);
-              if (e) lines.push({ text: `${d.kind} ${e.label}`, days: e.days });
-            }
-          else if (key === "tickets")
-            for (const w of crew)
-              for (const t of w.tickets) {
-                const e = expiring(t, i.warnDays);
-                if (e) lines.push({ text: `${w.name}, ${t.kind} ${e.label}`, days: e.days });
-              }
+          if (key === "insurances" || key === "plantDocs") for (const x of expiring.filter((e) => e.key === key && e.subId === s.id)) lines.push(docLine(x, true));
+          else if (key === "tickets") for (const x of expiring.filter((e) => e.key === "tickets" && e.subId === s.id)) lines.push(docLine(x));
           else if (key === "swms" || key === "inductions") for (const w of crew) for (const l of workerLines(i, w, key)) lines.push({ ...l, text: `${w.name}: ${l.text}` });
         }
         if (!lines.length) continue;

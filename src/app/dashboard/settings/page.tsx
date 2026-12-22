@@ -40,7 +40,7 @@ const NOTIFY: { key: keyof Settings["notify"]; label: string; sub: string }[] =
     {
       key: "tickets",
       label: "Tickets and licences",
-      sub: "White cards and high risk work licences nearing expiry",
+      sub: "Tickets, cards and high risk work licences nearing expiry (white cards do not expire)",
     },
     {
       key: "insurances",
