@@ -8,7 +8,7 @@ import { prepareImage } from "@/lib/files";
 import { saveAttachment } from "@/lib/files";
 import type { Attachment } from "@/lib/files";
 import { AttachField } from "@/components/app/Attachments";
-import { subCapReason, workerCapReason } from "@/lib/usage";
+import { workerCapReason } from "@/lib/usage";
 import { LocationField } from "@/components/app/LocationField";
 import { Select } from "@/components/app/Select";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -1484,70 +1484,6 @@ export function TicketForm({
         </Field>
         <div className="sm:col-span-2">
           <Actions onClose={onClose} submit="Save ticket" />
-        </div>
-      </form>
-    </Shell>
-  );
-}
-
-export function SubForm({ onClose }: { onClose: () => void }) {
-  const store = useScope();
-  const { addSub, scopeId, all, projects: every } = store;
-  const [full, setFull] = useState<string | null>(null);
-  const projects = every.filter((p) => !p.closedAt);
-  return (
-    <Shell
-      title="Add a subcontractor"
-      sub="They get an invitation to each project. They join when they sign up with this email and accept"
-      onClose={onClose}
-    >
-      <form
-        onSubmit={(e) => {
-          const g = fd(e);
-          const reason = subCapReason(store, projects.filter((x) => g(`p-${x.id}`) === "on").map((x) => x.id));
-          if (reason) return setFull(reason);
-          addSub({
-            name: g("name"),
-            trade: g("trade"),
-            contact: g("contact"),
-            phone: g("phone"),
-            email: g("email"),
-            projects: projects
-              .filter((p) => g(`p-${p.id}`) === "on")
-              .map((p) => p.id),
-          });
-          onClose();
-        }}
-        className="grid gap-4 sm:grid-cols-2"
-      >
-        {full && (
-          <p role="alert" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-sm sm:col-span-2">
-            {full}
-          </p>
-        )}
-        <Field label="Business name">
-          <input name="name" required className={field} />
-        </Field>
-        <Field label="Trade">
-          <input name="trade" required className={field} />
-        </Field>
-        <Field label="Contact">
-          <input name="contact" required className={field} />
-        </Field>
-        <Field label="Phone" hint="optional">
-          <input name="phone" className={field} />
-        </Field>
-        <Field label="Email" hint="they sign up with this">
-          <input name="email" type="email" required className={field} />
-        </Field>
-        <fieldset className="sm:col-span-2">
-          <legend className="text-sm font-medium">Invite to</legend>
-          <div className="mt-2">
-            <MultiSelect label="Invite to projects" noun="project" prefix="p-" placeholder="Search projects" options={projects.map((p) => ({ id: p.id, label: p.name }))} defaultSelected={all ? [] : [scopeId]} />
-          </div>
-        </fieldset>
-        <div className="sm:col-span-2">
-          <Actions onClose={onClose} submit="Add subcontractor" />
         </div>
       </form>
     </Shell>
