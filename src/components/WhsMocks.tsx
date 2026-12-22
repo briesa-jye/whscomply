@@ -27,7 +27,7 @@ const MENU: { label?: string; items: [string, IconName][] }[] = [
   {
     label: "Personnel",
     items: [
-      ["Workers and tickets", "id"],
+      ["Personnel", "id"],
       ["Timesheets", "clock"],
       ["Subcontractors", "store"],
     ],
@@ -45,7 +45,7 @@ const MENU: { label?: string; items: [string, IconName][] }[] = [
 const ACTIVE: Record<string, string> = {
   sites: "Dashboard",
   swms: "SWMS",
-  people: "Workers and tickets",
+  people: "Personnel",
   incidents: "Incidents",
   audit: "Dashboard",
 };

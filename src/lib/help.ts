@@ -308,7 +308,7 @@ Editing a load saves a new revision and keeps the old one. A verified load goes 
 The menu on the left holds every module, in groups:
 - **Dashboard** at the top.
 - **Project management**: projects, the programme, site diary, drawings, RFIs, defects, photos and site notices. Open a project for its own dashboard, with **Site access** (induction approvals, worker sign in and out, and visitors) and **Details** beside it.
-- **Personnel**: workers and tickets, the training matrix and subcontractors.
+- **Personnel**: your workers and your subcontractors' workers, the training matrix, timesheets and subcontractors.
 - **Site safety**: SWMS, permits to work, the risk register, inspections, incidents, actions and emergency management.
 - **Meetings**: pre-starts, toolbox talks and WHS meetings.
 - **Plant and equipment**: the plant register.
@@ -917,9 +917,12 @@ Choose **Record drill or check** for evacuation drills, warden checks, first aid
     category: "People",
     icon: "id",
     summary: "Keep every white card and licence on file, with expiry alerts.",
-    open: { href: "/dashboard/people", label: "Open workers" },
-    body: `## Invite a worker
-Choose **Invite a worker**. Enter their mobile, their email or both, choose their employer (your own staff or a subcontractor) and the projects they work on, then **Create invite**. The worker opens the link on their phone, puts in their own name and role, then their white card and licences: see **Worker onboarding**. WHSCOMPLY does not send the text itself yet: **Text it to them** opens your phone's messages with the invite ready, **Email it to them** opens your mail app with the invite written. Or use **Copy link**. Invites waiting for a worker show under **Invited** on the workers page, where you can send the link again or cancel it.
+    open: { href: "/dashboard/people", label: "Open Personnel" },
+    body: `## Whose workers
+**Personnel** lists everyone who works on your sites. Choose **Everyone**, **Our workers** or **Subcontractors**, and under Subcontractors pick one company if you like. Search by name, trade or company, or show only those who need attention or are on site. A subcontractor's own page lists all of their workers too, on every project, under **Their workers**.
+
+## Invite a worker
+Choose **Invite a worker**. Enter their mobile, their email or both, choose their employer (your own staff or a subcontractor) and the projects they work on, then **Create invite**. The worker opens the link on their phone, puts in their own name and role, then their white card and licences: see **Worker onboarding**. WHSCOMPLY does not send the text itself yet: **Text it to them** opens your phone's messages with the invite ready, **Email it to them** opens your mail app with the invite written. Or use **Copy link**. Invites waiting for a worker show under **Invited** on the Personnel page, where you can send the link again or cancel it.
 
 ## Add a worker by hand
 If you would rather enter someone's details yourself, choose **Add a worker by hand instead** on the invite page. Enter their name, mobile and role, and their onboarding starts straight away for you to fill in from their cards.
@@ -936,9 +939,9 @@ Tickets that expire within your warning window show as expiring, and expired one
     category: "People",
     icon: "id",
     summary: "Every worker puts their white card and the licences their role needs on file, with a photo of each.",
-    open: { href: "/dashboard/people", label: "Open workers" },
+    open: { href: "/dashboard/people", label: "Open Personnel" },
     body: `## Who adds workers
-You add your own staff and any subcontractor's workers from **Workers and tickets**. A subcontractor adds its own crew from **My crew** in its portal. Either way you only enter a name, a mobile and a role.
+You add your own staff and any subcontractor's workers from **Personnel**, or from the subcontractor's own page. A subcontractor adds its own crew from **My crew** in its portal. Either way you only enter a name, a mobile and a role.
 
 ## What the worker is asked for
 The role decides it. Everyone needs a **white card**. A rigger also needs a rigging licence at basic rigging (RB) or higher, a scaffolder a scaffolding licence at basic scaffolding (SB) or higher, and a crane operator a crane licence with the crane class they hold. Dogging, EWP, forklift, electrical and plumbing roles each need their licence. Every card needs its number, an expiry date (not the white card) and a photo, and licences with classes need the class ticked.
@@ -992,7 +995,7 @@ A worker has to redo the induction when a new version asks everyone to, or when 
     summary: "Check their paperwork before they start, and keep it current.",
     open: { href: "/dashboard/subcontractors", label: "Open subcontractors" },
     body: `## The subcontractors list
-Each subcontractor shows how they stand (**Approved**, **Pending** or **Paperwork lapsed**), what needs attention, how many workers they have and the projects they are on. Open one to see their documents, prequalification, projects and approval.
+Each subcontractor shows how they stand (**Approved**, **Pending** or **Paperwork lapsed**), what needs attention, how many workers they have and the projects they are on. Open one to see their documents, prequalification, projects and approval, and under **Their workers** everyone they have, with tickets. **All subcontractor workers** on the list opens every company's workers together in Personnel.
 
 ## Sending an invitation
 Each project invitation shows on the subcontractor's page. **Email it** opens your mail app with the invitation written to their representative, at the email you entered. Or choose **Copy invite link** and send it yourself.

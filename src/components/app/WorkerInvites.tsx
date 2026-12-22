@@ -193,7 +193,7 @@ export function WorkerInviteForm({ mode, backHref, manualHref }: { mode: "builde
 export function InvitedWorkers({ company }: { company?: string }) {
   const s = useScope();
   const name = useCompanyName();
-  const mine = (s.workerInvites ?? []).filter((i) => inviteIsOpen(i) && (company ? i.company === company : true));
+  const mine = (s.workerInvites ?? []).filter((i) => inviteIsOpen(i) && (company === "subs" ? i.company !== "own" : company ? i.company === company : true));
   if (mine.length === 0) return null;
   return (
     <Card>

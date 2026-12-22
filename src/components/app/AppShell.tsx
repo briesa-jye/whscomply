@@ -47,7 +47,7 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
   {
     label: "Personnel",
     items: [
-      { href: "/dashboard/people", label: "Workers and tickets", icon: "id" },
+      { href: "/dashboard/people", label: "Personnel", icon: "id" },
       { href: "/dashboard/training", label: "Training matrix", icon: "list" },
       { href: "/dashboard/timesheets", label: "Timesheets", icon: "clock" },
       {

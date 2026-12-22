@@ -16,7 +16,7 @@ export default function AddWorkerPage() {
   return (
     <>
       <Link href="/dashboard/people" className="mb-3 inline-block text-xs font-semibold underline">
-        Back to workers
+        Back to Personnel
       </Link>
       {manual ? (
         <>
