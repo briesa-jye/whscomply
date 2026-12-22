@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useScope, useStore } from "@/components/app/DemoStore";
-import { SubForm } from "@/components/app/forms";
 import { btnDark, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
 import { passportFor } from "@/lib/passport";
 import { subOverview } from "@/lib/sub-overview";
@@ -15,7 +13,6 @@ const SHOWN = 3;
 export default function SubsPage() {
   const s = useScope();
   const all = useStore();
-  const [adding, setAdding] = useState(false);
 
   return (
     <>
@@ -23,9 +20,9 @@ export default function SubsPage() {
         title="Subcontractors"
         sub="Prequalify before they start and keep their insurances and licences current. Only approved subcontractors should be on site. Open one to see their documents and projects."
         actions={
-          <button type="button" onClick={() => setAdding(true)} className={btnDark}>
+          <Link href="/dashboard/subcontractors/new" className={btnDark}>
             <Icon name="plus" className="h-4 w-4" /> Add subcontractor
-          </button>
+          </Link>
         }
       />
       {s.subsIn.length === 0 ? (
@@ -82,7 +79,6 @@ export default function SubsPage() {
           </ul>
         </Card>
       )}
-      {adding && <SubForm onClose={() => setAdding(false)} />}
     </>
   );
 }
