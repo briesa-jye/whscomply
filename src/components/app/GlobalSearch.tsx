@@ -193,10 +193,10 @@ const PAGES: { title: string; href: string; icon: IconName; words: string }[] =
       words: "evacuation drill assembly point warden hospital",
     },
     {
-      title: "Workers and tickets",
+      title: "Personnel",
       href: "/dashboard/people",
       icon: "id",
-      words: "white card licence expiry crew",
+      words: "workers and tickets white card licence expiry crew subcontractor workers",
     },
     {
       title: "Site access",

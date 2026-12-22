@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { useScope, useStore } from "@/components/app/DemoStore";
-import { btnDark, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
+import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
 import { passportFor } from "@/lib/passport";
 import { subOverview } from "@/lib/sub-overview";
 
@@ -20,9 +20,14 @@ export default function SubsPage() {
         title="Subcontractors"
         sub="Prequalify before they start and keep their insurances and licences current. Only approved subcontractors should be on site. Open one to see their documents and projects."
         actions={
-          <Link href="/dashboard/subcontractors/new" className={btnDark}>
-            <Icon name="plus" className="h-4 w-4" /> Add subcontractor
-          </Link>
+          <>
+            <Link href="/dashboard/people?view=subs" className={btnLight}>
+              All subcontractor workers
+            </Link>
+            <Link href="/dashboard/subcontractors/new" className={btnDark}>
+              <Icon name="plus" className="h-4 w-4" /> Add subcontractor
+            </Link>
+          </>
         }
       />
       {s.subsIn.length === 0 ? (

@@ -11,6 +11,8 @@ import { subCapReason } from "@/lib/usage";
 import { Icon } from "@/components/Icons";
 import { useScope, useStore } from "@/components/app/DemoStore";
 import { DocForm } from "@/components/app/forms";
+import { WorkerDirectory } from "@/components/app/WorkerDirectory";
+import { InvitedWorkers } from "@/components/app/WorkerInvites";
 import { btnLight, Card, PageHeading, Pill } from "@/components/app/ui";
 import { daysUntil, expiryOf, type Subcontractor } from "@/lib/data";
 import { prequalOf } from "@/lib/sub-overview";
@@ -42,14 +44,15 @@ export default function SubDetailPage() {
   // what this builder adds for every subcontractor, which has to be supplied before approval
   const unmet = (y: Subcontractor) => subRequirementBlockers(requirementsFor(all.settings.requirements, "subcontractor"), y).length > 0;
   const lapsed = x.docs.some((d) => expiryOf(d.expires, 0) === "expired");
-  const crew = s.workers.filter((w) => w.company === x.id).length;
+  const workers = s.workers.filter((w) => w.company === x.id);
+  const crew = workers.length;
   const prequal = prequalOf(x);
   const prequalDone = prequal.filter((q) => q.done).length;
   const ready = prequalDone === prequal.length;
   return (
     <>
       {back}
-      <PageHeading title="Subcontractor" sub="Documents, prequalification, projects and approval." />
+      <PageHeading title="Subcontractor" sub="Documents, prequalification, projects, approval and their workers." />
       <div className="max-w-3xl">
               <Card>
                 <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
@@ -326,6 +329,21 @@ export default function SubDetailPage() {
                   </button>
                 </div>
               </Card>
+              <section className="mt-6 space-y-3" aria-labelledby="sub-workers">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2 id="sub-workers" className="font-display text-lg font-extrabold tracking-tight">
+                      Their workers ({crew})
+                    </h2>
+                    <p className="text-xs text-ink-soft">Everyone {x.name} has on the books, on every project.</p>
+                  </div>
+                  <Link href={`/dashboard/people?sub=${x.id}`} className="text-xs font-semibold underline">
+                    Open in Personnel
+                  </Link>
+                </div>
+                <InvitedWorkers company={x.id} />
+                <WorkerDirectory workers={workers} showCompany={false} emptyBody="Add their workers with the Add worker button above." />
+              </section>
       </div>
       {docFor && <DocForm name={docFor.name} onClose={() => setDocFor(null)} onSave={(d) => s.addDoc(docFor.id, d)} />}
     </>

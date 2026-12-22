@@ -36,7 +36,7 @@ const GROUPS: { label: string; blurb: string; tools: Tool[] }[] = [
       {
         name: "Ticket and licence scanner",
         body: "Photograph a white card or licence. It reads the type, number and expiry, and warns you if the name on it does not match the worker.",
-        where: "Workers and tickets",
+        where: "Personnel",
         href: "/dashboard/people",
         icon: "id",
       },

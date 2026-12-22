@@ -2440,15 +2440,15 @@
  ],
  "workers-tickets": [
   {
-   "title": "Start: Add worker",
-   "text": "Go to Workers and tickets, then press Add worker. On a phone, open Workers and tickets from More.",
+   "title": "Open Personnel",
+   "text": "Go to Personnel. On a phone, open Personnel from More.",
    "desktop": {
     "src": "/help/workers-tickets-1-desktop.webp",
     "width": 1280,
     "height": 800,
     "marks": [
      {
-      "say": "Open Workers and tickets in the menu",
+      "say": "Open Personnel in the menu",
       "box": [
        0.0094,
        0.8752,
@@ -2457,12 +2457,12 @@
       ]
      },
      {
-      "say": "Press Add worker",
+      "say": "Add someone",
       "box": [
-       0.8634,
-       0.1463,
-       0.1015,
-       0.045
+       0.3557,
+       0.2113,
+       0.1183,
+       0.0475
       ]
      }
     ]
@@ -2473,11 +2473,11 @@
     "height": 720,
     "marks": [
      {
-      "say": "Press Add worker",
+      "say": "Add someone",
       "box": [
        0.041,
        0.1653,
-       0.9179,
+       0.4399,
        0.0611
       ]
      }
@@ -2485,47 +2485,38 @@
    }
   },
   {
-   "title": "Enter the worker",
-   "text": "Name, mobile and role. The role decides which licences are asked for.",
+   "title": "Choose whose workers",
+   "text": "Everyone, your own, or your subcontractors'. Under Subcontractors you can pick one company.",
    "desktop": {
     "src": "/help/workers-tickets-2-desktop.webp",
     "width": 1280,
     "height": 800,
     "marks": [
      {
-      "say": "Their name",
+      "say": "Your own people",
       "box": [
-       0.2422,
-       0.3813,
-       0.3469,
-       0.0825
+       0.32,
+       0.3088,
+       0.0869,
+       0.03
       ]
      },
      {
-      "say": "Where their onboarding link goes",
+      "say": "Their crews",
       "box": [
-       0.6016,
-       0.3813,
-       0.3469,
-       0.0825
+       0.4116,
+       0.3088,
+       0.1038,
+       0.03
       ]
      },
      {
-      "say": "Decides the licences asked for",
+      "say": "Pick one company",
       "box": [
-       0.2422,
-       0.4838,
-       0.7063,
-       0.0825
-      ]
-     },
-     {
-      "say": "Direct or subcontractor",
-      "box": [
-       0.2422,
-       0.5863,
-       0.7063,
-       0.0825
+       0.5248,
+       0.3,
+       0.175,
+       0.0475
       ]
      }
     ]
@@ -2536,59 +2527,77 @@
     "height": 720,
     "marks": [
      {
-      "say": "Their name",
+      "say": "Your own people",
       "box": [
-       0.0949,
-       0.3308,
-       0.8103,
-       0.1012
+       0.3607,
+       0.2667,
+       0.2954,
+       0.0556
       ]
      },
      {
-      "say": "Where their onboarding link goes",
+      "say": "Their crews",
       "box": [
-       0.0949,
-       0.4542,
-       0.8103,
-       0.1012
+       0.0744,
+       0.3306,
+       0.3508,
+       0.0556
       ]
      },
      {
-      "say": "Decides the licences asked for",
+      "say": "Pick one company",
       "box": [
-       0.0949,
-       0.5776,
-       0.8103,
-       0.0972
-      ]
-     },
-     {
-      "say": "Direct or subcontractor",
-      "box": [
-       0.0949,
-       0.697,
-       0.8103,
-       0.0972
+       0.0744,
+       0.4028,
+       0.5744,
+       0.0528
       ]
      }
     ]
    }
   },
   {
-   "title": "Add them and start onboarding",
-   "text": "The worker, or you, then puts in the white card and the licences the role needs, with a photo of each.",
+   "title": "Invite a worker",
+   "text": "Put in their mobile or email and who they work for. They add their own name, role and cards.",
    "desktop": {
     "src": "/help/workers-tickets-3-desktop.webp",
     "width": 1280,
     "height": 800,
     "marks": [
      {
-      "say": "Press Add worker and start onboarding",
+      "say": "Their mobile",
       "box": [
-       0.7719,
-       0.9613,
-       0.193,
-       0.0387
+       0.2422,
+       0.3813,
+       0.3469,
+       0.0825
+      ]
+     },
+     {
+      "say": "Or their email",
+      "box": [
+       0.6016,
+       0.3813,
+       0.3469,
+       0.0825
+      ]
+     },
+     {
+      "say": "Direct or subcontractor",
+      "box": [
+       0.2422,
+       0.4838,
+       0.7063,
+       0.0825
+      ]
+     },
+     {
+      "say": "Make the link",
+      "box": [
+       0.8736,
+       0.8588,
+       0.0912,
+       0.0475
       ]
      }
     ]
@@ -2599,11 +2608,38 @@
     "height": 720,
     "marks": [
      {
-      "say": "Press Add worker and start onboarding",
+      "say": "Their mobile",
       "box": [
-       0.3256,
-       0.7498,
-       0.6334,
+       0.0949,
+       0.1253,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Or their email",
+      "box": [
+       0.0949,
+       0.2487,
+       0.8103,
+       0.1012
+      ]
+     },
+     {
+      "say": "Direct or subcontractor",
+      "box": [
+       0.0949,
+       0.372,
+       0.8103,
+       0.0972
+      ]
+     },
+     {
+      "say": "Make the link",
+      "box": [
+       0.2667,
+       0.822,
+       0.2994,
        0.0611
       ]
      }

@@ -321,12 +321,11 @@ export const GUIDES = {
     { title: "Set the topic", text: "Give it a topic, project and presenter. AI fill can write the key points.", click: [{ t: "Start toolbox talk now" }], marks: [{ f: "Topic", say: "Type the topic" }, { f: "Project", say: "Choose the site" }, { t: "AI fill", say: "Write the points for me" }] },
     { title: "Begin", text: "Start the talk, then collect attendance from the crew.", marks: [{ t: "Start toolbox talk", say: "Press Start toolbox talk" }] },
   ],
-  "workers-tickets": create({
-    path: "/dashboard/people", nav: "Workers and tickets", button: "Add worker",
-    fieldsTitle: "Enter the worker", fieldsText: "Name, mobile and role. The role decides which licences are asked for.",
-    fields: [{ f: "Full name", say: "Their name" }, { f: "Mobile", say: "Where their onboarding link goes" }, { f: "Role", say: "Decides the licences asked for" }, { f: "Employer", say: "Direct or subcontractor" }],
-    save: "Add worker and start onboarding", saveTitle: "Add them and start onboarding", saveText: "The worker, or you, then puts in the white card and the licences the role needs, with a photo of each.",
-  }),
+  "workers-tickets": [
+    { title: "Open Personnel", text: "Go to Personnel. On a phone, open Personnel from More.", go: "/dashboard/people", marks: [menu("Personnel"), { t: "Invite a worker", say: "Add someone" }] },
+    { title: "Choose whose workers", text: "Everyone, your own, or your subcontractors'. Under Subcontractors you can pick one company.", click: [{ t: "Subcontractors (" }], marks: [{ t: "Our workers", say: "Your own people" }, { t: "Subcontractors (", say: "Their crews" }, { css: '[aria-label="Subcontractor"]', say: "Pick one company" }] },
+    { title: "Invite a worker", text: "Put in their mobile or email and who they work for. They add their own name, role and cards.", go: "/dashboard/people/new", marks: [{ f: "Mobile", say: "Their mobile" }, { f: "Email", say: "Or their email" }, { f: "Employer", say: "Direct or subcontractor" }, { t: "Create invite", say: "Make the link" }] },
+  ],
   reports: [
     { title: "Open Reports", text: "Compliance, incidents and hours in one place.", go: "/dashboard/reports", marks: [menu("Reports"), { h: "Compliance", say: "See where you stand" }] },
     { title: "Send it on", text: "Export the numbers, or have the weekly summary written for you.", go: "/dashboard/reports", marks: [{ t: "Export (CSV)", say: "Download the numbers" }, { t: "Write the summary", say: "Weekly summary for your client" }] },

@@ -1280,7 +1280,7 @@ export function WorkerForm({
   return (
     <Shell
       title="Add a worker"
-      sub="Their white card and licences are put on file in onboarding, which the worker or you finish from Workers and tickets"
+      sub="Their white card and licences are put on file in onboarding, which the worker or you finish from Personnel"
       onClose={onClose}
     >
       <form
