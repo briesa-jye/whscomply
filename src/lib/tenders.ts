@@ -100,11 +100,3 @@ export function withTradeLine(lines: QuoteLine[], line: QuoteLine): QuoteLine[] 
   if (lines.some((l) => l.id === line.id)) return lines.map((l) => (l.id === line.id ? line : l));
   return [...lines.filter((l) => l.description.trim() || l.rate > 0), line];
 }
-
-/** A ready-written email to every business asked. Addresses go in the hidden copy line so they do not see each other. */
-export function tenderEmail(t: Tender, subs: Pick<Subcontractor, "id" | "email">[], sender: string, portalUrl: string, dueText: string) {
-  const to = t.invites.map((i) => subs.find((s) => s.id === i.subId)?.email).filter((e): e is string => !!e);
-  const subject = `Can you price this? ${t.title}`;
-  const body = `Hi,\n\n${t.from} would like your price for the ${t.trade.toLowerCase()} works on ${t.title}.\n\n${t.scope ? `${t.scope}\n\n` : ""}Prices are due ${dueText}. Send your price through your WHSCOMPLY portal (${portalUrl}) or reply to this email.\n\nThanks\n${sender}`;
-  return { count: to.length, href: `mailto:?bcc=${encodeURIComponent(to.join(","))}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` };
-}

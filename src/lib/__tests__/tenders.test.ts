@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, invite, lowestPrice, markViewed, quoteLineFor, ranked, subsForTrade, tally, tenderEmail, tenderState, tradesInBook, waitingFor, withTradeLine, type Tender } from "../tenders";
+import { answer, invite, lowestPrice, markViewed, quoteLineFor, ranked, subsForTrade, tally, tenderState, tradesInBook, waitingFor, withTradeLine, type Tender } from "../tenders";
 import { newLine } from "../quotes";
 
 const subs = [
@@ -37,10 +37,5 @@ describe("trade pricing", () => {
     const again = withTradeLine(first, quoteLineFor(t, 800));
     expect(again).toHaveLength(1);
     expect(again[0]).toMatchObject({ rate: 800, section: "Electrical", description: "Electrical works" });
-  });
-  it("emails those with an address, hidden from each other", () => {
-    const m = tenderEmail(t, subs, "Sam", "https://x.test/portal", "1 Feb");
-    expect(m.count).toBe(1);
-    expect(m.href.startsWith("mailto:?bcc=a%40x.com&subject=")).toBe(true);
   });
 });

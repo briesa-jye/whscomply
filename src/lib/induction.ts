@@ -10,6 +10,7 @@
 
 import type { InductionRecord, Worker } from "./data";
 import type { Attachment } from "./files";
+import { answerText, definitionProblems, runProblems, takesAnswer, visibleFields, type Answers as FormAnswers, type FieldType, type FormDefinition, type FormField, type FormSection } from "./form-engine";
 import { fmtDate } from "./format";
 import type { Report } from "./reports";
 
@@ -39,9 +40,45 @@ export type InductionContent = {
   declaration: string;
   /** months an induction stays valid, or null for as long as the site runs */
   validMonths: number | null;
-  /** the PowerPoint this was imported from, kept for reference */
+  /**
+   * Details the worker fills in before the declaration (emergency contact, medical conditions, licence number), built with the
+   * same questions as the form builder. None is allowed. Part of the published version, so changing them is a new version.
+   */
+  details?: FormField[];
+  /** the PowerPoint or PDF this was imported from, kept for reference */
   originalFile?: Attachment;
 };
+
+/** The kinds of question a builder can ask in an induction's details. No signature (the declaration is the signature), pass or fail or table. */
+export const DETAIL_TYPES: FieldType[] = ["text", "number", "date", "time", "yesno", "tick", "choice", "multichoice", "photo", "heading"];
+
+const DETAILS_ID = "details";
+/** The details as one section, in the shape the form engine reads. No details gives no sections. */
+export const detailSections = (c: Pick<InductionContent, "details">): FormSection[] => (c.details?.length ? [{ id: DETAILS_ID, title: "Your details", fields: c.details }] : []);
+
+/** What stops the details being completed: the form engine's own rules, so they match every other form. */
+export const detailProblems = (c: Pick<InductionContent, "details">, answers: FormAnswers) => runProblems(detailSections(c), answers);
+
+/** The details as words for a register: "Emergency contact: Jo 0400 000 000; Medical: None". Questions that were hidden or not answered are left out. */
+export function detailSummary(c: Pick<InductionContent, "details"> | undefined, answers: FormAnswers | undefined): string {
+  if (!c || !answers) return "";
+  return visibleFields(detailSections(c), answers)
+    .filter(takesAnswer)
+    .map((f) => [f.label, answerText(f, answers[f.id])] as const)
+    .filter(([, a]) => a)
+    .map(([l, a]) => `${l}: ${a}`)
+    .join("; ");
+}
+
+/** Problems with the questions in an induction's details, in plain words. */
+function detailContentProblems(fields: FormField[]): string[] {
+  const out: string[] = [];
+  const bad = fields.filter((f) => !DETAIL_TYPES.includes(f.type));
+  for (const f of bad) out.push(`${f.label.trim() || "A question"}: that kind of answer is not available in an induction.`);
+  const def = { id: "x", name: "x", purpose: "form", category: "", description: "", status: "draft", version: 1, sections: detailSections({ details: fields }) } as unknown as FormDefinition;
+  // an induction may have no details at all, so "add at least one question" does not apply
+  return [...out, ...definitionProblems(def).filter((p) => p !== "Add at least one question.")].map((p) => `Details: ${p}`);
+}
 
 export type PublishedVersion = {
   version: number;
@@ -151,6 +188,7 @@ export function contentProblems(c: InductionContent): string[] {
   if (c.questions.length && !(Number.isInteger(c.passMark) && c.passMark >= 1 && c.passMark <= 100)) out.push("The pass mark has to be a whole number from 1 to 100.");
   if (c.validMonths !== null && !(Number.isInteger(c.validMonths) && c.validMonths >= 1)) out.push("Months valid has to be a whole number, or blank for the life of the site.");
   if (!c.declaration.trim()) out.push("The declaration the worker signs is empty.");
+  if (c.details?.length) out.push(...detailContentProblems(c.details));
   return out;
 }
 
@@ -214,7 +252,12 @@ export const withRedoneSite = <W extends Pick<Worker, "inducted">>(workers: W[],
 /** Whether the draft differs from what workers see now (or nothing has been published). */
 export function hasUnpublishedChanges(si: Pick<SiteInduction, "draft" | "versions">): boolean {
   const last = latestVersion(si);
-  return !last || JSON.stringify(last.content) !== JSON.stringify(si.draft);
+  // no details and an empty list are the same thing
+  const same = (c: InductionContent) => {
+    const { details, ...rest } = c;
+    return JSON.stringify([rest, details ?? []]);
+  };
+  return !last || same(last.content) !== same(si.draft);
 }
 
 /** A blank slide or question, for the builder's Add buttons. */
@@ -330,13 +373,14 @@ export function inductionRegister(input: {
     blocks.push({
       kind: "table",
       heading: "Signed inductions",
-      columns: ["Date", "Worker", "Version", "How", "Score", "Signed as", "Inducted by", "Valid until", "Status now"],
+      columns: ["Date", "Worker", "Version", "How", "Score", "Details", "Signed as", "Inducted by", "Valid until", "Status now"],
       rows: mine.map((r) => [
         fmtDate(r.date),
         who.get(r.workerId) ?? "Unknown worker",
         r.version ? String(r.version) : "Before versions",
         r.mode ? HOW[r.mode] : "Recorded before versions",
         r.score !== undefined ? `${r.score}%` : "No questions",
+        detailSummary(input.induction?.versions.find((v) => v.version === r.version)?.content, r.detailAnswers),
         r.signedAs,
         r.by,
         (() => {

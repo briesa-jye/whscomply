@@ -102,7 +102,10 @@ export function InboxButton({ side }: { side: Side }) {
   const n = s.ready ? unreadTotal(s.threads, viewer, projects) : 0;
   return (
     <Link href={BASE[side]} aria-label={`Inbox${n ? `, ${n} unread` : ""}`} title="Inbox" className="relative flex h-10 w-9 shrink-0 items-center justify-center rounded-full hover:bg-tint sm:w-10">
-      <Icon name="chat" className="h-5 w-5" />
+      {/* wrapped so the site's "arrow nudges on hover" rule leaves this icon where it is */}
+      <span className="flex">
+        <Icon name="chat" className="h-5 w-5" />
+      </span>
       {n > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-ink">{n}</span>}
     </Link>
   );
