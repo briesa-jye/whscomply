@@ -95,6 +95,7 @@ import {
   type PlantDoc,
   type SiteRequest,
   type WorkerInvite,
+  type AlertSettings,
   type AuditArea,
   type AuditEvent,
   type Incident,
@@ -164,7 +165,8 @@ import { seedLeads, seedQuotes, seedRates, seedTenders, seedThreads } from "@/li
 import { upgradeThread, type Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
-import { inviteIsOpen, inviteProblems, maskMobile, normaliseMobile } from "@/lib/worker-invites";
+import { inviteIsOpen, inviteProblems, inviteTargetMasked, normaliseMobile } from "@/lib/worker-invites";
+import { normaliseEmail } from "@/lib/invite-email";
 import { detailProblems, ensureInductions, inductedTo, settleInducted, workerInductionState, latestVersion, publishVersion, withRedoneSite, type InductionContent, type SiteInduction } from "@/lib/induction";
 
 const KEY = "whscomply-demo-v15";
@@ -601,6 +603,7 @@ export type NewProject = Pick<
     >
   >;
 export type NewWorker = Pick<Worker, "name" | "role" | "company" | "phone"> & {
+  email?: string;
   projects: string[];
 };
 export type NewSub = Pick<
@@ -759,14 +762,14 @@ type Store = Saved & {
    * Invite a worker by mobile. Nothing is added to the workforce yet: the worker puts in their own name and role from the link
    * (`acceptWorkerInvite`). `via: "portal"` is a subcontractor inviting its own crew, with `projects` the sites to ask access for.
    */
-  inviteWorker: (i: { mobile: string; company: string; projects: string[]; via: "builder" | "portal" }) => { ok: true; id: string } | { ok: false; problems: string[] };
+  inviteWorker: (i: { mobile: string; email?: string; company: string; projects: string[]; via: "builder" | "portal" }) => { ok: true; id: string } | { ok: false; problems: string[] };
   cancelWorkerInvite: (id: string) => void;
   /** the worker opened their link. Quiet: no audit entry. */
   openWorkerInvite: (id: string) => void;
   /** the worker gave their name and role. Makes the worker and returns their id, or "" when the invite is gone or there is no room. */
-  acceptWorkerInvite: (id: string, who: { name: string; role: string }) => string;
+  acceptWorkerInvite: (id: string, who: { name: string; role: string; mobile?: string; email?: string }) => string;
   /** put a worker's role, white card and licences on file and finish their onboarding. False when something is still missing. */
-  completeWorkerOnboarding: (id: string, input: { role: string; phone?: string; tickets: Omit<Ticket, "id">[]; roleOptions?: RoleOptions }) => boolean;
+  completeWorkerOnboarding: (id: string, input: { role: string; phone?: string; email?: string; tickets: Omit<Ticket, "id">[]; roleOptions?: RoleOptions }) => boolean;
   updateWorker: (id: string, patch: Partial<Worker>) => void;
   removeWorker: (id: string) => void;
   addTicket: (wid: string, t: Omit<Ticket, "id">) => void;
@@ -1001,6 +1004,8 @@ type Store = Saved & {
   removeMember: (id: string) => void;
   updateCompany: (patch: Partial<Settings["company"]>) => void;
   setNotify: (patch: Partial<Settings["notify"]>) => void;
+  /** how reminders also reach people by email and text. Kept and previewed; nothing is sent without a server. */
+  setAlerts: (patch: Partial<AlertSettings>) => void;
   setWarnDays: (n: number) => void;
   /** add a requirement this builder asks for on top of the standard onboarding rules, or change one. Returns its id. */
   saveRequirement: (r: RequirementInput) => string;
@@ -1397,14 +1402,15 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       const reason = workerCapReason(s0, i.company, i.projects);
       if (reason) return { ok: false, problems: [reason] };
     }
-    const mobile = normaliseMobile(i.mobile) as string;
+    const mobile = i.mobile.trim() ? (normaliseMobile(i.mobile) as string) : "";
+    const email = i.email?.trim() ? (normaliseEmail(i.email) as string) : undefined;
     const id = `wi-${uid()}`;
     act(
       (s) => ({
         ...s,
-        workerInvites: [{ id, mobile, company: i.company, projects: i.projects, via: i.via, invitedBy: actorName(s), invitedAt: stamp(), status: "Sent" as const }, ...(s.workerInvites ?? [])],
+        workerInvites: [{ id, mobile, ...(email ? { email } : {}), company: i.company, projects: i.projects, via: i.via, invitedBy: actorName(s), invitedAt: stamp(), status: "Sent" as const }, ...(s.workerInvites ?? [])],
       }),
-      ev("People", i.projects[0] ?? ALL, `invited a worker to set up their profile (${maskMobile(mobile)})${i.company === "own" ? "" : ` for ${s0.subs.find((x) => x.id === i.company)?.name ?? "a subcontractor"}`}`, "No record", "Invited"),
+      ev("People", i.projects[0] ?? ALL, `invited a worker to set up their profile (${inviteTargetMasked({ mobile, email })})${i.company === "own" ? "" : ` for ${s0.subs.find((x) => x.id === i.company)?.name ?? "a subcontractor"}`}`, "No record", "Invited"),
     );
     return { ok: true, id };
   },
@@ -1413,7 +1419,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     if (!inv || !inviteIsOpen(inv)) return;
     act(
       (s) => ({ ...s, workerInvites: (s.workerInvites ?? []).map((x) => (x.id === id ? { ...x, status: "Cancelled" as const } : x)) }),
-      ev("People", inv.projects[0] ?? ALL, `cancelled the worker invite to ${maskMobile(inv.mobile)}`, "Invited", "Cancelled"),
+      ev("People", inv.projects[0] ?? ALL, `cancelled the worker invite to ${inviteTargetMasked(inv)}`, "Invited", "Cancelled"),
     );
   },
   openWorkerInvite: (id) => {
@@ -1426,6 +1432,10 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
     const name = who.name.trim();
     const role = who.role.trim();
     if (!inv || !inviteIsOpen(inv) || name.length < 2 || !role) return "";
+    // the worker may add the other way to reach them, the one the invite did not use
+    const mobile = inv.mobile || (who.mobile?.trim() ? normaliseMobile(who.mobile) : "");
+    const email = inv.email || (who.email?.trim() ? normaliseEmail(who.email) : undefined);
+    if (mobile === null || email === null) return "";
     if (inv.via === "builder" && workerCapReason(s0, inv.company, inv.projects)) return "";
     const wid = `w-${uid()}`;
     act(
@@ -1433,7 +1443,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
         ...s,
         workers: [
           ...s.workers,
-          { id: wid, name, role, company: inv.company, phone: inv.mobile, projects: inv.via === "builder" ? inv.projects : [], tickets: [], inducted: [], onboarding: { addedBy: name, addedAt: stamp() } },
+          { id: wid, name, role, company: inv.company, phone: mobile, ...(email ? { email } : {}), projects: inv.via === "builder" ? inv.projects : [], tickets: [], inducted: [], onboarding: { addedBy: name, addedAt: stamp() } },
         ],
         workerInvites: (s.workerInvites ?? []).map((x) => (x.id === id ? { ...x, status: "Done" as const, workerId: wid, doneAt: stamp() } : x)),
       }),
@@ -1478,6 +1488,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
           ...x,
           role: input.role.trim(),
           phone: input.phone?.trim() || x.phone,
+          ...((input.email?.trim() ? normaliseEmail(input.email) : null) ? { email: normaliseEmail(input.email as string) as string } : {}),
           tickets,
           roleOptions: input.roleOptions && Object.keys(input.roleOptions).length ? input.roleOptions : undefined,
           onboarding: {
@@ -2427,6 +2438,8 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
       ...s,
       settings: { ...s.settings, company: { ...s.settings.company, ...patch } },
     })),
+  setAlerts: (patch) =>
+    update((s) => ({ ...s, settings: { ...s.settings, alerts: { ...s.settings.alerts, ...patch } } })),
   setNotify: (patch) =>
     update((s) => ({
       ...s,

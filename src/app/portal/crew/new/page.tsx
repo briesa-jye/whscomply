@@ -29,7 +29,7 @@ export default function AddCrewPage() {
         </>
       ) : (
         <>
-          <PageHeading title="Invite a worker" sub="Send an invite to their mobile. They put in their own name, role, white card and licences, on their phone." />
+          <PageHeading title="Invite a worker" sub="Send an invite to their mobile or email. They put in their own name, role, white card and licences, on their phone." />
           <WorkerInviteForm mode="portal" backHref="/portal/crew" manualHref="/portal/crew/new?manual=1" />
         </>
       )}

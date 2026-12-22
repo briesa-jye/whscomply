@@ -132,6 +132,8 @@ export type Worker = {
   /** subcontractor id, or "own" for direct employees */
   company: string;
   phone: string;
+  /** where their reminders and invites go by email. Optional: a worker may only have a mobile. */
+  email?: string;
   projects: string[];
   tickets: Ticket[];
   inducted: string[];
@@ -668,6 +670,25 @@ export type Member = {
   projects?: string[];
 };
 
+/** Which of the four reminders can go by email or text, as well as showing in the bell. */
+export type AlertKey = "tickets" | "insurances" | "actions" | "incidents";
+
+/**
+ * How the reminders reach people outside the app. Nothing goes out by default. There is no server in the demo, so these are kept
+ * and previewed (see lib/alerts.ts) and sent once there is one.
+ */
+export type AlertSettings = {
+  /** per reminder: send it by email, by text, or both */
+  channels: Record<AlertKey, { email: boolean; text: boolean }>;
+  /** where the signed-in user's own reminders go. Email falls back to the account email. */
+  email: string;
+  mobile: string;
+  /** tell each worker about their own tickets and licences, at their own email or mobile */
+  toWorkers: boolean;
+  /** tell each subcontractor about its documents and its crew's tickets, at the representative's email or mobile */
+  toSubs: boolean;
+};
+
 export type Settings = {
   /** set when a named demo login owns this workspace */
   user?: { name: string; initials: string; email: string };
@@ -678,6 +699,8 @@ export type Settings = {
     actions: boolean;
     incidents: boolean;
   };
+  /** how reminders reach people outside the app. Missing means nothing is sent. */
+  alerts?: Partial<AlertSettings>;
   /** days of warning before a ticket or document expires */
   warnDays: number;
   /** set at sign up */
@@ -1460,8 +1483,10 @@ export type SiteNote = {
  */
 export type WorkerInvite = {
   id: string;
-  /** the mobile the invite was sent to, as normaliseMobile keeps it */
+  /** the mobile the invite was sent to, as normaliseMobile keeps it. Empty when it was sent by email only. */
   mobile: string;
+  /** the email the invite was sent to, as normaliseEmail keeps it. Missing when it was sent to a mobile only. */
+  email?: string;
   /** the employer: "own" or a subcontractor's id */
   company: string;
   /** builder: projects the worker is assigned to when they finish. portal: projects the subcontractor asks site access for. */

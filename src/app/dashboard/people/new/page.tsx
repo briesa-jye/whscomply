@@ -30,7 +30,7 @@ export default function AddWorkerPage() {
         </>
       ) : (
         <>
-          <PageHeading title="Invite a worker" sub="Send an invite to their mobile. They put in their own name, role, white card and licences, on their phone." />
+          <PageHeading title="Invite a worker" sub="Send an invite to their mobile or email. They put in their own name, role, white card and licences, on their phone." />
           <WorkerInviteForm mode="builder" backHref="/dashboard/people" manualHref="/dashboard/people/new?manual=1" />
         </>
       )}

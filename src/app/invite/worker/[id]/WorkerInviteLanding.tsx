@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { DemoStoreProvider, signInAsWorker, useStore } from "@/components/app/DemoStore";
 import { RoleField } from "@/components/app/RoleField";
 import { Field, field } from "@/components/app/ui";
-import { formatMobile } from "@/lib/worker-invites";
+import { normaliseEmail } from "@/lib/invite-email";
+import { inviteTarget, normaliseMobile } from "@/lib/worker-invites";
 
 const primary = "block w-full rounded-lg bg-accent py-3 text-center font-semibold text-white shadow-sm transition-colors hover:bg-accent/90";
 
@@ -29,6 +30,7 @@ function FromInvite({ id }: { id: string }) {
   const open = s.openWorkerInvite;
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
+  const [other, setOther] = useState("");
   const [tried, setTried] = useState(false);
   const [problem, setProblem] = useState("");
   useEffect(() => {
@@ -56,15 +58,19 @@ function FromInvite({ id }: { id: string }) {
       </div>
     );
   }
-  const bad = [name.trim().length < 2 && "your full name", !role.trim() && "your role"].filter((x): x is string => !!x);
+  // the way to reach them that the invite did not use, so reminders can go either way. Optional.
+  const missing = inv.mobile ? "email" : "mobile";
+  const otherBad = !!other.trim() && (missing === "email" ? !normaliseEmail(other) : !normaliseMobile(other));
+  const bad = [name.trim().length < 2 && "your full name", !role.trim() && "your role", otherBad && (missing === "email" ? "a real email address, or leave it blank" : "a real mobile number, or leave it blank")].filter((x): x is string => !!x);
   return (
     <form
+      noValidate
       className="mt-8 space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         setTried(true);
         if (bad.length) return;
-        const wid = s.acceptWorkerInvite(id, { name, role });
+        const wid = s.acceptWorkerInvite(id, { name, role, ...(missing === "email" ? { email: other } : { mobile: other }) });
         if (!wid) return setProblem("Your profile could not be set up from this invite. Ask whoever sent it to send it again.");
         signInAsWorker(wid);
         router.push("/me/onboarding");
@@ -73,13 +79,16 @@ function FromInvite({ id }: { id: string }) {
       <div className="rounded-2xl border border-line bg-surface p-5">
         <p className="text-sm text-ink-soft">{sender} has invited you to set up your worker profile.</p>
         {employer !== sender && <p className="mt-1 text-sm text-ink-soft">You will be on file as part of {employer}.</p>}
-        <p className="mt-1 text-sm text-ink-soft">Sent to {formatMobile(inv.mobile)}.</p>
+        <p className="mt-1 text-sm text-ink-soft">Sent to {inviteTarget(inv)}.</p>
       </div>
       <Field label="Your full name">
         <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={field} />
       </Field>
       <Field label="Your role">
         <RoleField value={role} onChange={setRole} />
+      </Field>
+      <Field label={missing === "email" ? "Your email" : "Your mobile"} hint="optional, for reminders">
+        <input value={other} onChange={(e) => setOther(e.target.value)} type={missing === "email" ? "email" : "tel"} inputMode={missing === "email" ? "email" : "tel"} autoComplete={missing === "email" ? "email" : "tel"} className={field} />
       </Field>
       {tried && bad.length > 0 && <p role="alert" className="rounded-lg bg-accent/15 px-4 py-3 text-sm font-medium">Still needed: {bad.join(" and ")}.</p>}
       {problem && <p role="alert" className="rounded-lg bg-accent/15 px-4 py-3 text-sm font-medium">{problem}</p>}

@@ -323,6 +323,7 @@ export function WorkerOnboardingForm({
   const w = s.workers.find((x) => x.id === workerId);
   const [role, setRole] = useState(w?.role ?? "");
   const [phone, setPhone] = useState(w?.phone ?? "");
+  const [email, setEmail] = useState(w?.email ?? "");
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
     Object.fromEntries((w?.tickets ?? []).map((t) => [t.kind, toDraft(t)])),
   );
@@ -395,7 +396,7 @@ export function WorkerOnboardingForm({
   const finish = () => {
     setTried(true);
     if (left.length) return;
-    if (s.completeWorkerOnboarding(w.id, { role, phone, tickets, roleOptions: opts })) router.push(doneHref);
+    if (s.completeWorkerOnboarding(w.id, { role, phone, email, tickets, roleOptions: opts })) router.push(doneHref);
   };
   const saveEdit = () => {
     if (!editing) return;
@@ -478,6 +479,9 @@ export function WorkerOnboardingForm({
             </Field>
             <Field label="Mobile">
               <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className={field} />
+            </Field>
+            <Field label="Email" hint="optional, for reminders" className="sm:col-span-2">
+              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className={field} />
             </Field>
             <Field label="Role" className="sm:col-span-2">
               <RoleField value={role} onChange={setRole} />
