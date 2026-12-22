@@ -69,7 +69,7 @@ export default function QuotesOverview() {
       {/* the four numbers read as one band, the money still to be won first */}
       <Card className="shadow-[0_10px_30px_-24px_oklch(0.2_0.02_255/0.6)]">
         <div className="grid grid-cols-2 divide-line [&>*]:border-line max-lg:[&>*:nth-child(n+3)]:border-t max-lg:[&>*:nth-child(even)]:border-l lg:grid-cols-[1.35fr_1fr_1fr_1fr] lg:divide-x">
-          <div className="border-line bg-gradient-to-br from-accent/[0.14] to-transparent px-5 py-4 lg:px-6">
+          <div className="border-line px-5 py-4 lg:px-6">
             <p className="text-xs font-medium text-ink-soft">Open pipeline</p>
             <p className="mt-1 font-display text-[2rem] font-extrabold leading-tight tracking-tight tabular-nums max-sm:text-2xl">{moneyShort(openValue(s.leads, s.quotes))}</p>
             <p className="mt-1 text-xs text-ink-soft">
