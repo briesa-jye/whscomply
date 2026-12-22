@@ -4045,6 +4045,8 @@ export type InductionRecord = {
   score?: number;
   /** did it on their own phone, or with a supervisor */
   mode?: "self" | "supervised";
+  /** answers to the details the induction asked for (emergency contact and the like), by question id. The questions are in that version's content. */
+  detailAnswers?: import("./form-engine").Answers;
 };
 
 export type DefectPriority = "Low" | "Medium" | "High" | "Critical";

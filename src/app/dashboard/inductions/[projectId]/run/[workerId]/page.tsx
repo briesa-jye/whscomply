@@ -37,6 +37,7 @@ export default function SupervisedInductionPage() {
       signedAs: r.signedAs,
       mode: "supervised",
       ...(live && live.content.questions.length ? { score: r.percent } : {}),
+      ...(Object.keys(r.detailAnswers).length ? { detailAnswers: r.detailAnswers } : {}),
     });
     setResult(ok ? "saved" : "refused");
   }
