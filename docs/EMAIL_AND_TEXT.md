@@ -19,7 +19,17 @@ Asked for by Levi (22 Dec 2026): invites by email as well as mobile, for workers
 - SWMS sign-offs and permit sign-offs go **by text** by default; site inductions and plant go **by email** by default. These are Levi's defaults (`DEFAULT_CHANNELS` in `src/lib/alerts.ts`); the original four stay off until switched on.
 - The builder's table in Settings is the default for everyone. A **worker** (on their profile) and a **subcontractor's representative** (portal Settings) can choose email, text or both for themselves, and **Use the default** goes back. Workers choose for tickets, SWMS to sign and inductions; subcontractors for their documents and their crew's tickets, SWMS and inductions. Permits and plant go to the builder's team only, because nobody outside signs those off.
 - Workers can also put their own email and mobile on their profile there.
-- The new defaults only reach workers and subcontractors when "Also tell each worker / each subcontractor" is switched on, which is still off by default.
+- The new defaults only reach workers and subcontractors when "Also tell each worker / each subcontractor" is switched on. As of the next section that is on by default.
+
+**Everything with an expiry (follow-up, 22 Dec)**
+- Anything with an expiry date is flagged: worker tickets and licences, subcontractor documents, a waste carrier's EPA licence, the documents of plant that is working on site, the builder's own project insurances and policy reviews, and safety data sheets of chemicals in use. White cards have no expiry, so they never appear. One list does this (`expiringItems` in `src/lib/expiries.ts`); a document added later is picked up with no further work as long as it has an `expires` date.
+- Stages: **90, 30 and 7 days** before, **on the day**, then **every week while it stays expired**. The builder picks the stages in Settings, Notifications (120 down to 1 day); at least one stays on.
+- By email unless the person chooses otherwise (`DEFAULT_CHANNELS`): tickets, documents, plant documents, your own insurances and reviews, and safety data sheets. Settings has one row for each, under "Documents with an expiry".
+- The builder is told about all of them, including every subcontractor's documents and the documents of their plant that is approved and not off site (out of service still counts, since its papers matter). Plant that is waiting for review, declined, off site, or on a closed project is left out.
+- Workers are told about their own tickets and the subcontractor's representative about the company's documents, its plant documents, and the crew's tickets. "Also tell each worker / subcontractor" is now **on by default**.
+- The old single "days of warning" setting still drives the bell and the ticket and insurance colours on screen. The stages above drive email and text.
+- Not in this list because they are due dates and not documents: plant service and test and tag, SWMS and risk reviews, permits. They keep their own reminders.
+- `noticeKey` in `expiries.ts` gives each notice a key (`item:stage`) so a server sends each one once.
 
 ## Not done, and said on screen
 
@@ -32,7 +42,7 @@ Asked for by Levi (22 Dec 2026): invites by email as well as mobile, for workers
 
 | Today (browser) | Supabase |
 | --- | --- |
-| `settings.alerts` (default channels, your email and mobile, toWorkers, toSubs), `Worker.alertPrefs`, `Subcontractor.alertPrefs` (a person's own choices) | `notification_preferences` per user (channels per reminder, address), plus organisation switches for workers and subcontractors; workers and subcontractor contacts keep their own `email` and `mobile` |
+| `settings.alerts` (default channels, stages, your email and mobile, toWorkers, toSubs), `Worker.alertPrefs`, `Subcontractor.alertPrefs` (a person's own choices) | `notification_preferences` per user (channels per reminder, address), plus organisation switches for workers and subcontractors; workers and subcontractor contacts keep their own `email` and `mobile` |
 | `Worker.email`, `WorkerInvite.email` | `workers.email`, `worker_invites.email`, with the mobile (null allowed when invited by email) |
 | `planAlerts` previewed in Settings | the same function run by a scheduled job (B4), one run a day, writing each message to an `outbox` table with a key such as `kind:entity:threshold:date` so a reminder is sent once per stage |
 | Email it / Text it open the person's own app | `Mailer` and `Sms` interfaces behind a server action (decision 4); delivery status written back to the outbox, and bounces or unsubscribes honoured |

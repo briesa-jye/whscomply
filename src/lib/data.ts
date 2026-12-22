@@ -675,7 +675,7 @@ export type Member = {
 };
 
 /** The reminders that can go by email or text, as well as showing in the bell. SWMS and permits are sign-offs; inductions and plant are the site's checks. */
-export type AlertKey = "tickets" | "insurances" | "actions" | "incidents" | "swms" | "permits" | "inductions" | "plant";
+export type AlertKey = "tickets" | "insurances" | "actions" | "incidents" | "swms" | "permits" | "inductions" | "plant" | "plantDocs" | "ownDocs" | "sds";
 
 /** One person's own choice of email and text for some reminders. What they have not chosen follows the builder's defaults. */
 export type AlertPrefs = Partial<Record<AlertKey, { email: boolean; text: boolean }>>;
@@ -687,6 +687,8 @@ export type AlertPrefs = Partial<Record<AlertKey, { email: boolean; text: boolea
 export type AlertSettings = {
   /** per reminder: send it by email, by text, or both. These are the defaults for everyone; a worker or subcontractor can choose their own. */
   channels: Record<AlertKey, { email: boolean; text: boolean }>;
+  /** days before a document expires at which a notice goes out. There is also one on the day, and a weekly one while it stays expired. */
+  stages: number[];
   /** where the signed-in user's own reminders go. Email falls back to the account email. */
   email: string;
   mobile: string;
