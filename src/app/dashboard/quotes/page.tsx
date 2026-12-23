@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
+import { JobMoneyOverview } from "@/components/app/JobMoney";
 import { LeadSheet, quoteTone } from "@/components/app/QuotesUi";
 import { btnDark, btnLight, Card, EmptyState, PageHeading, Pill } from "@/components/app/ui";
 import { fmtDate, todayISO } from "@/lib/format";
@@ -206,6 +207,8 @@ export default function QuotesOverview() {
           )}
         </Card>
       </div>
+
+      <JobMoneyOverview />
 
       {adding !== undefined && <LeadSheet id={adding} onClose={() => setAdding(undefined)} />}
     </>

@@ -164,6 +164,8 @@ import { normalizeStage, type Lead, type Quote, type RateItem } from "@/lib/quot
 import { seedLeads, seedQuotes, seedRates, seedTenders, seedThreads } from "@/lib/quotes-seed";
 import { upgradeThread, type Thread } from "@/lib/messages";
 import type { Tender } from "@/lib/tenders";
+import type { Claim, JobBudget, Variation } from "@/lib/job-money";
+import { seedClaims, seedJobBudgets, seedVariations } from "@/lib/job-money-seed";
 import { liveChecks, settleChecks, withChecks, type Check } from "@/lib/checks";
 import { inviteIsOpen, inviteProblems, inviteTargetMasked, normaliseMobile } from "@/lib/worker-invites";
 import { normaliseEmail } from "@/lib/invite-email";
@@ -231,6 +233,10 @@ type Saved = {
   /** conversations between the builder and each subcontractor */
   threads: Thread[];
   timesheets: TimesheetApproval[];
+  /** each job's contract and budget, the variations to it and the progress claims made against it */
+  jobBudgets: JobBudget[];
+  variations: Variation[];
+  claims: Claim[];
   schedules: InspectionSchedule[];
   invites: Invite[];
   /** who signed on and off each project gate, with the time */
@@ -294,6 +300,9 @@ const SEED: Saved = {
   tenders: seedTenders,
   threads: seedThreads,
   timesheets: [],
+  jobBudgets: seedJobBudgets,
+  variations: seedVariations,
+  claims: seedClaims,
   schedules: seedSchedules,
   invites: seedInvites,
   gateLog: seedGateLog,
@@ -398,6 +407,9 @@ function migrate(p: Saved): Saved {
     tenders: p.tenders ?? seedTenders,
     threads: (p.threads ?? seedThreads).map(upgradeThread),
     timesheets: p.timesheets ?? [],
+    jobBudgets: p.jobBudgets ?? seedJobBudgets,
+    variations: p.variations ?? seedVariations,
+    claims: p.claims ?? seedClaims,
     gateLog: p.gateLog ?? [],
     siteRequests: p.siteRequests ?? [],
     meetingTemplates: p.meetingTemplates ?? seedMeetingTemplates,
@@ -1061,6 +1073,9 @@ export type Coll =
   | "tenders"
   | "threads"
   | "timesheets"
+  | "jobBudgets"
+  | "variations"
+  | "claims"
   | "schedules";
 type Rec<K extends Coll> = Saved[K][number];
 /** the audit line written with a change to one of the simple record lists */
