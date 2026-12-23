@@ -566,7 +566,7 @@ export function GlobalSearch({
         icon: "id",
         title: w.name,
         sub: `${w.role} · ${w.projects.map(pn).join(", ") || "No project"}`,
-        href: "/dashboard/people",
+        href: `/dashboard/people/${w.id}`,
         text: `${w.name} ${w.role} ${w.tickets.map((t) => `${t.kind} ${t.number}`).join(" ")} ${w.projects.map(pn).join(" ")}`,
       });
 

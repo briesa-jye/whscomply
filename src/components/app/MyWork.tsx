@@ -8,7 +8,7 @@ import { useScope } from "./DemoStore";
 import { Card, CardHead, EmptyState, Pill } from "./ui";
 
 /** Everything assigned to one person, found by name, across every project. */
-export function MyWork({ names, title = "Assigned to you", plain }: { names: string[]; title?: string; plain?: boolean }) {
+export function MyWork({ names, title = "Assigned to you", emptyTitle = "Nothing is assigned to you.", plain }: { names: string[]; title?: string; emptyTitle?: string; plain?: boolean }) {
   const s = useScope();
   const key = names.join("|");
   const items = useMemo(
@@ -21,7 +21,7 @@ export function MyWork({ names, title = "Assigned to you", plain }: { names: str
     <Card>
       <CardHead title={title} sub={items.length ? `${items.length} to do${late ? `, ${late} overdue` : ""}` : undefined} />
       {items.length === 0 ? (
-        <EmptyState title="Nothing is assigned to you." body="Tasks, defects, actions, RFIs and submittals given to you by name appear here." />
+        <EmptyState title={emptyTitle} body="Tasks, defects, actions, RFIs and submittals given by name appear here." />
       ) : (
         <ul className="divide-y divide-line">
           {items.map((i) => (
