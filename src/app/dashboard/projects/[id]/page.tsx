@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { CloseProjectModal } from "@/components/app/CloseProjectModal";
 import { ALL, useStore } from "@/components/app/DemoStore";
 import { Modal } from "@/components/app/Modal";
 import { ClientUpdate } from "@/components/app/ClientUpdate";
+import { JobMoney } from "@/components/app/JobMoney";
 import { ProjectDashboard } from "@/components/app/ProjectDashboard";
 import { SectionFields } from "@/components/app/ProjectFields";
 import { SectionView } from "@/components/app/ProjectView";
@@ -37,14 +38,24 @@ import {
   type ProjectDraft,
   type SectionId,
 } from "@/lib/projects";
+import { canDo } from "@/lib/roles";
 
-const TABS = ["Dashboard", "Team", "Site access", "Client update", "Details"] as const;
+const TABS = ["Dashboard", "Money", "Team", "Site access", "Client update", "Details"] as const;
 type Tab = (typeof TABS)[number];
 
-export default function ProjectDetail() {
+export default function ProjectDetailPage() {
+  return (
+    <Suspense fallback={<p className="py-10 text-center text-sm text-ink-soft">Loading project</p>}>
+      <ProjectDetail />
+    </Suspense>
+  );
+}
+
+function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const s = useStore();
-  const [tab, setTab] = useState<Tab>("Dashboard");
+  const asked = useSearchParams().get("tab");
+  const [tab, setTab] = useState<Tab>(asked === "money" ? "Money" : "Dashboard");
   const [editing, setEditing] = useState<SectionId | null>(null);
   const [closing, setClosing] = useState(false);
   const p = s.projects.find((x) => x.id === id);
@@ -174,7 +185,7 @@ export default function ProjectDetail() {
         </p>
       )}
 
-      <TabBar value={tab} options={[...TABS]} onChange={setTab} label="Project" />
+      <TabBar value={tab} options={TABS.filter((t) => t !== "Money" || canDo(s.members, "approve"))} onChange={setTab} label="Project" />
 
       {tab === "Dashboard" ? (
         <>
@@ -200,6 +211,8 @@ export default function ProjectDetail() {
             </ul>
           </Card>
         </>
+      ) : tab === "Money" ? (
+        canDo(s.members, "approve") && <JobMoney project={p} readOnly={closed} />
       ) : tab === "Team" ? (
         <ProjectTeam project={p} readOnly={closed} />
       ) : tab === "Client update" ? (
