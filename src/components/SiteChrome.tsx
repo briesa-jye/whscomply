@@ -19,7 +19,7 @@ export function SiteChrome({
     path.startsWith("/portal") ||
     path === "/me" ||
     path.startsWith("/me/");
-  const auth = path === "/login" || path === "/signup" || path.startsWith("/invite/") || path.startsWith("/induct/") || path === "/q";
+  const auth = path === "/login" || path === "/signup" || path === "/account" || path.startsWith("/invite/") || path.startsWith("/induct/") || path === "/q";
   if (auth) return <main className="flex-1">{children}</main>;
   if (inApp) return <main className="flex-1">{children}</main>;
   return (
