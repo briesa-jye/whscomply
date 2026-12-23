@@ -20,7 +20,8 @@ Status: **draft for your approval. No code has been changed.** Companion to `doc
 | C19 worker invites and contractor overview | **Merged (22 Dec)** | `docs/WORKER_INVITES.md`. Invite a worker by mobile (builder and subcontractor); the worker fills in their own name, role and licences; adding by hand is the second way. The subcontractors page is an overview list with a page per contractor, and Add subcontractor is a full page. No text is sent until the backend (an `sms:` link and Copy link now). |
 | C20 email and text | **Merged** (#38, #39); expiry notices #40 | `docs/EMAIL_AND_TEXT.md`. Worker and subcontractor invites by email as well as mobile (mail app opens with the message written, or copy the link). Reminders can go by email and text to the user, each worker and each subcontractor's representative, with a preview of what would go out. SWMS, permit, induction and plant reminders with each person's own choice (#39). Every document with an expiry is flagged at 90, 30 and 7 days, on the day, and weekly while expired, to the builder, workers and subcontractors. Nothing is sent until the backend. |
 | C21 Personnel | **Built, awaiting review** | "Workers and tickets" is now **Personnel**: everyone, our workers or subcontractors' workers, one subcontractor at a time if wanted, with search and status. Each subcontractor's page lists all their workers. Same list component in both places (`WorkerDirectory`). Walkthrough screenshots for this guide retaken; other guides' pictures still show the old menu name. |
-| A1 onwards | Not started | A1 needs a Supabase project and keys (section 8). |
+| A1, A2 database | **Foundation applied** | See `supabase/README.md`. Uses one `records` table for now rather than a table per entity; client code and CI tests still to do. |
+| A3 onwards | Not started | |
 
 ## 0. Decisions made, and assumptions I am planning on
 
