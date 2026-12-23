@@ -927,8 +927,11 @@ Choose **Invite a worker**. Enter their mobile, their email or both, choose thei
 ## Add a worker by hand
 If you would rather enter someone's details yourself, choose **Add a worker by hand instead** on the invite page. Enter their name, mobile and role, and their onboarding starts straight away for you to fill in from their cards.
 
+## A worker's profile
+Select a worker to open their profile. It shows their licences and cards, tickets and competencies, which sites they can sign on to and what stops them, every site induction they have completed, the SWMS, toolbox talks and documents they have signed, their recent time on site and anything assigned to them.
+
 ## Tickets
-Open a worker and choose **Add ticket**. You can photograph a white card or licence and the AI reads the type, number and expiry, and warns you if the name does not match. White cards do not expire: leave the date blank.
+Open a worker's profile and choose **Add ticket**. You can photograph a white card or licence and the AI reads the type, number and expiry, and warns you if the name does not match. White cards do not expire: leave the date blank.
 
 ## Expiry
 Tickets that expire within your warning window show as expiring, and expired ones block sign-on at the gate. The **Training matrix** shows who holds which competency.`,
