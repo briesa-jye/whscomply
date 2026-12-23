@@ -22,7 +22,7 @@ Status: **draft for your approval. No code has been changed.** Companion to `doc
 | C21 Personnel | **Merged** (#41) | "Workers and tickets" is now **Personnel**: everyone, our workers or subcontractors' workers, one subcontractor at a time if wanted, with search and status. Each subcontractor's page lists all their workers. Same list component in both places (`WorkerDirectory`). Walkthrough screenshots for this guide retaken; other guides' pictures still show the old menu name. |
 | C22 worker profile | **Built, awaiting review** | Selecting a worker opens a full page (`/dashboard/people/[id]`) instead of opening in the list: tickets and licences with check details and photos, each site and what stops them signing on, completed site inductions, SWMS, toolbox talks and documents signed, plant they operate, recent time on site, incidents where they were hurt and work assigned to them. Search results and subcontractor pages lead to the same page. |
 | A1, A2 database | **Foundation applied** | See `supabase/README.md`. Uses one `records` table for now rather than a table per entity; client code and CI tests still to do. |
-| A4 (first part) | Signed-in companies load and save their records in Supabase; demo unchanged. See `supabase/README.md`. | |
+| A4 (first part) | **Built** | Signed-in companies load and save their records in Supabase; demo unchanged. See `supabase/README.md`. |
 | A3, A5 onwards | Not started | |
 
 ## 0. Decisions made, and assumptions I am planning on
