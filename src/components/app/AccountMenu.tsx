@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { signOutToAccount } from "@/lib/supabase/client";
+import { isCloud } from "./DemoStore";
 import { Icon, type IconName } from "../Icons";
 
 export type AccountMenuLink = { href: string; label: string; icon: IconName };
@@ -116,6 +118,11 @@ export function AccountMenu({
             <Link
               href="/login"
               role="menuitem"
+              onClick={(e) => {
+                if (!isCloud()) return;
+                e.preventDefault();
+                void signOutToAccount();
+              }}
               className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-tint hover:text-ink"
             >
               <Icon name="logout" className="h-[18px] w-[18px]" /> Sign out

@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const collapsed = useSidebarHidden();
   const setHidden = setSidebarHidden;
   const router = useRouter();
-  const { resetDemo, settings, ready, members } = useStore();
+  const { resetDemo, settings, ready, members, cloud } = useStore();
 
   // Subcontractors have their own portal.
   useEffect(() => {
@@ -261,7 +261,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : (
         <div className="mx-3 shrink-0 rounded-xl border border-line bg-surface px-3 py-2.5">
           <p className="truncate text-sm font-bold">{settings.company.name}</p>
-          <p className="text-xs text-ink-soft">Demo workspace</p>
+          <p className="text-xs text-ink-soft">{cloud ? myRole(members) : "Demo workspace"}</p>
         </div>
       )}
 
@@ -427,11 +427,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ProjectSwitcher />
           <GlobalSearch className="hidden max-w-md flex-1 md:block" />
           <span className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
-            <span className="hidden rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft xl:inline">
-              Sample data
-            </span>
+            {!cloud && (
+              <span className="hidden rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft xl:inline">
+                Sample data
+              </span>
+            )}
             {/* on a phone this replaces the banner, which took a line of every screen */}
-            <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[11px] font-bold max-[30rem]:hidden lg:hidden">Demo</span>
+            {!cloud && <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[11px] font-bold max-[30rem]:hidden lg:hidden">Demo</span>}
             <Link
               href="/dashboard/quotes"
               aria-label="Quotes"
@@ -453,7 +455,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 { href: "/dashboard/settings", label: "Settings", icon: "settings" },
                 { href: "/dashboard/help", label: "Help", icon: "help" },
               ]}
-              actions={[
+              actions={cloud ? [] : [
                 {
                   label: "View the subcontractor portal",
                   icon: "store",
@@ -470,7 +472,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   },
                 },
               ]}
-              note="Demo workspace with sample data. Changes are saved in this browser only."
+              note={cloud ? "Records are saved to your company. Uploaded files stay in this browser for now." : "Demo workspace with sample data. Changes are saved in this browser only."}
             />
           </span>
         </header>

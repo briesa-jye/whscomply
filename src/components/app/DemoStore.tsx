@@ -434,7 +434,64 @@ function settle(s: Saved): { stored: Saved; memory: Saved } {
   return { stored: { ...s, workers: r.workers, checks, siteInductions }, memory: { ...s, workers: withChecks(r.workers, checks), checks, siteInductions } };
 }
 
+/**
+ * A signed-in company's workspace. While it is open the store reads and writes this instead of the demo in localStorage.
+ * It is held in memory only: the database is where it is kept (see CloudGate).
+ */
+let cloud: { memory: Saved; stored: Saved } | null = null;
+
+export type Workspace = Saved;
+
+export const isCloud = () => cloud !== null;
+/** The workspace as it should be saved, or null when this is the demo. */
+export const cloudStored = () => cloud?.stored ?? null;
+export const onStoreChange = (cb: () => void) => subscribe(cb);
+
+export function openCloud(workspace: Saved) {
+  cloud = settle(migrate(workspace));
+  setMe(cloud.memory.settings.user);
+  listeners.forEach((l) => l());
+}
+
+export function closeCloud() {
+  if (!cloud) return;
+  cloud = null;
+  cacheRaw = undefined;
+  listeners.forEach((l) => l());
+}
+
+/** A new company: nothing from the demo but the built-in meeting templates. */
+export function cloudBlank(company: { name: string; email: string }): Saved {
+  const lists = Object.fromEntries(Object.entries(SEED).filter(([, v]) => Array.isArray(v)).map(([k]) => [k, []]));
+  return {
+    ...SEED,
+    ...lists,
+    projectId: ALL,
+    checks: [],
+    workerInvites: [],
+    formRuns: [],
+    submittals: [],
+    sitePhotos: [],
+    siteNotes: [],
+    meetingTemplates: seedMeetingTemplates,
+    adminSeeded: true,
+    env: emptyEnv(),
+    settings: {
+      company: { name: company.name, abn: "", email: company.email, phone: "" },
+      notify: { tickets: true, insurances: true, actions: true, incidents: true },
+      warnDays: 30,
+      account: "builder",
+    },
+    iso: {
+      profile: { ...SEED.iso.profile, company: company.name, abn: "", state: "NSW", scope: "", topTitle: "", subcontractUse: SEED.iso.profile.subcontractUse },
+      docs: {},
+      purchases: {},
+    },
+  };
+}
+
 function readSaved(): Saved | null {
+  if (cloud) return cloud.memory;
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
@@ -456,6 +513,12 @@ function readSaved(): Saved | null {
 
 function writeSaved(input: Saved) {
   const { stored, memory: next } = settle(input);
+  if (cloud) {
+    cloud = { stored, memory: next };
+    setMe(next.settings.user);
+    listeners.forEach((l) => l());
+    return;
+  }
   cacheVal = next;
   setMe(next.settings.user);
   try {
@@ -724,6 +787,8 @@ export type RequirementInput = Omit<Requirement, "id" | "addedBy" | "addedAt"> &
 
 type Store = Saved & {
   ready: boolean;
+  /** true when this is a signed-in company's workspace, not the demo */
+  cloud: boolean;
   /** Environment and Waste data, never undefined */
   env: EnvState;
   /** photos taken from the camera button, newest first */
@@ -1173,7 +1238,7 @@ function detachSub(
   };
 }
 
-const actions: Omit<Store, keyof Saved | "ready"> = {
+const actions: Omit<Store, keyof Saved | "ready" | "cloud"> = {
   setProject: (id) => update((s) => ({ ...s, projectId: id })),
 
   addProject: (i) => {
@@ -4339,6 +4404,7 @@ const actions: Omit<Store, keyof Saved | "ready"> = {
   },
 
   resetDemo: () => {
+    if (cloud) return;
     clearFiles().catch(() => {});
     const user = current().settings.user;
     writeSaved(user ? demoWorkspace(SEED, user, SAMPLE_ADMIN) : SEED);
@@ -4527,7 +4593,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, [ready]);
 
   const value = useMemo<Store>(
-    () => ({ ...state, env: state.env ?? EMPTY_ENV, sitePhotos: state.sitePhotos ?? NO_PHOTOS, siteNotes: state.siteNotes ?? NO_NOTES, ready, ...actions }),
+    () => ({ ...state, env: state.env ?? EMPTY_ENV, sitePhotos: state.sitePhotos ?? NO_PHOTOS, siteNotes: state.siteNotes ?? NO_NOTES, ready, cloud: isCloud(), ...actions }),
     [ready, state],
   );
 

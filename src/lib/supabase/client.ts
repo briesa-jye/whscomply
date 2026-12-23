@@ -8,3 +8,11 @@ export const accountsOn = !!url && !!key;
 
 /** The browser's connection. It holds only the publishable key: what a person can reach is decided by the database. */
 export const supabase = () => createBrowserClient(url!, key!);
+
+/** Sign out and leave the company workspace, on a fresh page so none of it stays in memory. */
+export async function signOutToAccount() {
+  await supabase().auth.signOut();
+  // a full load on purpose: it drops the company data held in memory
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/account");
+}

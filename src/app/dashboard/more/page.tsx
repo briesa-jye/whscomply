@@ -1,5 +1,6 @@
 "use client";
 
+import { signOutToAccount } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icons";
@@ -69,30 +70,42 @@ export default function MorePage() {
       <Card className="mt-4">
         <div className="space-y-3 p-5">
           <div>
-            <p className="text-sm font-semibold">Demo workspace</p>
-            <p className="text-sm text-ink-soft">Sample data, saved in this browser only.</p>
+            <p className="text-sm font-semibold">{s.cloud ? s.settings.company.name : "Demo workspace"}</p>
+            <p className="text-sm text-ink-soft">{s.cloud ? "Records are saved to your company." : "Sample data, saved in this browser only."}</p>
           </div>
           <div className="grid gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                signInAs("subcontractor");
-                router.push("/portal");
+            {!s.cloud && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    signInAs("subcontractor");
+                    router.push("/portal");
+                  }}
+                  className={`${btnLight} justify-center`}
+                >
+                  View the subcontractor portal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm("Reset the demo workspace to its starting data?")) s.resetDemo();
+                  }}
+                  className={`${btnLight} justify-center`}
+                >
+                  Reset demo
+                </button>
+              </>
+            )}
+            <Link
+              href="/login"
+              onClick={(e) => {
+                if (!s.cloud) return;
+                e.preventDefault();
+                void signOutToAccount();
               }}
               className={`${btnLight} justify-center`}
             >
-              View the subcontractor portal
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm("Reset the demo workspace to its starting data?")) s.resetDemo();
-              }}
-              className={`${btnLight} justify-center`}
-            >
-              Reset demo
-            </button>
-            <Link href="/login" className={`${btnLight} justify-center`}>
               Sign out
             </Link>
           </div>

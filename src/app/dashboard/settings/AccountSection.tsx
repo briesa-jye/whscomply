@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { useStore } from "@/components/app/DemoStore";
+import { signOutToAccount } from "@/lib/supabase/client";
 import { SignatureEditor } from "@/components/app/SignatureCapture";
 import { Avatar, btnLight, Card, CardHead } from "@/components/app/ui";
 import { me } from "@/lib/data";
@@ -53,7 +54,15 @@ export function AccountSection() {
       <Card>
         <CardHead title="Session" />
         <div className="p-5">
-          <Link href="/login" className={btnLight}>
+          <Link
+            href="/login"
+            onClick={(e) => {
+              if (!s.cloud) return;
+              e.preventDefault();
+              void signOutToAccount();
+            }}
+            className={btnLight}
+          >
             <Icon name="logout" className="h-4 w-4" /> Sign out
           </Link>
         </div>

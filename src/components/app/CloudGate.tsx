@@ -1,0 +1,167 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { push, type Remote } from "@/lib/cloud";
+import type { Member, Role } from "@/lib/data";
+import { accountsOn, supabase } from "@/lib/supabase/client";
+import { supabaseRemote } from "@/lib/supabase/remote";
+import { changes, fromRows, type Known } from "@/lib/sync";
+import { cloudBlank, cloudStored, closeCloud, isCloud, onStoreChange, openCloud } from "./DemoStore";
+
+type Status = "idle" | "saving" | "error" | "clash";
+type Session = { remote: Remote; role: Role; known: Known; open: () => Promise<void> };
+
+const initialsOf = (name: string) =>
+  name
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+
+/** Signs the workspace in, if someone is signed in. Returns "demo" when nobody is. */
+async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
+  if (!accountsOn) return "demo";
+  const db = supabase();
+  const { data } = await db.auth.getSession();
+  if (!data.session) return "demo";
+  const userId = data.session.user.id;
+
+  const mine = await db.from("memberships").select("org_id,role,organisations(name)").eq("user_id", userId).order("created_at").limit(1);
+  if (mine.error) throw mine.error;
+  const membership = mine.data[0];
+  if (!membership) return "no-company";
+  if (membership.role === "Worker") return "worker";
+  const org = membership.org_id as string;
+  const orgName = (membership.organisations as unknown as { name: string }).name;
+
+  const team = await db.from("memberships").select("user_id,role").eq("org_id", org);
+  if (team.error) throw team.error;
+  const people = await db.from("profiles").select("user_id,full_name,email").in("user_id", team.data.map((m) => m.user_id));
+  if (people.error) throw people.error;
+  const members: Member[] = team.data.map((m) => {
+    const p = people.data.find((x) => x.user_id === m.user_id);
+    return { id: m.user_id, name: p?.full_name || p?.email || "Team member", email: p?.email ?? "", role: m.role as Role, status: "Active", lastActive: "" };
+  });
+  const me = members.find((m) => m.id === userId)!;
+
+  const session: Session = {
+    remote: supabaseRemote(db, org),
+    role: membership.role as Role,
+    known: {},
+    async open() {
+      const rows = await session.remote.load();
+      const blank = cloudBlank({ name: orgName, email: me.email });
+      const { workspace, known } = fromRows(blank, rows);
+      session.known = known;
+      openCloud({ ...workspace, members, settings: { ...workspace.settings, account: "builder", user: { name: me.name, initials: initialsOf(me.name), email: me.email } } });
+    },
+  };
+  await session.open();
+  return session;
+}
+
+/** Shows the demo to visitors. For a signed-in person it loads their company first, then saves what they change. */
+export function CloudGate({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<"loading" | "ready" | "no-company" | "worker" | "failed">(accountsOn && !isCloud() ? "loading" : "ready");
+  const [status, setStatus] = useState<Status>("idle");
+
+  useEffect(() => {
+    let off = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let busy = false;
+    let session: Session | null = null;
+
+    const pending = () => !!session && !!cloudStored() && changes(cloudStored()!, session.known, session.role).length > 0;
+
+    const save = async () => {
+      if (off || busy || !session) return;
+      if (!pending()) return;
+      busy = true;
+      setStatus("saving");
+      try {
+        const clashed = await push(session.remote, cloudStored()!, session.known, session.role);
+        if (clashed.length) {
+          await session.open();
+          setStatus("clash");
+        } else setStatus("idle");
+        busy = false;
+        schedule(400);
+      } catch (e) {
+        console.error("Saving failed", e);
+        busy = false;
+        setStatus("error");
+        schedule(8000);
+      }
+    };
+    const schedule = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(save, ms);
+    };
+    const warn = (e: BeforeUnloadEvent) => {
+      if (pending()) e.preventDefault();
+    };
+
+    const stopListening = onStoreChange(() => schedule(600));
+    window.addEventListener("beforeunload", warn);
+    connect().then(
+      (result) => {
+        if (off) return;
+        if (result === "no-company" || result === "worker") return setState(result);
+        if (result === "demo") closeCloud();
+        else {
+          session = result;
+          schedule(600);
+        }
+        setState("ready");
+      },
+      (e) => {
+        console.error("Could not open the workspace", e);
+        if (!off) setState("failed");
+      },
+    );
+    return () => {
+      // leaving the dashboard inside the app: send anything still waiting before the next load replaces it
+      if (session && !busy && pending()) void push(session.remote, cloudStored()!, session.known, session.role).catch((e) => console.error("Saving failed", e));
+      off = true;
+      clearTimeout(timer);
+      stopListening();
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, []);
+
+  if (state === "loading") return <p className="p-10 text-center text-sm text-ink-soft">Loading your workspace</p>;
+  if (state !== "ready")
+    return (
+      <div className="mx-auto max-w-md p-10 text-center">
+        <p className="font-display text-xl font-extrabold">{state === "failed" ? "Your workspace did not load" : state === "worker" ? "Worker sign-in is not ready yet" : "Set up your company first"}</p>
+        <p className="mt-2 text-sm text-ink-soft">
+          {state === "failed" ? "Check your connection, then reload the page. Nothing has been changed." : state === "worker" ? "Your account is set up, but workers cannot see records here yet." : "Your account is not part of a company yet."}
+        </p>
+        <Link href="/account" className="mt-5 inline-block text-sm font-bold text-accent-ink underline">
+          Go to your account
+        </Link>
+      </div>
+    );
+
+  return (
+    <>
+      {children}
+      {status !== "idle" && (
+        <p role="status" aria-live="polite" className="fixed bottom-4 left-4 z-50 max-w-xs rounded-xl border border-line bg-surface px-4 py-2 text-xs font-semibold shadow-lg">
+          {status === "saving" && "Saving"}
+          {status === "error" && "Not saved yet. Keep this page open, it will try again."}
+          {status === "clash" && (
+            <>
+              Someone else changed the same thing, so your last change to it was not saved. Check it and try again.{" "}
+              <button type="button" onClick={() => setStatus("idle")} className="font-bold underline">
+                OK
+              </button>
+            </>
+          )}
+        </p>
+      )}
+    </>
+  );
+}

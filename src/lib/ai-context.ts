@@ -253,7 +253,7 @@ export const SUGGESTIONS: Suggestion[] = [
   {
     title: "Weekly summary",
     prompt:
-      "Write a short weekly safety summary for 14 Marsh Ave that I can send to the client.",
+      "Write a short weekly safety summary for my busiest project that I can send to the client.",
   },
   {
     title: "Fill in a project's file",

@@ -119,7 +119,21 @@ export default function SettingsPage() {
 
       <div role="tabpanel" id={`panel-${current.id}`} aria-labelledby={`tab-${current.id}`} className="min-w-0">
         <p className="mb-4 text-sm text-ink-soft">{current.blurb}</p>
-        {tab === "users" && <UsersSection />}
+        {tab === "users" &&
+          (s.cloud ? (
+            <Card className="max-w-2xl">
+              <CardHead title="Your team" sub="Invite people and see who has access" />
+              <p className="p-5 text-sm text-ink-soft">
+                Team invitations are managed on your{" "}
+                <Link href="/account" className="font-semibold underline">
+                  account page
+                </Link>
+                .
+              </p>
+            </Card>
+          ) : (
+            <UsersSection />
+          ))}
         {tab === "usage" && <UsageSection />}
         {tab === "import" && <ImportSection />}
         {tab === "requirements" && <RequirementsSection />}
@@ -179,6 +193,7 @@ export default function SettingsPage() {
               )}
             </div>
           </form>
+          {!s.cloud && (
           <div className="border-t border-line bg-bg px-5 py-4">
             <p className="text-sm font-semibold">Demo workspace</p>
             <p className="mt-0.5 text-xs text-ink-soft">
@@ -197,6 +212,7 @@ export default function SettingsPage() {
               Reset demo
             </button>
           </div>
+          )}
         </Card>
       )}
 
@@ -242,6 +258,11 @@ export default function SettingsPage() {
               Subcontractor accounts are free. Your builder pays for the
               projects you are invited to.
             </p>
+          </Card>
+        ) : s.cloud ? (
+          <Card className="max-w-2xl">
+            <CardHead title="Plan and billing" sub="Not set up yet" />
+            <p className="p-5 text-sm text-ink-soft">There is nothing to pay while accounts are being built. No card is held.</p>
           </Card>
         ) : (
           <BillingSection />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app/AppShell";
+import { CloudGate } from "@/components/app/CloudGate";
 import { ThemeApplier } from "@/components/Theme";
 import { DemoStoreProvider } from "@/components/app/DemoStore";
 
@@ -25,7 +26,9 @@ export default function DashboardLayout({
     >
       <DemoStoreProvider>
         <ThemeApplier />
-        <AppShell>{children}</AppShell>
+        <CloudGate>
+          <AppShell>{children}</AppShell>
+        </CloudGate>
       </DemoStoreProvider>
     </Suspense>
   );

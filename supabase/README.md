@@ -6,3 +6,13 @@ Supabase project `rsgkpqpqsttyffbcmzok` (Sydney). Apply `migrations/` in order; 
 - **Test:** run `tests/isolation.sql` in the SQL Editor. It always ends with an error so nothing is kept; `ALL TESTS PASSED` is the pass.
 - **Not done yet:** sign-in screens, saving the app's data here, file storage, worker and subcontractor access (they can reach no records), and a tamper-evident chain on the audit trail.
 - This project is for building. Use a separate project for real customers, and never commit its secret key or database password.
+
+## How the app saves (added with A4)
+
+A signed-in Owner, Admin, Site manager or Inspector gets their company's workspace; everyone else sees the demo.
+Each item of a list is one row in `records` (`data` is `{ v: item, n: place in the list }`), and settings and other single
+objects are one row each with id `_`. A write only succeeds if the row is still at the version that was loaded.
+Code: `src/lib/sync.ts`, `src/lib/cloud.ts`, `src/components/app/CloudGate.tsx`.
+
+Not saved to the database yet: uploaded files and photos, signatures kept in the browser, and worker or subcontractor sign-ins.
+The team list comes from `memberships` and is managed at `/account`.
