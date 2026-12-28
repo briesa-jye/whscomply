@@ -372,7 +372,7 @@ function DetailsStep({
         sub={
           sub
             ? "Free for subcontractors. Builders invite you to their projects."
-            : `Set up your company workspace. Free for ${TRIAL_DAYS} days${real ? ", no card needed" : ""}.`
+            : `Set up your company workspace. Free for ${TRIAL_DAYS} days${real ? ". You add a card next, and nothing is charged until the trial ends" : ""}.`
         }
       />
       <div className="mt-5 space-y-3.5">

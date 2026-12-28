@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 import { planPrice, type BuilderPlan } from "@/lib/plans";
-import { firstChargeAt, formFields, isLive, isPlan, priceKey, summarise, trialEndsAt, type StripeSub } from "@/lib/stripe-billing";
+import { firstChargeAt, formFields, isFree, isLive, lockedOut, isPlan, priceKey, summarise, trialEndsAt, type StripeSub } from "@/lib/stripe-billing";
 
 /**
  * Paying for WHSCOMPLY. Stripe is the only record of who pays for what, so nothing about money is kept in our database
@@ -32,7 +32,7 @@ async function stripe<T>(method: "GET" | "POST", path: string, fields?: object):
 type List<T> = { data: T[] };
 
 /** Who is asking, and for which company: read with their own sign-in, so the database decides what they can see. */
-async function who(request: Request) {
+async function who(request: Request, anyRole = false) {
   const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -43,7 +43,7 @@ async function who(request: Request) {
   // the same company the app opens: their first
   const mine = await db.from("memberships").select("org_id,role,organisations(name,created_at)").eq("user_id", data.user.id).order("created_at").limit(1);
   const row = mine.data?.[0];
-  if (!row || (row.role !== "Owner" && row.role !== "Admin")) throw new Refused("Only an owner or admin can manage billing.", 403);
+  if (!row || (!anyRole && row.role !== "Owner" && row.role !== "Admin")) throw new Refused("Only an owner or admin can manage billing.", 403);
   const org = row.organisations as unknown as { name: string; created_at: string };
   return { orgId: row.org_id as string, name: org.name, created: org.created_at, email: data.user.email };
 }
@@ -117,14 +117,25 @@ function failed(x: unknown) {
 
 export async function GET(request: Request) {
   await connection();
-  if (!SECRET()) return Response.json({ on: false });
+  const check = new URL(request.url).searchParams.has("check");
+  if (!SECRET()) return Response.json(check ? { locked: false } : { on: false });
+  const free = process.env.BILLING_FREE_ORGS;
   try {
+    if (check) {
+      const me = await who(request, true);
+      // Stripe is only asked once the trial is over
+      const company = { id: me.orgId, created: me.created };
+      const locked =
+        lockedOut(company, null, Date.now(), free) && lockedOut(company, (await find(me.orgId, me.email)).sub?.status ?? null, Date.now(), free);
+      return Response.json({ locked, ended: trialEndsAt(me.created) <= Date.now() });
+    }
     const me = await who(request);
     const { sub } = await find(me.orgId, me.email);
     return Response.json({
       on: true,
       test: /^(sk|rk)_test_/.test(SECRET()!),
       gst: process.env.STRIPE_GST !== "off",
+      free: isFree(me.orgId, free),
       trialEnds: new Date(trialEndsAt(me.created)).toISOString(),
       subscription: sub ? summarise(sub) : null,
     });

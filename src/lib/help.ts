@@ -59,12 +59,12 @@ Only **Owners and Admins** can create projects, assign staff to them and import 
     title: "Create your account",
     category: "Onboarding",
     icon: "user",
-    summary: "Sign up as a builder and set up your company. Free for 14 days, no card needed.",
+    summary: "Sign up as a builder and set up your company. Free for 14 days.",
     open: { href: "/signup", label: "Open sign up" },
     body: `## Sign up
 Go to the sign-up page and choose **I'm a builder**. Enter your name, company name, work email, the company ABN and a password of at least ten characters with a number (typed twice), then press **Create account**. Open the link we email you, in the same browser, then press **Create company**.
 
-No card is needed. Subcontractor accounts are not switched on yet.
+Then pick a plan and add a card on Stripe's page. Nothing is charged for 14 days, and if you cancel before then you pay nothing.
 
 ## Plans
 Plans go by **active workers** and **active subcontractors**. Active means on a live project, so finishing a job frees the room again.

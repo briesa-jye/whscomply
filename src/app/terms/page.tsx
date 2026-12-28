@@ -53,10 +53,12 @@ export default function Terms() {
 
         <ProseSection title="Fees">
           <p>
-            Nothing is charged unless you choose a plan and enter a card. Paid plans are billed monthly in Australian
-            dollars, plus GST where it applies, through Stripe, and renew each month until you cancel. You can cancel at
-            any time in Settings; access runs to the end of the period already paid for, and part months are not
-            refunded unless the law requires it. Listed plans are on the <Link href="/pricing">pricing page</Link>.
+            A builder adds a card to start the 14-day free trial, through Stripe. Unless you cancel before the trial ends,
+            the plan you chose starts then and is billed monthly in Australian dollars, plus GST where it applies, renewing
+            each month until you cancel. You can cancel at any time in Settings; access runs to the end of the trial or the
+            period already paid for, and part months are not refunded unless the law requires it. Without a current trial
+            or plan the builder&apos;s dashboard is closed; your records are kept and you can still download them. Listed
+            plans are on the <Link href="/pricing">pricing page</Link>.
           </p>
         </ProseSection>
 

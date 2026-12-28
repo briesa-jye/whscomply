@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstChargeAt, formFields, isLive, planFromKey, priceKey, summarise, type StripeSub } from "../stripe-billing";
+import { firstChargeAt, formFields, isLive, lockedOut, planFromKey, priceKey, summarise, type StripeSub } from "../stripe-billing";
 
 const DAY = 86_400_000;
 const created = "2026-12-01T00:00:00Z";
@@ -20,6 +20,18 @@ describe("paying through Stripe", () => {
   });
   it("charges straight away once the trial is over", () => {
     expect(firstChargeAt(created, t0 + 15 * DAY)).toBeNull();
+  });
+  it("asks a new company for a card before its trial, and lets earlier ones finish theirs", () => {
+    const early = { id: "org-1", created };
+    const late = { id: "org-2", created: "2027-01-05T00:00:00Z" };
+    const now = new Date("2027-01-06T00:00:00Z").getTime();
+    expect(lockedOut(early, null, t0 + 13 * DAY)).toBe(false);
+    expect(lockedOut(early, null, t0 + 15 * DAY)).toBe(true);
+    expect(lockedOut(late, null, now)).toBe(true);
+    expect(lockedOut(late, "unpaid", now)).toBe(true);
+    for (const paid of ["trialing", "active", "past_due"]) expect(lockedOut(late, paid, now)).toBe(false);
+    expect(lockedOut(late, null, now, "org-9, org-2")).toBe(false);
+    expect(lockedOut(late, null, now, "")).toBe(true);
   });
   it("writes nested fields the way Stripe reads them", () => {
     expect(decodeURIComponent(formFields({ a: { b: 1 }, list: ["x"], skip: undefined }).toString())).toBe("a[b]=1&list[0]=x");

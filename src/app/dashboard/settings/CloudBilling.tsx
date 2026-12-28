@@ -13,15 +13,16 @@ interface Status {
   on: boolean;
   test?: boolean;
   gst?: boolean;
+  free?: boolean;
   trialEnds?: string;
   subscription?: Subscription | null;
 }
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
 
-async function call(body?: object) {
+async function call(body?: object, query = "") {
   const { data } = await supabase().auth.getSession();
-  const res = await fetch("/api/billing", {
+  const res = await fetch(`/api/billing${query}`, {
     method: body ? "POST" : "GET",
     headers: { authorization: `Bearer ${data.session?.access_token ?? ""}`, "content-type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
@@ -32,8 +33,12 @@ async function call(body?: object) {
   return out;
 }
 
+/** Whether this company has to add a card or pay before the dashboard opens. If that cannot be found out, nobody is shut out. */
+export const checkLocked = (): Promise<{ locked: boolean; ended?: boolean }> =>
+  call(undefined, "?check=1").catch(() => ({ locked: false }));
+
 /** The billing screen for a signed-in company: what Stripe says, and buttons that go to Stripe's own pages. */
-export function CloudBilling() {
+export function CloudBilling({ picked }: { picked?: string }) {
   const { settings, projects, workers, subs, invites, setPlan } = useStore();
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
@@ -137,6 +142,8 @@ export function CloudBilling() {
                 {busy === "portal" ? "Opening..." : "Card, invoices and cancelling"}
               </button>
             </>
+          ) : status.free ? (
+            <p>No payment is needed for this company.</p>
           ) : (
             <p>
               {trialLeft ? `Your free trial runs until ${longDate(status.trialEnds!)}. Choose a plan now and nothing is charged before then.` : "Your free trial has ended. Choose a plan to start paying."}
@@ -153,9 +160,11 @@ export function CloudBilling() {
         <div className="grid gap-3 p-5 md:grid-cols-3">
           {BUILDER_PLANS.map((p) => {
             const on = p.name === current;
+            const chosen = !sub && p.name === picked;
             return (
-              <div key={p.name} className={`flex flex-col rounded-2xl border p-4 ${on ? "border-ink bg-accent/[0.08]" : "border-line"}`}>
+              <div key={p.name} className={`flex flex-col rounded-2xl border p-4 ${on || chosen ? "border-ink bg-accent/[0.08]" : "border-line"}`}>
                 <p className="font-display text-lg font-extrabold">{p.name}</p>
+                {chosen && <p className="text-xs font-semibold text-ink-soft">The plan you picked</p>}
                 <p className="mt-1 text-2xl font-extrabold tabular-nums">
                   A${p.price}
                   <span className="text-xs font-medium text-ink-soft"> /month{gst}</span>

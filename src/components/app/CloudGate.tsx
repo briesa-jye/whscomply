@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TrialLock } from "./TrialLock";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { push, type Remote } from "@/lib/cloud";
@@ -210,7 +211,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {children}
+      <TrialLock>{children}</TrialLock>
       {(status !== "idle" || uploads.waiting > 0) && (
         <p role="status" aria-live="polite" className="fixed bottom-4 left-4 z-50 max-w-xs rounded-xl border border-line bg-surface px-4 py-2 text-xs font-semibold shadow-lg">
           {status === "saving" && "Saving"}

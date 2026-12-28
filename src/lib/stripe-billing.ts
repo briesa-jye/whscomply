@@ -29,6 +29,21 @@ export function firstChargeAt(companyCreated: string, now: number) {
   return Math.ceil(Math.max(ends, now + 2 * DAY + 3_600_000) / 1000);
 }
 
+/** Companies made from this moment add a card before their trial starts. Earlier ones joined without one and keep their trial. */
+export const CARD_FROM = "2026-12-28T11:45:00Z";
+
+/**
+ * Whether a company is shut out of the dashboard: nothing is being paid or on trial with Stripe, and either it has to add
+ * a card to start or its cardless trial is over. A late payment is not shut out while Stripe is still retrying the card.
+ * `free` names companies that never pay.
+ */
+export function lockedOut(company: { id: string; created: string }, status: string | null, now: number, free = "") {
+  if (isFree(company.id, free) || ["trialing", "active", "past_due"].includes(status ?? "")) return false;
+  return new Date(company.created).getTime() >= new Date(CARD_FROM).getTime() || trialEndsAt(company.created) <= now;
+}
+
+export const isFree = (orgId: string, free = "") => free.split(",").map((x) => x.trim()).includes(orgId);
+
 /** Stripe takes form fields with bracketed names: {a: {b: 1}} is a[b]=1. */
 export function formFields(value: unknown, name = "", out = new URLSearchParams()) {
   if (value === undefined || value === null) return out;

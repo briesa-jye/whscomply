@@ -259,11 +259,6 @@ export default function SettingsPage() {
               projects you are invited to.
             </p>
           </Card>
-        ) : s.cloud ? (
-          <Card className="max-w-2xl">
-            <CardHead title="Plan and billing" sub="Not set up yet" />
-            <p className="p-5 text-sm text-ink-soft">There is nothing to pay while accounts are being built. No card is held.</p>
-          </Card>
         ) : (
           <BillingSection />
         ))}
