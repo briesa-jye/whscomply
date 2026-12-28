@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Real accounts. The /login and /signup pages still open the browser-only demo until the app's records are saved to the database. */
+/** Real accounts: create one, set up a company, invite the team. /login signs builders in; /signup is still the demo. */
 export default function AccountPage() {
   return (
     <AuthShell>

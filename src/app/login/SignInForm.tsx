@@ -6,6 +6,8 @@ import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
 import { inviteInfo, joinByInvite, signInAs, signInDemo } from "@/components/app/DemoStore";
 import { demoLogin } from "@/lib/demo-accounts";
+import { emailOf, friendlyError } from "@/lib/auth";
+import { accountsOn, supabase } from "@/lib/supabase/client";
 
 const field =
   "block w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink shadow-sm outline-none transition-colors placeholder:text-ink-soft/70 focus:border-accent focus:ring-4 focus:ring-accent/15";
@@ -21,6 +23,8 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // builders have real accounts; subcontractor sign-ins are not built yet, so that side is still the demo
+  const real = accountsOn && account === "builder" && !found;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -45,6 +49,16 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
       signInDemo(demo);
       return router.push("/dashboard");
     }
+    if (real) {
+      try {
+        const { error } = await supabase().auth.signInWithPassword({ email: emailOf(email), password });
+        if (!error) return router.push("/dashboard");
+        setError(friendlyError(error.message));
+      } catch (x) {
+        setError(friendlyError(x instanceof Error ? x.message : ""));
+      }
+      return setBusy(false);
+    }
     // Demo workspace: there is no account check yet, so any details open the dashboard.
     const project = found && account === "subcontractor" ? joinByInvite(found.invite.id) : null;
     if (project) return router.push(`/portal/projects/${project}`);
@@ -52,8 +66,12 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
     router.push(account === "subcontractor" ? "/portal" : "/dashboard");
   }
 
-  function forgot() {
+  async function forgot() {
     setError("");
+    if (real && email.trim()) {
+      const { error } = await supabase().auth.resetPasswordForEmail(emailOf(email), { redirectTo: `${window.location.origin}/account` });
+      if (error) return setError(friendlyError(error.message));
+    }
     setNote(
       email.trim()
         ? `If ${email.trim()} has an account, a reset link is on its way.`
@@ -148,7 +166,7 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
+        <label className={`flex cursor-pointer items-center gap-2.5 text-sm text-ink ${real ? "invisible" : ""}`}>
           <input
             type="checkbox"
             checked={keep}
@@ -159,7 +177,7 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
         </label>
         <button
           type="button"
-          onClick={forgot}
+          onClick={() => void forgot()}
           className="text-sm font-semibold text-accent hover:underline"
         >
           Forgot password?
@@ -182,6 +200,22 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
       >
         {busy ? "Signing in…" : "Sign in"}
       </button>
+
+      {real && (
+        <p className="text-center text-sm text-ink-soft">
+          Just looking?{" "}
+          <button
+            type="button"
+            onClick={() => {
+              signInAs("builder", "");
+              router.push("/dashboard");
+            }}
+            className="font-semibold text-accent hover:underline"
+          >
+            Open the demo
+          </button>
+        </p>
+      )}
 
       <p className="text-center text-sm text-ink-soft">
         Don&apos;t have an account?{" "}
