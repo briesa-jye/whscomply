@@ -25,7 +25,6 @@ import {
   initialsOf,
   me,
   setMe,
-  SAMPLE_ADMIN,
   seedActions,
   seedDefects,
   seedDiaries,
@@ -155,8 +154,6 @@ import type { IsoDocState, IsoProfile, IsoState, IsoStd } from "@/lib/iso/types"
 import { buildEnvDemo } from "@/lib/env/demo";
 import { envActions, type OpCtx } from "@/lib/env/ops";
 import { emptyEnv, type EnvState } from "@/lib/env/types";
-import type { DemoUser } from "@/lib/demo-accounts";
-import { demoWorkspace } from "@/lib/demo-workspace";
 import { fromInspectionList, inspectionAnswerPatch, inspectionForm, inspectionItemsFromAnswers, isMeetingPurpose, newlyFailed, snapshotOf, toMeetingTemplate, type Answers, type FormDefinition } from "@/lib/form-engine";
 import { formDefsFromLegacy, inspectionTemplateNamed, legacyChecklistsFromDefs, legacyFromFormDefs, legacyMeetingsFromDefs, mergeInspectionDefs, mergeMeetingDefs, templateForMeeting, templateGroup, withDefault } from "@/lib/form-library";
 
@@ -4422,8 +4419,7 @@ const actions: Omit<Store, keyof Saved | "ready" | "cloud"> = {
   resetDemo: () => {
     if (cloud) return;
     clearFiles().catch(() => {});
-    const user = current().settings.user;
-    writeSaved(user ? demoWorkspace(SEED, user, SAMPLE_ADMIN) : SEED);
+    writeSaved(SEED);
   },
 };
 
@@ -4573,15 +4569,6 @@ export function signInAs(account: "builder" | "subcontractor", email = "") {
       },
     };
   });
-}
-
-/** Open the workspace of a named demo login. What they changed last time is still there. */
-export function signInDemo(user: DemoUser) {
-  update((s) =>
-    s.settings.user?.email === user.email
-      ? { ...s, settings: { ...s.settings, account: "builder" } }
-      : demoWorkspace(SEED, user, SAMPLE_ADMIN),
-  );
 }
 
 /** Open a worker's own profile, where they sign what has been sent to them. The demo has no real logins. */

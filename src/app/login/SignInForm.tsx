@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
-import { inviteInfo, joinByInvite, signInAs, signInDemo } from "@/components/app/DemoStore";
-import { demoLogin } from "@/lib/demo-accounts";
+import { inviteInfo, joinByInvite, signInAs } from "@/components/app/DemoStore";
 import { emailOf, friendlyError } from "@/lib/auth";
 import { accountsOn, supabase } from "@/lib/supabase/client";
 
@@ -39,16 +38,6 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
     }
     setError("");
     setBusy(true);
-    const demo = await demoLogin(email, password);
-    if (demo === "wrong-password") {
-      setBusy(false);
-      setError("That password does not match this email.");
-      return;
-    }
-    if (demo) {
-      signInDemo(demo);
-      return router.push("/dashboard");
-    }
     if (real) {
       try {
         const { error } = await supabase().auth.signInWithPassword({ email: emailOf(email), password });
