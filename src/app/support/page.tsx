@@ -30,8 +30,8 @@ export default function Support() {
 
         <ProseSection title="Why can't I see my records on another device?">
           <p>
-            WHSCOMPLY is currently a demonstration. What you enter is saved only on the device or browser you used. It
-            does not sync, and it is lost if you delete the app or clear the site data.
+            Sign in with your account: a company&rsquo;s records are stored online and appear on any device. Without signing in
+            you are in the demo, which keeps what you enter only on that device and browser.
           </p>
         </ProseSection>
 
@@ -51,8 +51,8 @@ export default function Support() {
 
         <ProseSection title="Deleting your information">
           <p>
-            Delete the app, or clear this site&apos;s data in your browser. See the{" "}
-            <Link href="/privacy">privacy policy</Link> for what is sent elsewhere.
+            For an account, email us to have your company&rsquo;s data exported or deleted. If your builder added you, ask them.
+            For the demo, clear this site&apos;s data in your browser. See the <Link href="/privacy">privacy policy</Link>.
           </p>
         </ProseSection>
       </div>

@@ -10,40 +10,62 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-// This page describes how the software behaves today. Update it when accounts, a database,
-// analytics or a new outside service are added.
+// This page describes how the software behaves today. Update it when analytics, payments or a new outside service are added.
 export default function Privacy() {
   return (
     <>
       <PageHeader eyebrow="Privacy" title="Privacy policy">
-        This covers the WHSCOMPLY website and the WHSCOMPLY app for iPhone and iPad. Last updated 16 December 2026.
+        This covers the WHSCOMPLY website and app, provided by Briesa. Last updated 28 December 2026.
       </PageHeader>
 
       <div className="mx-auto mt-10 max-w-3xl px-5 sm:px-8">
         <ProseSection title="The short version">
           <ul>
-            <li>WHSCOMPLY is currently a demonstration. Please do not enter real personal information.</li>
-            <li>What you enter in the dashboard is saved on your own device, not in a WHSCOMPLY database.</li>
+            <li>With an account, your company&rsquo;s records and files are stored online, in Sydney.</li>
+            <li>The demo, used without signing in, keeps what you enter on your own device.</li>
             <li>If you use the AI features, what they need is sent to Anthropic to write the reply.</li>
             <li>We do not sell information, show advertising or track you across other apps and websites.</li>
           </ul>
         </ProseSection>
 
-        <ProseSection title="Saved on your device">
+        <ProseSection title="What we hold">
+          <ul>
+            <li>About your sign-in: your name, email address and a protected form of your password.</li>
+            <li>About your company: what you and your team enter, such as projects, quotes, subcontractors and site records.</li>
+            <li>
+              About people on site: names, contact details, roles, tickets and licences, inductions, check-ins, signatures,
+              photos and incident records. Some of this, such as injury details, is sensitive.
+            </li>
+          </ul>
           <p>
-            Records, photos, attached files, signatures, Assistant conversations, sign-up details and your settings are
-            kept in your browser, or inside the app on your phone. They do not sync between devices and we cannot see,
-            recover or delete them for you.
+            The company that keeps the records decides what goes into them and is responsible for telling the people
+            concerned. We hold them to provide the service.
+          </p>
+        </ProseSection>
+
+        <ProseSection title="Where it is kept and who can see it">
+          <p>
+            Accounts, records and files are stored with <a href="https://supabase.com/privacy">Supabase</a> in its Sydney
+            region. Each company can only reach its own. Within a company, what a person sees depends on their role: a
+            worker sees their own record, sites and documents to sign, not the company&rsquo;s other records.
           </p>
           <p>
-            The demonstration does not create accounts or check passwords. If you complete the sign-up form, only the
-            card brand, last four digits, expiry date and name are kept, on your device. The full card number and
-            security code are not saved or sent anywhere, and no payment is taken.
+            Sign-up, password and invitation emails are sent through <a href="https://resend.com/legal/privacy-policy">Resend</a>,
+            which may process them outside Australia.
           </p>
           <p>
-            To delete everything, clear the data for this site in your browser settings, or delete the app from your
-            phone.
+            Removing a record hides it from the app. A history of changes is kept and cannot be edited. To have your
+            company&rsquo;s data exported or permanently deleted, email us.
           </p>
+        </ProseSection>
+
+        <ProseSection title="The demo">
+          <p>
+            Without signing in, records, photos, files, signatures and settings are kept in your browser. They do not sync
+            and we cannot see or recover them. To delete them, clear the data for this site in your browser settings. Do not
+            enter real personal information into the demo.
+          </p>
+          <p>No payments are taken at present.</p>
         </ProseSection>
 
         <ProseSection title="AI features">
@@ -51,7 +73,7 @@ export default function Privacy() {
             The Assistant and AI tools send what you type, any photo or file you attach, and the workspace records
             needed to answer (which can include names, tickets and incident details) through our server to{" "}
             <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, the maker of Claude, in the United States.
-            We do not keep a copy of these requests in a database. Anthropic handles them under its own terms.
+            We do not keep a separate copy of these requests. Anthropic handles them under its own terms.
           </p>
           <p>
             In the app, you are asked before anything is sent, and you can turn this off in iOS Settings, under
@@ -74,9 +96,10 @@ export default function Privacy() {
         <ProseSection title="Location and maps">
           <p>
             Your location is read only while WHSCOMPLY is open, to check you in or out of a site or to centre the map.
-            It is compared with the site boundary on your device and is not sent to us. A check-in saves the time,
-            that it was made by phone and, if you checked out away from the site, how far away. We do not track you in
-            the background.
+            It is compared with the site boundary on your device. When a signed-in worker checks in, the reading is also
+            sent once to our server to confirm it is on the site, and is not stored. A check-in saves the time, that it
+            was made by phone and, if you checked out away from the site, how far away. We do not track you in the
+            background.
           </p>
           <p>
             Maps come from <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap</a>, which receives
@@ -114,7 +137,7 @@ export default function Privacy() {
             <a href="https://www.oaic.gov.au">Office of the Australian Information Commissioner</a>.
           </p>
           <p>
-            We will change the date above when this policy changes. For help using WHSCOMPLY, see{" "}
+            If your builder added you, ask them first: they control your record. We will change the date above when this policy changes. For help using WHSCOMPLY, see{" "}
             <Link href="/support">Support</Link>.
           </p>
         </ProseSection>
