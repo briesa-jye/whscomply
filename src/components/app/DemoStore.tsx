@@ -490,6 +490,22 @@ export function cloudBlank(company: { name: string; email: string; abn?: string 
   };
 }
 
+/**
+ * The sample company's starting data: the demo's, under the company's own name and owner. Settings come last, so that a
+ * save cut off part way is noticed and done again.
+ */
+export function cloudSample(company: { name: string; email: string; owner: string; abn?: string }): Saved {
+  const blank = cloudBlank(company);
+  const lists = Object.fromEntries(Object.entries(SEED).filter(([, v]) => Array.isArray(v) && v.length));
+  const { settings, ...rest } = { ...blank, ...lists, env: SEED.env ?? blank.env, iso: { ...SEED.iso, profile: blank.iso.profile, purchases: {} } } as Saved;
+  const text = JSON.stringify(rest, (key, v) => (["files", "photos", "attachments"].includes(key) && Array.isArray(v) && v.some((x) => x?.mime) ? [] : v))
+    // the sample attachments name files that were never uploaded, hence the line above
+    .replace(/Northgate Builders( Pty Ltd)?|Northgate/g, () => JSON.stringify(company.name).slice(1, -1))
+    .replace(/Sam Kowalski/g, () => JSON.stringify(company.owner).slice(1, -1))
+    .replace(/sam@example\.com/g, () => JSON.stringify(company.email).slice(1, -1));
+  return { ...(JSON.parse(text) as Omit<Saved, "settings">), settings: { ...settings, plan: "Medium" } };
+}
+
 function readSaved(): Saved | null {
   if (cloud) return cloud.memory;
   let raw: string | null = null;

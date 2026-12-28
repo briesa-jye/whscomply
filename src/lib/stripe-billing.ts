@@ -1,3 +1,4 @@
+import { SAMPLE_COMPANY } from "./sample-company";
 import { BUILDER_PLANS, TRIAL_DAYS, type BuilderPlan } from "./plans";
 
 /** The rules of paying through Stripe, kept apart from the calls so they can be tested. */
@@ -42,7 +43,7 @@ export function lockedOut(company: { id: string; created: string }, status: stri
   return new Date(company.created).getTime() >= new Date(CARD_FROM).getTime() || trialEndsAt(company.created) <= now;
 }
 
-export const isFree = (orgId: string, free = "") => free.split(",").map((x) => x.trim()).includes(orgId);
+export const isFree = (orgId: string, free = "") => orgId === SAMPLE_COMPANY || free.split(",").map((x) => x.trim()).includes(orgId);
 
 /** Stripe takes form fields with bracketed names: {a: {b: 1}} is a[b]=1. */
 export function formFields(value: unknown, name = "", out = new URLSearchParams()) {

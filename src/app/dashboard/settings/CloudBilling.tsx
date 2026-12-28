@@ -143,7 +143,10 @@ export function CloudBilling({ picked }: { picked?: string }) {
               </button>
             </>
           ) : status.free ? (
-            <p>No payment is needed for this company.</p>
+            <>
+              <p className="font-display text-3xl font-extrabold tracking-tight">{settings.plan ?? "Medium"}</p>
+              <p className="mt-2 text-ink-soft">No payment is needed for this company.</p>
+            </>
           ) : (
             <p>
               {trialLeft ? `Your free trial runs until ${longDate(status.trialEnds!)}. Choose a plan now and nothing is charged before then.` : "Your free trial has ended. Choose a plan to start paying."}
@@ -152,6 +155,7 @@ export function CloudBilling({ picked }: { picked?: string }) {
         </div>
       </Card>
 
+      {!status.free && (
       <Card>
         <CardHead
           title={sub ? "Change plan" : "Plans"}
@@ -215,6 +219,7 @@ export function CloudBilling({ picked }: { picked?: string }) {
           </Link>
         </p>
       </Card>
+      )}
     </div>
   );
 }

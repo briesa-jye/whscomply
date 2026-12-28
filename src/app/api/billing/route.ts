@@ -174,6 +174,8 @@ export async function POST(request: Request) {
     if (action === "checkout") {
       // never a second subscription: the one they have is changed instead
       if (sub) throw new Refused("You already have a subscription. Reload this page to see it.", 409);
+      // nobody trying out a shared company should be able to put their card against it
+      if (isFree(me.orgId, process.env.BILLING_FREE_ORGS)) throw new Refused("No payment is needed for this company.", 409);
       const id =
         customer ?? (await stripe<{ id: string }>("POST", "customers", { email: me.email, name: me.name, metadata: { org: me.orgId } })).id;
       const rate = await gstRate();

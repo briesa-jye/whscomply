@@ -11,8 +11,9 @@ import type { Member, Role } from "@/lib/data";
 import { accountsOn, supabase } from "@/lib/supabase/client";
 import { supabaseFiles } from "@/lib/supabase/file-remote";
 import { supabaseRemote } from "@/lib/supabase/remote";
+import { SAMPLE_COMPANY } from "@/lib/sample-company";
 import { changes, fromRows, type Known } from "@/lib/sync";
-import { cloudBlank, cloudStored, closeCloud, isCloud, onStoreChange, openCloud } from "./DemoStore";
+import { cloudBlank, cloudSample, cloudStored, closeCloud, isCloud, onStoreChange, openCloud } from "./DemoStore";
 
 type Status = "idle" | "saving" | "error" | "clash";
 type Session = {
@@ -80,7 +81,9 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "
     async open() {
       const rows = await session.remote.load();
       const blank = cloudBlank({ name: orgName, email: me.email, abn });
-      const { workspace, known } = fromRows(blank, rows);
+      // the sample company fills itself the first time its owner opens it; the save below then stores it all
+      const fill = org === SAMPLE_COMPANY && membership.role === "Owner" && !rows.some((r) => r.collection === "settings");
+      const { workspace, known } = fill ? { workspace: cloudSample({ name: orgName, email: me.email, owner: me.name, abn }), known: {} } : fromRows(blank, rows);
       session.known = known;
       openCloud({ ...workspace, members, settings: { ...workspace.settings, account: "builder", user: { name: me.name, initials: initialsOf(me.name), email: me.email } } });
       kept = mySignature();
