@@ -14,7 +14,15 @@ import { changes, fromRows, type Known } from "@/lib/sync";
 import { cloudBlank, cloudStored, closeCloud, isCloud, onStoreChange, openCloud } from "./DemoStore";
 
 type Status = "idle" | "saving" | "error" | "clash";
-type Session = { files: CloudFiles; remote: Remote; role: Role; known: Known; open: () => Promise<void> };
+type Session = {
+  files: CloudFiles;
+  remote: Remote;
+  role: Role;
+  known: Known;
+  open: () => Promise<void>;
+  /** keeps a saved signature for someone who may not change the company's settings, and says whether there was one to send */
+  ownSignature: () => Promise<void>;
+};
 
 const initialsOf = (name: string) =>
   name
@@ -57,6 +65,10 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "
   // given at sign up; only used until the company's settings are first saved
   const abn = String(data.session.user.user_metadata?.abn ?? "");
 
+  const signatureKey = `user:${me.email.toLowerCase()}`;
+  const mySignature = () => (cloudStored() as unknown as { settings: { signatures?: Record<string, string> } } | null)?.settings.signatures?.[signatureKey] ?? null;
+  let kept: string | null = null;
+
   const session: Session = {
     files,
     remote: supabaseRemote(db, org),
@@ -68,6 +80,16 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "
       const { workspace, known } = fromRows(blank, rows);
       session.known = known;
       openCloud({ ...workspace, members, settings: { ...workspace.settings, account: "builder", user: { name: me.name, initials: initialsOf(me.name), email: me.email } } });
+      kept = mySignature();
+    },
+    async ownSignature() {
+      // an Owner or Admin's goes up with the rest of the settings
+      if (session.role === "Owner" || session.role === "Admin") return;
+      const now = mySignature();
+      if (now === kept) return;
+      const { error } = await db.rpc("save_my_signature", { org, path: now });
+      if (error) throw error;
+      kept = now;
     },
   };
   await session.open();
@@ -103,6 +125,10 @@ export function CloudGate({ children }: { children: ReactNode }) {
 
     const save = async () => {
       if (off || busy || !session) return;
+      void session.ownSignature().catch((e) => {
+        console.error("Saving the signature failed", e);
+        setStatus("error");
+      });
       if (!pending()) return;
       busy = true;
       setStatus("saving");
