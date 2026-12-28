@@ -154,6 +154,7 @@ export function AttachField({
   accept = `image/*,${ACCEPT}`,
   disabled,
   compact = false,
+  gallery = false,
 }: {
   files: Attachment[];
   onChange: (next: Attachment[]) => void;
@@ -161,6 +162,8 @@ export function AttachField({
   accept?: string;
   disabled?: boolean;
   compact?: boolean;
+  /** large pictures in a grid, without the file names */
+  gallery?: boolean;
 }) {
   const camera = useRef<HTMLInputElement>(null);
   const library = useRef<HTMLInputElement>(null);
@@ -192,10 +195,10 @@ export function AttachField({
   return (
     <div className="space-y-2">
       {files.length > 0 && (
-        <div className="flex flex-wrap gap-3">
+        <div className={gallery ? "grid grid-cols-2 gap-3 @xl:grid-cols-3" : "flex flex-wrap gap-3"}>
           {files.map((f) => (
             <div key={f.id} className="relative">
-              <Thumb a={f} className={compact ? "h-14 w-14" : "h-20 w-20"} />
+              <Thumb a={f} className={gallery ? "aspect-[4/3] w-full !rounded-xl" : compact ? "h-14 w-14" : "h-20 w-20"} />
               {!disabled && (
                 <button
                   type="button"
@@ -205,7 +208,7 @@ export function AttachField({
                     void deleteFile(f.id).catch(() => {});
                     onChange(files.filter((x) => x.id !== f.id));
                   }}
-                  className="absolute -right-4 -top-4 flex h-10 w-10 items-center justify-center"
+                  className={`absolute flex h-10 w-10 items-center justify-center ${gallery ? "right-0.5 top-0.5" : "-right-4 -top-4"}`}
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-bg shadow">
                     <Icon name="close" className="h-3.5 w-3.5" />
@@ -228,7 +231,7 @@ export function AttachField({
           </button>
         </div>
       )}
-      {!compact && files.length > 0 && (
+      {!compact && !gallery && files.length > 0 && (
         <p className="text-[11px] text-ink-soft max-lg:hidden">{files.map((f) => `${f.name} ${formatSize(f.size)}`).join(" · ")}</p>
       )}
       {err && (

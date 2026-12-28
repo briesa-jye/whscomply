@@ -21,7 +21,6 @@ import {
   Field,
   field,
   PageHeading,
-  Pill,
 } from "@/components/app/ui";
 import type { DefectDraft } from "@/lib/ai-types";
 import {
@@ -244,56 +243,113 @@ function DefectForm({ onClose }: { onClose: () => void }) {
 function DefectView({ d, project, onClose }: { d: Defect; project: string; onClose: () => void }) {
   const s = useScope();
   const n = daysUntil(d.due);
-  const crit = d.priority === "Critical" || d.priority === "High";
   const next = DEFECT_FLOW[DEFECT_FLOW.indexOf(d.status) + 1];
   const move = (to: DefectStatus) =>
     s.patch("defects", d.id, { status: to }, { area: "Defects", projectId: d.projectId, act: `moved the defect ${d.title} to ${to}`, from: d.status, to });
 
+  const step = DEFECT_FLOW.indexOf(d.status);
+  const late = d.status !== "Closed" && n < 0;
+
   return (
-    <Shell title={d.title} sub={`Raised ${fmtDate(d.raised)} by ${d.raisedBy}`} onClose={onClose} wide>
-      <div className="space-y-5">
-        <div className="flex flex-wrap gap-2">
-          <Pill tone={crit ? "owed" : "neutral"}>{d.priority}</Pill>
-          <Pill tone={d.status === "Closed" ? "ok" : "neutral"}>{d.status}</Pill>
-          {d.status !== "Closed" && <Pill tone={n < 0 ? "owed" : "neutral"}>{n < 0 ? `Overdue ${-n}d` : `Due ${fmtDate(d.due)}`}</Pill>}
-        </div>
-        <dl className="grid gap-4 text-sm sm:grid-cols-3">
-          {[
-            ["Project", project],
-            ["Location", d.location],
-            ["Assigned to", d.assignee],
-          ].map(([term, value]) => (
-            <div key={term}>
-              <dt className="text-xs text-ink-soft">{term}</dt>
-              <dd className="font-semibold">{value}</dd>
+    <Shell title={d.title} sub={`${project} · ${d.location}`} onClose={onClose} bare>
+      <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="space-y-4">
+          <Card>
+            <div className="px-6 py-5">
+              <h2 className="text-sm font-semibold text-ink-soft">Description</h2>
+              <p className="mt-2 whitespace-pre-line leading-7">{d.description}</p>
             </div>
-          ))}
-        </dl>
-        <p className="whitespace-pre-line text-sm">{d.description}</p>
-        <AttachField files={d.files} onChange={(files) => s.patch("defects", d.id, { files })} disabled={d.status === "Closed"} label="Add photos" />
-        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          {next && (
-            <button type="button" onClick={() => move(next)} className={btnDark}>
-              Move to {next}
+          </Card>
+          <Card>
+            <div className="@container px-6 py-5">
+              <h2 className="mb-3 text-sm font-semibold text-ink-soft">
+                Photos{d.files.length > 0 && ` (${d.files.length})`}
+              </h2>
+              {d.status === "Closed" && d.files.length === 0 && <p className="text-sm text-ink-soft">No photos were added.</p>}
+              <AttachField gallery files={d.files} onChange={(files) => s.patch("defects", d.id, { files })} disabled={d.status === "Closed"} label="Add photos" />
+            </div>
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          <Card>
+            <div className="p-5">
+              <h2 className="text-sm font-semibold text-ink-soft">Progress</h2>
+              <ol className="mt-3">
+                {DEFECT_FLOW.map((name, i) => {
+                  const done = i < step || d.status === "Closed";
+                  const now = i === step && d.status !== "Closed";
+                  return (
+                    <li key={name} aria-current={i === step ? "step" : undefined} className="relative flex items-center gap-3 pb-4 text-sm last:pb-0">
+                      {i < DEFECT_FLOW.length - 1 && <span aria-hidden className={`absolute left-[0.6875rem] top-6 h-[calc(100%-1.5rem)] w-px ${done ? "bg-ink" : "bg-line"}`} />}
+                      <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${done ? "border-ink bg-ink text-bg" : now ? "border-accent" : "border-line"}`}>
+                        {done ? <Icon name="check" className="h-3.5 w-3.5" /> : now ? <span className="h-2.5 w-2.5 rounded-full bg-accent" /> : null}
+                      </span>
+                      <span className={now ? "font-semibold" : done ? "" : "text-ink-soft"}>{name}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+              {next && (
+                <button type="button" onClick={() => move(next)} className={`${btnDark} mt-5 w-full justify-center`}>
+                  Move to {next}
+                </button>
+              )}
+              {d.status === "Closed" && (
+                <button type="button" onClick={() => move("Open")} className={`${btnLight} mt-5 w-full justify-center`}>
+                  Reopen
+                </button>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <div className="px-5 py-2">
+              <dl className="divide-y divide-line text-sm">
+                {[
+                  [
+                    "Priority",
+                    <span key="p" className="inline-flex items-center gap-2">
+                      <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[d.priority]}`} />
+                      {d.priority}
+                    </span>,
+                  ],
+                  [
+                    "Due",
+                    <span key="d" className={late ? "text-accent-ink" : ""}>
+                      {fmtDate(d.due)}
+                      {late && ` · ${-n}d overdue`}
+                    </span>,
+                  ],
+                  ["Assigned to", d.assignee],
+                  ["Project", project],
+                  ["Location", d.location],
+                  ["Raised by", d.raisedBy],
+                  ["Raised", fmtDate(d.raised)],
+                ].map(([term, value]) => (
+                  <div key={String(term)} className="flex items-baseline justify-between gap-4 py-3">
+                    <dt className="shrink-0 text-ink-soft">{term}</dt>
+                    <dd className="min-w-0 break-words text-right font-semibold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </Card>
+
+          <div className="flex items-center justify-between px-1">
+            <EditButton coll="defects" record={d as never} area="Defects" what={`defect ${d.title}`} fields={EDIT_FIELDS} />
+            <button
+              type="button"
+              onClick={() => {
+                if (!window.confirm("Delete this defect?")) return;
+                s.remove("defects", d.id);
+                onClose();
+              }}
+              className="text-xs font-semibold text-ink-soft underline hover:text-ink"
+            >
+              Delete
             </button>
-          )}
-          {d.status === "Closed" && (
-            <button type="button" onClick={() => move("Open")} className={btnLight}>
-              Reopen
-            </button>
-          )}
-          <EditButton coll="defects" record={d as never} area="Defects" what={`defect ${d.title}`} fields={EDIT_FIELDS} />
-          <button
-            type="button"
-            onClick={() => {
-              if (!window.confirm("Delete this defect?")) return;
-              s.remove("defects", d.id);
-              onClose();
-            }}
-            className="ml-auto text-xs font-semibold text-ink-soft underline hover:text-ink"
-          >
-            Delete
-          </button>
+          </div>
         </div>
       </div>
     </Shell>

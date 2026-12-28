@@ -111,12 +111,15 @@ export function Modal({
   onClose,
   children,
   wide = false,
+  bare = false,
 }: {
   title: string;
   sub?: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  /** lays the page out itself, in its own cards */
+  bare?: boolean;
 }) {
   const id = useId();
   const host = useSyncExternalStore<HTMLElement | "inline" | null>(
@@ -164,9 +167,13 @@ export function Modal({
         Back
       </button>
       <PageHeading title={title} sub={sub} />
+      {bare ? (
+        <div className="@container max-w-6xl">{children}</div>
+      ) : (
       <Card className={wide ? "max-w-6xl" : "max-w-4xl"}>
         <div className="p-5 max-lg:p-4">{children}</div>
       </Card>
+      )}
     </section>
   );
 

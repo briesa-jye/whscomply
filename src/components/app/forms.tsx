@@ -123,15 +123,17 @@ export function Shell({
   onClose,
   children,
   wide,
+  bare,
 }: {
   title: string;
   sub?: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  bare?: boolean;
 }) {
   return (
-    <Modal title={title} sub={sub} onClose={onClose} wide={wide}>
+    <Modal title={title} sub={sub} onClose={onClose} wide={wide} bare={bare}>
       {children}
     </Modal>
   );
