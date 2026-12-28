@@ -16,5 +16,7 @@ Code: `src/lib/sync.ts`, `src/lib/cloud.ts`, `src/components/app/CloudGate.tsx`.
 
 Uploaded files and photos go to the private `files` bucket, one folder per company (`migrations/20261228000000_files.sql`, check with `tests/files.sql`). Each is kept on the device first and sent from a waiting list, so adding a photo without signal works. Removing one from a record does not delete the company's copy.
 
-Not built yet: worker or subcontractor sign-ins, and a way to permanently delete a company's files.
+**Worker sign-ins** (`migrations/20261229000000_worker_logins.sql`, check with `tests/workers.sql`): an Owner or Admin invites from the worker's profile. Workers have no access to `records`; `worker_workspace()` returns only their own record, their sites and the meetings they are on, and `worker_sign`, `worker_update_me` and `worker_save_signature` are the only writes.
+
+Not built yet: subcontractor sign-ins; check-in, photos, notes, onboarding, induction and inbox for a signed-in worker; and a way to permanently delete a company's files.
 The team list comes from `memberships` and is managed at `/account`.

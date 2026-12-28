@@ -66,34 +66,39 @@ export default function MyProfile() {
 
   return (
     <div className="space-y-6">
-      <PageHeading title={me.name} sub={`${myRole(s.members)} · ${company}`} />
+      <PageHeading title={me.name} sub={`${s.cloud ? me.role || "Worker" : myRole(s.members)} · ${company}`} />
 
-      <div>
-        <CheckInCard />
-        <div className="mb-5 grid grid-cols-2 gap-3">
-          <button type="button" onClick={takePhoto} className={`${btnDark} justify-center !py-3.5`}>
-            <Icon name="camera" className="h-5 w-5" /> Take photo
-          </button>
-          <button type="button" onClick={() => setWriting(true)} className={`${btnLight} justify-center !py-3.5`}>
-            <Icon name="pencil" className="h-5 w-5" /> Write a note
-          </button>
-        </div>
-        <SiteUpdates notes={s.siteNotes.filter((n) => n.by === me.name)} />
-        {writing && <NoteModal onClose={() => setWriting(false)} />}
-      </div>
-
-      {me.onboarding && !me.onboarding.completedAt && (
-        <Card>
-          <CardHead title="Finish your onboarding" sub="Your white card and the licences your role needs are not on file yet, so you cannot be approved for site." right={<Pill tone="owed">Details needed</Pill>} />
-          <div className="p-5">
-            <Link href="/me/onboarding" className={btnDark}>
-              Start my onboarding
-            </Link>
+      {/* checking in, photos, notes, onboarding and assigned work are not saved for a real sign-in yet */}
+      {!s.cloud && (
+        <>
+          <div>
+            <CheckInCard />
+            <div className="mb-5 grid grid-cols-2 gap-3">
+              <button type="button" onClick={takePhoto} className={`${btnDark} justify-center !py-3.5`}>
+                <Icon name="camera" className="h-5 w-5" /> Take photo
+              </button>
+              <button type="button" onClick={() => setWriting(true)} className={`${btnLight} justify-center !py-3.5`}>
+                <Icon name="pencil" className="h-5 w-5" /> Write a note
+              </button>
+            </div>
+            <SiteUpdates notes={s.siteNotes.filter((n) => n.by === me.name)} />
+            {writing && <NoteModal onClose={() => setWriting(false)} />}
           </div>
-        </Card>
-      )}
 
-      <MyWork names={[me.name]} title="Assigned to you" plain />
+          {me.onboarding && !me.onboarding.completedAt && (
+            <Card>
+              <CardHead title="Finish your onboarding" sub="Your white card and the licences your role needs are not on file yet, so you cannot be approved for site." right={<Pill tone="owed">Details needed</Pill>} />
+              <div className="p-5">
+                <Link href="/me/onboarding" className={btnDark}>
+                  Start my onboarding
+                </Link>
+              </div>
+            </Card>
+          )}
+
+          <MyWork names={[me.name]} title="Assigned to you" plain />
+        </>
+      )}
 
       <Card>
         <CardHead
@@ -163,7 +168,7 @@ export default function MyProfile() {
         )}
       </Card>
 
-      <SharedWith holders={holdersOf(s.settings.company.name, [], me.onboarding?.addedAt)} />
+      {!s.cloud && <SharedWith holders={holdersOf(s.settings.company.name, [], me.onboarding?.addedAt)} />}
 
       <Card>
         <CardHead title="Your sites" />
@@ -186,9 +191,11 @@ export default function MyProfile() {
                 ) : (
                   <span className="flex items-center gap-2">
                     <Pill tone="owed">{workerInductionState(s, me.id, id, todayISO()) === "none" ? "Not inducted" : "Redo the induction"}</Pill>
-                    <Link href={`/induct/${id}`} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
-                      Do the induction
-                    </Link>
+                    {!s.cloud && (
+                      <Link href={`/induct/${id}`} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
+                        Do the induction
+                      </Link>
+                    )}
                   </span>
                 )}
               </li>

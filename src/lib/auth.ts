@@ -14,8 +14,8 @@ export function passwordProblem(pw: string) {
   return "";
 }
 
-/** The roles an Owner or Admin may invite. Only an Owner can make another Owner, which is not offered here. */
-export const INVITE_ROLES = ["Admin", "Site manager", "Inspector", "Worker"] as const;
+/** The roles an Owner or Admin may invite. Only an Owner can make another Owner, which is not offered here. Workers are invited from their own profile. */
+export const INVITE_ROLES = ["Admin", "Site manager", "Inspector"] as const;
 export type InviteRole = (typeof INVITE_ROLES)[number];
 
 /** The service's error messages in plain words. Anything unknown is left as a general message, so nothing internal is shown. */

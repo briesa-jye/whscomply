@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { push, type Remote } from "@/lib/cloud";
 import { attachmentIds, cloudFiles, type CloudFiles, type UploadState } from "@/lib/file-cloud";
@@ -79,7 +80,9 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
 
 /** Shows the demo to visitors. For a signed-in person it loads their company first, then saves what they change. */
 export function CloudGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<"loading" | "ready" | "no-company" | "worker" | "failed">(accountsOn && !isCloud() ? "loading" : "ready");
+  const router = useRouter();
+  // a worker's own view must not show through here while we check who this is
+  const [state, setState] = useState<"loading" | "ready" | "no-company" | "failed">(accountsOn && (!isCloud() || cloudStored()?.settings.account === "worker") ? "loading" : "ready");
   const [status, setStatus] = useState<Status>("idle");
   const [uploads, setUploads] = useState<UploadState>({ waiting: 0, failed: false });
 
@@ -130,7 +133,8 @@ export function CloudGate({ children }: { children: ReactNode }) {
     connect().then(
       (result) => {
         if (off) return;
-        if (result === "no-company" || result === "worker") return setState(result);
+        if (result === "worker") return router.replace("/me");
+        if (result === "no-company") return setState(result);
         if (result === "demo") {
           setFileCloud(null);
           closeCloud();
@@ -157,15 +161,15 @@ export function CloudGate({ children }: { children: ReactNode }) {
       clearInterval(retry);
       stopFiles?.();
     };
-  }, []);
+  }, [router]);
 
   if (state === "loading") return <p className="p-10 text-center text-sm text-ink-soft">Loading your workspace</p>;
   if (state !== "ready")
     return (
       <div className="mx-auto max-w-md p-10 text-center">
-        <p className="font-display text-xl font-extrabold">{state === "failed" ? "Your workspace did not load" : state === "worker" ? "Worker sign-in is not ready yet" : "Set up your company first"}</p>
+        <p className="font-display text-xl font-extrabold">{state === "failed" ? "Your workspace did not load" : "Set up your company first"}</p>
         <p className="mt-2 text-sm text-ink-soft">
-          {state === "failed" ? "Check your connection, then reload the page. Nothing has been changed." : state === "worker" ? "Your account is set up, but workers cannot see records here yet." : "Your account is not part of a company yet."}
+          {state === "failed" ? "Check your connection, then reload the page. Nothing has been changed." : "Your account is not part of a company yet."}
         </p>
         <Link href="/account" className="mt-5 inline-block text-sm font-bold text-accent-ink underline">
           Go to your account

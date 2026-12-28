@@ -8,6 +8,7 @@ import { AttachmentStrip } from "@/components/app/Attachments";
 import { useStore } from "@/components/app/DemoStore";
 import { TicketForm } from "@/components/app/forms";
 import { MyWork } from "@/components/app/MyWork";
+import { WorkerLogin } from "@/components/app/WorkerLogin";
 import { SignatureView } from "@/components/app/SignaturePad";
 import { Avatar, btnDark, btnLight, Card, CardHead, Pill } from "@/components/app/ui";
 import { daysUntil, expiryOf, initialsOf, meetingHref, type Ticket } from "@/lib/data";
@@ -195,6 +196,8 @@ export default function WorkerProfilePage() {
             </p>
           )}
         </Card>
+
+        <WorkerLogin workerId={w.id} email={w.email} />
 
         <Card>
           <CardHead

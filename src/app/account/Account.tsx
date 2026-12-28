@@ -213,6 +213,11 @@ function SignedIn({ session }: { session: Session }) {
   return (
     <>
       <Heading title={company.name} sub={`You are ${/^[AIO]/.test(company.role) ? "an" : "a"} ${company.role}.`} />
+      {company.role === "Worker" && (
+        <Link href="/me" className={`${primary} mt-4 block text-center`}>
+          Open your profile
+        </Link>
+      )}
       <Panel>
         Your projects and records are saved to your company. That includes uploaded files and photos.{" "}
         <Link href="/dashboard" className={link}>Open your workspace</Link>

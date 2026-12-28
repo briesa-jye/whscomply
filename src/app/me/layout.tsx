@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ThemeApplier } from "@/components/Theme";
 import { DemoStoreProvider } from "@/components/app/DemoStore";
 import { MeShell } from "@/components/me/MeShell";
+import { WorkerGate } from "@/components/me/WorkerGate";
 
 export const metadata: Metadata = {
   title: { default: "My profile", template: "%s | WHSCOMPLY" },
@@ -20,7 +21,9 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
     >
       <DemoStoreProvider>
         <ThemeApplier />
-        <MeShell>{children}</MeShell>
+        <WorkerGate>
+          <MeShell>{children}</MeShell>
+        </WorkerGate>
       </DemoStoreProvider>
     </Suspense>
   );

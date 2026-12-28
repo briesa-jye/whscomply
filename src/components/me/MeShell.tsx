@@ -9,6 +9,7 @@ import { Avatar } from "@/components/app/ui";
 import { InstallBanner } from "@/components/Pwa";
 import { ThemeToggle } from "@/components/Theme";
 import { InboxButton } from "@/components/app/Inbox";
+import { signOutToAccount } from "@/lib/supabase/client";
 
 /**
  * A worker's own profile. In the demo there are no real logins, so the builder's
@@ -41,7 +42,7 @@ export function MeShell({ children }: { children: ReactNode }) {
         </Link>
         <span className="flex items-center gap-3">
           <ThemeToggle />
-          <InboxButton side="worker" />
+          {!s.cloud && <InboxButton side="worker" />}
           <span className="hidden text-sm font-semibold sm:block">{name}</span>
           <Avatar
             initials={name
@@ -52,20 +53,29 @@ export function MeShell({ children }: { children: ReactNode }) {
           />
         </span>
       </header>
-      <div className="border-b border-line bg-tint/60 px-4 py-2 text-center text-xs text-ink-soft sm:px-8">
-        You are viewing a worker profile with sample data. Changes are saved in
-        this browser only.{" "}
-        <button
-          type="button"
-          onClick={() => {
-            signInAs("builder");
-            router.push("/dashboard");
-          }}
-          className="font-semibold underline"
-        >
-          Back to the builder dashboard
-        </button>
-      </div>
+      {s.cloud && s.settings.user ? (
+        <div className="border-b border-line bg-tint/60 px-4 py-2 text-center text-xs text-ink-soft sm:px-8">
+          Signed in as {s.settings.user.email}.{" "}
+          <button type="button" onClick={() => void signOutToAccount()} className="font-semibold underline">
+            Sign out
+          </button>
+        </div>
+      ) : (
+        <div className="border-b border-line bg-tint/60 px-4 py-2 text-center text-xs text-ink-soft sm:px-8">
+          You are viewing a worker profile with sample data. Changes are saved in
+          this browser only.{" "}
+          <button
+            type="button"
+            onClick={() => {
+              signInAs("builder");
+              router.push("/dashboard");
+            }}
+            className="font-semibold underline"
+          >
+            Back to the builder dashboard
+          </button>
+        </div>
+      )}
       <main className={`mx-auto p-4 sm:p-8 ${path.startsWith("/me/inbox") ? "max-w-6xl" : "max-w-3xl"}`}>
         <InstallBanner />
         {s.ready ? (
