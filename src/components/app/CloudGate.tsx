@@ -52,6 +52,9 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
   const files = cloudFiles({ org, remote: supabaseFiles(db, org), local: deviceFiles, waiting: waitingList(org) });
   setFileCloud(files);
 
+  // given at sign up; only used until the company's settings are first saved
+  const abn = String(data.session.user.user_metadata?.abn ?? "");
+
   const session: Session = {
     files,
     remote: supabaseRemote(db, org),
@@ -59,7 +62,7 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
     known: {},
     async open() {
       const rows = await session.remote.load();
-      const blank = cloudBlank({ name: orgName, email: me.email });
+      const blank = cloudBlank({ name: orgName, email: me.email, abn });
       const { workspace, known } = fromRows(blank, rows);
       session.known = known;
       openCloud({ ...workspace, members, settings: { ...workspace.settings, account: "builder", user: { name: me.name, initials: initialsOf(me.name), email: me.email } } });

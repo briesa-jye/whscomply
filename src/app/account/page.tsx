@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Real accounts: create one, set up a company, invite the team. /login signs builders in; /signup is still the demo. */
+/** Real accounts: create one, set up a company, invite the team. Builders also sign up at /signup and in at /login. */
 export default function AccountPage() {
   return (
     <AuthShell>

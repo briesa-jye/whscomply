@@ -137,20 +137,14 @@ export const GUIDES = {
         { css: "input[placeholder='Ridgeline Homes']", v: "Ridgeline Homes" },
         { css: "input[placeholder='you@company.com.au']", v: "sam@ridgelinehomes.com.au" },
         { css: "input[placeholder='12 345 678 901']", v: "51 824 753 556" },
-        { css: "input[placeholder='At least 8 characters']", v: "a-long-password" },
+        { css: "input[placeholder='At least 10 characters']", v: "a-long-password-7" },
       ],
       marks: [
         { t: "I'm a builder", say: "Choose builder" },
         { css: "input[placeholder='Ridgeline Homes']", say: "Your company" },
         { css: "input[placeholder='12 345 678 901']", say: "Your ABN" },
-        { t: "Continue", say: "Press Continue" },
+        { t: "Create account", say: "Press Create account" },
       ],
-    },
-    {
-      title: "Choose your plan",
-      text: "Plans go by how many active workers and subcontractors you have. Every plan has unlimited projects and starts with 14 days free. You can change plan later in Settings, Billing.",
-      click: [{ t: "Continue" }],
-      marks: [{ t: "Small", say: "Pick the size that fits" }, { t: "Continue with", say: "Then continue" }],
     },
   ],
   "onboard-company": [

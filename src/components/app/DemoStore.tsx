@@ -461,7 +461,7 @@ export function closeCloud() {
 }
 
 /** A new company: nothing from the demo but the built-in meeting templates. */
-export function cloudBlank(company: { name: string; email: string }): Saved {
+export function cloudBlank(company: { name: string; email: string; abn?: string }): Saved {
   const lists = Object.fromEntries(Object.entries(SEED).filter(([, v]) => Array.isArray(v)).map(([k]) => [k, []]));
   return {
     ...SEED,
@@ -477,13 +477,13 @@ export function cloudBlank(company: { name: string; email: string }): Saved {
     adminSeeded: true,
     env: emptyEnv(),
     settings: {
-      company: { name: company.name, abn: "", email: company.email, phone: "" },
+      company: { name: company.name, abn: company.abn ?? "", email: company.email, phone: "" },
       notify: { tickets: true, insurances: true, actions: true, incidents: true },
       warnDays: 30,
       account: "builder",
     },
     iso: {
-      profile: { ...SEED.iso.profile, company: company.name, abn: "", state: "NSW", scope: "", topTitle: "", subcontractUse: SEED.iso.profile.subcontractUse },
+      profile: { ...SEED.iso.profile, company: company.name, abn: company.abn ?? "", state: "NSW", scope: "", topTitle: "", subcontractUse: SEED.iso.profile.subcontractUse },
       docs: {},
       purchases: {},
     },

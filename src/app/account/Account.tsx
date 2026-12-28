@@ -149,7 +149,8 @@ function SignedIn({ session }: { session: Session }) {
   const [company, setCompany] = useState<Company | null | undefined>(undefined);
   const [failed, setFailed] = useState("");
   const [invitation] = useState(() => new URLSearchParams(window.location.search).get("invite") ?? "");
-  const [name, setName] = useState("");
+  // filled in from the sign-up page
+  const [name, setName] = useState(() => String(session.user.user_metadata?.company_name ?? ""));
   const f = useForm();
 
   const refresh = useCallback(

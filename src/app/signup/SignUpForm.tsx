@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/Icons";
 import { inviteInfo, joinByInvite, startWorkspace } from "@/components/app/DemoStore";
+import { emailOf, friendlyError, PASSWORD_MIN, passwordProblem } from "@/lib/auth";
+import { accountsOn, supabase } from "@/lib/supabase/client";
 import { cardBrand, expiryOk, formatCard, formatExpiry, luhn } from "@/lib/card";
 import {
   BUILDER_PLANS,
@@ -116,6 +118,8 @@ function Flow({
   });
   const [plan, setPlan] = useState<BuilderPlan>(initialPlan ?? "Medium");
   const builder = account === "builder";
+  // builders get a real account; subcontractor sign-ups are not built yet, so that side is still the demo
+  const real = accountsOn && builder && !invite;
 
   return (
     <div className="flex min-h-0 flex-col">
@@ -132,6 +136,8 @@ function Flow({
             onChange={setDetails}
             onNext={() => setStep(1)}
             invite={found?.invite.id}
+            real={real}
+            plan={initialPlan}
           />
         )}
         {builder && step === 1 && (
@@ -251,20 +257,51 @@ function DetailsStep({
   onChange,
   onNext,
   invite,
+  real,
+  plan,
 }: {
   account: Account;
   value: Details;
   onChange: (d: Details) => void;
   onNext: () => void;
   invite?: string;
+  /** true where this creates an account on the server */
+  real: boolean;
+  /** the plan picked on the pricing page, kept for when billing is set up */
+  plan: BuilderPlan | null;
 }) {
   const router = useRouter();
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  const [sent, setSent] = useState(false);
   const { errors, aria, show } = useErrors<keyof Details>();
   const set = (k: keyof Details, v: string) => onChange({ ...value, [k]: v });
   const score = strength(value.password);
   const sub = account === "subcontractor";
+
+  async function createAccount() {
+    setBusy(true);
+    setFailed("");
+    try {
+      const db = supabase();
+      const company = value.company.trim();
+      const { data, error } = await db.auth.signUp({
+        email: emailOf(value.email),
+        password: value.password,
+        options: { emailRedirectTo: `${window.location.origin}/account`, data: { full_name: value.name.trim(), company_name: company, abn: value.abn, plan } },
+      });
+      if (error) throw error;
+      // where email confirmation is on there is no session yet: the company is set up after they open the link
+      if (!data.session) return setSent(true);
+      const made = await db.rpc("create_organisation", { org_name: company });
+      if (made.error) throw made.error;
+      router.push("/dashboard");
+    } catch (x) {
+      setFailed(friendlyError((x as { message?: string }).message ?? ""));
+      setBusy(false);
+    }
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -281,9 +318,13 @@ function DetailsStep({
         value.abn.replace(/\D/g, "").length === 11
           ? "That ABN doesn't check out. Look at it again."
           : "An ABN has 11 digits.";
-    if (value.password.length < 8) next.password = "Use at least 8 characters.";
+    if (real) {
+      const weak = passwordProblem(value.password);
+      if (weak) next.password = weak;
+    } else if (value.password.length < 8) next.password = "Use at least 8 characters.";
     else if (score < 3) next.password = "Add a mix of letters and numbers.";
     if (!show(next)) return;
+    if (real) return void createAccount();
     if (!sub) return onNext();
     // Subcontractors are free: no plan, no card. Demo workspace, nothing leaves the browser.
     setBusy(true);
@@ -304,6 +345,19 @@ function DetailsStep({
     window.setTimeout(() => router.push(sub ? "/portal" : "/dashboard"), 900);
   }
 
+  if (sent)
+    return (
+      <div role="status">
+        <Heading title="Check your email" sub={`Open the link we sent to ${emailOf(value.email)}, in this browser, to confirm your account and set up ${value.company.trim()}.`} />
+        <p className="mt-5 text-sm text-ink-soft">
+          Already confirmed?{" "}
+          <Link href="/login" className="font-semibold text-accent hover:underline">
+            Sign in
+          </Link>
+        </p>
+      </div>
+    );
+
   return (
     <form onSubmit={submit} noValidate>
       <Heading
@@ -313,7 +367,7 @@ function DetailsStep({
         sub={
           sub
             ? "Free for subcontractors. Builders invite you to their projects."
-            : `Set up your company workspace. Free for ${TRIAL_DAYS} days.`
+            : `Set up your company workspace. Free for ${TRIAL_DAYS} days${real ? ", no card needed" : ""}.`
         }
       />
       <div className="mt-5 space-y-3.5">
@@ -392,7 +446,7 @@ function DetailsStep({
               id="su-password"
               type={showPw ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder={real ? `At least ${PASSWORD_MIN} characters` : "At least 8 characters"}
               value={value.password}
               onChange={(e) => set("password", e.target.value)}
               className={`${field} pr-11`}
@@ -430,12 +484,14 @@ function DetailsStep({
         </div>
       </div>
 
+      {failed && (
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+          {failed}
+        </p>
+      )}
+      {sub && accountsOn && !invite && <p className="mt-4 text-sm text-ink-soft">Subcontractor accounts are not switched on yet. This opens a demo.</p>}
       <button type="submit" disabled={busy} className={`${primary} mt-5`}>
-        {sub
-          ? busy
-            ? "Setting up your account…"
-            : "Create free account"
-          : "Continue"}
+        {busy ? "Setting up your account…" : sub ? "Create free account" : real ? "Create account" : "Continue"}
       </button>
       <p className="mt-4 text-center text-sm text-ink-soft">
         Already have an account?{" "}

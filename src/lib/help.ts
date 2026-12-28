@@ -59,12 +59,14 @@ Only **Owners and Admins** can create projects, assign staff to them and import 
     title: "Create your account",
     category: "Onboarding",
     icon: "user",
-    summary: "Sign up as a builder, pick the plan that fits your crew and start your free 14 days.",
+    summary: "Sign up as a builder and set up your company. Free for 14 days, no card needed.",
     open: { href: "/signup", label: "Open sign up" },
     body: `## Sign up
-Go to the sign-up page and choose **I'm a builder**. Enter your name, company name, work email, the company ABN and a password of at least eight characters, then press **Continue**.
+Go to the sign-up page and choose **I'm a builder**. Enter your name, company name, work email, the company ABN and a password of at least ten characters with a number, then press **Create account**. Open the link we email you, in the same browser, then press **Create company**.
 
-## Choose a plan
+No card is needed. Subcontractor accounts are not switched on yet.
+
+## Plans
 Plans go by **active workers** and **active subcontractors**. Active means on a live project, so finishing a job frees the room again.
 - **Sole Trader** covers up to 3 active workers and 10 active subcontractors.
 - **Small** covers up to 10 active workers and 15 active subcontractors.
@@ -77,7 +79,7 @@ Every plan has unlimited projects, and every plan starts with 14 days free.
 You can change plan at any time in **Settings, Billing**. WHSCOMPLY will not let you move to a plan that is smaller than your current crew, and tells you why.
 
 ## If you are a subcontractor
-Choose **I'm a subcontractor** instead. Subcontractors are free, and builders invite them to projects. If a builder has already invited you, use the link they sent.`,
+Subcontractor accounts are not switched on yet. **I'm a subcontractor** on the sign-up page opens a demo.`,
   },
   {
     id: "onboard-company",

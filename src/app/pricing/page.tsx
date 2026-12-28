@@ -23,7 +23,7 @@ const faqs = [
   ],
   [
     "How does the free trial work?",
-    "Every builder plan starts with a 14-day free trial. You add a card to start, nothing is charged for 14 days, and you can cancel before then.",
+    "Every builder plan starts with a 14-day free trial. No card is needed to start, and nothing is charged during the trial.",
   ],
   [
     "What will ISO Vault cost?",

@@ -548,7 +548,7 @@
       "say": "Choose builder",
       "box": [
        0.1031,
-       0.1093,
+       0.1168,
        0.1453,
        0.045
       ]
@@ -557,7 +557,7 @@
       "say": "Your company",
       "box": [
        0.2547,
-       0.3668,
+       0.3593,
        0.1453,
        0.0575
       ]
@@ -566,16 +566,16 @@
       "say": "Your ABN",
       "box": [
        0.1,
-       0.5768,
+       0.5693,
        0.3,
        0.0575
       ]
      },
      {
-      "say": "Press Continue",
+      "say": "Press Create account",
       "box": [
        0.1,
-       0.7918,
+       0.7843,
        0.3,
        0.064
       ]
@@ -600,7 +600,7 @@
       "say": "Your company",
       "box": [
        0.5154,
-       0.3694,
+       0.3972,
        0.4231,
        0.0661
       ]
@@ -609,70 +609,16 @@
       "say": "Your ABN",
       "box": [
        0.0615,
-       0.6072,
+       0.635,
        0.8769,
        0.0661
       ]
      },
      {
-      "say": "Press Continue",
+      "say": "Press Create account",
       "box": [
        0.0615,
-       0.8505,
-       0.8769,
-       0.0711
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "title": "Choose your plan",
-   "text": "Plans go by how many active workers and subcontractors you have. Every plan has unlimited projects and starts with 14 days free. You can change plan later in Settings, Billing.",
-   "desktop": {
-    "src": "/help/onboard-signup-2-desktop.webp",
-    "width": 1280,
-    "height": 800,
-    "marks": [
-     {
-      "say": "Pick the size that fits",
-      "box": [
-       0.1,
-       0.4573,
-       0.3,
-       0.1115
-      ]
-     },
-     {
-      "say": "Then continue",
-      "box": [
-       0.1,
-       0.8052,
-       0.3,
-       0.064
-      ]
-     }
-    ]
-   },
-   "phone": {
-    "src": "/help/onboard-signup-2-phone.webp",
-    "width": 390,
-    "height": 720,
-    "marks": [
-     {
-      "say": "Pick the size that fits",
-      "box": [
-       0.0615,
-       0.4794,
-       0.8769,
-       0.1239
-      ]
-     },
-     {
-      "say": "Then continue",
-      "box": [
-       0.0615,
-       0.8661,
+       0.8783,
        0.8769,
        0.0711
       ]
