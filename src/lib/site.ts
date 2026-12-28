@@ -3,7 +3,7 @@ export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.whscomply.com.au"
 ).replace(/\/$/, "");
 export const SITE_NAME = "WHSCOMPLY";
-export const CONTACT_EMAIL = "hello@whscomply.com";
+export const CONTACT_EMAIL = "support@briesa.com";
 export const LAST_UPDATED = "2026-12-28";
 export const DEFAULT_DESCRIPTION =
   "Construction management and WHS compliance software for Australian builders: programme, site diary, drawings, RFIs, submittals, defects, forms, timesheets, subcontractors, SWMS, inductions and an audit pack.";
