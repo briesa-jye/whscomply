@@ -1,7 +1,7 @@
-import { createClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 import { planPrice, type BuilderPlan } from "@/lib/plans";
 import { firstChargeAt, formFields, isFree, isLive, lockedOut, isPlan, priceKey, summarise, trialEndsAt, type StripeSub } from "@/lib/stripe-billing";
+import { asUser } from "@/lib/supabase/as-user";
 
 /**
  * Paying for WHSCOMPLY. Stripe is the only record of who pays for what, so nothing about money is kept in our database
@@ -37,7 +37,7 @@ async function who(request: Request, anyRole = false) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!token || !url || !key) throw new Refused("Sign in first.", 401);
-  const db = createClient(url, key, { global: { headers: { authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+  const db = asUser(url, key, token);
   const { data } = await db.auth.getUser(token);
   if (!data.user?.email) throw new Refused("Sign in first.", 401);
   // the same company the app opens: their first
@@ -63,7 +63,7 @@ async function customersOf(orgId: string, email: string) {
 async function find(orgId: string, email: string) {
   const customers = await customersOf(orgId, email);
   for (const customer of customers) {
-    const subs = await stripe<List<StripeSub>>("GET", "subscriptions", { customer, status: "all", limit: 10, expand: ["data.items.data.price"] });
+    const subs = await stripe<List<StripeSub>>("GET", "subscriptions", { customer, status: "all", limit: 10 });
     const sub = subs.data.find(isLive);
     if (sub) return { customer, sub };
   }
