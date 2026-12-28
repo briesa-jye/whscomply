@@ -80,6 +80,8 @@ export type QuoteLine = {
 export type QuoteStatus = "Draft" | "Sent" | "Accepted" | "Declined" | "Superseded";
 
 export type Quote = {
+  /** set by the server when the client accepts from their link, before the builder's app has moved the job on */
+  clientAccepted?: { by: string; at: string };
   id: string;
   leadId: string;
   number: string;

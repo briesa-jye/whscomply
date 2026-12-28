@@ -6,6 +6,7 @@ import { useSales } from "@/components/app/QuotesUi";
 import { decodeShare, sharedTotals, type SharedQuote } from "@/lib/quote-share";
 import { fmtDate, todayISO } from "@/lib/format";
 import { money } from "@/lib/quotes";
+import { accountsOn, supabase } from "@/lib/supabase/client";
 
 const subscribeHash = (cb: () => void) => {
   window.addEventListener("hashchange", cb);
@@ -48,6 +49,8 @@ function Quote({ q }: { q: SharedQuote }) {
   const [name, setName] = useState("");
   const [agree, setAgree] = useState(false);
   const [done, setDone] = useState<{ by: string; saved: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [gone, setGone] = useState(false);
 
   const t = sharedTotals(q);
   // when the link is opened in the builder's own browser the quote can be found and updated; elsewhere it can only be emailed back
@@ -55,18 +58,25 @@ function Quote({ q }: { q: SharedQuote }) {
 
   const accepted = done ?? (mine?.status === "Accepted" && mine.revision === q.rev ? { by: mine.acceptedBy || "the client", saved: true } : null);
   const replaced = !!mine && (mine.revision > q.rev || mine.status === "Superseded");
-  const closed = mine?.status === "Declined";
+  const closed = gone || mine?.status === "Declined";
   const expired = q.validUntil < today;
   const open = !accepted && !replaced && !closed && !expired;
   const c = q.company;
 
-  const accept = () => {
+  const accept = async () => {
     const by = name.trim();
-    if (!by || !agree) return;
+    if (!by || !agree || busy) return;
     if (mine && mine.status === "Sent") {
       acceptQuote(mine, by, "link");
-      setDone({ by, saved: true });
-    } else setDone({ by, saved: false });
+      return setDone({ by, saved: true });
+    }
+    if (!accountsOn) return setDone({ by, saved: false });
+    setBusy(true);
+    const { data, error } = await supabase().rpc("accept_quote", { quote: q.id, number: q.number, revision: q.rev, name: by });
+    setBusy(false);
+    if (!error && data === "closed") return setGone(true);
+    // a quote the server does not hold, or no connection: the client can still email it back
+    setDone({ by, saved: !error && data === "accepted" });
   };
 
   const mail = `mailto:${c.email}?subject=${encodeURIComponent(`Accepted: quote ${q.number}`)}&body=${encodeURIComponent(`I, ${done?.by ?? name}, accept quote ${q.number} (${q.title}) for ${money(t.total)} including GST, on ${fmtDate(today)}.`)}`;
@@ -194,7 +204,7 @@ function Quote({ q }: { q: SharedQuote }) {
                   <span className="mb-1.5 block text-sm font-semibold">Your full name</span>
                   <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="w-full rounded-xl border border-line bg-bg px-4 py-3 text-base" placeholder={q.client.contact || q.client.name} />
                 </label>
-                <button type="button" disabled={!name.trim() || !agree} onClick={accept} className="rounded-full bg-accent px-8 py-3.5 text-base font-bold text-ink hover:bg-accent/85 disabled:cursor-not-allowed disabled:opacity-40">
+                <button type="button" disabled={!name.trim() || !agree || busy} onClick={() => void accept()} className="rounded-full bg-accent px-8 py-3.5 text-base font-bold text-ink hover:bg-accent/85 disabled:cursor-not-allowed disabled:opacity-40">
                   Accept quote
                 </button>
               </div>
