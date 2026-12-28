@@ -38,7 +38,13 @@ import { fmtDate, todayISO } from "@/lib/format";
 
 const PRIORITIES: DefectPriority[] = ["Low", "Medium", "High", "Critical"];
 const FILTERS = ["Open", "All", "Closed"] as const;
-const COLUMNS = "lg:grid-cols-[7.5rem_minmax(0,1.6fr)_minmax(0,1fr)_10rem_minmax(0,11rem)]";
+/** In a narrow card each defect stacks; from there up it is a table with the same columns as the header. */
+const COLUMNS = "@3xl:grid-cols-[3rem_7.25rem_minmax(0,1.15fr)_minmax(0,1.35fr)_7.75rem_8.75rem]";
+const HEAD = "border-l border-line px-3 leading-6";
+const CELL = "min-w-0 @3xl:px-3";
+const DOT: Record<DefectPriority, string> = { Low: "bg-line", Medium: "bg-ink-soft/50", High: "bg-accent", Critical: "bg-accent" };
+const shortDate = (iso: string) => fmtDate(iso).replace(/ \d{4}$/, "");
+const weekday = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-AU", { weekday: "short" });
 const EDIT_FIELDS: ComponentProps<typeof EditButton>["fields"] = [
   { key: "title", label: "Title", type: "text", required: true, wide: true },
   { key: "location", label: "Where", type: "text", required: true },
@@ -317,6 +323,22 @@ export default function DefectsPage() {
   const open = s.defectsIn.find((d) => d.id === openId);
   const show = (id: string) => router.push(`${path}?defect=${id}`, { scroll: false });
   const projectName = (d: Defect) => s.projects.find((p) => p.id === d.projectId)?.name ?? "";
+  const [ticked, setTicked] = useState<string[]>([]);
+  // only what is on screen counts, so a filter change can't act on rows nobody can see
+  const selected = list.filter((d) => ticked.includes(d.id));
+  const tick = (id: string) => setTicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
+  const advance = () => {
+    for (const d of selected) {
+      const to = DEFECT_FLOW[DEFECT_FLOW.indexOf(d.status) + 1];
+      if (to) s.patch("defects", d.id, { status: to }, { area: "Defects", projectId: d.projectId, act: `moved the defect ${d.title} to ${to}`, from: d.status, to });
+    }
+    setTicked([]);
+  };
+  const removeSelected = () => {
+    if (!window.confirm(`Delete ${selected.length} defect${selected.length === 1 ? "" : "s"}?`)) return;
+    for (const d of selected) s.remove("defects", d.id);
+    setTicked([]);
+  };
 
   return (
     <>
@@ -334,9 +356,9 @@ export default function DefectsPage() {
         }
       />
       <Card>
-        <div className="flex items-center justify-between border-b border-line px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <Chips value={f} options={[...FILTERS]} onChange={setF} />
-          <span className="text-xs text-ink-soft">
+          <span className="text-sm text-ink-soft">
             {list.length} defect{list.length === 1 ? "" : "s"}
           </span>
         </div>
@@ -346,60 +368,99 @@ export default function DefectsPage() {
             body="Log defects as you find them so each one has an owner and a due date."
           />
         ) : (
-          <>
-            <div aria-hidden className={`hidden gap-4 border-b border-line px-5 py-3 text-xs font-semibold lg:grid ${COLUMNS}`}>
-              <span>Raised</span>
-              <span>Defect</span>
-              <span>Where and who</span>
-              <span>Photos</span>
-              <span>Status</span>
+          <div className="@container">
+            <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-3 text-sm">
+              <label className="flex cursor-pointer items-center gap-3 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={selected.length === list.length}
+                  onChange={() => setTicked(selected.length === list.length ? [] : list.map((d) => d.id))}
+                  className="h-5 w-5 accent-[var(--accent)]"
+                />
+                {selected.length} selected
+              </label>
+              {selected.length > 0 && (
+                <>
+                  {selected.some((d) => d.status !== "Closed") && (
+                    <button type="button" onClick={advance} className={`${btnLight} !px-3 !py-1.5 text-xs`}>
+                      Move to next step
+                    </button>
+                  )}
+                  <button type="button" onClick={removeSelected} className="text-xs font-semibold text-ink-soft underline hover:text-ink">
+                    Delete
+                  </button>
+                </>
+              )}
+            </div>
+            <div aria-hidden className={`hidden border-b border-line py-5 text-sm font-semibold @3xl:grid ${COLUMNS}`}>
+              <span />
+              <span className={HEAD}>Date</span>
+              <span className={HEAD}>Where and who</span>
+              <span className={HEAD}>Defect</span>
+              <span className={HEAD}>Photos</span>
+              <span className={HEAD}>Status</span>
             </div>
             <ul>
               {list.map((d) => {
                 const n = daysUntil(d.due);
-                const crit = d.priority === "Critical" || d.priority === "High";
                 const photos = d.files.filter((x) => x.mime.startsWith("image/"));
+                const late = d.status !== "Closed" && n < 0;
                 return (
                   <li
                     key={d.id}
                     onClick={() => show(d.id)}
-                    className={`grid cursor-pointer gap-x-4 gap-y-2 border-b border-line px-5 py-4 transition-colors last:border-0 hover:bg-tint lg:items-center ${COLUMNS} ${d.priority === "Critical" && d.status !== "Closed" ? "bg-accent/[0.07] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
+                    className={`relative grid cursor-pointer gap-y-3 border-b border-line py-5 pl-14 pr-5 transition-colors last:border-0 hover:bg-tint @3xl:items-center @3xl:gap-y-0 @3xl:px-0 @3xl:py-6 ${COLUMNS} ${ticked.includes(d.id) ? "bg-tint" : d.priority === "Critical" && d.status !== "Closed" ? "bg-accent/[0.05]" : ""}`}
                   >
-                    <div className="order-2 text-xs text-ink-soft lg:order-none">
-                      <p className="lg:text-sm lg:font-medium lg:text-ink">{fmtDate(d.raised)}</p>
-                      <p>{d.raisedBy}</p>
+                    {/* ticking a row must not open it */}
+                    <label onClick={(e) => e.stopPropagation()} className="absolute left-2 top-3 flex h-11 w-11 cursor-pointer items-center justify-center @3xl:static @3xl:ml-2">
+                      <input type="checkbox" aria-label={`Select ${d.title}`} checked={ticked.includes(d.id)} onChange={() => tick(d.id)} className="h-5 w-5 accent-[var(--accent)]" />
+                    </label>
+                    <div className={`${CELL} order-2 text-sm @3xl:order-none`}>
+                      <p className="font-medium">
+                        {weekday(d.raised)} {shortDate(d.raised)}
+                      </p>
+                      <p className="mt-0.5 text-ink-soft">{d.raisedBy}</p>
                     </div>
-                    <div className="order-1 min-w-0 lg:order-none">
-                      <button type="button" className="text-left font-semibold">
-                        {d.title}
-                      </button>
-                      <p className="line-clamp-2 text-sm text-ink-soft">{d.description}</p>
-                    </div>
-                    <div className="order-3 min-w-0 text-sm lg:order-none">
-                      <p className="truncate">{d.assignee}</p>
-                      <p className="truncate text-xs text-ink-soft">
-                        {s.all && `${projectName(d)} · `}
-                        {d.location}
+                    <div className={`${CELL} order-3 text-sm @3xl:order-none`}>
+                      <p className="flex items-start gap-2">
+                        <Icon name="user" className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" />
+                        <span className="line-clamp-2">{d.assignee}</span>
+                      </p>
+                      <p className="mt-1.5 flex items-start gap-2 text-ink-soft">
+                        <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span className="line-clamp-2" title={s.all ? `${projectName(d)} · ${d.location}` : d.location}>
+                          {s.all && `${projectName(d)} · `}
+                          {d.location}
+                        </span>
                       </p>
                     </div>
-                    <div className={`order-4 items-center gap-1.5 lg:order-none lg:flex ${photos.length ? "flex" : "hidden"}`}>
-                      {photos.slice(0, 3).map((x) => (
-                        // the row opens the defect, so a press on a photo does the same
-                        <Thumb key={x.id} a={x} className="h-11 w-11" onOpen={() => {}} />
-                      ))}
-                      {photos.length > 3 && <span className="text-xs text-ink-soft">+{photos.length - 3}</span>}
-                      {photos.length === 0 && <span className="text-xs text-ink-soft">None</span>}
+                    <div className={`${CELL} order-1 @3xl:order-none`}>
+                      <button type="button" className="text-left text-sm font-semibold leading-6">
+                        {d.title}
+                      </button>
+                      <p className="mt-0.5 line-clamp-2 text-sm leading-6 text-ink-soft">{d.description}</p>
                     </div>
-                    <div className="order-5 flex flex-wrap gap-1.5 lg:order-none">
-                      <Pill tone={crit ? "owed" : "neutral"}>{d.priority}</Pill>
-                      <Pill tone={d.status === "Closed" ? "ok" : "neutral"}>{d.status}</Pill>
-                      {d.status !== "Closed" && <Pill tone={n < 0 ? "owed" : "neutral"}>{n < 0 ? `Overdue ${-n}d` : `Due ${fmtDate(d.due)}`}</Pill>}
+                    <div className={`${CELL} order-4 items-center gap-1.5 @3xl:order-none @3xl:flex ${photos.length ? "flex" : "hidden"}`}>
+                      {photos.slice(0, 2).map((x) => (
+                        // the row opens the defect, so a press on a photo does the same
+                        <Thumb key={x.id} a={x} className="h-9 w-9" onOpen={() => {}} />
+                      ))}
+                      {photos.length > 2 && <span className="text-sm text-ink-soft">+{photos.length - 2}</span>}
+                      {photos.length === 0 && <span className="text-sm text-ink-soft">None</span>}
+                    </div>
+                    <div className={`${CELL} order-5 text-sm @3xl:order-none`}>
+                      <p className="flex items-center gap-2 font-medium">
+                        <span aria-hidden title={`${d.priority} priority`} className={`h-2 w-2 shrink-0 rounded-full ${DOT[d.priority]}`} />
+                        <span>{d.status}</span>
+                      </p>
+                      <p className="mt-0.5 text-ink-soft">{d.priority}</p>
+                      <p className={`mt-0.5 ${late ? "font-semibold text-accent-ink" : "text-ink-soft"}`}>{late ? `${-n}d overdue` : `Due ${shortDate(d.due)}`}</p>
                     </div>
                   </li>
                 );
               })}
             </ul>
-          </>
+          </div>
         )}
       </Card>
       {adding && <DefectForm onClose={() => setAdding(false)} />}
