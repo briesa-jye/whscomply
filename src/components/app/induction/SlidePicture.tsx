@@ -23,7 +23,7 @@ export function SlidePicture({ a }: { a: Attachment }) {
       if (u) URL.revokeObjectURL(u);
     };
   }, [a.id]);
-  if (missing) return <p className="rounded-xl border border-dashed border-line p-4 text-sm text-ink-soft">A picture on this slide is no longer in this browser.</p>;
+  if (missing) return <p className="rounded-xl border border-dashed border-line p-4 text-sm text-ink-soft">A picture on this slide could not be loaded.</p>;
   if (!url) return <div className="h-40 animate-pulse rounded-xl bg-tint" aria-hidden />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={a.name} className="max-h-[60vh] w-full rounded-xl border border-line object-contain" />;

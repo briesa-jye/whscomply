@@ -24,6 +24,8 @@ function useSheet(file?: Attachment): { url: string | null; kind: Kind } {
     getFile(file.id)
       .then((b) => {
         if (b && live) {
+          // never frame something that is not what the record says it is
+          if (file.mime === "application/pdf" && b.type !== "application/pdf") return;
           u = URL.createObjectURL(b);
           set({ id: file.id, url: u });
         }

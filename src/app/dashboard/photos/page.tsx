@@ -139,7 +139,7 @@ function Viewer({ item, onClose }: { item: PhotoItem; onClose: () => void }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={url} alt={item.label} className="mx-auto max-h-[52dvh] w-full object-contain" />
           ) : (
-            <p className="py-16 text-center text-sm text-ink-soft">This photo is no longer stored in this browser.</p>
+            <p className="py-16 text-center text-sm text-ink-soft">This photo could not be loaded. It may still be uploading from the device it was taken on.</p>
           )}
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -151,7 +151,7 @@ function Viewer({ item, onClose }: { item: PhotoItem; onClose: () => void }) {
           ))}
         </dl>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void openFile(item.file.id)} className={btnLight}>
+          <button type="button" onClick={() => void openFile(item.file.id, item.file.name)} className={btnLight}>
             Open full size
           </button>
           {item.sitePhotoId && (

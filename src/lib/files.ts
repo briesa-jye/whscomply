@@ -1,4 +1,8 @@
-/** Attached files live in this browser's IndexedDB, so they survive reloads without a server. */
+/**
+ * Attached files. In the demo they live in this browser's IndexedDB. For a signed-in company they are also sent to the
+ * company's private storage, and the browser keeps a copy (see file-cloud.ts).
+ */
+import { safeToShow, type CloudFiles } from "./file-cloud";
 
 const DB = "whscomply-files";
 const STORE = "files";
@@ -31,12 +35,50 @@ async function run<T>(
   });
 }
 
-export const putFile = (id: string, file: Blob) =>
-  run("readwrite", (s) => s.put(file, id));
-export const getFile = (id: string) =>
-  run<Blob | undefined>("readonly", (s) => s.get(id));
-export const deleteFile = (id: string) => run("readwrite", (s) => s.delete(id));
-export const clearFiles = () => run("readwrite", (s) => s.clear());
+const device = {
+  get: (key: string) => run<Blob | undefined>("readonly", (s) => s.get(key)),
+  put: (key: string, file: Blob) => run("readwrite", (s) => s.put(file, key)),
+  delete: (key: string) => run("readwrite", (s) => s.delete(key)),
+};
+export const deviceFiles = device;
+
+let cloud: CloudFiles | null = null;
+/** set when a company workspace is open, and cleared for the demo */
+export const setFileCloud = (next: CloudFiles | null) => {
+  cloud = next;
+};
+
+export const putFile = (id: string, file: Blob) => (cloud ? cloud.put(id, file) : device.put(id, file));
+export const getFile = (id: string) => (cloud ? cloud.get(id) : device.get(id));
+export const deleteFile = (id: string) => (cloud ? cloud.delete(id) : device.delete(id));
+
+const keys = () => run<IDBValidKey[]>("readonly", (s) => s.getAllKeys());
+
+/** empties the demo's files. A company's files are not touched. */
+export async function clearFiles() {
+  for (const k of await keys()) if (!String(k).startsWith("org:")) await device.delete(String(k));
+}
+
+const WAITING = "whscomply-uploads-";
+/** the files a company has added on this device that are still to be sent */
+export const waitingList = (org: string) => ({
+  read: (): string[] => {
+    try {
+      return JSON.parse(localStorage.getItem(WAITING + org) ?? "[]");
+    } catch {
+      return [];
+    }
+  },
+  write: (ids: string[]) => localStorage.setItem(WAITING + org, JSON.stringify(ids)),
+});
+
+/** on signing out, take company files off this device, keeping any that have not been sent yet */
+export async function forgetCachedFiles() {
+  for (const k of await keys()) {
+    const [prefix, org, id] = String(k).split(":");
+    if (prefix === "org" && !waitingList(org).read().includes(id)) await device.delete(String(k));
+  }
+}
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const ACCEPT = ".pdf,.png,.jpg,.jpeg,.heic,.doc,.docx,.xls,.xlsx,.txt";
@@ -48,13 +90,26 @@ export function formatSize(bytes?: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** Open a stored file in a new tab. Returns false if it is no longer in this browser. */
-export async function openFile(fileId: string): Promise<boolean> {
+/** Open a stored file. Returns false if it cannot be found. Call it straight from a tap or click. */
+export async function openFile(fileId: string, name = "file"): Promise<boolean> {
   if (!fileId) return false;
+  // a company file may take a moment to arrive, so the tab is opened now, while the browser still allows it
+  const tab = cloud ? window.open("", "_blank") : null;
+  if (tab) tab.opener = null;
   const blob = await getFile(fileId).catch(() => undefined);
-  if (!blob) return false;
+  if (!blob) {
+    tab?.close();
+    return false;
+  }
   const url = URL.createObjectURL(blob);
-  window.open(url, "_blank", "noopener");
+  if (!safeToShow(blob.type)) {
+    tab?.close();
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+  } else if (tab) tab.location.href = url;
+  else window.open(url, "_blank", "noopener");
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return true;
 }
@@ -69,7 +124,7 @@ export type Attachment = {
 const uidf = () =>
   Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
-/** Stores a file in this browser and returns the small record kept on the item. */
+/** Stores a file and returns the small record kept on the item. */
 export async function saveAttachment(file: File): Promise<Attachment> {
   if (file.size > MAX_FILE_BYTES)
     throw new Error(`${file.name} is over 10 MB.`);

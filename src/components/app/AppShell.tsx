@@ -472,7 +472,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   },
                 },
               ]}
-              note={cloud ? "Records are saved to your company. Uploaded files stay in this browser for now." : "Demo workspace with sample data. Changes are saved in this browser only."}
+              note={cloud ? "Records and files are saved to your company." : "Demo workspace with sample data. Changes are saved in this browser only."}
             />
           </span>
         </header>

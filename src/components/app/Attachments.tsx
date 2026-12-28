@@ -50,7 +50,7 @@ export function Thumb({
     {full && url && <FullPhoto url={url} name={a.name} onClose={() => setFull(false)} />}
     <button
       type="button"
-      onClick={() => (onOpen ? onOpen() : url ? setFull(true) : void openFile(a.id))}
+      onClick={() => (onOpen ? onOpen() : url ? setFull(true) : void openFile(a.id, a.name))}
       aria-label={`Open ${a.name}`}
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-tint ${className}`}
     >
@@ -143,7 +143,7 @@ export function AttachmentStrip({ files }: { files?: Attachment[] }) {
 }
 
 /**
- * Add and remove photos and files on a record. Files are kept in this browser; the record keeps only their names.
+ * Add and remove photos and files on a record. The record keeps only their names; see lib/files.ts for where the files go.
  * On a phone there is a button straight to the camera. `compact` is for rows of a list, where the phone's own
  * menu offers the camera or the library.
  */

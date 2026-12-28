@@ -14,5 +14,7 @@ Each item of a list is one row in `records` (`data` is `{ v: item, n: place in t
 objects are one row each with id `_`. A write only succeeds if the row is still at the version that was loaded.
 Code: `src/lib/sync.ts`, `src/lib/cloud.ts`, `src/components/app/CloudGate.tsx`.
 
-Not saved to the database yet: uploaded files and photos, signatures kept in the browser, and worker or subcontractor sign-ins.
+Uploaded files and photos go to the private `files` bucket, one folder per company (`migrations/20261228000000_files.sql`, check with `tests/files.sql`). Each is kept on the device first and sent from a waiting list, so adding a photo without signal works. Removing one from a record does not delete the company's copy.
+
+Not built yet: worker or subcontractor sign-ins, and a way to permanently delete a company's files.
 The team list comes from `memberships` and is managed at `/account`.

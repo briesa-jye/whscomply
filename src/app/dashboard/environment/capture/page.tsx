@@ -92,7 +92,7 @@ export default function CapturePage() {
     try {
       const a = imageFiles[0];
       const blob = await getFile(a.id);
-      if (!blob) throw new Error("That photo is no longer stored in this browser. Add it again.");
+      if (!blob) throw new Error("That photo could not be loaded. Add it again.");
       const file = await toAiFile(new File([blob], a.name, { type: a.mime }));
       const res = await fetch("/api/ai/docket", {
         method: "POST",

@@ -213,7 +213,7 @@ function SignedIn({ session }: { session: Session }) {
     <>
       <Heading title={company.name} sub={`You are ${/^[AIO]/.test(company.role) ? "an" : "a"} ${company.role}.`} />
       <Panel>
-        Your projects and records are saved to your company. Uploaded files and photos stay in the browser they were added on for now.{" "}
+        Your projects and records are saved to your company. That includes uploaded files and photos.{" "}
         <Link href="/dashboard" className={link}>Open your workspace</Link>
       </Panel>
       {(company.role === "Owner" || company.role === "Admin") && <Team company={company} />}

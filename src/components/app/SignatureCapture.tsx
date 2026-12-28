@@ -6,8 +6,10 @@ import { SignaturePad, SignatureView } from "./SignaturePad";
 import { btnDark, btnLight } from "./ui";
 
 /** The saved signature for a person, and ways to keep or remove it. The key is a worker id, or "user" for the account owner. */
-export function useSavedSignature(key: string) {
+export function useSavedSignature(signer: string) {
   const s = useStore();
+  // in a company "user" is whoever is signed in, so each person needs their own place
+  const key = signer === "user" && s.cloud ? `user:${s.settings.user?.email}` : signer;
   return {
     saved: s.settings.signatures?.[key],
     keep: (path: string) => s.saveSignature(key, path),

@@ -38,7 +38,7 @@ export function AccountSection() {
       </Card>
 
       <Card>
-        <CardHead title="Your signature" sub="Kept in this browser. Wherever you sign, you can adopt it with one press instead of drawing it again." />
+        <CardHead title="Your signature" sub="Wherever you sign, you can adopt it with one press instead of drawing it again." />
         <SignatureEditor signerKey="user" name={me.name} />
       </Card>
 

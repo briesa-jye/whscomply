@@ -743,7 +743,7 @@ Press the pencil on a task to change its dates and to **link** it to the tasks i
 Post a safety alert or update for one project or the whole business. Notices show who has read them, and you can mark people as read from the notice. Safety alerts are pinned.
 
 ## Photos
-Photos added to diary entries, defects, incidents, inspection items and safety data sheets appear together on the **Photos** page, filtered by where they came from. Photos are stored in this browser in the demo.
+Photos added to diary entries, defects, incidents, inspection items and safety data sheets appear together on the **Photos** page, filtered by where they came from. In the demo, photos stay in this browser. When you are signed in they are saved to your company, and one added without signal is sent when the connection returns.
 
 Use the search box to find one. Type any words and it keeps the photos that match all of them, looking at the caption, tag, level or area, project and who took it. For example, **slab level 2**.`,
   },

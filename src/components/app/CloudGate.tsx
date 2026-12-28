@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { push, type Remote } from "@/lib/cloud";
+import { attachmentIds, cloudFiles, type CloudFiles, type UploadState } from "@/lib/file-cloud";
+import { deviceFiles, setFileCloud, waitingList } from "@/lib/files";
 import type { Member, Role } from "@/lib/data";
 import { accountsOn, supabase } from "@/lib/supabase/client";
+import { supabaseFiles } from "@/lib/supabase/file-remote";
 import { supabaseRemote } from "@/lib/supabase/remote";
 import { changes, fromRows, type Known } from "@/lib/sync";
 import { cloudBlank, cloudStored, closeCloud, isCloud, onStoreChange, openCloud } from "./DemoStore";
 
 type Status = "idle" | "saving" | "error" | "clash";
-type Session = { remote: Remote; role: Role; known: Known; open: () => Promise<void> };
+type Session = { files: CloudFiles; remote: Remote; role: Role; known: Known; open: () => Promise<void> };
 
 const initialsOf = (name: string) =>
   name
@@ -46,7 +49,11 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
   });
   const me = members.find((m) => m.id === userId)!;
 
+  const files = cloudFiles({ org, remote: supabaseFiles(db, org), local: deviceFiles, waiting: waitingList(org) });
+  setFileCloud(files);
+
   const session: Session = {
+    files,
     remote: supabaseRemote(db, org),
     role: membership.role as Role,
     known: {},
@@ -59,6 +66,11 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
     },
   };
   await session.open();
+  // files added on this device before, or still waiting to be sent
+  void files
+    .backfill(attachmentIds(cloudStored()))
+    .catch((e) => console.error("Checking files failed", e))
+    .then(() => files.flush());
   return session;
 }
 
@@ -66,12 +78,19 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
 export function CloudGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"loading" | "ready" | "no-company" | "worker" | "failed">(accountsOn && !isCloud() ? "loading" : "ready");
   const [status, setStatus] = useState<Status>("idle");
+  const [uploads, setUploads] = useState<UploadState>({ waiting: 0, failed: false });
 
   useEffect(() => {
     let off = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let busy = false;
     let session: Session | null = null;
+    let stopFiles: (() => void) | undefined;
+    const send = () => void session?.files.flush();
+    const retry = setInterval(() => {
+      if (session?.files.state().waiting) send();
+    }, 15000);
+    window.addEventListener("online", send);
 
     const pending = () => !!session && !!cloudStored() && changes(cloudStored()!, session.known, session.role).length > 0;
 
@@ -109,9 +128,12 @@ export function CloudGate({ children }: { children: ReactNode }) {
       (result) => {
         if (off) return;
         if (result === "no-company" || result === "worker") return setState(result);
-        if (result === "demo") closeCloud();
-        else {
+        if (result === "demo") {
+          setFileCloud(null);
+          closeCloud();
+        } else {
           session = result;
+          stopFiles = result.files.watch(setUploads);
           schedule(600);
         }
         setState("ready");
@@ -128,6 +150,9 @@ export function CloudGate({ children }: { children: ReactNode }) {
       clearTimeout(timer);
       stopListening();
       window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("online", send);
+      clearInterval(retry);
+      stopFiles?.();
     };
   }, []);
 
@@ -148,7 +173,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {status !== "idle" && (
+      {(status !== "idle" || uploads.waiting > 0) && (
         <p role="status" aria-live="polite" className="fixed bottom-4 left-4 z-50 max-w-xs rounded-xl border border-line bg-surface px-4 py-2 text-xs font-semibold shadow-lg">
           {status === "saving" && "Saving"}
           {status === "error" && "Not saved yet. Keep this page open, it will try again."}
@@ -160,6 +185,10 @@ export function CloudGate({ children }: { children: ReactNode }) {
               </button>
             </>
           )}
+          {status === "idle" &&
+            (uploads.failed
+              ? `${uploads.waiting} ${uploads.waiting === 1 ? "file is" : "files are"} not uploaded yet. Kept on this device, it will try again.`
+              : `Uploading ${uploads.waiting} ${uploads.waiting === 1 ? "file" : "files"}`)}
         </p>
       )}
     </>
