@@ -14,6 +14,8 @@ export function passwordProblem(pw: string) {
   return "";
 }
 
+export const matchProblem = (pw: string, again: string) => (pw === again ? "" : "The two passwords are not the same.");
+
 /** The roles an Owner or Admin may invite. Only an Owner can make another Owner, which is not offered here. Workers are invited from their own profile. */
 export const INVITE_ROLES = ["Admin", "Site manager", "Inspector"] as const;
 export type InviteRole = (typeof INVITE_ROLES)[number];

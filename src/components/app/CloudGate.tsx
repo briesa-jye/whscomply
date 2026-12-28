@@ -25,7 +25,7 @@ const initialsOf = (name: string) =>
     .join("");
 
 /** Signs the workspace in, if someone is signed in. Returns "demo" when nobody is. */
-async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
+async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "invited"> {
   if (!accountsOn) return "demo";
   const db = supabase();
   const { data } = await db.auth.getSession();
@@ -35,7 +35,8 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker"> {
   const mine = await db.from("memberships").select("org_id,role,organisations(name)").eq("user_id", userId).order("created_at").limit(1);
   if (mine.error) throw mine.error;
   const membership = mine.data[0];
-  if (!membership) return "no-company";
+  // someone who was invited but has not joined yet is sent to do that
+  if (!membership) return data.session.user.user_metadata?.invite ? "invited" : "no-company";
   if (membership.role === "Worker") return "worker";
   const org = membership.org_id as string;
   const orgName = (membership.organisations as unknown as { name: string }).name;
@@ -134,6 +135,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       (result) => {
         if (off) return;
         if (result === "worker") return router.replace("/me");
+        if (result === "invited") return router.replace("/account");
         if (result === "no-company") return setState(result);
         if (result === "demo") {
           setFileCloud(null);

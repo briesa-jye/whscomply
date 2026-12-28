@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/Icons";
 import { inviteInfo, joinByInvite, startWorkspace } from "@/components/app/DemoStore";
-import { emailOf, friendlyError, PASSWORD_MIN, passwordProblem } from "@/lib/auth";
+import { emailOf, friendlyError, PASSWORD_MIN, matchProblem, passwordProblem } from "@/lib/auth";
 import { accountsOn, supabase } from "@/lib/supabase/client";
 import { cardBrand, expiryOk, formatCard, formatExpiry, luhn } from "@/lib/card";
 import {
@@ -275,6 +275,8 @@ function DetailsStep({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState("");
   const [sent, setSent] = useState(false);
+  const [again, setAgain] = useState("");
+  const [mismatch, setMismatch] = useState("");
   const { errors, aria, show } = useErrors<keyof Details>();
   const set = (k: keyof Details, v: string) => onChange({ ...value, [k]: v });
   const score = strength(value.password);
@@ -324,6 +326,9 @@ function DetailsStep({
     } else if (value.password.length < 8) next.password = "Use at least 8 characters.";
     else if (score < 3) next.password = "Add a mix of letters and numbers.";
     if (!show(next)) return;
+    const differ = real ? matchProblem(value.password, again) : "";
+    setMismatch(differ);
+    if (differ) return;
     if (real) return void createAccount();
     if (!sub) return onNext();
     // Subcontractors are free: no plan, no card. Demo workspace, nothing leaves the browser.
@@ -482,6 +487,16 @@ function DetailsStep({
           )}
           <Err id="su-password-err">{errors.password}</Err>
         </div>
+
+        {real && (
+          <div>
+            <label htmlFor="su-again" className={label}>
+              Confirm password
+            </label>
+            <input id="su-again" type={showPw ? "text" : "password"} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={field} aria-invalid={mismatch ? true : undefined} aria-describedby={mismatch ? "su-again-err" : undefined} />
+            <Err id="su-again-err">{mismatch}</Err>
+          </div>
+        )}
       </div>
 
       {failed && (
