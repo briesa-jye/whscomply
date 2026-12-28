@@ -8,6 +8,7 @@ import { signInAs, useStore } from "../app/DemoStore";
 import { InstallBanner } from "../Pwa";
 import { AccountMenu } from "../app/AccountMenu";
 import { usePortal } from "./usePortal";
+import { signOutToAccount } from "@/lib/supabase/client";
 import { InboxButton } from "../app/Inbox";
 
 type NavItem = {
@@ -16,6 +17,9 @@ type NavItem = {
   icon: IconName;
   badge?: number;
 };
+
+/** what a signed-in subcontractor's account saves so far; the rest is in the demo only */
+const SIGNED_IN = ["/portal", "/portal/projects", "/portal/swms", "/portal/compliance", "/portal/crew", "/portal/settings"];
 
 function initials(name: string) {
   return (
@@ -37,7 +41,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   }, [pathname]);
   const router = useRouter();
   const p = usePortal();
-  const { resetDemo } = useStore();
+  const { resetDemo, cloud } = useStore();
   const [open, setOpen] = useState(false);
 
   // Builders have their own dashboard.
@@ -46,7 +50,12 @@ export function PortalShell({ children }: { children: ReactNode }) {
       router.replace("/dashboard");
   }, [p.ready, p.settings.account, router]);
 
-  const items: NavItem[] = [
+  const unsaved = cloud && pathname !== "/portal" && !SIGNED_IN.slice(1).some((h) => pathname.startsWith(h));
+  useEffect(() => {
+    if (unsaved) router.replace("/portal");
+  }, [unsaved, router]);
+
+  const all: NavItem[] = [
     { href: "/portal", label: "Overview", icon: "grid" },
     {
       href: "/portal/projects",
@@ -97,6 +106,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
     { href: "/portal/report", label: "Report an incident", icon: "alert" },
     { href: "/portal/hazard", label: "Report a hazard or near miss", icon: "alert" },
   ];
+  const items = cloud ? all.filter((n) => SIGNED_IN.includes(n.href)) : all;
   const isActive = (href: string) =>
     href === "/portal" ? pathname === href : pathname.startsWith(href);
   const name = p.sub?.name ?? "Your business";
@@ -120,7 +130,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
 
       <div className="mx-3 shrink-0 rounded-xl border border-line bg-surface px-3 py-2.5">
         <p className="truncate text-sm font-bold">{name}</p>
-        <p className="text-xs text-ink-soft">Subcontractor · Free account</p>
+        <p className="text-xs text-ink-soft">Subcontractor{cloud ? "" : " · Free account"}</p>
       </div>
 
       <nav
@@ -198,18 +208,22 @@ export function PortalShell({ children }: { children: ReactNode }) {
               : "no builder yet. Accept an invitation to start"}
           </p>
           <span className="ml-auto flex items-center gap-2 sm:gap-3">
-            <span className="hidden rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft xl:inline">
-              Sample data
-            </span>
-            <InboxButton side="sub" />
+            {!cloud && (
+              <>
+                <span className="hidden rounded-full bg-tint px-3 py-1 text-[11px] font-semibold text-ink-soft xl:inline">
+                  Sample data
+                </span>
+                <InboxButton side="sub" />
+              </>
+            )}
             <AccountMenu
               name={p.sub?.contact || name}
               initials={initials(p.sub?.contact ?? name)}
-              email={p.sub?.email}
+              email={cloud ? p.settings.user?.email : p.sub?.email}
               role={p.sub?.trade || "Subcontractor"}
               account={p.sub?.name ?? name}
               links={[{ href: "/portal/settings", label: "Settings", icon: "settings" }]}
-              actions={[
+              actions={cloud ? [{ label: "Sign out", icon: "clock", onClick: () => void signOutToAccount() }] : [
                 {
                   label: "View the builder dashboard",
                   icon: "building",
@@ -226,7 +240,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
                   },
                 },
               ]}
-              note="Demo portal with sample data. Changes are saved in this browser only."
+              note={cloud ? "Changes are saved to your builder's records." : "Demo portal with sample data. Changes are saved in this browser only."}
             />
           </span>
         </header>
@@ -235,7 +249,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
         <div className="app-content mx-auto max-w-6xl p-4 sm:p-8">
           <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
-          <div id="page-body">{children}</div>
+          <div id="page-body">{unsaved ? null : children}</div>
           <div id="flow-host" />
         </div>
         </div>

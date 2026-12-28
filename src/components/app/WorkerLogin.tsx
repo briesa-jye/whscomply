@@ -8,8 +8,8 @@ import { btnDark, btnLight, Card, CardHead, field } from "./ui";
 
 type State = { org: string; linked: string | null; invite: { id: string; email: string } | null };
 
-/** On a worker's profile, for Owners and Admins: invite them to their own sign-in, or take it away. */
-export function WorkerLogin({ workerId, email }: { workerId: string; email?: string }) {
+/** On a worker's or subcontractor's page, for Owners and Admins: invite them to their own sign-in, or take it away. */
+export function WorkerLogin({ workerId, email, role = "Worker" }: { workerId: string; email?: string; role?: "Worker" | "Subcontractor" }) {
   const s = useStore();
   const me = s.members.find((m) => m.email === s.settings.user?.email);
   const allowed = s.cloud && (me?.role === "Owner" || me?.role === "Admin");
@@ -24,7 +24,7 @@ export function WorkerLogin({ workerId, email }: { workerId: string; email?: str
     if (mine.error) return setMessage(friendlyError(mine.error.message));
     const org = mine.data.org_id as string;
     const [member, invite] = await Promise.all([
-      db.from("memberships").select("user_id").eq("org_id", org).eq("person_id", workerId).maybeSingle(),
+      db.from("memberships").select("user_id").eq("org_id", org).eq("person_id", workerId).limit(1).maybeSingle(),
       db.from("invitations").select("id,email").eq("org_id", org).eq("person_id", workerId).is("accepted_at", null).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle(),
     ]);
     setState({ org, linked: member.data?.user_id ?? null, invite: invite.data });
@@ -47,7 +47,7 @@ export function WorkerLogin({ workerId, email }: { workerId: string; email?: str
 
   return (
     <Card>
-      <CardHead title="Their sign-in" sub="Lets them see their own profile and sign from their phone." />
+      <CardHead title="Their sign-in" sub={role === "Worker" ? "Lets them see their own profile and sign from their phone." : "Lets them see their projects, sign SWMS and keep their crew and documents up to date."} />
       <div className="space-y-3 p-5 text-sm">
         {state.linked ? (
           <>
@@ -80,7 +80,7 @@ export function WorkerLogin({ workerId, email }: { workerId: string; email?: str
               e.preventDefault();
               const problem = emailProblem(to);
               if (problem) return setMessage(problem);
-              void run(() => supabase().from("invitations").insert({ org_id: state.org, email: emailOf(to), role: "Worker", person_id: workerId }), "Invitation created. Copy the link and send it to them.");
+              void run(() => supabase().from("invitations").insert({ org_id: state.org, email: emailOf(to), role, person_id: workerId }), "Invitation created. Copy the link and send it to them.");
             }}
           >
             <label className="block font-semibold">

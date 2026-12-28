@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ThemeApplier } from "@/components/Theme";
 import { DemoStoreProvider } from "@/components/app/DemoStore";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { WorkerGate } from "@/components/me/WorkerGate";
 
 export const metadata: Metadata = {
   title: { default: "Subcontractor portal", template: "%s | WHSCOMPLY" },
@@ -24,7 +25,9 @@ export default function PortalLayout({
     >
       <DemoStoreProvider>
         <ThemeApplier />
-        <PortalShell>{children}</PortalShell>
+        <WorkerGate kind="subcontractor">
+          <PortalShell>{children}</PortalShell>
+        </WorkerGate>
       </DemoStoreProvider>
     </Suspense>
   );

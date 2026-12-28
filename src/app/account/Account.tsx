@@ -265,6 +265,7 @@ function SignedIn({ session }: { session: Session }) {
   }, [company, invitation, otherEmail, refresh, run]);
   useEffect(() => {
     if (company?.role === "Worker" && !otherEmail) router.replace("/me");
+    if (company?.role === "Subcontractor" && !otherEmail) router.replace("/portal");
   }, [company, otherEmail, router]);
 
   const signOut = <button type="button" className={link} onClick={() => void supabase().auth.signOut()}>Sign out</button>;
@@ -331,10 +332,17 @@ function SignedIn({ session }: { session: Session }) {
           Open your profile
         </Link>
       )}
-      <Panel>
-        Your projects and records are saved to your company. That includes uploaded files and photos.{" "}
-        <Link href="/dashboard" className={link}>Open your workspace</Link>
-      </Panel>
+      {company.role === "Subcontractor" && (
+        <Link href="/portal" className={`${primary} mt-4 block text-center`}>
+          Open your portal
+        </Link>
+      )}
+      {company.role !== "Worker" && company.role !== "Subcontractor" && (
+        <Panel>
+          Your projects and records are saved to your company. That includes uploaded files and photos.{" "}
+          <Link href="/dashboard" className={link}>Open your workspace</Link>
+        </Panel>
+      )}
       {(company.role === "Owner" || company.role === "Admin") && <Team company={company} />}
       {foot}
     </>

@@ -6,6 +6,7 @@ import { requirementsFor, subRequirementBlockers } from "@/lib/requirements";
 import { passportFor } from "@/lib/passport";
 import { Select } from "@/components/app/Select";
 import { useState } from "react";
+import { WorkerLogin } from "@/components/app/WorkerLogin";
 import { CopyInvite } from "@/components/app/CopyInvite";
 import { subCapReason } from "@/lib/usage";
 import { Icon } from "@/components/Icons";
@@ -341,6 +342,7 @@ export default function SubDetailPage() {
                     Open in Personnel
                   </Link>
                 </div>
+                <WorkerLogin workerId={x.id} email={x.email} role="Subcontractor" />
                 <InvitedWorkers company={x.id} />
                 <WorkerDirectory workers={workers} showCompany={false} emptyBody="Add their workers with the Add worker button above." />
               </section>

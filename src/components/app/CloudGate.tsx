@@ -33,7 +33,7 @@ const initialsOf = (name: string) =>
     .join("");
 
 /** Signs the workspace in, if someone is signed in. Returns "demo" when nobody is. */
-async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "invited"> {
+async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "subcontractor" | "invited"> {
   if (!accountsOn) return "demo";
   const db = supabase();
   const { data } = await db.auth.getSession();
@@ -46,6 +46,7 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "
   // someone who was invited but has not joined yet is sent to do that
   if (!membership) return data.session.user.user_metadata?.invite ? "invited" : "no-company";
   if (membership.role === "Worker") return "worker";
+  if (membership.role === "Subcontractor") return "subcontractor";
   const org = membership.org_id as string;
   const orgName = (membership.organisations as unknown as { name: string }).name;
 
@@ -53,7 +54,8 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "
   if (team.error) throw team.error;
   const people = await db.from("profiles").select("user_id,full_name,email").in("user_id", team.data.map((m) => m.user_id));
   if (people.error) throw people.error;
-  const members: Member[] = team.data.map((m) => {
+  // workers and subcontractors sign in too, but are not part of the office team
+  const members: Member[] = team.data.filter((m) => m.role !== "Worker" && m.role !== "Subcontractor").map((m) => {
     const p = people.data.find((x) => x.user_id === m.user_id);
     return { id: m.user_id, name: p?.full_name || p?.email || "Team member", email: p?.email ?? "", role: m.role as Role, status: "Active", lastActive: "" };
   });
@@ -105,7 +107,7 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "
 export function CloudGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   // a worker's own view must not show through here while we check who this is
-  const [state, setState] = useState<"loading" | "ready" | "no-company" | "failed">(accountsOn && (!isCloud() || cloudStored()?.settings.account === "worker") ? "loading" : "ready");
+  const [state, setState] = useState<"loading" | "ready" | "no-company" | "failed">(accountsOn && (!isCloud() || cloudStored()?.settings.account !== "builder") ? "loading" : "ready");
   const [status, setStatus] = useState<Status>("idle");
   const [uploads, setUploads] = useState<UploadState>({ waiting: 0, failed: false });
 
@@ -161,6 +163,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       (result) => {
         if (off) return;
         if (result === "worker") return router.replace("/me");
+        if (result === "subcontractor") return router.replace("/portal");
         if (result === "invited") return router.replace("/account");
         if (result === "no-company") return setState(result);
         if (result === "demo") {

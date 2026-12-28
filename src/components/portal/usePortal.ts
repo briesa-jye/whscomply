@@ -75,6 +75,8 @@ export function usePortal() {
     );
     return {
       ...store,
+      // site onboarding is not saved for a signed-in subcontractor yet, so it is not offered
+      siteOnboardings: store.cloud ? [] : store.siteOnboardings,
       subId,
       sub,
       myProjects,

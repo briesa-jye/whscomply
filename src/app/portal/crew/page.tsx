@@ -20,14 +20,14 @@ export default function PortalCrew() {
         title="My crew"
         sub="Your workers, their tickets, and which sites they are approved for and inducted to. Request site access for each worker; the builder approves it."
         actions={
-          <Link href="/portal/crew/new" className={btnDark}>
-            Invite a worker
+          <Link href={p.cloud ? "/portal/crew/new?manual=1" : "/portal/crew/new"} className={btnDark}>
+            {p.cloud ? "Add a worker" : "Invite a worker"}
           </Link>
         }
       />
 
       <div className="mb-6 empty:hidden">
-        <InvitedWorkers company={p.subId} />
+        {!p.cloud && <InvitedWorkers company={p.subId} />}
       </div>
 
       {p.crew.length ? (

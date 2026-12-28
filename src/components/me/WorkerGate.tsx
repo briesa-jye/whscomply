@@ -7,19 +7,22 @@ import { cloudFiles } from "@/lib/file-cloud";
 import { deviceFiles, setFileCloud, waitingList } from "@/lib/files";
 import { accountsOn, supabase } from "@/lib/supabase/client";
 import { supabaseFiles } from "@/lib/supabase/file-remote";
+import { subCalls, type SubView } from "@/lib/sub-account";
 import { fromRows, type Stored } from "@/lib/sync";
 import { workerCalls, type WorkerView } from "@/lib/worker";
 
-type Mine = { org: string; company: string; person: string; rows: Stored[] };
+type Mine = { org: string; company: string; person?: string; sub?: string; rows: Stored[] };
+type View = WorkerView & SubView;
+export type OwnSignIn = "worker" | "subcontractor";
 
 /** a save still going when the page that made it was left, so the next page does not read before it lands */
 let leaving: Promise<unknown> = Promise.resolve();
 
 /**
- * On a worker's own pages: a signed-in worker gets their part of the company from the database, and what they sign or
- * change is sent back through it. Anyone else is left as they were (the demo, or a builder looking at a profile).
+ * On a worker's or subcontractor's own pages: someone signed in as one gets their part of the company from the database,
+ * and what they sign or change is sent back through it. Anyone else is left as they were (the demo, or a builder looking).
  */
-export function WorkerGate({ children }: { children: ReactNode }) {
+export function WorkerGate({ children, kind = "worker" }: { children: ReactNode; kind?: OwnSignIn }) {
   const [state, setState] = useState<"loading" | "ready" | "unlinked" | "failed">(accountsOn ? "loading" : "ready");
   const [problem, setProblem] = useState("");
 
@@ -42,37 +45,41 @@ export function WorkerGate({ children }: { children: ReactNode }) {
       const user = data.session.user;
       const mine = await db.from("memberships").select("role").eq("user_id", user.id).order("created_at").limit(1);
       if (mine.error) throw mine.error;
-      if (mine.data[0]?.role !== "Worker") return "ready" as const;
+      if (mine.data[0]?.role !== (kind === "worker" ? "Worker" : "Subcontractor")) return "ready" as const;
 
-      let base: WorkerView;
+      let base: View;
       let me = "";
       let files: ReturnType<typeof cloudFiles> | undefined;
       const load = async () => {
         await leaving;
-        const res = await db.rpc("worker_workspace");
+        const res = await db.rpc(kind === "worker" ? "worker_workspace" : "sub_workspace");
         if (res.error) throw res.error;
         const w = res.data as Mine;
         const { workspace } = fromRows(cloudBlank({ name: w.company, email: "" }), w.rows);
-        const worker = workspace.workers.find((x) => x.id === w.person);
-        const name = worker?.name ?? "Worker";
-        me = w.person;
+        me = (kind === "worker" ? w.person : w.sub) ?? "";
+        const business = workspace.subs.find((x) => x.id === me);
+        const name = (kind === "worker" ? workspace.workers.find((x) => x.id === me)?.name : business?.contact || business?.name) || "You";
         files ??= cloudFiles({ org: w.org, remote: supabaseFiles(db, w.org), local: deviceFiles, waiting: waitingList(w.org) });
         setFileCloud(files);
         void files.flush();
         openCloud({
           ...workspace,
-          settings: { ...workspace.settings, account: "worker", workerId: w.person, user: { name, initials: name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase(), email: user.email ?? "" } },
+          settings: {
+            ...workspace.settings,
+            ...(kind === "worker" ? { account: "worker" as const, workerId: me } : { account: "subcontractor" as const, subId: me }),
+            user: { name, initials: name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase(), email: user.email ?? "" },
+          },
         });
-        base = cloudStored() as unknown as WorkerView;
+        base = cloudStored() as unknown as View;
       };
       await load();
 
       const save = async (last = false) => {
         waiting = false;
         if ((off && !last) || busy) return;
-        const next = cloudStored() as unknown as WorkerView | null;
+        const next = cloudStored() as unknown as View | null;
         if (!next) return;
-        const calls = workerCalls(base, next, me, Intl.DateTimeFormat().resolvedOptions().timeZone);
+        const calls = kind === "worker" ? workerCalls(base, next, me, Intl.DateTimeFormat().resolvedOptions().timeZone) : subCalls(base, next, me);
         if (!calls.length) return;
         busy = true;
         try {
@@ -116,7 +123,7 @@ export function WorkerGate({ children }: { children: ReactNode }) {
       // send what was done just before leaving the page
       if (waiting && flush) leaving = flush();
     };
-  }, []);
+  }, [kind]);
 
   if (state === "loading") return <p className="p-10 text-center text-sm text-ink-soft">Loading your profile</p>;
   if (state !== "ready")

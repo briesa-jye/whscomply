@@ -37,6 +37,9 @@ export function SignatureCapture({
   const { saved, keep } = useSavedSignature(signerKey);
   const [drawing, setDrawing] = useState(false);
   const [remember, setRemember] = useState(true);
+  // a signed-in subcontractor's account has nowhere to keep one, so it is not offered
+  const { cloud, settings } = useStore();
+  const canKeep = !(cloud && settings.account === "subcontractor");
 
   if (saved && !drawing)
     return (
@@ -63,16 +66,18 @@ export function SignatureCapture({
 
   return (
     <div>
-      <label className="mb-3 flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4" />
-        Save this signature to use next time
-      </label>
+      {canKeep && (
+        <label className="mb-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4" />
+          Save this signature to use next time
+        </label>
+      )}
       <SignaturePad
         name={name}
         saveLabel={saveLabel}
         onCancel={saved ? () => setDrawing(false) : onCancel}
         onSave={(path) => {
-          if (remember) keep(path);
+          if (canKeep && remember) keep(path);
           onSign(path);
         }}
       />

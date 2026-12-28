@@ -98,7 +98,7 @@ export function WorkerAddForm({
           <Field label="Full name">
             <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" className={field} />
           </Field>
-          <Field label="Mobile" hint="their onboarding link goes here">
+          <Field label="Mobile" hint={store.cloud ? "so they can be reached" : "their onboarding link goes here"}>
             <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="off" className={field} />
           </Field>
           <Field label="Email" hint="optional, for reminders" className="sm:col-span-2">

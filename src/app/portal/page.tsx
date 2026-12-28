@@ -64,7 +64,7 @@ export default function PortalOverview() {
 
       <Invites />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-4 ${p.cloud ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
         <Stat label="Projects" value={String(p.myProjects.length)} note="You were invited to" />
         <Stat
           label="SWMS to sign"
@@ -78,12 +78,14 @@ export default function PortalOverview() {
           note="Expired or expiring soon"
           tone={p.docsDue.length + p.ticketsDue.length ? "owed" : undefined}
         />
-        <Stat
-          label="Open actions"
-          value={String(p.openActions.length)}
-          note="Assigned to your crew"
-          tone={p.openActions.length ? "owed" : undefined}
-        />
+        {!p.cloud && (
+          <Stat
+            label="Open actions"
+            value={String(p.openActions.length)}
+            note="Assigned to your crew"
+            tone={p.openActions.length ? "owed" : undefined}
+          />
+        )}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -115,7 +117,7 @@ export default function PortalOverview() {
         </Card>
 
         <div className="space-y-6">
-          <MyWork names={p.names} title="Assigned to you" plain />
+          {!p.cloud && <MyWork names={p.names} title="Assigned to you" plain />}
           <Card>
             <CardHead title="My projects" />
             {p.myProjects.length ? (

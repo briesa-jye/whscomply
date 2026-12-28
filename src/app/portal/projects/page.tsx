@@ -38,7 +38,7 @@ export default function PortalProjects() {
               <Card key={pr.id}>
                 <CardHead
                   title={pr.name}
-                  sub={`${pr.address} · ${pr.client}`}
+                  sub={[pr.address, pr.client].filter(Boolean).join(" · ")}
                   right={<Pill tone={pr.status === "Live" ? "owed" : "neutral"}>{pr.status}</Pill>}
                 />
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-5 text-sm">
@@ -115,7 +115,9 @@ export default function PortalProjects() {
                   );
                 })()}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
-                  {asked ? (
+                  {p.cloud ? (
+                    <span />
+                  ) : asked ? (
                     <Pill tone="owed">
                       Completion sent {fmtDate(asked.finishRequested!)}. Waiting for the builder
                     </Pill>
