@@ -17,7 +17,7 @@
 import type { Attention } from "./attention";
 import { fmtDate } from "./format";
 import { daysUntil, type AlertKey, type AlertPrefs, type AlertSettings, type Chemical, type Doc, type Plant, type Settings, type Subcontractor, type Swms, type Worker } from "./data";
-import { DEFAULT_STAGES, expiringItems, stageText, whenText, type ExpiringItem } from "./expiries";
+import { DEFAULT_STAGES, expiringItems, noticeKey, stageText, whenText, type ExpiringItem } from "./expiries";
 import type { Cover } from "./projects";
 import type { InductionReminder } from "./induction";
 
@@ -91,6 +91,8 @@ export type PlannedMessage = {
   body: string;
   /** how many things it is about */
   count: number;
+  /** one per thing, the same for as long as the same notice applies, so a server can tell what is new */
+  keys: string[];
   blocked?: string;
 };
 
@@ -124,7 +126,7 @@ const KIND_KEY: Partial<Record<Attention["kind"], AlertKey>> = { ticket: "ticket
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** One message in the shape of its channel: a subject and a list for email, one short line for a text. */
-function compose(channel: Channel, company: string, lines: { text: string; days: number }[], greeting: string): { subject: string; body: string } {
+function compose(channel: Channel, company: string, lines: Line[], greeting: string): { subject: string; body: string } {
   const sorted = [...lines].sort((a, b) => a.days - b.days);
   if (channel === "email")
     return {
@@ -135,20 +137,20 @@ function compose(channel: Channel, company: string, lines: { text: string; days:
   return { subject: "", body: `${company}: ${plural(sorted.length, "thing needs", "things need")} attention. ${first}${sorted.length > 1 ? ` and ${sorted.length - 1} more` : ""}. Open WHSCOMPLY.` };
 }
 
-type Line = { text: string; days: number };
+type Line = { text: string; days: number; key: string };
 
 /** What a worker has to do, as lines: unsigned SWMS and site inductions to do again. Nothing about tickets, which have their own rules. */
 function workerLines(i: AlertInput, w: Worker, key: "swms" | "inductions"): Line[] {
   if (key === "swms")
-    return i.swms.filter((x) => x.status === "Active" && x.required.includes(w.id) && !x.signed.includes(w.id)).map((x) => ({ text: `SWMS to sign: ${x.title} (${i.projectName(x.projectId)})`, days: -1 }));
+    return i.swms.filter((x) => x.status === "Active" && x.required.includes(w.id) && !x.signed.includes(w.id)).map((x) => ({ text: `SWMS to sign: ${x.title} (${i.projectName(x.projectId)})`, days: -1, key: `swms:${x.id}:${w.id}` }));
   return i.inductionReminders.flatMap((r) => {
     const where = i.projectName(r.projectId);
-    if (r.redo.includes(w.id)) return [{ text: `Site induction to do again: ${where}`, days: -600 }];
-    if (r.expired.includes(w.id)) return [{ text: `Site induction ran out: ${where}`, days: -500 }];
+    if (r.redo.includes(w.id)) return [{ text: `Site induction to do again: ${where}`, days: -600, key: `induction:${r.projectId}:${w.id}:again` }];
+    if (r.expired.includes(w.id)) return [{ text: `Site induction ran out: ${where}`, days: -500, key: `induction:${r.projectId}:${w.id}:out` }];
     const soon = r.soon.find((x) => x.workerId === w.id);
     if (soon) {
       const d = daysUntil(soon.expires);
-      return [{ text: `Site induction runs out in ${d} ${d === 1 ? "day" : "days"}, on ${fmtDate(soon.expires)}: ${where}`, days: d }];
+      return [{ text: `Site induction runs out in ${d} ${d === 1 ? "day" : "days"}, on ${fmtDate(soon.expires)}: ${where}`, days: d, key: `induction:${r.projectId}:${w.id}:${soon.expires}` }];
     }
     return [];
   });
@@ -162,7 +164,7 @@ export function planAlerts(i: AlertInput): AlertPlan {
   const add = (m: Omit<PlannedMessage, "blocked">) => messages.push(m.address ? m : { ...m, blocked: m.channel === "email" ? "No email address yet" : "No mobile yet" });
   const subject = (m: { subject: string }) => m.subject && `${i.company}: ${m.subject}`;
   const expiring = expiringItems({ ...i, stages: i.settings.stages });
-  const docLine = (x: ExpiringItem, owned = false): Line => ({ text: `${owned ? x.what : x.title} ${whenText(x.days, x.expires, fmtDate)} (${stageText(x.stage)})`, days: x.days });
+  const docLine = (x: ExpiringItem, owned = false): Line => ({ text: `${owned ? x.what : x.title} ${whenText(x.days, x.expires, fmtDate)} (${stageText(x.stage)})`, days: x.days, key: noticeKey(x.id, x.stage) });
 
   // you: what is in the bell, for each reminder you chose this channel for
   for (const c of channels) {
@@ -173,9 +175,9 @@ export function planAlerts(i: AlertInput): AlertPlan {
     });
     const docs = expiring.filter((x) => bellOn(x.key) && i.settings.channels[x.key][c]);
     if (!items.length && !docs.length) continue;
-    const lines = [...items.map((a) => ({ text: `${a.title}: ${a.where}. ${a.due}`, days: a.rank })), ...docs.map((x) => docLine(x))];
+    const lines = [...items.map((a) => ({ text: `${a.title}: ${a.where}. ${a.due}`, days: a.rank, key: a.id })), ...docs.map((x) => docLine(x))];
     const m = compose(c, i.company, lines, `Hi ${i.yourName.split(" ")[0] || "there"}, these need attention:`);
-    add({ id: `you-${c}`, audience: "you", channel: c, toName: i.yourName, address: (c === "email" ? i.settings.email : i.settings.mobile).trim(), ...m, subject: subject(m), count: lines.length });
+    add({ id: `you-${c}`, audience: "you", channel: c, toName: i.yourName, address: (c === "email" ? i.settings.email : i.settings.mobile).trim(), ...m, subject: subject(m), count: lines.length, keys: lines.map((l) => l.key) });
   }
 
   // each worker: their own tickets, SWMS to sign and inductions to do again, each on the channels they chose (or the default)
@@ -195,7 +197,7 @@ export function planAlerts(i: AlertInput): AlertPlan {
           continue;
         }
         const m = compose(c, i.company, lines, `Hi ${w.name.split(" ")[0]}, these need your attention:`);
-        add({ id: `w-${w.id}-${c}`, audience: "worker", channel: c, toName: w.name, address, ...m, subject: subject(m), count: lines.length });
+        add({ id: `w-${w.id}-${c}`, audience: "worker", channel: c, toName: w.name, address, ...m, subject: subject(m), count: lines.length, keys: lines.map((l) => l.key) });
       }
 
   // each subcontractor's representative: the company's documents, and its crew's tickets, SWMS and inductions
@@ -217,7 +219,7 @@ export function planAlerts(i: AlertInput): AlertPlan {
           continue;
         }
         const m = compose(c, i.company, lines, `Hi ${s.contact.split(" ")[0] || "there"}, these need attention for ${s.name}:`);
-        add({ id: `s-${s.id}-${c}`, audience: "subcontractor", channel: c, toName: `${s.contact} (${s.name})`, address, ...m, subject: subject(m), count: lines.length });
+        add({ id: `s-${s.id}-${c}`, audience: "subcontractor", channel: c, toName: `${s.contact} (${s.name})`, address, ...m, subject: subject(m), count: lines.length, keys: lines.map((l) => l.key) });
       }
     }
 

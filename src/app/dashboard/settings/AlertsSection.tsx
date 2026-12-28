@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ALL, useStore } from "@/components/app/DemoStore";
 import { useAttention } from "@/components/app/useAttention";
 import { Card, CardHead, Field, field, Pill } from "@/components/app/ui";
@@ -20,6 +20,14 @@ export function AlertsSection() {
   const s = useStore();
   const attention = useAttention(ALL);
   const a = alertSettingsOf(s.settings);
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    if (s.cloud)
+      void fetch("/api/reminders")
+        .then((r) => r.json())
+        .then((r: { on?: boolean }) => setSending(!!r.on))
+        .catch(() => {});
+  }, [s.cloud]);
   const [email, setEmail] = useState<string | null>(null);
   const shownEmail = email ?? a.email;
   const emailBad = !!shownEmail.trim() && !normaliseEmail(shownEmail);
@@ -119,7 +127,14 @@ export function AlertsSection() {
       </Card>
 
       <Card className="max-w-2xl">
-        <CardHead title="What would go out today" sub="WHSCOMPLY does not send reminders yet. This is the message each person would get, from what is due now and your choices above." />
+        <CardHead
+          title={sending ? "What is due to be told" : "What would go out today"}
+          sub={
+            sending
+              ? "Emailed each morning when something new is due, then once a week while it is outstanding."
+              : `${s.cloud ? "Reminder emails are not switched on yet." : "The demo does not send anything."} This is the message each person would get, from what is due now and your choices above.`
+          }
+        />
         {messages.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-ink-soft">Nothing would be sent. Switch on email above for a reminder that has something due.</p>
         ) : (

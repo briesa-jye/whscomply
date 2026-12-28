@@ -50,7 +50,7 @@ export default function Privacy() {
             worker sees their own record, sites and documents to sign, not the company&rsquo;s other records.
           </p>
           <p>
-            Sign-up, password and invitation emails are sent through <a href="https://resend.com/legal/privacy-policy">Resend</a>,
+            Sign-up, password, invitation and reminder emails are sent through <a href="https://resend.com/legal/privacy-policy">Resend</a>,
             which may process them outside Australia.
           </p>
           <p>
