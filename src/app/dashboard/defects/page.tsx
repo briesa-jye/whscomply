@@ -4,11 +4,12 @@ import { EditButton } from "@/components/app/EditRecord";
 import { AssigneeField } from "@/components/app/AssigneeField";
 import { LocationField } from "@/components/app/LocationField";
 import { Select } from "@/components/app/Select";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState, type ComponentProps } from "react";
 import { useAddOpen } from "@/components/app/useAddOpen";
 import { Icon } from "@/components/Icons";
 import { aiBtn, AiPanel, AiProblem, Busy, Sparkle, useAi, AiFilled, filledItems, useAiFill } from "@/components/app/ai";
-import { AttachField } from "@/components/app/Attachments";
+import { AttachField, Thumb } from "@/components/app/Attachments";
 import { useScope } from "@/components/app/DemoStore";
 import { Actions, Shell } from "@/components/app/forms";
 import {
@@ -37,6 +38,15 @@ import { fmtDate, todayISO } from "@/lib/format";
 
 const PRIORITIES: DefectPriority[] = ["Low", "Medium", "High", "Critical"];
 const FILTERS = ["Open", "All", "Closed"] as const;
+const COLUMNS = "lg:grid-cols-[7.5rem_minmax(0,1.6fr)_minmax(0,1fr)_10rem_minmax(0,11rem)]";
+const EDIT_FIELDS: ComponentProps<typeof EditButton>["fields"] = [
+  { key: "title", label: "Title", type: "text", required: true, wide: true },
+  { key: "location", label: "Where", type: "text", required: true },
+  { key: "priority", label: "Priority", type: "select", options: PRIORITIES },
+  { key: "assignee", label: "Assigned to", type: "person", required: true },
+  { key: "due", label: "Due", type: "date", required: true },
+  { key: "description", label: "Description", type: "area" },
+];
 
 function DefectForm({ onClose }: { onClose: () => void }) {
   const s = useScope();
@@ -224,6 +234,66 @@ function DefectForm({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** One defect opened from the list: everything about it, and what can be done with it. */
+function DefectView({ d, project, onClose }: { d: Defect; project: string; onClose: () => void }) {
+  const s = useScope();
+  const n = daysUntil(d.due);
+  const crit = d.priority === "Critical" || d.priority === "High";
+  const next = DEFECT_FLOW[DEFECT_FLOW.indexOf(d.status) + 1];
+  const move = (to: DefectStatus) =>
+    s.patch("defects", d.id, { status: to }, { area: "Defects", projectId: d.projectId, act: `moved the defect ${d.title} to ${to}`, from: d.status, to });
+
+  return (
+    <Shell title={d.title} sub={`Raised ${fmtDate(d.raised)} by ${d.raisedBy}`} onClose={onClose} wide>
+      <div className="space-y-5">
+        <div className="flex flex-wrap gap-2">
+          <Pill tone={crit ? "owed" : "neutral"}>{d.priority}</Pill>
+          <Pill tone={d.status === "Closed" ? "ok" : "neutral"}>{d.status}</Pill>
+          {d.status !== "Closed" && <Pill tone={n < 0 ? "owed" : "neutral"}>{n < 0 ? `Overdue ${-n}d` : `Due ${fmtDate(d.due)}`}</Pill>}
+        </div>
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
+          {[
+            ["Project", project],
+            ["Location", d.location],
+            ["Assigned to", d.assignee],
+          ].map(([term, value]) => (
+            <div key={term}>
+              <dt className="text-xs text-ink-soft">{term}</dt>
+              <dd className="font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="whitespace-pre-line text-sm">{d.description}</p>
+        <AttachField files={d.files} onChange={(files) => s.patch("defects", d.id, { files })} disabled={d.status === "Closed"} label="Add photos" />
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+          {next && (
+            <button type="button" onClick={() => move(next)} className={btnDark}>
+              Move to {next}
+            </button>
+          )}
+          {d.status === "Closed" && (
+            <button type="button" onClick={() => move("Open")} className={btnLight}>
+              Reopen
+            </button>
+          )}
+          <EditButton coll="defects" record={d as never} area="Defects" what={`defect ${d.title}`} fields={EDIT_FIELDS} />
+          <button
+            type="button"
+            onClick={() => {
+              if (!window.confirm("Delete this defect?")) return;
+              s.remove("defects", d.id);
+              onClose();
+            }}
+            className="ml-auto text-xs font-semibold text-ink-soft underline hover:text-ink"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
 export default function DefectsPage() {
   const s = useScope();
   const [f, setF] = useState<(typeof FILTERS)[number]>("Open");
@@ -241,19 +311,12 @@ export default function DefectsPage() {
         a.due.localeCompare(b.due),
     );
 
-  const move = (d: Defect, to: DefectStatus) =>
-    s.patch(
-      "defects",
-      d.id,
-      { status: to },
-      {
-        area: "Defects",
-        projectId: d.projectId,
-        act: `moved the defect ${d.title} to ${to}`,
-        from: d.status,
-        to,
-      },
-    );
+  const router = useRouter();
+  const path = usePathname();
+  const openId = useSearchParams().get("defect");
+  const open = s.defectsIn.find((d) => d.id === openId);
+  const show = (id: string) => router.push(`${path}?defect=${id}`, { scroll: false });
+  const projectName = (d: Defect) => s.projects.find((p) => p.id === d.projectId)?.name ?? "";
 
   return (
     <>
@@ -283,85 +346,64 @@ export default function DefectsPage() {
             body="Log defects as you find them so each one has an owner and a due date."
           />
         ) : (
-          <ul>
-            {list.map((d) => {
-              const n = daysUntil(d.due);
-              const crit = d.priority === "Critical" || d.priority === "High";
-              const next = DEFECT_FLOW[DEFECT_FLOW.indexOf(d.status) + 1];
-              return (
-                <li
-                  key={d.id}
-                  className={`border-b border-line px-5 py-4 last:border-0 ${d.priority === "Critical" && d.status !== "Closed" ? "bg-accent/[0.07] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold">{d.title}</p>
-                      <p className="text-xs text-ink-soft">
-                        {s.all &&
-                          `${s.projects.find((p) => p.id === d.projectId)?.name} · `}
-                        {d.location} · {d.assignee} · raised {fmtDate(d.raised)}{" "}
-                        by {d.raisedBy}
+          <>
+            <div aria-hidden className={`hidden gap-4 border-b border-line px-5 py-3 text-xs font-semibold lg:grid ${COLUMNS}`}>
+              <span>Raised</span>
+              <span>Defect</span>
+              <span>Where and who</span>
+              <span>Photos</span>
+              <span>Status</span>
+            </div>
+            <ul>
+              {list.map((d) => {
+                const n = daysUntil(d.due);
+                const crit = d.priority === "Critical" || d.priority === "High";
+                const photos = d.files.filter((x) => x.mime.startsWith("image/"));
+                return (
+                  <li
+                    key={d.id}
+                    onClick={() => show(d.id)}
+                    className={`grid cursor-pointer gap-x-4 gap-y-2 border-b border-line px-5 py-4 transition-colors last:border-0 hover:bg-tint lg:items-center ${COLUMNS} ${d.priority === "Critical" && d.status !== "Closed" ? "bg-accent/[0.07] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
+                  >
+                    <div className="order-2 text-xs text-ink-soft lg:order-none">
+                      <p className="lg:text-sm lg:font-medium lg:text-ink">{fmtDate(d.raised)}</p>
+                      <p>{d.raisedBy}</p>
+                    </div>
+                    <div className="order-1 min-w-0 lg:order-none">
+                      <button type="button" className="text-left font-semibold">
+                        {d.title}
+                      </button>
+                      <p className="line-clamp-2 text-sm text-ink-soft">{d.description}</p>
+                    </div>
+                    <div className="order-3 min-w-0 text-sm lg:order-none">
+                      <p className="truncate">{d.assignee}</p>
+                      <p className="truncate text-xs text-ink-soft">
+                        {s.all && `${projectName(d)} · `}
+                        {d.location}
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className={`order-4 items-center gap-1.5 lg:order-none lg:flex ${photos.length ? "flex" : "hidden"}`}>
+                      {photos.slice(0, 3).map((x) => (
+                        // the row opens the defect, so a press on a photo does the same
+                        <Thumb key={x.id} a={x} className="h-11 w-11" onOpen={() => {}} />
+                      ))}
+                      {photos.length > 3 && <span className="text-xs text-ink-soft">+{photos.length - 3}</span>}
+                      {photos.length === 0 && <span className="text-xs text-ink-soft">None</span>}
+                    </div>
+                    <div className="order-5 flex flex-wrap gap-1.5 lg:order-none">
                       <Pill tone={crit ? "owed" : "neutral"}>{d.priority}</Pill>
-                      <Pill tone={d.status === "Closed" ? "ok" : "neutral"}>
-                        {d.status}
-                      </Pill>
-                      {d.status !== "Closed" && (
-                        <Pill tone={n < 0 ? "owed" : "neutral"}>
-                          {n < 0 ? `Overdue ${-n}d` : `Due ${fmtDate(d.due)}`}
-                        </Pill>
-                      )}
+                      <Pill tone={d.status === "Closed" ? "ok" : "neutral"}>{d.status}</Pill>
+                      {d.status !== "Closed" && <Pill tone={n < 0 ? "owed" : "neutral"}>{n < 0 ? `Overdue ${-n}d` : `Due ${fmtDate(d.due)}`}</Pill>}
                     </div>
-                  </div>
-                  <p className="mt-2 text-sm text-ink-soft">{d.description}</p>
-                  <div className="mt-3 space-y-3">
-                    <AttachField
-                      files={d.files}
-                      onChange={(files) => s.patch("defects", d.id, { files })}
-                      disabled={d.status === "Closed"}
-                      label="Add photos"
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                      {next && (
-                        <button
-                          type="button"
-                          onClick={() => move(d, next)}
-                          className={`${btnDark} !px-3 !py-1.5 text-xs`}
-                        >
-                          Move to {next}
-                        </button>
-                      )}
-                      {d.status === "Closed" && (
-                        <button
-                          type="button"
-                          onClick={() => move(d, "Open")}
-                          className={`${btnLight} !px-3 !py-1.5 text-xs`}
-                        >
-                          Reopen
-                        </button>
-                      )}
-                      <EditButton coll="defects" record={d as never} area="Defects" what={`defect ${d.title}`} fields={[{ key: "title", label: "Title", type: "text", required: true, wide: true }, { key: "location", label: "Where", type: "text", required: true }, { key: "priority", label: "Priority", type: "select", options: ["Low", "Medium", "High", "Critical"] }, { key: "assignee", label: "Assigned to", type: "person", required: true }, { key: "due", label: "Due", type: "date", required: true }, { key: "description", label: "Description", type: "area" }]} />
-<button
-                        type="button"
-                        onClick={() =>
-                          window.confirm("Delete this defect?") &&
-                          s.remove("defects", d.id)
-                        }
-                        className="ml-auto text-xs font-semibold text-ink-soft underline hover:text-ink"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </Card>
       {adding && <DefectForm onClose={() => setAdding(false)} />}
+      {open && <DefectView d={open} project={projectName(open)} onClose={() => router.replace(path, { scroll: false })} />}
     </>
   );
 }
