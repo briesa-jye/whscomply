@@ -93,7 +93,7 @@ export function CheckInCard() {
     const boundary = p.details?.perimeter;
     if (at.accuracy > MAX_ACCURACY_M) return setError("Your location is not precise enough yet. Step into the open and try again.");
     if (!boundary || !placement(at, boundary).on) return setError(`You are not inside the ${p.name} boundary.`);
-    s.signOn(p.id, personId, { by: "location" });
+    s.signOn(p.id, personId, { by: "location", ...(s.cloud && worker ? { fix: at } : {}) });
   }
 
   async function checkOut(p: Project) {
@@ -159,7 +159,9 @@ export function CheckInCard() {
           <>
             <p className="text-sm text-ink-soft">
               {!drawn
-                ? "No site has a boundary yet. Draw one on the project, under Site and emergency."
+                ? worker
+                  ? "Your sites have no boundary set yet, so you cannot check in from your phone. See your site manager."
+                  : "No site has a boundary yet. Draw one on the project, under Site and emergency."
                 : near[0]
                   ? `You are not on a site. The nearest is ${near[0].site.name}, ${fmtDistance(near[0].metres)} away.`
                   : fix

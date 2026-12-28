@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { cloudBlank, cloudStored, closeCloud, onStoreChange, openCloud } from "@/components/app/DemoStore";
-import { setFileCloud } from "@/lib/files";
+import { cloudFiles } from "@/lib/file-cloud";
+import { deviceFiles, setFileCloud, waitingList } from "@/lib/files";
 import { accountsOn, supabase } from "@/lib/supabase/client";
+import { supabaseFiles } from "@/lib/supabase/file-remote";
 import { fromRows, type Stored } from "@/lib/sync";
 import { workerCalls, type WorkerView } from "@/lib/worker";
 
-type Mine = { company: string; person: string; rows: Stored[] };
+type Mine = { org: string; company: string; person: string; rows: Stored[] };
+
+/** a save still going when the page that made it was left, so the next page does not read before it lands */
+let leaving: Promise<unknown> = Promise.resolve();
 
 /**
  * On a worker's own pages: a signed-in worker gets their part of the company from the database, and what they sign or
@@ -23,6 +28,8 @@ export function WorkerGate({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stop: (() => void) | undefined;
     let busy = false;
+    let waiting = false;
+    let flush: (() => Promise<void>) | undefined;
 
     const start = async () => {
       const db = supabase();
@@ -39,7 +46,9 @@ export function WorkerGate({ children }: { children: ReactNode }) {
 
       let base: WorkerView;
       let me = "";
+      let files: ReturnType<typeof cloudFiles> | undefined;
       const load = async () => {
+        await leaving;
         const res = await db.rpc("worker_workspace");
         if (res.error) throw res.error;
         const w = res.data as Mine;
@@ -47,7 +56,9 @@ export function WorkerGate({ children }: { children: ReactNode }) {
         const worker = workspace.workers.find((x) => x.id === w.person);
         const name = worker?.name ?? "Worker";
         me = w.person;
-        setFileCloud(null);
+        files ??= cloudFiles({ org: w.org, remote: supabaseFiles(db, w.org), local: deviceFiles, waiting: waitingList(w.org) });
+        setFileCloud(files);
+        void files.flush();
         openCloud({
           ...workspace,
           settings: { ...workspace.settings, account: "worker", workerId: w.person, user: { name, initials: name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase(), email: user.email ?? "" } },
@@ -56,8 +67,9 @@ export function WorkerGate({ children }: { children: ReactNode }) {
       };
       await load();
 
-      const save = async () => {
-        if (off || busy) return;
+      const save = async (last = false) => {
+        waiting = false;
+        if ((off && !last) || busy) return;
         const next = cloudStored() as unknown as WorkerView | null;
         if (!next) return;
         const calls = workerCalls(base, next, me, Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -75,14 +87,16 @@ export function WorkerGate({ children }: { children: ReactNode }) {
           const x = e as { code?: string; message?: string };
           // our own database rules answer in plain words
           setProblem(x.code === "P0001" && x.message ? `${x.message}. Nothing was saved.` : "Not saved. Check your connection and try again.");
-          await load().catch(() => {});
+          if (!off) await load().catch(() => {});
         }
         busy = false;
-        timer = setTimeout(save, 400);
+        if (!off) timer = setTimeout(() => void save(), 150);
       };
+      flush = () => save(true);
       stop = onStoreChange(() => {
         clearTimeout(timer);
-        timer = setTimeout(save, 400);
+        waiting = true;
+        timer = setTimeout(() => void save(), 150);
       });
       return "ready" as const;
     };
@@ -99,6 +113,8 @@ export function WorkerGate({ children }: { children: ReactNode }) {
       off = true;
       clearTimeout(timer);
       stop?.();
+      // send what was done just before leaving the page
+      if (waiting && flush) leaving = flush();
     };
   }, []);
 

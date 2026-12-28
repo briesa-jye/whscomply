@@ -816,7 +816,7 @@ type Store = Saved & {
   /** `what` names the change in the audit log, for example "the approvals and insurance". */
   updateProject: (id: string, patch: Partial<Project>, what?: string) => void;
   /** `via` is set when the person checked themselves in or out by location. */
-  signOn: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside" | "override">) => void;
+  signOn: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside" | "override" | "fix">) => void;
   signOff: (projectId: string, workerId: string, via?: Pick<GateEvent, "by" | "outside">) => void;
   /** a shift someone forgot to sign for: the day and the times they were on site, entered by hand and kept on the audit log */
   addShift: (projectId: string, workerId: string, date: string, from: string, to: string, why: string) => void;

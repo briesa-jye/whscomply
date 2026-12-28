@@ -56,6 +56,7 @@ export default function MyProfile() {
       !(t.signatures ?? []).some((g) => g.workerId === me.id) &&
       meetingStatus(t) !== "Completed",
   );
+  const toSign = s.swms.filter((x) => x.status === "Active" && x.required.includes(me.id) && !x.signed.includes(me.id));
   const signed = s.talks
     .flatMap((t) =>
       (t.signatures ?? [])
@@ -68,9 +69,7 @@ export default function MyProfile() {
     <div className="space-y-6">
       <PageHeading title={me.name} sub={`${s.cloud ? me.role || "Worker" : myRole(s.members)} · ${company}`} />
 
-      {/* checking in, photos, notes, onboarding and assigned work are not saved for a real sign-in yet */}
-      {!s.cloud && (
-        <>
+      <>
           <div>
             <CheckInCard />
             <div className="mb-5 grid grid-cols-2 gap-3">
@@ -85,7 +84,7 @@ export default function MyProfile() {
             {writing && <NoteModal onClose={() => setWriting(false)} />}
           </div>
 
-          {me.onboarding && !me.onboarding.completedAt && (
+          {(s.cloud ? !me.tickets.some((t) => t.kind.startsWith("General construction induction")) : me.onboarding && !me.onboarding.completedAt) && (
             <Card>
               <CardHead title="Finish your onboarding" sub="Your white card and the licences your role needs are not on file yet, so you cannot be approved for site." right={<Pill tone="owed">Details needed</Pill>} />
               <div className="p-5">
@@ -96,8 +95,27 @@ export default function MyProfile() {
             </Card>
           )}
 
-          <MyWork names={[me.name]} title="Assigned to you" plain />
-        </>
+          {/* assigned work is not saved for a real sign-in yet */}
+          {!s.cloud && <MyWork names={[me.name]} title="Assigned to you" plain />}
+      </>
+
+      {toSign.length > 0 && (
+        <Card>
+          <CardHead title="SWMS to sign" sub="Read it and sign before you start the work." right={<Pill tone="owed">{toSign.length} waiting</Pill>} />
+          <ul className="divide-y divide-line">
+            {toSign.map((x) => (
+              <li key={x.id}>
+                <Link href={`/me/swms/${x.id}`} className="flex items-center gap-3 px-5 py-4 hover:bg-tint/60">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{x.title}</span>
+                    <span className="block truncate text-xs text-ink-soft">{s.projects.find((p) => p.id === x.projectId)?.name} · version {x.version}</span>
+                  </span>
+                  <span className="text-xs font-semibold underline">Read and sign</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       <Card>
@@ -191,11 +209,9 @@ export default function MyProfile() {
                 ) : (
                   <span className="flex items-center gap-2">
                     <Pill tone="owed">{workerInductionState(s, me.id, id, todayISO()) === "none" ? "Not inducted" : "Redo the induction"}</Pill>
-                    {!s.cloud && (
-                      <Link href={`/induct/${id}`} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
-                        Do the induction
-                      </Link>
-                    )}
+                    <Link href={`/induct/${id}`} className={`${btnDark} !px-3 !py-1.5 text-xs`}>
+                      Do the induction
+                    </Link>
                   </span>
                 )}
               </li>

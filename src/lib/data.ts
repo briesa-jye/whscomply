@@ -1464,6 +1464,8 @@ export type GateEvent = {
   by?: "location";
   /** metres outside the boundary at the time, when they checked out after leaving */
   outside?: number;
+  /** a signed-in worker's reading when checking in, for the server to check against the boundary */
+  fix?: { lat: number; lng: number; accuracy: number };
   /** added by hand to cover a missed sign on or off */
   manual?: boolean;
   /** signed on although a check failed. The reason a manager gave. */

@@ -25,3 +25,31 @@ describe("worker changes", () => {
     expect(workerCalls(base, after, "w1", "z")).toEqual([]);
   });
 });
+
+describe("what a worker does on site", () => {
+  const base = () => ({ workers: [{ id: "w1", tickets: [{ id: "t1", kind: "First aid", number: "1" }] }], talks: [], swms: [{ id: "s1", signatures: [] }], inductions: [], gateLog: [], siteNotes: [], sitePhotos: [], settings: {} });
+
+  it("sends cards and the induction before the check in that needs them", () => {
+    const after = {
+      ...base(),
+      workers: [{ id: "w1", tickets: [{ id: "t1", kind: "First aid", number: "1" }, { id: "t2", kind: "White card", number: "2" }] }],
+      inductions: [{ id: "i1", projectId: "p1", signedAs: "Kai" }],
+      gateLog: [{ id: "g1", projectId: "p1", kind: "on" as const, fix: { lat: -33, lng: 151, accuracy: 9.6 } }],
+    };
+    const calls = workerCalls(base(), after, "w1", "Australia/Sydney");
+    expect(calls.map((c) => c.fn)).toEqual(["worker_add_tickets", "worker_induct", "worker_gate"]);
+    expect(calls[0].args).toMatchObject({ tickets: [{ id: "t2" }], finished: false });
+    expect(calls[2].args).toMatchObject({ project: "p1", kind: "on", lat: -33, accuracy: 10 });
+  });
+
+  it("sends a SWMS signature, a note and a photo once", () => {
+    const after = {
+      ...base(),
+      swms: [{ id: "s1", signatures: [{ workerId: "w1", path: "M1 1" }] }],
+      siteNotes: [{ id: "n1", projectId: "p1", text: "Loose board" }],
+      sitePhotos: [{ id: "ph1", projectId: "p1", file: { id: "f1" }, tag: "Hazard", location: "", caption: "" }],
+    };
+    expect(workerCalls(base(), after, "w1", "z").map((c) => c.fn)).toEqual(["worker_sign_swms", "worker_add_note", "worker_add_photo"]);
+    expect(workerCalls(after, after, "w1", "z")).toEqual([]);
+  });
+});
