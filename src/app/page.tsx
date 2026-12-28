@@ -221,12 +221,6 @@ export default function WhsHome() {
                   Book a demo <Icon name="arrow" className="h-4 w-4" />
                 </a>
               </Magnetic>
-              <a
-                href="/dashboard"
-                className={`${cta} border border-white/50 hover:bg-white hover:text-ink`}
-              >
-                Try the demo dashboard
-              </a>
             </div>
           </div>
           <div data-load className="relative">

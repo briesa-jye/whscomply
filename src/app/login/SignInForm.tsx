@@ -23,8 +23,8 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  // builders have real accounts; subcontractor sign-ins are not built yet, so that side is still the demo
-  const real = accountsOn && account === "builder" && !found;
+  // builders and subcontractors both sign in for real; the dashboard sends each to their own screens
+  const real = accountsOn && !found;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -200,22 +200,6 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
       >
         {busy ? "Signing in…" : "Sign in"}
       </button>
-
-      {real && (
-        <p className="text-center text-sm text-ink-soft">
-          Just looking?{" "}
-          <button
-            type="button"
-            onClick={() => {
-              signInAs("builder", "");
-              router.push("/dashboard");
-            }}
-            className="font-semibold text-accent hover:underline"
-          >
-            Open the demo
-          </button>
-        </p>
-      )}
 
       <p className="text-center text-sm text-ink-soft">
         Don&apos;t have an account?{" "}
