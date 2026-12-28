@@ -457,7 +457,7 @@ The bell shows a count of items that need action. Open it to see each one and go
 - Chemicals with no safety data sheet, emergency drills and document reviews that are due.
 
 ## Choosing what you see
-Go to **Settings**, then **Notifications**. You can switch groups on or off, choose which also go by email or text, and set how many days of warning you want before something expires.`,
+Go to **Settings**, then **Notifications**. You can switch groups on or off, choose which also go by email, and set how many days of warning you want before something expires.`,
   },
 
   /* ---------- site safety ---------- */
@@ -955,7 +955,7 @@ The role decides it. Everyone needs a **white card**. A rigger also needs a rigg
 The worker does, from the link you send them. Or you enter it for them from their cards: open the worker and choose **Open onboarding**. Until it is finished the worker cannot be approved for a site or signed on, and shows as **Onboarding needed**.
 
 ## Good to know
-- In the demo the link opens in the browser that made it. Real accounts will send it by SMS.
+- In the demo the link opens in the browser that made it. Signed in to a real account, you get one link to copy and send yourself.
 - Your own requirements (Settings, Requirements) are asked on top of these.
 - A role you type in yourself still asks for the licence if it uses the same words, for example "Scaffold supervisor".`,
   },
@@ -1192,7 +1192,7 @@ Your plan, invoices and card. See "Changing your plan and billing".
 Your business name, ABN, phone and safety contact email, which appear on audit packs, and the optional modules. **Reset demo** here returns the workspace to its starting data.
 
 ## Notifications
-Switch reminders on or off and set how many days of warning you want before tickets and documents expire. Under **Email and text**, choose which reminders also go by email or text, and whether to tell each worker and each subcontractor about their own. Every document with an expiry is covered: tickets and licences, subcontractor documents, plant documents, your own insurances and reviews, and safety data sheets. White cards do not expire, so they are never flagged. You are told 90, 30 and 7 days before, on the day, and every week while it stays expired; change those days under **When to remind**. The defaults are email for documents, inductions and plant, and text for SWMS and permit sign-offs. Workers and subcontractors can choose their own from their profile or settings. WHSCOMPLY does not send email or text yet: **What would go out today** shows the message each person would get.
+Switch reminders on or off and set how many days of warning you want before tickets and documents expire. Under **Email**, choose which reminders also go by email, and whether to tell each worker and each subcontractor about their own. Every document with an expiry is covered: tickets and licences, subcontractor documents, plant documents, your own insurances and reviews, and safety data sheets. White cards do not expire, so they are never flagged. You are told 90, 30 and 7 days before, on the day, and every week while it stays expired; change those days under **When to remind**. Email is on to begin with for documents, sign-offs, inductions and plant. Workers and subcontractors can choose their own from their profile or settings. WHSCOMPLY does not send reminders yet: **What would go out today** shows the message each person would get.
 
 ## Import data
 Bring records across from other software. Only Owners and Admins see it. See "Bring your data across".

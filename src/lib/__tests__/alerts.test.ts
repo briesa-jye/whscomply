@@ -123,8 +123,8 @@ describe("the defaults", () => {
   const base = { company: { name: "N", abn: "", email: "x@y.com", phone: "" } };
   it("send SWMS and permit sign-offs by text, inductions, plant and every document with an expiry by email, and not actions or incidents", () => {
     const c = alertSettingsOf(base).channels;
-    expect(c.swms).toEqual({ email: false, text: true });
-    expect(c.permits).toEqual({ email: false, text: true });
+    expect(c.swms).toEqual({ email: true, text: false });
+    expect(c.permits).toEqual({ email: true, text: false });
     expect(c.inductions).toEqual({ email: true, text: false });
     expect(c.plant).toEqual({ email: true, text: false });
     for (const k of ["tickets", "insurances", "plantDocs", "ownDocs", "sds"] as const) expect(c[k]).toEqual({ email: true, text: false });
@@ -137,7 +137,7 @@ describe("the defaults", () => {
   });
   it("use a person's own choice, and the default for what they have not chosen", () => {
     const d = alertSettingsOf(base).channels;
-    expect(channelsFor(d, undefined, "swms")).toEqual({ email: false, text: true });
+    expect(channelsFor(d, undefined, "swms")).toEqual({ email: true, text: false });
     expect(channelsFor(d, { swms: { email: true, text: false } }, "swms")).toEqual({ email: true, text: false });
     expect(channelsFor(d, { swms: { email: true, text: false } }, "inductions")).toEqual({ email: true, text: false });
   });
@@ -148,8 +148,10 @@ describe("SWMS, permits, inductions and plant", () => {
   const mine = { ...defaults, mobile: "0455000111" };
   const swms = [{ id: "sw1", title: "Formwork", projectId: "p1", status: "Active" as const, required: ["w1", "w9"], signed: ["w9"] }];
   const ind = [{ projectId: "p1", redo: ["w1"], expired: [], soon: [] }];
-  it("tells you by text about SWMS and permit sign-offs, and by email about inductions and plant", () => {
-    const p = planAlerts(input({ settings: mine, attention: [att("swms", "Formwork: 1 unsigned", -1), att("permit", "Permit to approve", 0), att("induction", "1 worker to redo", -600), att("plant", "Crane review", -800)] }));
+  // texts are not offered yet, so these switch them on themselves
+  const texting = { ...mine, channels: { ...mine.channels, swms: { email: false, text: true }, permits: { email: false, text: true } } };
+  it("with texts on for sign-offs, tells you by text about SWMS and permit sign-offs, and by email about inductions and plant", () => {
+    const p = planAlerts(input({ settings: texting, attention: [att("swms", "Formwork: 1 unsigned", -1), att("permit", "Permit to approve", 0), att("induction", "1 worker to redo", -600), att("plant", "Crane review", -800)] }));
     const text = p.messages.find((m) => m.channel === "text")!;
     const email = p.messages.find((m) => m.channel === "email")!;
     expect(text).toMatchObject({ address: "0455000111", count: 2 });
@@ -158,8 +160,8 @@ describe("SWMS, permits, inductions and plant", () => {
     expect(email.body).toContain("Crane review");
     expect(email.body).not.toContain("Permit to approve");
   });
-  it("texts a worker about a SWMS they have to sign and emails them about an induction, by the default", () => {
-    const p = planAlerts(input({ settings: { ...mine, toWorkers: true }, workers: [worker({ id: "w1" })], swms, inductionReminders: ind }));
+  it("texts a worker about a SWMS they have to sign and emails them about an induction, when texts are on for sign-offs", () => {
+    const p = planAlerts(input({ settings: { ...texting, toWorkers: true }, workers: [worker({ id: "w1" })], swms, inductionReminders: ind }));
     const toWorker = p.messages.filter((m) => m.audience === "worker");
     expect(toWorker.map((m) => [m.channel, m.address])).toEqual([["email", "lena@example.com"], ["text", "0412345678"]]);
     expect(toWorker.find((m) => m.channel === "text")!.body).toContain("SWMS to sign: Formwork (Harbour St)");

@@ -24,14 +24,14 @@ import type { InductionReminder } from "./induction";
 export type Channel = "email" | "text";
 export const ALERT_KEYS: AlertKey[] = ["tickets", "insurances", "plantDocs", "ownDocs", "sds", "actions", "incidents", "swms", "permits", "inductions", "plant"];
 
-/** What each reminder does until someone changes it: documents with an expiry and inductions and plant by email, SWMS and permit sign-offs by text. Actions and incidents are not sent. */
+/** What each reminder does until someone changes it: documents with an expiry, sign-offs, inductions and plant by email. Actions and incidents are not sent. Texts are not offered yet, so none is on to begin with. */
 export const DEFAULT_CHANNELS: Record<AlertKey, { email: boolean; text: boolean }> = {
   tickets: { email: true, text: false },
   insurances: { email: true, text: false },
   actions: { email: false, text: false },
   incidents: { email: false, text: false },
-  swms: { email: false, text: true },
-  permits: { email: false, text: true },
+  swms: { email: true, text: false },
+  permits: { email: true, text: false },
   inductions: { email: true, text: false },
   plant: { email: true, text: false },
   // every document with an expiry goes by email, unless the person chooses otherwise
