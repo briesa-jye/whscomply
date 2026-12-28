@@ -1,6 +1,6 @@
 // Set NEXT_PUBLIC_SITE_URL in the host's env vars to the live domain.
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://whscomply.com"
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.whscomply.com.au"
 ).replace(/\/$/, "");
 export const SITE_NAME = "WHSCOMPLY";
 export const CONTACT_EMAIL = "hello@whscomply.com";
