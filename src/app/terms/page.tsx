@@ -53,8 +53,10 @@ export default function Terms() {
 
         <ProseSection title="Fees">
           <p>
-            No payment is taken at present. Before any charge we will show you the price and ask you to agree and give
-            payment details. Listed plans are on the <Link href="/pricing">pricing page</Link>.
+            Nothing is charged unless you choose a plan and enter a card. Paid plans are billed monthly in Australian
+            dollars, plus GST where it applies, through Stripe, and renew each month until you cancel. You can cancel at
+            any time in Settings; access runs to the end of the period already paid for, and part months are not
+            refunded unless the law requires it. Listed plans are on the <Link href="/pricing">pricing page</Link>.
           </p>
         </ProseSection>
 

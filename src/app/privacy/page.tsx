@@ -65,7 +65,7 @@ export default function Privacy() {
             and we cannot see or recover them. To delete them, clear the data for this site in your browser settings. Do not
             enter real personal information into the demo.
           </p>
-          <p>No payments are taken at present.</p>
+          <p>If you subscribe, payment is handled by Stripe. We give Stripe your company name and email address; your card details are entered on Stripe&apos;s page and we never see or store them.</p>
         </ProseSection>
 
         <ProseSection title="AI features">

@@ -17,6 +17,7 @@ import {
 } from "@/lib/billing";
 import { todayISO } from "@/lib/format";
 import { activeSubs, activeWorkers, gstOn, planBlocker } from "@/lib/usage";
+import { CloudBilling } from "./CloudBilling";
 import { PlanChangeDialog } from "./PlanChangeDialog";
 import { UpdateCardDialog } from "./UpdateCardDialog";
 
@@ -33,7 +34,13 @@ const longDate = (iso: string) =>
 const isoOf = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
+/** A signed-in company pays through Stripe; the demo keeps its sample card and invoices. */
 export function BillingSection() {
+  const { cloud } = useStore();
+  return cloud ? <CloudBilling /> : <DemoBilling />;
+}
+
+function DemoBilling() {
   const {
     ready,
     settings,
