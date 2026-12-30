@@ -39,7 +39,7 @@ export function Team({ token }: { token: string }) {
   };
 
   return (
-    <section className="mt-6 rounded-xl border border-line bg-surface p-4">
+    <section className="rounded-2xl border border-line bg-surface p-4">
       <h2 className="font-display font-bold text-ink">Admins</h2>
       <p className="mt-0.5 text-sm text-ink-soft">Everyone here sees all the figures, and can invite and remove admins.</p>
       <ul className="mt-3 divide-y divide-line text-sm">

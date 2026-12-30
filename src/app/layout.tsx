@@ -118,7 +118,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('whscomply-theme');if(/^\\/(dashboard|portal|me)(\\/|$)/.test(location.pathname)&&(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)))document.documentElement.dataset.theme='dark'}catch(e){}",
+              "try{var t=localStorage.getItem('whscomply-theme');if(/^\\/(dashboard|portal|me)(\\/|$)/.test(location.pathname)&&(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)))document.documentElement.dataset.theme='dark';if(location.pathname==='/admin'&&localStorage.getItem('whscomply-admin-theme')!=='light')document.documentElement.dataset.theme='dark'}catch(e){}",
           }}
         />
       </head>

@@ -17,9 +17,9 @@ export function Columns({ title, note, points, format }: { title: string; note?:
   const shown = at === null ? null : points[at];
   const every = Math.ceil(points.length / 6);
   return (
-    <figure className="rounded-xl border border-line bg-surface p-4">
+    <figure className="rounded-2xl border border-line bg-surface p-5 max-lg:p-4">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="font-display font-bold text-ink">{title}</span>
+        <span className="font-display text-base font-extrabold tracking-tight text-ink">{title}</span>
         <span className="text-xs tabular-nums text-ink-soft" aria-live="polite">{shown ? `${shown.label}: ${format(shown.value)}` : note}</span>
       </figcaption>
       <div className="mt-4 flex gap-2">
