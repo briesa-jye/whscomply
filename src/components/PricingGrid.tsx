@@ -157,7 +157,7 @@ export function PricingGrid() {
             <p
               className={`mt-1 text-sm ${on ? "text-bg/75" : "text-ink-soft"}`}
             >
-              {p.price === null ? "Priced to fit your business." : "14-day free trial, card needed. Cancel anytime."}
+              {p.price === null ? "Priced to fit your business." : "14-day free trial. Cancel anytime."}
             </p>
 
             <Link
