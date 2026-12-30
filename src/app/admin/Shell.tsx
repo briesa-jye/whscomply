@@ -77,7 +77,7 @@ export function Shell({ view, onView, dark, onTheme, me, onRefresh, onSignOut, c
           </span>
         </header>
         <nav aria-label="Admin pages" className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden">{GROUPS.flatMap((g) => g.items).map(item)}</nav>
-        <div className="lg:mb-3 lg:mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-line lg:bg-surface">
+        <div data-lenis-prevent className="lg:mb-3 lg:mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-line lg:bg-surface">
           <div className="mx-auto max-w-6xl p-4 sm:p-8">
             <h1 className="font-display text-2xl font-extrabold tracking-tight">{TITLES[view][0]}</h1>
             <p className="mb-5 mt-1 text-sm text-ink-soft">{TITLES[view][1]}</p>
