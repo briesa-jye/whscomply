@@ -270,7 +270,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   >
                     Briesa
                   </a>
-                  .
+                  .{" "}
+                  <Link href="/admin" rel="nofollow" className="ml-2 underline-offset-2 transition-colors hover:text-accent hover:underline">
+                    Admin
+                  </Link>
                 </div>
               </footer>
             }
