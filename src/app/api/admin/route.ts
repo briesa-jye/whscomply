@@ -124,8 +124,8 @@ async function aiCosts(now: Date) {
 }
 
 export async function GET(req: Request) {
-  const refused = await adminOnly(req);
-  if (refused) return refused;
+  const who = await adminOnly(req);
+  if (who instanceof Response) return who;
   const now = new Date();
   const [account, stripeData, ai] = await Promise.all([section("accounts", () => accounts(now)), section("stripe", () => payments(now)), section("anthropic", () => aiCosts(now))]);
   return Response.json({ account, stripe: stripeData, ai }, { headers: { "cache-control": "no-store" } });

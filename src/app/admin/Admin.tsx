@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Point } from "@/lib/admin-stats";
-import { emailOf, friendlyError } from "@/lib/auth";
+import { emailOf, emailProblem, friendlyError, matchProblem, passwordProblem } from "@/lib/auth";
 import { accountsOn, supabase } from "@/lib/supabase/client";
 import { Columns } from "./Charts";
+import { Team } from "./Team";
 
 type Off = { ok: false; message: string };
 export type Overview = {
@@ -39,32 +40,109 @@ const date = (s: string) => new Date(s).toLocaleDateString("en-AU", { day: "nume
 const field = "mt-1 block w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-accent focus:ring-4 focus:ring-accent/15";
 const signOut = () => void supabase().auth.signOut();
 
+const here = () => `${window.location.origin}/admin`;
+
 function SignIn() {
+  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const go = (next: typeof mode) => {
+    setMode(next);
+    setError("");
+    setNote("");
+  };
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setError("");
-    const { error } = await supabase().auth.signInWithPassword({ email: emailOf(email), password });
-    if (error) setError(friendlyError(error.message));
+    setNote("");
+    const problem = emailProblem(email) || (mode === "up" ? passwordProblem(password) || matchProblem(password, again) : "");
+    if (problem) return setError(problem);
+    setBusy(true);
+    const auth = supabase().auth;
+    if (mode === "in") {
+      const { error } = await auth.signInWithPassword({ email: emailOf(email), password });
+      if (error) setError(friendlyError(error.message));
+    } else if (mode === "forgot") {
+      const { error } = await auth.resetPasswordForEmail(emailOf(email), { redirectTo: here() });
+      if (error) setError(friendlyError(error.message));
+      else setNote("If there is an account for that email, a reset link is on its way. Open it in this browser.");
+    } else {
+      const { data, error } = await auth.signUp({ email: emailOf(email), password, options: { emailRedirectTo: here() } });
+      if (error) setError(friendlyError(error.message));
+      else if (data.user && !data.user.identities?.length) setError("There is already an account for this email. Sign in, or reset the password.");
+      else setNote("Check your email and open the link to confirm it is yours. Then sign in here.");
+    }
     setBusy(false);
   };
+  const link = "font-semibold text-ink underline";
   return (
-    <form onSubmit={send} className="mx-auto mt-24 w-full max-w-sm space-y-4 px-5">
-      <h1 className="font-display text-2xl font-bold text-ink">Admin sign in</h1>
+    <form onSubmit={send} noValidate className="mx-auto mt-24 w-full max-w-sm space-y-4 px-5">
+      <h1 className="font-display text-2xl font-bold text-ink">{mode === "in" ? "Admin sign in" : mode === "up" ? "Create your password" : "Reset your password"}</h1>
+      {mode === "up" && <p className="text-sm text-ink-soft">For people who have been invited. Use the email address that was invited.</p>}
       <label className="block text-sm font-semibold text-ink">
         Email
-        <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+        <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+      </label>
+      {mode !== "forgot" && (
+        <label className="block text-sm font-semibold text-ink">
+          Password
+          <input type="password" autoComplete={mode === "up" ? "new-password" : "current-password"} placeholder={mode === "up" ? "At least 10 characters, with a number" : undefined} value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+        </label>
+      )}
+      {mode === "up" && (
+        <label className="block text-sm font-semibold text-ink">
+          Confirm password
+          <input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={field} />
+        </label>
+      )}
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
+      {note && <p role="status" className="rounded-lg bg-tint px-3.5 py-2.5 text-sm text-ink">{note}</p>}
+      <button type="submit" disabled={busy} className="w-full rounded-lg bg-accent py-3 font-semibold text-ink disabled:opacity-70">
+        {busy ? "One moment…" : mode === "in" ? "Sign in" : mode === "up" ? "Create password" : "Send reset link"}
+      </button>
+      <p className="flex justify-center gap-4 text-sm">
+        {mode === "in" ? (
+          <>
+            <button type="button" className={link} onClick={() => go("up")}>Create my password</button>
+            <button type="button" className={link} onClick={() => go("forgot")}>Forgot password?</button>
+          </>
+        ) : (
+          <button type="button" className={link} onClick={() => go("in")}>Back to sign in</button>
+        )}
+      </p>
+    </form>
+  );
+}
+
+function NewPassword({ onDone }: { onDone: () => void }) {
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [error, setError] = useState("");
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const problem = passwordProblem(password) || matchProblem(password, again);
+    if (problem) return setError(problem);
+    const { error } = await supabase().auth.updateUser({ password });
+    if (error) return setError(friendlyError(error.message));
+    onDone();
+  };
+  return (
+    <form onSubmit={send} noValidate className="mx-auto mt-24 w-full max-w-sm space-y-4 px-5">
+      <h1 className="font-display text-2xl font-bold text-ink">Choose a new password</h1>
+      <label className="block text-sm font-semibold text-ink">
+        New password
+        <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
       </label>
       <label className="block text-sm font-semibold text-ink">
-        Password
-        <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+        Confirm password
+        <input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={field} />
       </label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button type="submit" disabled={busy} className="w-full rounded-lg bg-accent py-3 font-semibold text-ink disabled:opacity-70">{busy ? "One moment…" : "Sign in"}</button>
+      <button type="submit" className="w-full rounded-lg bg-accent py-3 font-semibold text-ink">Save password</button>
     </form>
   );
 }
@@ -179,10 +257,12 @@ export function Admin() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     if (!accountsOn) return;
-    const { data } = supabase().auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase().auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
       setToken(session?.access_token ?? null);
       if (!session) {
         setData(null);
@@ -212,6 +292,7 @@ export function Admin() {
   if (!accountsOn) return <p className="p-10 text-center text-sm text-ink-soft">Accounts are not switched on.</p>;
   if (token === undefined) return <p className="p-10 text-center text-sm text-ink-soft">Loading</p>;
   if (!token) return <SignIn />;
+  if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -223,6 +304,7 @@ export function Admin() {
       </header>
       {error && <p role="alert" className="mb-4 rounded-lg bg-tint px-3.5 py-3 text-sm text-ink">{error}</p>}
       {data ? <Dashboard data={data} /> : !error && <p className="text-sm text-ink-soft">Loading the figures</p>}
+      {data && <Team token={token} />}
     </div>
   );
 }
