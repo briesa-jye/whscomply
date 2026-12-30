@@ -9,7 +9,7 @@ import { Icon } from "@/components/Icons";
 import { useAiContext } from "@/components/app/ai";
 import { asAssistant, useScope } from "@/components/app/DemoStore";
 import { Markdown } from "@/components/app/Markdown";
-import { DailyBriefing, useBriefing } from "./DailyBriefing";
+import { BriefingPanel, DailyBriefing, useBriefing } from "./DailyBriefing";
 import { SUGGESTIONS } from "@/lib/ai-context";
 import { toolByName } from "@/lib/agent-tools";
 import { describeTool, executeTool, type AppStore, type Input } from "./agent";
@@ -452,7 +452,8 @@ export function AssistantView() {
       : [];
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+    <div className="flex min-h-0 w-full flex-1 gap-5">
+    <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-3xl flex-1 flex-col">
       <div
         ref={scroller}
         data-lenis-prevent
@@ -609,7 +610,7 @@ export function AssistantView() {
             Can make mistakes. General information, not legal advice.
           </p>
         </div>
-        {empty && briefing && <DailyBriefing briefing={briefing} onHelp={(q) => void send(q, true)} />}
+        {empty && briefing && <DailyBriefing briefing={briefing} onHelp={(q) => void send(q, true)} busy={busy} />}
         {empty && (
           <ul className="mt-8 divide-y divide-line/70">
             {SUGGESTIONS.slice(0, 4).map((sg, n) => (
@@ -630,6 +631,8 @@ export function AssistantView() {
           </ul>
         )}
       </div>
+    </div>
+    {briefing && <BriefingPanel briefing={briefing} onHelp={(q) => void send(q, true)} busy={busy} />}
     </div>
   );
 }

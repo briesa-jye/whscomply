@@ -483,7 +483,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             inAssistant ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain print:overflow-visible"
           }`}
         >
-        <div className={`app-content mx-auto max-w-6xl ${inAssistant ? "flex min-h-0 w-full flex-1 flex-col px-4 pt-4 sm:px-8 sm:pt-6" : "p-4 sm:p-8 max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
+        <div className={`app-content mx-auto ${inAssistant ? "flex min-h-0 w-full flex-1 flex-col px-4 pt-4 sm:px-8 sm:pt-6" : "max-w-6xl p-4 sm:p-8 max-lg:pb-[calc(8.5rem+env(safe-area-inset-bottom))]"}`}>
           <InstallBanner />
           {/* forms open into #flow-host and hide the page body, see Modal.tsx */}
           <div id="page-body" ref={page} className={inAssistant ? "flex min-h-0 flex-1 flex-col" : undefined}>

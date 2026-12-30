@@ -30,15 +30,54 @@ export function useBriefing() {
 
 const SHOWN = 4;
 
-export function DailyBriefing({ briefing, onHelp }: { briefing: Briefing; onHelp: (prompt: string) => void }) {
+type Props = { briefing: Briefing; onHelp: (prompt: string) => void; busy?: boolean };
+
+/** The check as a column beside the chat on a wide screen, which folds away to the right. */
+export function BriefingPanel(props: Props) {
+  // only ever drawn once the briefing has arrived in the browser, so the saved choice can be read straight away
+  const [open, setOpen] = useState(() => localStorage.getItem(FOLDED) !== "1");
+  const fold = (next: boolean) => {
+    setOpen(next);
+    localStorage.setItem(FOLDED, next ? "0" : "1");
+  };
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => fold(true)}
+        aria-expanded={false}
+        aria-label={`Open today's check, ${props.briefing.total} to look at`}
+        className="mb-4 hidden w-12 shrink-0 flex-col items-center gap-3 rounded-2xl border border-line bg-surface py-4 hover:bg-tint lg:flex"
+      >
+        <Icon name="arrow" className="h-4 w-4 rotate-180" />
+        {props.briefing.total > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-ink">{props.briefing.total}</span>}
+        <span className="font-display text-sm font-extrabold [writing-mode:vertical-rl]">Today&apos;s check</span>
+      </button>
+    );
+  return (
+    <aside data-lenis-prevent className="hidden min-h-0 w-80 shrink-0 overflow-y-auto overscroll-contain pb-4 [scrollbar-width:thin] lg:block xl:w-96">
+      <DailyBriefing {...props} onFold={() => fold(false)} />
+    </aside>
+  );
+}
+
+const FOLDED = "whs-todays-check-folded";
+
+export function DailyBriefing({ briefing, onHelp, busy, onFold }: Props & { onFold?: () => void }) {
   const [all, setAll] = useState(false);
-  const items = all ? briefing.items : briefing.items.slice(0, SHOWN);
+  // beside the chat there is room for the whole list
+  const items = all || onFold ? briefing.items : briefing.items.slice(0, SHOWN);
   const date = new Date(`${briefing.day}T00:00:00`).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <section aria-label="Today's check" className="mt-8 rounded-3xl border border-line bg-surface p-5">
+    <section aria-label="Today's check" className={`rounded-3xl border border-line bg-surface p-5 ${onFold ? "" : "mt-8 lg:hidden"}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-lg font-extrabold tracking-tight">Today&apos;s check</h2>
-        <p className="text-xs text-ink-soft">
+        {onFold && (
+          <button type="button" onClick={onFold} aria-expanded aria-label="Fold today's check away" className="-mr-1 ml-auto flex h-8 w-8 items-center justify-center rounded-full border border-line hover:bg-tint">
+            <Icon name="arrow" className="h-4 w-4" />
+          </button>
+        )}
+        <p className={`text-xs text-ink-soft ${onFold ? "order-last basis-full" : ""}`}>
           {date} · {briefing.total === 0 ? "nothing due" : `${briefing.total} ${briefing.total === 1 ? "thing needs" : "things need"} attention`}
         </p>
       </div>
@@ -60,8 +99,9 @@ export function DailyBriefing({ briefing, onHelp }: { briefing: Briefing; onHelp
                 </Link>
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => onHelp(`Help me with this from today's check: "${i.title}" (${i.where}; ${i.due}). Look it up, then suggest what to do. I will approve any change.`)}
-                  className="rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-bg hover:bg-ink/85"
+                  className="rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-bg hover:bg-ink/85 disabled:opacity-40"
                 >
                   Help me fix it
                 </button>
@@ -70,7 +110,7 @@ export function DailyBriefing({ briefing, onHelp }: { briefing: Briefing; onHelp
           ))}
         </ul>
       )}
-      {briefing.items.length > SHOWN && (
+      {!onFold && briefing.items.length > SHOWN && (
         <button type="button" onClick={() => setAll(!all)} className="mt-2 flex items-center gap-2 text-xs font-semibold text-ink-soft hover:text-ink">
           <Icon name="arrow" className="h-3.5 w-3.5" />
           {all ? "Show fewer" : `Show ${briefing.items.length - SHOWN} more`}
