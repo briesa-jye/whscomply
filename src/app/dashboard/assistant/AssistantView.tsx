@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icons";
 import { useAiContext } from "@/components/app/ai";
 import { asAssistant, useScope } from "@/components/app/DemoStore";
 import { Markdown } from "@/components/app/Markdown";
+import { DailyBriefing, useBriefing } from "./DailyBriefing";
 import { SUGGESTIONS } from "@/lib/ai-context";
 import { toolByName } from "@/lib/agent-tools";
 import { describeTool, executeTool, type AppStore, type Input } from "./agent";
@@ -114,6 +115,7 @@ async function* readStream(res: Response): AsyncGenerator<StreamEvent> {
 
 export function AssistantView() {
   const store = useScope();
+  const briefing = useBriefing();
   const context = useAiContext();
   const messages = useSyncExternalStore(subscribeChat, readChat, serverChat);
   const busy = useSyncExternalStore(subscribeChat, isRunning, serverRunning);
@@ -156,7 +158,8 @@ export function AssistantView() {
     if (el && messages.length && follow.current) el.scrollTop = el.scrollHeight;
   }, [messages, busy]);
 
-  const send = async (text: string) => {
+  /** askFirstNow makes this run wait for approval whatever the switch says. */
+  const send = async (text: string, askFirstNow = false) => {
     const q = text.trim();
     if (!q || busy) return;
     follow.current = true;
@@ -164,7 +167,7 @@ export function AssistantView() {
     setInput("");
     if (box.current) box.current.style.height = "auto";
 
-    const ask = askFirst;
+    const ask = askFirstNow || askFirst;
     // everything this run writes goes to the chat it started in, even if the person opens another meanwhile
     const cid = ensureChat();
     const read = () => readChat(cid);
@@ -515,7 +518,7 @@ export function AssistantView() {
       {/* the typing bar sits outside the scrolling area; messages fade out above it */}
       <div
         className={`relative pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 ${
-          empty ? "flex min-h-0 flex-1 flex-col justify-center" : "shrink-0"
+          empty ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [justify-content:safe_center] [scrollbar-width:thin]" : "shrink-0"
         }`}
       >
         {empty && (
@@ -606,6 +609,7 @@ export function AssistantView() {
             Can make mistakes. General information, not legal advice.
           </p>
         </div>
+        {empty && briefing && <DailyBriefing briefing={briefing} onHelp={(q) => void send(q, true)} />}
         {empty && (
           <ul className="mt-8 divide-y divide-line/70">
             {SUGGESTIONS.slice(0, 4).map((sg, n) => (

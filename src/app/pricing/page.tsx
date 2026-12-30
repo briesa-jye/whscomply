@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Icon } from "@/components/Icons";
 import { PricingGrid } from "@/components/PricingGrid";
 import { CtaBand, Eyebrow, PageHeader } from "@/components/Sections";
+import { AI_CAPS } from "@/lib/ai-caps";
 import { breadcrumbs, faqPage, JsonLd } from "@/lib/jsonld";
 import { SITE_URL } from "@/lib/site";
 
@@ -16,6 +17,10 @@ const faqs = [
   [
     "How is the price worked out?",
     "By the size of your team. Sole Trader covers up to 3 of your own active workers and 10 active subcontractors. Small covers up to 10 of your own active workers and 15 active subcontractors. Medium covers 11 to 30 workers and 50 subcontractors. Enterprise is for 31 or more workers. Projects are unlimited on every plan. Active means on a live project.",
+  ],
+  [
+    "Is there a limit on the AI?",
+    `Yes, each company has a monthly number of AI requests: ${AI_CAPS["Sole Trader"]} on Sole Trader, ${AI_CAPS.Small} on Small and ${AI_CAPS.Medium} on Medium, and ${AI_CAPS.trial} during the free trial. A request is one message to the Assistant or one press of an AI button. The daily check is not counted. Unused requests do not carry over, and the count resets on the 1st of each month. Everything else keeps working when they run out.`,
   ],
   [
     "Are subcontractors really free?",

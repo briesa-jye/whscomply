@@ -62,6 +62,17 @@ export default function Terms() {
           </p>
         </ProseSection>
 
+        <ProseSection title="AI limits">
+          <p>
+            Each company has a monthly allowance of AI requests, set by its plan and shown on the{" "}
+            <Link href="/pricing">pricing page</Link>. One message to the Assistant or one press of an AI button is one
+            request, and a single request is also limited in how many steps it can take. The daily check is not counted.
+            Unused requests do not carry over, and the allowance resets on the 1st of each month, Sydney time. When it is
+            used up the AI tools stop until then; the rest of WHSCOMPLY keeps working. AI output can be wrong: check it
+            before you rely on it.
+          </p>
+        </ProseSection>
+
         <ProseSection title="Availability and ending">
           <p>
             We try to keep the service running but cannot promise it will never be interrupted or lose data. It is new and

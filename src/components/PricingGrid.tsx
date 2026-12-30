@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon, type IconName } from "./Icons";
+import { AI_CAPS } from "@/lib/ai-caps";
 import { ACTIVE_MEANS, ENTERPRISE } from "@/lib/plans";
 
 type Plan = {
@@ -27,6 +28,7 @@ const plans: Plan[] = [
       "Up to 3 active workers",
       "Up to 10 active subcontractors",
       "Unlimited projects",
+      `${AI_CAPS["Sole Trader"]} AI requests a month`,
     ],
     lead: "What's included:",
     features: [
@@ -47,6 +49,7 @@ const plans: Plan[] = [
       "Up to 10 active workers",
       "Up to 15 active subcontractors",
       "Unlimited projects",
+      `${AI_CAPS.Small} AI requests a month`,
     ],
     lead: "What's included:",
     features: [
@@ -66,6 +69,7 @@ const plans: Plan[] = [
       "11 to 30 active workers",
       "Up to 50 active subcontractors",
       "Unlimited projects",
+      `${AI_CAPS.Medium} AI requests a month`,
     ],
     lead: "Everything in Small, plus:",
     features: [
@@ -81,7 +85,7 @@ const plans: Plan[] = [
     icon: "building",
     price: null,
     blurb: ENTERPRISE.blurb,
-    top: ["31 or more active workers", "Unlimited subcontractors", "Unlimited projects"],
+    top: ["31 or more active workers", "Unlimited subcontractors", "Unlimited projects", "AI requests agreed with you"],
     lead: "Everything in Medium, plus:",
     features: [
       "Company-wide compliance reporting",
@@ -199,7 +203,7 @@ export function PricingGrid() {
       })}
     </div>
     <p className="mx-auto mt-6 max-w-6xl px-5 text-center text-sm text-ink-soft sm:px-8">
-      {ACTIVE_MEANS} Subcontractor accounts are free.
+      {ACTIVE_MEANS} Subcontractor accounts are free. An AI request is one message to the Assistant or one press of an AI button; the daily check is not counted. A free trial includes {AI_CAPS.trial}.
     </p>
     <div className="mx-auto mt-8 max-w-6xl px-5 sm:px-8">
     <div
