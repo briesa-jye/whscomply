@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icons";
 import { aiHeaders } from "@/lib/ai-headers";
 import type { Briefing } from "@/lib/briefing-server";
@@ -32,36 +33,37 @@ const SHOWN = 4;
 
 type Props = { briefing: Briefing; onHelp: (prompt: string) => void; busy?: boolean };
 
-/** The check as a column beside the chat on a wide screen, which folds away to the right. */
+/**
+ * The check in its own frame to the right of the chat on a wide screen. Folded to a strip until it is asked for.
+ */
 export function BriefingPanel(props: Props) {
-  // only ever drawn once the briefing has arrived in the browser, so the saved choice can be read straight away
-  const [open, setOpen] = useState(() => localStorage.getItem(FOLDED) !== "1");
-  const fold = (next: boolean) => {
-    setOpen(next);
-    localStorage.setItem(FOLDED, next ? "0" : "1");
-  };
-  if (!open)
-    return (
-      <button
-        type="button"
-        onClick={() => fold(true)}
-        aria-expanded={false}
-        aria-label={`Open today's check, ${props.briefing.total} to look at`}
-        className="mb-4 hidden w-12 shrink-0 flex-col items-center gap-3 rounded-2xl border border-line bg-surface py-4 hover:bg-tint lg:flex"
-      >
-        <Icon name="arrow" className="h-4 w-4 rotate-180" />
-        {props.briefing.total > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-ink">{props.briefing.total}</span>}
-        <span className="font-display text-sm font-extrabold [writing-mode:vertical-rl]">Today&apos;s check</span>
-      </button>
-    );
-  return (
-    <aside data-lenis-prevent className="hidden min-h-0 w-80 shrink-0 overflow-y-auto overscroll-contain pb-4 [scrollbar-width:thin] lg:block xl:w-96">
-      <DailyBriefing {...props} onFold={() => fold(false)} />
-    </aside>
+  const [open, setOpen] = useState(false);
+  // drawn into the app's frame, outside the chat's, once the briefing has arrived in the browser
+  const slot = document.getElementById("shell-aside");
+  if (!slot) return null;
+  return createPortal(
+    <div className="hidden h-dvh flex-col pb-3 pr-3 pt-16 lg:flex">
+      {open ? (
+        <aside data-lenis-prevent className="min-h-0 w-80 flex-1 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface [scrollbar-width:thin] xl:w-96">
+          <DailyBriefing {...props} onFold={() => setOpen(false)} />
+        </aside>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          aria-label={`Open today's check, ${props.briefing.total} to look at`}
+          className="flex w-12 flex-1 flex-col items-center gap-3 rounded-2xl border border-line bg-surface py-4 hover:bg-tint"
+        >
+          <Icon name="arrow" className="h-4 w-4 rotate-180" />
+          {props.briefing.total > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-ink">{props.briefing.total}</span>}
+          <span className="font-display text-sm font-extrabold [writing-mode:vertical-rl]">Today&apos;s check</span>
+        </button>
+      )}
+    </div>,
+    slot,
   );
 }
-
-const FOLDED = "whs-todays-check-folded";
 
 export function DailyBriefing({ briefing, onHelp, busy, onFold }: Props & { onFold?: () => void }) {
   const [all, setAll] = useState(false);
@@ -69,7 +71,7 @@ export function DailyBriefing({ briefing, onHelp, busy, onFold }: Props & { onFo
   const items = all || onFold ? briefing.items : briefing.items.slice(0, SHOWN);
   const date = new Date(`${briefing.day}T00:00:00`).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <section aria-label="Today's check" className={`rounded-3xl border border-line bg-surface p-5 ${onFold ? "" : "mt-8 lg:hidden"}`}>
+    <section aria-label="Today's check" className={onFold ? "p-5" : "mt-8 rounded-3xl border border-line bg-surface p-5 lg:hidden"}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-lg font-extrabold tracking-tight">Today&apos;s check</h2>
         {onFold && (

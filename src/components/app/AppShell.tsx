@@ -365,7 +365,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div
       // the Assistant is a fixed screen: only its messages scroll, so the typing bar never moves
       className={`app-shell framed ${inAssistant ? "h-dvh overflow-hidden" : "min-h-screen lg:h-dvh lg:overflow-hidden print:h-auto print:overflow-visible"} bg-bg text-ink lg:grid lg:grid-rows-[minmax(0,1fr)] ${
-        collapsed ? "lg:grid-cols-[minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"
+        collapsed
+          ? inAssistant ? "lg:grid-cols-[minmax(0,1fr)_auto]" : "lg:grid-cols-[minmax(0,1fr)]"
+          : inAssistant ? "lg:grid-cols-[16rem_minmax(0,1fr)_auto]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"
       }`}
     >
       <aside
@@ -493,6 +495,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         </div>
       </div>
+      {/* a frame of its own on the right, which the Assistant fills with today's check */}
+      {inAssistant && <div id="shell-aside" className="min-h-0" />}
       <MobileTabBar />
       <PhotoCaptureHost />
     </div>

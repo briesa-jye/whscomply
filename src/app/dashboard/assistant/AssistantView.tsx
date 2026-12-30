@@ -452,8 +452,7 @@ export function AssistantView() {
       : [];
 
   return (
-    <div className="flex min-h-0 w-full flex-1 gap-5">
-    <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-3xl flex-1 flex-col">
+    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
       <div
         ref={scroller}
         data-lenis-prevent
@@ -631,8 +630,7 @@ export function AssistantView() {
           </ul>
         )}
       </div>
-    </div>
-    {briefing && <BriefingPanel briefing={briefing} onHelp={(q) => void send(q, true)} busy={busy} />}
+      {briefing && <BriefingPanel briefing={briefing} onHelp={(q) => void send(q, true)} busy={busy} />}
     </div>
   );
 }
