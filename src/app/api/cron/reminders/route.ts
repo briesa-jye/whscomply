@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { dueNow, remindersFor } from "@/lib/reminder-run";
+import { SAMPLE_COMPANY } from "@/lib/sample-company";
 import type { Stored } from "@/lib/sync";
 
 export const maxDuration = 60;
@@ -23,6 +24,8 @@ export async function GET(req: Request) {
   const orgs = await db.from("organisations").select("id,name");
   if (orgs.error) return Response.json({ message: orgs.error.message }, { status: 500 });
   for (const org of orgs.data) {
+    // the sample company's people are made up, and their addresses could belong to real businesses
+    if (org.id === SAMPLE_COMPANY) continue;
     // one company's bad data must not stop the others
     try {
       const rows: Stored[] = [];
