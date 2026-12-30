@@ -124,9 +124,6 @@ function cleanMessages(raw: unknown): Msg[] {
 }
 
 export async function POST(req: Request) {
-  const blocked = await guard(req);
-  if (blocked) return blocked;
-
   let body: { messages?: unknown; context?: unknown; mode?: unknown };
   try {
     body = (await req.json()) as typeof body;
@@ -137,6 +134,11 @@ export async function POST(req: Request) {
   const messages = cleanMessages(body.messages);
   if (!messages.length || messages[messages.length - 1].role !== "user")
     return fail(400, "bad_request", "Ask something first.");
+
+  // the results of the Assistant's own actions are sent back as it works: part of the request already counted
+  const last = messages[messages.length - 1].content;
+  const blocked = await guard(req, typeof last === "string" || !last.some((b) => b.type === "tool_result"));
+  if (blocked) return blocked;
 
   const context = isStr(body.context)
     ? body.context.slice(0, MAX_CONTEXT_CHARS)
@@ -158,8 +160,10 @@ export async function POST(req: Request) {
             // if a safety classifier declines, the API re-runs the request on a fallback model
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",
+            // caching: the tools and instructions are the same every time, and each step of a request repeats the last
+            cache_control: { type: "ephemeral" },
             system: [
-              { type: "text", text: system },
+              { type: "text", text: system, cache_control: { type: "ephemeral" } },
               {
                 type: "text",
                 text: `WORKSPACE\n${context || "No workspace data was provided."}`,

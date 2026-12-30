@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { lockedOut } from "./stripe-billing";
+import { aiCap } from "./ai-caps";
+import { isFree, lockedOut, type StripeSub } from "./stripe-billing";
 import { find, SECRET } from "./stripe-server";
 import { asUser } from "./supabase/as-user";
 
@@ -25,11 +26,23 @@ function limited(ip: string) {
 export const fail = (status: number, error: string, message: string) =>
   Response.json({ error, message }, { status });
 
+// one request to the Assistant is several calls here, so Stripe is not asked again for each of them
+const plans = new Map<string, { sub: StripeSub | null; at: number }>();
+
+async function planOf(orgId: string, email: string) {
+  const known = plans.get(orgId);
+  if (known && Date.now() - known.at < 60_000) return known.sub;
+  const sub = SECRET() ? (await find(orgId, email)).sub : null;
+  plans.set(orgId, { sub, at: Date.now() });
+  return sub;
+}
+
 /**
  * Every AI call costs money, so where real accounts are on it takes a signed-in person whose company has a card on
- * file, is still inside an old trial, or is free. A visitor to the demo is told the AI is not connected.
+ * file, is still inside an old trial, or is free, and has some of its monthly allowance left. A visitor to the demo is
+ * told the AI is not connected.
  */
-async function notACustomer(req: Request): Promise<Response | null> {
+async function notACustomer(req: Request, isRequest: boolean): Promise<Response | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;
@@ -45,12 +58,15 @@ async function notACustomer(req: Request): Promise<Response | null> {
     if (!row) return fail(403, "forbidden", "The AI tools are for companies using WHSCOMPLY.");
     const company = { id: row.org_id as string, created: (row.organisations as unknown as { created_at: string }).created_at };
     const free = process.env.BILLING_FREE_ORGS;
-    if (
-      SECRET() &&
-      lockedOut(company, null, Date.now(), free) &&
-      lockedOut(company, (await find(company.id, data.user.email)).sub?.status ?? null, Date.now(), free)
-    )
+    // Stripe is only asked where the answer could matter
+    const sub = isFree(company.id, free) ? null : await planOf(company.id, data.user.email);
+    if (SECRET() && lockedOut(company, sub?.status ?? null, Date.now(), free))
       return fail(402, "no_plan", "Start your free trial in Settings, then Billing, to use the AI tools.");
+    const cap = aiCap(company.id, sub, free);
+    const used = await db.rpc("use_ai", { org: company.id, is_request: isRequest, cap });
+    if (used.error) throw new Error(used.error.message);
+    if (!used.data)
+      return fail(429, "limit", `Your company has used its ${cap} AI requests for this month. They reset on the 1st.`);
     return null;
   } catch (x) {
     console.error("ai access", (x as Error).message);
@@ -59,7 +75,8 @@ async function notACustomer(req: Request): Promise<Response | null> {
 }
 
 /** Returns a Response to send back when the request should not run, or null when it may proceed. */
-export async function guard(req: Request): Promise<Response | null> {
+/** isRequest is false for the follow-up calls of something already counted. */
+export async function guard(req: Request, isRequest = true): Promise<Response | null> {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN)
     return fail(
       503,
@@ -79,7 +96,7 @@ export async function guard(req: Request): Promise<Response | null> {
       "rate_limited",
       "That is a lot of requests in a short time. Wait a few minutes and try again.",
     );
-  return notACustomer(req);
+  return notACustomer(req, isRequest);
 }
 
 export const client = () => new Anthropic();
