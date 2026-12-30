@@ -497,7 +497,7 @@ Task: read handwritten or printed site notes from a photo and type them out fait
 };
 
 export async function POST(req: Request) {
-  const blocked = guard(req);
+  const blocked = await guard(req);
   if (blocked) return blocked;
 
   let body: Body;

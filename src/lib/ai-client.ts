@@ -1,3 +1,4 @@
+import { aiHeaders } from "./ai-headers";
 import type { AiFile, AiTask } from "./ai-types";
 
 export type AiOutcome<T> =
@@ -11,7 +12,7 @@ export async function callAi<T>(
   try {
     const res = await fetch("/api/ai", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: await aiHeaders(),
       body: JSON.stringify({ task, input, file }),
     });
     const body = (await res.json().catch(() => ({}))) as {

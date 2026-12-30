@@ -1,4 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { lockedOut } from "./stripe-billing";
+import { find, SECRET } from "./stripe-server";
+import { asUser } from "./supabase/as-user";
 
 export const MODEL = process.env.AI_MODEL ?? "claude-sonnet-5-5";
 
@@ -22,8 +25,41 @@ function limited(ip: string) {
 export const fail = (status: number, error: string, message: string) =>
   Response.json({ error, message }, { status });
 
+/**
+ * Every AI call costs money, so where real accounts are on it takes a signed-in person whose company has a card on
+ * file, is still inside an old trial, or is free. A visitor to the demo is told the AI is not connected.
+ */
+async function notACustomer(req: Request): Promise<Response | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
+  if (!token) return fail(503, "not_configured", "Sign in to use the AI tools.");
+  const signIn = () => fail(401, "sign_in", "Sign in again to use the AI tools.");
+  try {
+    const db = asUser(url, key, token);
+    const { data } = await db.auth.getUser(token);
+    if (!data.user?.email) return signIn();
+    const mine = await db.from("memberships").select("org_id,organisations(created_at)").eq("user_id", data.user.id).order("created_at").limit(1);
+    const row = mine.data?.[0];
+    if (!row) return fail(403, "forbidden", "The AI tools are for companies using WHSCOMPLY.");
+    const company = { id: row.org_id as string, created: (row.organisations as unknown as { created_at: string }).created_at };
+    const free = process.env.BILLING_FREE_ORGS;
+    if (
+      SECRET() &&
+      lockedOut(company, null, Date.now(), free) &&
+      lockedOut(company, (await find(company.id, data.user.email)).sub?.status ?? null, Date.now(), free)
+    )
+      return fail(402, "no_plan", "Start your free trial in Settings, then Billing, to use the AI tools.");
+    return null;
+  } catch (x) {
+    console.error("ai access", (x as Error).message);
+    return fail(502, "error", "Your account could not be checked just now. Try again.");
+  }
+}
+
 /** Returns a Response to send back when the request should not run, or null when it may proceed. */
-export function guard(req: Request): Response | null {
+export async function guard(req: Request): Promise<Response | null> {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN)
     return fail(
       503,
@@ -43,7 +79,7 @@ export function guard(req: Request): Response | null {
       "rate_limited",
       "That is a lot of requests in a short time. Wait a few minutes and try again.",
     );
-  return null;
+  return notACustomer(req);
 }
 
 export const client = () => new Anthropic();

@@ -76,7 +76,7 @@ function cleanFacts(v: unknown): IsoFacts {
 }
 
 export async function POST(req: Request) {
-  const blocked = guard(req);
+  const blocked = await guard(req);
   if (blocked) return blocked;
 
   let body: Record<string, unknown>;

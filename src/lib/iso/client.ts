@@ -1,5 +1,6 @@
 "use client";
 
+import { aiHeaders } from "../ai-headers";
 import { generateLocal } from "./generate";
 import type { IsoDocSpec, IsoFacts, IsoProfile, IsoStd } from "./types";
 
@@ -112,7 +113,7 @@ export async function generateDoc(
   try {
     const res = await fetch("/api/ai/iso", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: await aiHeaders(),
       body: JSON.stringify({ std, doc: spec.id, profile, facts, today }),
       signal,
     });

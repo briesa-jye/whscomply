@@ -1,5 +1,6 @@
 "use client";
 
+import { aiHeaders } from "@/lib/ai-headers";
 import { Select } from "@/components/app/Select";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
@@ -96,7 +97,7 @@ export default function CapturePage() {
       const file = await toAiFile(new File([blob], a.name, { type: a.mime }));
       const res = await fetch("/api/ai/docket", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await aiHeaders(),
         body: JSON.stringify({ file: { mediaType: file.mediaType, data: file.data } }),
       });
       const body = (await res.json().catch(() => ({}))) as { result?: DocketRead; error?: string; message?: string };

@@ -19,7 +19,7 @@ Reply with a single JSON object only, no other text, in this shape:
 type Body = { file?: { mediaType: string; data: string } };
 
 export async function POST(req: Request) {
-  const blocked = guard(req);
+  const blocked = await guard(req);
   if (blocked) return blocked;
 
   let body: Body;

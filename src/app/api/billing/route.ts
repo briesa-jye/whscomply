@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { planPrice, type BuilderPlan } from "@/lib/plans";
-import { firstChargeAt, formFields, isFree, isLive, lockedOut, isPlan, priceKey, summarise, trialEndsAt, type StripeSub } from "@/lib/stripe-billing";
+import { firstChargeAt, isFree, lockedOut, isPlan, priceKey, summarise, trialEndsAt } from "@/lib/stripe-billing";
+import { find, SECRET, stripe, type List } from "@/lib/stripe-server";
 import { asUser } from "@/lib/supabase/as-user";
 
 /**
@@ -8,28 +9,11 @@ import { asUser } from "@/lib/supabase/as-user";
  * and nobody can edit their own plan by editing their records. Card details only ever go to Stripe's own pages.
  */
 
-const SECRET = () => process.env.STRIPE_SECRET_KEY;
-
 class Refused extends Error {
   constructor(message: string, readonly status = 400) {
     super(message);
   }
 }
-
-async function stripe<T>(method: "GET" | "POST", path: string, fields?: object): Promise<T> {
-  const query = fields ? formFields(fields).toString() : "";
-  const res = await fetch(`https://api.stripe.com/v1/${path}${method === "GET" && query ? `?${query}` : ""}`, {
-    method,
-    cache: "no-store",
-    headers: { authorization: `Bearer ${SECRET()}`, ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}) },
-    body: method === "POST" ? query : undefined,
-  });
-  const body = await res.json();
-  if (!res.ok) throw new Error(body?.error?.message ?? `Stripe ${res.status}`);
-  return body as T;
-}
-
-type List<T> = { data: T[] };
 
 /** Who is asking, and for which company: read with their own sign-in, so the database decides what they can see. */
 async function who(request: Request, anyRole = false) {
@@ -46,28 +30,6 @@ async function who(request: Request, anyRole = false) {
   if (!row || (!anyRole && row.role !== "Owner" && row.role !== "Admin")) throw new Refused("Only an owner or admin can manage billing.", 403);
   const org = row.organisations as unknown as { name: string; created_at: string };
   return { orgId: row.org_id as string, name: org.name, created: org.created_at, email: data.user.email };
-}
-
-type Customer = { id: string; metadata: Record<string, string> };
-
-async function customersOf(orgId: string, email: string) {
-  // search lags a minute behind, the list by email does not; between them a new customer is not missed
-  const [searched, listed] = await Promise.all([
-    stripe<List<Customer>>("GET", "customers/search", { query: `metadata['org']:'${orgId}'` }),
-    stripe<List<Customer>>("GET", "customers", { email, limit: 20 }),
-  ]);
-  const all = [...searched.data, ...listed.data.filter((c) => c.metadata.org === orgId)];
-  return [...new Set(all.map((c) => c.id))];
-}
-
-async function find(orgId: string, email: string) {
-  const customers = await customersOf(orgId, email);
-  for (const customer of customers) {
-    const subs = await stripe<List<StripeSub>>("GET", "subscriptions", { customer, status: "all", limit: 10 });
-    const sub = subs.data.find(isLive);
-    if (sub) return { customer, sub };
-  }
-  return { customer: customers[0] ?? null, sub: null };
 }
 
 async function priceFor(plan: BuilderPlan) {

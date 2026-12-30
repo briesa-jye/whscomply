@@ -124,7 +124,7 @@ function cleanMessages(raw: unknown): Msg[] {
 }
 
 export async function POST(req: Request) {
-  const blocked = guard(req);
+  const blocked = await guard(req);
   if (blocked) return blocked;
 
   let body: { messages?: unknown; context?: unknown; mode?: unknown };

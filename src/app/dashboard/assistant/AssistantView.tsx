@@ -1,5 +1,6 @@
 "use client";
 
+import { aiHeaders } from "@/lib/ai-headers";
 import { AskCard, ScreenFrame } from "@/components/app/AssistantScreens";
 import { answerWaits, markFresh } from "./chatStore";
 import Link from "next/link";
@@ -210,7 +211,7 @@ export function AssistantView() {
         } else {
           const res = await fetch("/api/ai/chat", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: await aiHeaders(),
             signal: ctrl.signal,
             body: JSON.stringify({
               messages: api,
