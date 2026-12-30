@@ -42,7 +42,9 @@ export function AuthShell({
           Back to website
         </Link>
 
+        {/* data-lenis-prevent: the form scrolls inside itself, which the site's smooth scrolling would otherwise swallow */}
         <div
+          data-lenis-prevent
           className={`mx-auto flex min-h-0 w-full max-w-sm flex-1 flex-col ${fixed ? "justify-center-safe overflow-y-auto py-4 [scrollbar-width:none]" : "justify-center py-12"}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
