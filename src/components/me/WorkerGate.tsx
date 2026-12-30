@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLogo } from "@/components/app/LoadingLogo";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { cloudBlank, cloudStored, closeCloud, onStoreChange, openCloud } from "@/components/app/DemoStore";
@@ -125,7 +126,7 @@ export function WorkerGate({ children, kind = "worker" }: { children: ReactNode;
     };
   }, [kind]);
 
-  if (state === "loading") return <p className="p-10 text-center text-sm text-ink-soft">Loading your profile</p>;
+  if (state === "loading") return <LoadingLogo label="Loading your profile" />;
   if (state !== "ready")
     return (
       <div className="mx-auto max-w-md p-10 text-center">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LoadingLogo } from "@/components/app/LoadingLogo";
 import { ThemeApplier } from "@/components/Theme";
 import { DemoStoreProvider } from "@/components/app/DemoStore";
 import { PortalShell } from "@/components/portal/PortalShell";
@@ -17,11 +18,7 @@ export default function PortalLayout({
 }) {
   return (
     <Suspense
-      fallback={
-        <p className="p-10 text-center text-sm text-ink-soft">
-          Loading your portal
-        </p>
-      }
+      fallback={<LoadingLogo label="Loading your portal" />}
     >
       <DemoStoreProvider>
         <ThemeApplier />

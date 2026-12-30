@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLogo } from "./LoadingLogo";
 import Link from "next/link";
 import { TrialLock } from "./TrialLock";
 import { useRouter } from "next/navigation";
@@ -198,7 +199,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
     };
   }, [router]);
 
-  if (state === "loading") return <p className="p-10 text-center text-sm text-ink-soft">Loading your workspace</p>;
+  if (state === "loading") return <LoadingLogo label="Loading your workspace" />;
   if (state !== "ready")
     return (
       <div className="mx-auto max-w-md p-10 text-center">

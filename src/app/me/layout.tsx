@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LoadingLogo } from "@/components/app/LoadingLogo";
 import { ThemeApplier } from "@/components/Theme";
 import { DemoStoreProvider } from "@/components/app/DemoStore";
 import { MeShell } from "@/components/me/MeShell";
@@ -13,11 +14,7 @@ export const metadata: Metadata = {
 export default function MeLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
-      fallback={
-        <p className="p-10 text-center text-sm text-ink-soft">
-          Loading your profile
-        </p>
-      }
+      fallback={<LoadingLogo label="Loading your profile" />}
     >
       <DemoStoreProvider>
         <ThemeApplier />

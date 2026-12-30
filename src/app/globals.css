@@ -767,3 +767,16 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   @keyframes assistant-in { from { opacity: 1; transform: none; } }
 }
+
+/* the loading screen: a glowing stretch of line that travels round the logo (LoadingLogo.tsx) */
+.loading-trace {
+  stroke-dasharray: 0.32 0.68;
+  animation: loading-trace 1.6s linear infinite;
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 10px currentColor) drop-shadow(0 0 22px currentColor);
+}
+@keyframes loading-trace {
+  to { stroke-dashoffset: -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-trace { animation: none; stroke-dasharray: none; }
+}

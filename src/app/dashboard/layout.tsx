@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LoadingLogo } from "@/components/app/LoadingLogo";
 import { AppShell } from "@/components/app/AppShell";
 import { ClientAcceptances } from "@/components/app/ClientAcceptances";
 import { CloudGate } from "@/components/app/CloudGate";
@@ -19,11 +20,7 @@ export default function DashboardLayout({
   // The dashboard reads today's date and the browser's saved workspace, so it renders per visit, not at build time.
   return (
     <Suspense
-      fallback={
-        <p className="p-10 text-center text-sm text-ink-soft">
-          Loading your workspace
-        </p>
-      }
+      fallback={<LoadingLogo label="Loading your workspace" />}
     >
       <DemoStoreProvider>
         <ThemeApplier />
