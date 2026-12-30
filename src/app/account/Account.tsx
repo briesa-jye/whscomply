@@ -227,6 +227,8 @@ async function loadCompany(userId: string): Promise<Company | null> {
   return { id: mine.data.org_id, name: org.data.name, role: mine.data.role };
 }
 
+const office = (company: Company | null | undefined) => !!company && company.role !== "Worker" && company.role !== "Subcontractor";
+
 function SignedIn({ session }: { session: Session }) {
   const userId = session.user.id;
   const [company, setCompany] = useState<Company | null | undefined>(undefined);
@@ -237,6 +239,7 @@ function SignedIn({ session }: { session: Session }) {
   // set when the link in the address was made out to a different email
   const [otherEmail, setOtherEmail] = useState("");
   const tried = useRef(false);
+  const [wantsTeam] = useState(() => new URLSearchParams(window.location.search).has("team"));
   // filled in from the sign-up page
   const [name, setName] = useState(() => String(session.user.user_metadata?.company_name ?? ""));
   const f = useForm();
@@ -266,7 +269,9 @@ function SignedIn({ session }: { session: Session }) {
   useEffect(() => {
     if (company?.role === "Worker" && !otherEmail) router.replace("/me");
     if (company?.role === "Subcontractor" && !otherEmail) router.replace("/portal");
-  }, [company, otherEmail, router]);
+    // signing in goes to the work; the team list is only shown to someone who came here for it
+    if (office(company) && !otherEmail && !wantsTeam) router.replace("/dashboard");
+  }, [company, otherEmail, wantsTeam, router]);
 
   const signOut = <button type="button" className={link} onClick={() => void supabase().auth.signOut()}>Sign out</button>;
   const foot = <p className="mt-6 text-center text-sm text-ink-soft">Signed in as {session.user.email}. {signOut}</p>;
@@ -279,7 +284,7 @@ function SignedIn({ session }: { session: Session }) {
       </>
     );
   if (failed) return <>{<Message error={failed} />}{foot}</>;
-  if (company === undefined) return <p className="text-sm text-ink-soft">Loading your account</p>;
+  if (company === undefined || (office(company) && !wantsTeam)) return <p className="text-sm text-ink-soft">Loading your account</p>;
 
   if (!company)
     return (

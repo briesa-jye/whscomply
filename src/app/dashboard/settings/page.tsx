@@ -125,7 +125,7 @@ export default function SettingsPage() {
               <CardHead title="Your team" sub="Invite people and see who has access" />
               <p className="p-5 text-sm text-ink-soft">
                 Team invitations are managed on your{" "}
-                <Link href="/account" className="font-semibold underline">
+                <Link href="/account?team=1" className="font-semibold underline">
                   account page
                 </Link>
                 .

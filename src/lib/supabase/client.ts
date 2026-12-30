@@ -16,5 +16,5 @@ export async function signOutToAccount() {
   await forgetCachedFiles().catch(() => {});
   // a full load on purpose: it drops the company data held in memory
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/account");
+  window.location.assign("/login");
 }
