@@ -18,22 +18,24 @@ function inline(text: string): ReactNode[] {
   });
 }
 
-type Block = { kind: "p" | "ul" | "ol" | "h"; lines: string[] };
+/** `start` is the number a numbered list was written with, so one interrupted by bullets carries on from there. */
+type Block = { kind: "p" | "ul" | "ol" | "h"; lines: string[]; start?: number };
 
-function parse(src: string): Block[] {
+export function parse(src: string): Block[] {
   const blocks: Block[] = [];
   let cur: Block | null = null;
-  const push = (kind: Block["kind"], line: string) => {
+  const push = (kind: Block["kind"], line: string, start?: number) => {
     if (cur && cur.kind === kind) cur.lines.push(line);
     else {
-      cur = { kind, lines: [line] };
+      cur = { kind, lines: [line], start };
       blocks.push(cur);
     }
   };
   for (const raw of src.split("\n")) {
     const line = raw.trimEnd();
     if (!line.trim()) {
-      cur = null;
+      // a blank line between numbered items is still one list
+      if ((cur as Block | null)?.kind !== "ol") cur = null;
       continue;
     }
     if (/^#{1,4}\s+/.test(line)) {
@@ -42,7 +44,7 @@ function parse(src: string): Block[] {
     } else if (/^\s*[-*]\s+/.test(line))
       push("ul", line.replace(/^\s*[-*]\s+/, ""));
     else if (/^\s*\d+[.)]\s+/.test(line))
-      push("ol", line.replace(/^\s*\d+[.)]\s+/, ""));
+      push("ol", line.replace(/^\s*\d+[.)]\s+/, ""), parseInt(line, 10));
     else push("p", line); // lines of one paragraph stay together
   }
   return blocks;
@@ -81,7 +83,7 @@ export function Markdown({ text, anchors = false }: { text: string; anchors?: bo
           );
         if (b.kind === "ol")
           return (
-            <ol key={i} className="list-decimal space-y-1 pl-5">
+            <ol key={i} start={b.start} className="list-decimal space-y-1 pl-5">
               {b.lines.map((l, j) => (
                 <li key={j}>{inline(l)}</li>
               ))}
