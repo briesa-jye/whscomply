@@ -23,4 +23,6 @@ export type Overview = {
         recent: { id: string; at: string; who: string; amount: number; refunded: number; currency: string; status: string }[];
       };
   ai: Off | { ok: true; month: number; daily: Point[]; byModel: Point[] };
+  enquiries: Off | { ok: true; rows: { id: number; details: Record<string, string>; emailed: boolean; at: string }[] };
+  errors: Off | { ok: true; rows: { key: string; source: string; message: string; place: string; times: number; last: string }[] };
 };

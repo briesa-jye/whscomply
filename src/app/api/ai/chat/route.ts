@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { AGENT_TOOLS } from "@/lib/agent-tools";
 import { client, fail, guard, MODEL } from "@/lib/ai-server";
+import { reportError } from "@/lib/errors-server";
 
 export const maxDuration = 120;
 
@@ -218,6 +219,7 @@ export async function POST(req: Request) {
             ? `${err.status} ${err.message}`
             : err,
         );
+        await reportError("server", err, "/api/ai/chat");
         send({
           t: "error",
           message:

@@ -6,7 +6,7 @@ import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Support",
-  description: "How to get help with WHSCOMPLY on the web, iPhone and iPad.",
+  description: "How to get help with WHSCOMPLY on the web, iPhone and iPad, for builders, their workers and subcontractors.",
   alternates: { canonical: "/support" },
 };
 

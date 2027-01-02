@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { reportError } from "@/lib/errors-server";
 import { dueNow, remindersFor } from "@/lib/reminder-run";
 import { SAMPLE_COMPANY } from "@/lib/sample-company";
 import type { Stored } from "@/lib/sync";
@@ -64,7 +65,9 @@ export async function GET(req: Request) {
     } catch (e) {
       failed++;
       console.error(`Reminders failed for company ${org.id}`, e);
+      await reportError("server", e, "/api/cron/reminders");
     }
   }
+  if (failed && !sent) await reportError("server", "Reminder emails are not being sent", "/api/cron/reminders");
   return Response.json({ sent, failed });
 }

@@ -5,6 +5,7 @@ import { CtaBand, PageHeader } from "@/components/Sections";
 import { breadcrumbs, JsonLd } from "@/lib/jsonld";
 import { stateBySlug, states, topics } from "@/lib/content";
 import { LAST_UPDATED, SITE_NAME, SITE_URL } from "@/lib/site";
+import { pageTitle } from "@/lib/seo";
 
 export function generateStaticParams() {
   return states.map((s) => ({ state: s.slug }));
@@ -15,10 +16,12 @@ export async function generateMetadata({
 }: PageProps<"/states/[state]">): Promise<Metadata> {
   const s = stateBySlug((await params).state);
   if (!s) return {};
-  const title = `WHS Compliance Software for Builders in ${s.name}`;
+  const full = `WHS Compliance Software for Builders in ${s.name}`;
+  // search results cut a long title off, so a long state name gives way to its short one
+  const title = full.length > 60 ? `WHS Compliance Software for Builders in ${s.code}` : full;
   const description = `SWMS, inductions, licences and incident reports for ${s.code} builders. Keep records ready for ${s.regulator} in ${s.cities[0]} and across ${s.name}.`;
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: { canonical: `/states/${s.slug}` },
     openGraph: { title, description, url: `/states/${s.slug}` },

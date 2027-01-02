@@ -10,9 +10,9 @@ import { breadcrumbs, JsonLd } from "@/lib/jsonld";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Construction Management and WHS Solutions for Builders",
+  title: { absolute: "Construction Management and WHS Solutions for Builders" },
   description:
-    "Everything WHSCOMPLY covers: programme, drawings, RFIs, submittals, defects, forms, site diary, timesheets, subcontractor portal, SWMS, inductions, permits, plant, chemicals and an audit pack.",
+    "Programme, drawings, RFIs, site diary, timesheets, subcontractor portal, SWMS, inductions, permits, plant and an audit pack, on one record.",
   alternates: { canonical: "/solutions" },
 };
 

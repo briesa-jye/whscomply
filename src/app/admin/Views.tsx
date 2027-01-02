@@ -6,7 +6,7 @@ import type { Point } from "@/lib/admin-stats";
 import { Columns } from "./Charts";
 import type { Overview } from "./types";
 
-export type View = "dashboard" | "money" | "customers" | "ai" | "admins";
+export type View = "dashboard" | "money" | "customers" | "ai" | "admins" | "enquiries" | "errors";
 
 const aud = (n: number) => n.toLocaleString("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: n % 1 ? 2 : 0 });
 const usd = (n: number) => `US$${n.toLocaleString("en-AU", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -123,13 +123,60 @@ function Companies({ account, stripe, limit }: { account: Account; stripe: Overv
   );
 }
 
+function Enquiries({ rows }: { rows: Extract<Overview["enquiries"], { ok: true }>["rows"] }) {
+  return (
+    <Card>
+      {rows.length === 0 ? (
+        <Empty>No enquiries yet.</Empty>
+      ) : (
+        <ul className="divide-y divide-line">
+          {rows.map(({ id, details: d, emailed, at }) => (
+            <li key={id} className="p-5 text-sm max-lg:p-4">
+              <p className="flex flex-wrap justify-between gap-2">
+                <span className="font-semibold">{d.company}, {d.name}</span>
+                <span className="text-ink-soft">{date(at)}{emailed ? "" : " · not emailed"}</span>
+              </p>
+              <p className="text-ink-soft">
+                <a className="underline" href={`mailto:${d.email}`}>{d.email}</a>
+                {[d.phone, d.role, d.state, d.workers && `${d.workers} workers`, d.subs && `${d.subs} subcontractors`].filter(Boolean).map((x) => ` · ${x}`)}
+              </p>
+              <p className="mt-2 whitespace-pre-wrap">{d.message}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function Errors({ rows }: { rows: Extract<Overview["errors"], { ok: true }>["rows"] }) {
+  return (
+    <Card>
+      {rows.length === 0 ? (
+        <Empty>No errors recorded.</Empty>
+      ) : (
+        <ul className="divide-y divide-line">
+          {rows.map((r) => (
+            <li key={r.key} className="p-5 text-sm max-lg:p-4">
+              <p className="break-words font-semibold">{r.message}</p>
+              <p className="text-ink-soft">{r.place || "unknown"} · {r.source} · {count(r.times)} {r.times === 1 ? "time" : "times"} · last {date(r.last)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export function Views({ view, data }: { view: Exclude<View, "admins">; data: Overview }) {
-  const { account, stripe, ai } = data;
-  const needs = { dashboard: ["account", "stripe", "ai"], money: ["stripe"], customers: ["account"], ai: ["ai"] }[view];
+  const { account, stripe, ai, enquiries, errors } = data;
+  const needs = { dashboard: ["account", "stripe", "ai"], money: ["stripe"], customers: ["account"], ai: ["ai"], enquiries: ["enquiries"], errors: ["errors"] }[view];
   const missing = [
     !account.ok && needs.includes("account") && <NotConnected key="a" name="Customer accounts" message={account.message} />,
     !stripe.ok && needs.includes("stripe") && <NotConnected key="s" name="Stripe" message={stripe.message} />,
     !ai.ok && needs.includes("ai") && <NotConnected key="i" name="Anthropic costs" message={ai.message} />,
+    !enquiries.ok && needs.includes("enquiries") && <NotConnected key="e" name="Enquiries" message={enquiries.message} />,
+    !errors.ok && needs.includes("errors") && <NotConnected key="x" name="Errors" message={errors.message} />,
   ];
   const revenue = stripe.ok && <Columns title="Money received" note="Last 12 months, after refunds" points={stripe.revenue} format={aud} />;
   const signups = account.ok && <Columns title="New companies" note="Last 12 months" points={account.signups} format={count} />;
@@ -144,6 +191,8 @@ export function Views({ view, data }: { view: Exclude<View, "admins">; data: Ove
   return (
     <div className="space-y-3">
       {missing}
+      {view === "enquiries" && enquiries.ok && <Enquiries rows={enquiries.rows} />}
+      {view === "errors" && errors.ok && <Errors rows={errors.rows} />}
       {view === "dashboard" && (
         <>
           <Tiles>{companies}{paying}{recurring}{cost}</Tiles>

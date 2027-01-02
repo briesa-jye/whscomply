@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { aiCap } from "./ai-caps";
+import { reportError } from "./errors-server";
 import { isFree, lockedOut, type StripeSub } from "./stripe-billing";
 import { find, SECRET } from "./stripe-server";
 import { asUser } from "./supabase/as-user";
@@ -70,6 +71,7 @@ async function notACustomer(req: Request, isRequest: boolean): Promise<Response 
     return null;
   } catch (x) {
     console.error("ai access", (x as Error).message);
+    await reportError("server", x, "AI access check");
     return fail(502, "error", "Your account could not be checked just now. Try again.");
   }
 }
@@ -106,6 +108,7 @@ export const apiError = (err: unknown) => {
     "ai error",
     err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err,
   );
+  void reportError("server", err, "AI tools");
   if (err instanceof Anthropic.RateLimitError)
     return fail(
       429,

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { reportError } from "@/lib/errors-server";
 import { planPrice, type BuilderPlan } from "@/lib/plans";
 import { firstChargeAt, isFree, lockedOut, isPlan, priceKey, summarise, trialEndsAt } from "@/lib/stripe-billing";
 import { find, SECRET, stripe, type List } from "@/lib/stripe-server";
@@ -71,9 +72,10 @@ async function portal(customer: string, back: string) {
   }
 }
 
-function failed(x: unknown) {
+async function failed(x: unknown) {
   if (x instanceof Refused) return Response.json({ error: x.message }, { status: x.status });
   console.error("billing", (x as Error).message);
+  await reportError("server", x, "/api/billing");
   return Response.json({ error: "Stripe could not do that just now. Try again, or contact support." }, { status: 502 });
 }
 

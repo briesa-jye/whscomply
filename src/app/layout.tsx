@@ -24,7 +24,7 @@ const mono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
-const SITE_TITLE = "WHSCOMPLY | Construction Management and WHS Compliance Software";
+const SITE_TITLE = "Construction Management and WHS Software | WHSCOMPLY";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

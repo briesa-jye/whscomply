@@ -12,6 +12,7 @@ import type { Member, Role } from "@/lib/data";
 import { accountsOn, supabase } from "@/lib/supabase/client";
 import { supabaseFiles } from "@/lib/supabase/file-remote";
 import { supabaseRemote } from "@/lib/supabase/remote";
+import { outbox, replay } from "@/lib/outbox";
 import { SAMPLE_COMPANY } from "@/lib/sample-company";
 import { changes, fromRows, type Known } from "@/lib/sync";
 import { cloudBlank, cloudSample, cloudStored, closeCloud, isCloud, onStoreChange, openCloud } from "./DemoStore";
@@ -22,9 +23,14 @@ type Session = {
   remote: Remote;
   role: Role;
   known: Known;
-  open: () => Promise<void>;
+  /** loads the company, with anything unsent from this device on top. Says whether any of that had to be left out. */
+  open: () => Promise<boolean>;
+  /** notes on the device what is still unsent. False when the device would not keep it. */
+  keep: () => boolean;
   /** keeps a saved signature for someone who may not change the company's settings, and says whether there was one to send */
   ownSignature: () => Promise<void>;
+  /** an unsent change from an earlier visit could not be applied */
+  lost?: boolean;
 };
 
 const initialsOf = (name: string) =>
@@ -74,20 +80,31 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "
   const mySignature = () => (cloudStored() as unknown as { settings: { signatures?: Record<string, string> } } | null)?.settings.signatures?.[signatureKey] ?? null;
   let kept: string | null = null;
 
+  const unsent = outbox(localStorage, `whs-outbox:${userId}:${org}`);
+
   const session: Session = {
     files,
     remote: supabaseRemote(db, org),
     role: membership.role as Role,
     known: {},
     async open() {
-      const rows = await session.remote.load();
+      const saved = await session.remote.load();
+      const { rows, applied, clashed, settled } = replay(saved, unsent.list());
+      unsent.drop([...clashed, ...settled]);
+      unsent.adopt(applied);
       const blank = cloudBlank({ name: orgName, email: me.email, abn });
       // the sample company fills itself the first time its owner opens it; the save below then stores it all
       const fill = org === SAMPLE_COMPANY && membership.role === "Owner" && !rows.some((r) => r.collection === "settings");
-      const { workspace, known } = fill ? { workspace: cloudSample({ name: orgName, email: me.email, owner: me.name, abn }), known: {} } : fromRows(blank, rows);
-      session.known = known;
+      const workspace = fill ? cloudSample({ name: orgName, email: me.email, owner: me.name, abn }) : fromRows(blank, rows).workspace;
+      // what the database holds, without the unsent changes, so that they are still seen as changes
+      session.known = fill ? {} : fromRows(blank, saved).known;
       openCloud({ ...workspace, members, settings: { ...workspace.settings, account: "builder", user: { name: me.name, initials: initialsOf(me.name), email: me.email } } });
       kept = mySignature();
+      return clashed.length > 0;
+    },
+    keep() {
+      const now = cloudStored();
+      return !now || unsent.keep(changes(now, session.known, session.role));
     },
     async ownSignature() {
       // an Owner or Admin's goes up with the rest of the settings
@@ -99,7 +116,7 @@ async function connect(): Promise<Session | "demo" | "no-company" | "worker" | "
       kept = now;
     },
   };
-  await session.open();
+  session.lost = await session.open();
   // files added on this device before, or still waiting to be sent
   void files
     .backfill(attachmentIds(cloudStored()))
@@ -115,6 +132,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"loading" | "ready" | "no-company" | "failed">(accountsOn && (!isCloud() || cloudStored()?.settings.account !== "builder") ? "loading" : "ready");
   const [status, setStatus] = useState<Status>("idle");
   const [uploads, setUploads] = useState<UploadState>({ waiting: 0, failed: false });
+  const [onDevice, setOnDevice] = useState(true);
 
   useEffect(() => {
     let off = false;
@@ -141,6 +159,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       setStatus("saving");
       try {
         const clashed = await push(session.remote, cloudStored()!, session.known, session.role);
+        session.keep();
         if (clashed.length) {
           await session.open();
           setStatus("clash");
@@ -149,6 +168,8 @@ export function CloudGate({ children }: { children: ReactNode }) {
         schedule(400);
       } catch (e) {
         console.error("Saving failed", e);
+        // part of it may have gone
+        setOnDevice(session.keep());
         busy = false;
         setStatus("error");
         schedule(8000);
@@ -162,7 +183,13 @@ export function CloudGate({ children }: { children: ReactNode }) {
       if (pending()) e.preventDefault();
     };
 
-    const stopListening = onStoreChange(() => schedule(600));
+    const stopListening = onStoreChange(() => {
+      // noted at once, not after the delay, so closing the page straight away loses nothing
+      if (session) setOnDevice(session.keep());
+      schedule(600);
+    });
+    const back = () => schedule(100);
+    window.addEventListener("online", back);
     window.addEventListener("beforeunload", warn);
     connect().then(
       (result) => {
@@ -177,6 +204,8 @@ export function CloudGate({ children }: { children: ReactNode }) {
         } else {
           session = result;
           stopFiles = result.files.watch(setUploads);
+          if (result.lost) setStatus("clash");
+          setOnDevice(result.keep());
           schedule(600);
         }
         setState("ready");
@@ -194,6 +223,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       stopListening();
       window.removeEventListener("beforeunload", warn);
       window.removeEventListener("online", send);
+      window.removeEventListener("online", back);
       clearInterval(retry);
       stopFiles?.();
     };
@@ -205,7 +235,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       <div className="mx-auto max-w-md p-10 text-center">
         <p className="font-display text-xl font-extrabold">{state === "failed" ? "Your workspace did not load" : "Set up your company first"}</p>
         <p className="mt-2 text-sm text-ink-soft">
-          {state === "failed" ? "Check your connection, then reload the page. Nothing has been changed." : "Your account is not part of a company yet."}
+          {state === "failed" ? "Check your connection, then reload the page. Changes still waiting to be sent from this device are kept." : "Your account is not part of a company yet."}
         </p>
         <Link href="/account" className="mt-5 inline-block text-sm font-bold text-accent-ink underline">
           Go to your account
@@ -219,7 +249,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       {(status !== "idle" || uploads.waiting > 0) && (
         <p role="status" aria-live="polite" className="fixed bottom-4 left-4 z-50 max-w-xs rounded-xl border border-line bg-surface px-4 py-2 text-xs font-semibold shadow-lg">
           {status === "saving" && "Saving"}
-          {status === "error" && "Not saved yet. Keep this page open, it will try again."}
+          {status === "error" && (onDevice ? "Not sent yet. Your changes are kept on this device and will send when you are back online." : "Not saved yet. Keep this page open, it will try again.")}
           {status === "clash" && (
             <>
               Someone else changed the same thing, so your last change to it was not saved. Check it and try again.{" "}

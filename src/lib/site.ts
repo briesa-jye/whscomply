@@ -6,7 +6,7 @@ export const SITE_NAME = "WHSCOMPLY";
 export const CONTACT_EMAIL = "support@briesa.com";
 export const LAST_UPDATED = "2026-12-28";
 export const DEFAULT_DESCRIPTION =
-  "Construction management and WHS compliance software for Australian builders: programme, site diary, drawings, RFIs, submittals, defects, forms, timesheets, subcontractors, SWMS, inductions and an audit pack.";
+  "Construction management and WHS compliance software for Australian builders: programme, site diary, SWMS, inductions, subcontractors and an audit pack.";
 export const TAGLINE = "Run the whole build. Prove the safety.";
 export const KEYWORDS = [
   "construction management software",

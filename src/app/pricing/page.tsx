@@ -7,9 +7,9 @@ import { breadcrumbs, faqPage, JsonLd } from "@/lib/jsonld";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Pricing: Sole Trader $99, Small $249, Medium $549 a Month",
+  title: "Pricing: $99, $249 and $549 a Month",
   description:
-    "WHSCOMPLY construction management and WHS software for builders is $99 a month for up to 3 active workers, $249 for up to 10 and $549 for 11 to 30, with unlimited projects. Enterprise for more. Every module included. Subcontractors are free.",
+    "Construction management and WHS software from $99 a month plus GST. Priced by the size of your team, unlimited projects, subcontractors free.",
   alternates: { canonical: "/pricing" },
 };
 

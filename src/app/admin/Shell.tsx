@@ -11,9 +11,11 @@ const GROUPS: { label?: string; items: { view: View; label: string; icon: IconNa
     items: [
       { view: "money", label: "Money", icon: "scale" },
       { view: "customers", label: "Customers", icon: "building" },
+      { view: "enquiries", label: "Enquiries", icon: "clipboard" },
     ],
   },
   { label: "Running costs", items: [{ view: "ai", label: "AI costs", icon: "sparkle" }] },
+  { label: "Health", items: [{ view: "errors", label: "Errors", icon: "alert" }] },
   { label: "Access", items: [{ view: "admins", label: "Admins", icon: "users" }] },
 ];
 
@@ -23,6 +25,8 @@ const TITLES: Record<View, [string, string]> = {
   customers: ["Customers", "Every company that has signed up"],
   ai: ["AI costs", "What Anthropic charges, and who is using it"],
   admins: ["Admins", "Who can open this page"],
+  enquiries: ["Enquiries", "Businesses that asked to talk"],
+  errors: ["Errors", "What has gone wrong on the live site, newest first"],
 };
 
 /** The same frame as the builders' dashboard: menu down the side, the page in a rounded panel. */

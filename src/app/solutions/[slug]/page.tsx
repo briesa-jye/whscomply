@@ -8,6 +8,7 @@ import { topicGroups } from "@/lib/content-pm";
 import { breadcrumbs, faqPage, JsonLd } from "@/lib/jsonld";
 import { topicBySlug, topics } from "@/lib/content";
 import { LAST_UPDATED, SITE_NAME, SITE_URL } from "@/lib/site";
+import { metaDescription, pageTitle } from "@/lib/seo";
 
 const PHOTO_BY_GROUP: Record<string, string> = {
   "Run the job": "solution-run",
@@ -28,13 +29,14 @@ export async function generateMetadata({
 }: PageProps<"/solutions/[slug]">): Promise<Metadata> {
   const t = topicBySlug((await params).slug);
   if (!t) return {};
+  const description = metaDescription(t.slug, t.description);
   return {
-    title: t.title,
-    description: t.description,
+    title: pageTitle(t.title),
+    description,
     alternates: { canonical: `/solutions/${t.slug}` },
     openGraph: {
       title: t.title,
-      description: t.description,
+      description,
       url: `/solutions/${t.slug}`,
       type: "article",
     },

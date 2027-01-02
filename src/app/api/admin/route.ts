@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { adminOnly } from "@/lib/admin-server";
+import { adminOnly, serviceDb } from "@/lib/admin-server";
 import { byMonth, costs, kept, monthlyRecurring, statusCounts, type AdminCharge, type AdminSub, type CostRow } from "@/lib/admin-stats";
 import { SAMPLE_COMPANY } from "@/lib/sample-company";
 import { SECRET, stripe } from "@/lib/stripe-server";
@@ -123,10 +123,32 @@ async function aiCosts(now: Date) {
   return costs(rows, from, to);
 }
 
+async function inbox() {
+  const db = serviceDb();
+  if (!db) throw new Error("Add SUPABASE_SECRET_KEY in Vercel.");
+  const res = await db.from("enquiries").select("id,details,emailed,created_at").order("created_at", { ascending: false }).limit(100);
+  if (res.error) throw new Error(res.error.message);
+  return { rows: res.data.map((r) => ({ id: r.id as number, details: r.details as Record<string, string>, emailed: r.emailed as boolean, at: r.created_at as string })) };
+}
+
+async function faults() {
+  const db = serviceDb();
+  if (!db) throw new Error("Add SUPABASE_SECRET_KEY in Vercel.");
+  const res = await db.from("app_errors").select("fingerprint,source,message,place,times,last_seen").order("last_seen", { ascending: false }).limit(100);
+  if (res.error) throw new Error(res.error.message);
+  return { rows: res.data.map((r) => ({ key: r.fingerprint as string, source: r.source as string, message: r.message as string, place: r.place as string, times: r.times as number, last: r.last_seen as string })) };
+}
+
 export async function GET(req: Request) {
   const who = await adminOnly(req);
   if (who instanceof Response) return who;
   const now = new Date();
-  const [account, stripeData, ai] = await Promise.all([section("accounts", () => accounts(now)), section("stripe", () => payments(now)), section("anthropic", () => aiCosts(now))]);
-  return Response.json({ account, stripe: stripeData, ai }, { headers: { "cache-control": "no-store" } });
+  const [account, stripeData, ai, enquiries, errors] = await Promise.all([
+    section("accounts", () => accounts(now)),
+    section("stripe", () => payments(now)),
+    section("anthropic", () => aiCosts(now)),
+    section("enquiries", inbox),
+    section("errors", faults),
+  ]);
+  return Response.json({ account, stripe: stripeData, ai, enquiries, errors }, { headers: { "cache-control": "no-store" } });
 }
