@@ -49,7 +49,7 @@ private struct OfflineView: View {
                 .foregroundStyle(.secondary)
             Text("No connection")
                 .font(.title2.bold())
-            Text("WHSCOMPLY could not be reached. Records already saved on this phone are safe.")
+            Text("WHSCOMPLY could not be reached. Check your connection, then try again.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button("Try again") {

@@ -44,16 +44,12 @@
 	<false/>
 	<key>WKAppBoundDomains</key>
 	<array>
-		<string>whscomply-six.vercel.app</string>
+		<string>www.whscomply.com.au</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos of your site, hazards, plant and documents to attach to your records.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Check you in and out of site, and show where you are when drawing a site boundary. Used only while the app is open.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Dictate questions and notes to the assistant.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Turn what you say into text for the assistant.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save exported images to your photo library.</string>
 	<key>NSFaceIDUsageDescription</key>
