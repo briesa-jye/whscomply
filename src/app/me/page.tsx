@@ -266,6 +266,14 @@ export default function MyProfile() {
           </ul>
         )}
       </Card>
+
+      {s.cloud && (
+        <p className="text-center text-sm">
+          <Link href="/delete-account" className="font-semibold text-ink-soft underline">
+            Delete my account
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

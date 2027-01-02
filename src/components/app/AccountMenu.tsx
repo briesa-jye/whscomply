@@ -115,6 +115,11 @@ export function AccountMenu({
           </div>
 
           <div className="border-t border-line p-2">
+            {isCloud() && (
+              <Link href="/delete-account" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-tint hover:text-ink">
+                <Icon name="logout" className="h-[18px] w-[18px]" /> Delete my account
+              </Link>
+            )}
             <Link
               href="/login"
               role="menuitem"

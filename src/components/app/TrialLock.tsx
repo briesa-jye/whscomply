@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AccountSection } from "@/app/dashboard/settings/AccountSection";
 import { checkLocked, CloudBilling } from "@/app/dashboard/settings/CloudBilling";
+import { NO_PLANS_IN_APP, useInApp } from "@/lib/in-app";
 import { myRole } from "@/lib/roles";
 import { supabase } from "@/lib/supabase/client";
 import { TRIAL_DAYS } from "@/lib/plans";
@@ -17,6 +18,7 @@ const LET_IN = "whs-let-in";
  */
 export function TrialLock({ children }: { children: ReactNode }) {
   const { cloud, members } = useStore();
+  const inApp = useInApp();
   const [lock, setLock] = useState<{ locked: boolean; ended?: boolean } | null>(null);
   const [picked, setPicked] = useState<string>();
 
@@ -42,6 +44,16 @@ export function TrialLock({ children }: { children: ReactNode }) {
   if (!lock.locked) return children;
   const role = myRole(members);
   const pays = role === "Owner" || role === "Admin";
+  if (inApp)
+    return (
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+        <div>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight">Your company does not have an active plan</h1>
+          <p className="mt-2 text-sm text-ink-soft">Your records are kept. {NO_PLANS_IN_APP}</p>
+        </div>
+        <AccountSection />
+      </main>
+    );
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
       <div>

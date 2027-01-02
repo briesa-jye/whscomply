@@ -274,7 +274,7 @@ function SignedIn({ session }: { session: Session }) {
   }, [company, otherEmail, wantsTeam, router]);
 
   const signOut = <button type="button" className={link} onClick={() => void supabase().auth.signOut()}>Sign out</button>;
-  const foot = <p className="mt-6 text-center text-sm text-ink-soft">Signed in as {session.user.email}. {signOut}</p>;
+  const foot = <p className="mt-6 text-center text-sm text-ink-soft">Signed in as {session.user.email}. {signOut} <span className="px-1">·</span> <Link href="/delete-account" className={link}>Delete my account</Link></p>;
 
   if (otherEmail)
     return (

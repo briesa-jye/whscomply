@@ -19,6 +19,7 @@ import { isAdmin, myRole } from "@/lib/roles";
 import { STANDARDS, money } from "@/lib/iso/standards";
 import type { IsoStd } from "@/lib/iso/types";
 import { fmtDate } from "@/lib/format";
+import { NO_PLANS_IN_APP, useInApp } from "@/lib/in-app";
 import { ISO_VAULT_LIVE } from "@/lib/modules";
 
 const noSubscribe = () => () => {};
@@ -61,6 +62,7 @@ const NOTIFY: { key: keyof Settings["notify"]; label: string; sub: string }[] =
 
 export default function SettingsPage() {
   const s = useStore();
+  const inApp = useInApp();
   const [picked, setTab] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   // a link can open a section directly: /dashboard/settings?tab=billing
@@ -259,10 +261,15 @@ export default function SettingsPage() {
               projects you are invited to.
             </p>
           </Card>
+        ) : inApp ? (
+          <Card className="max-w-2xl">
+            <CardHead title="Plan and billing" />
+            <p className="p-5 text-sm text-ink-soft">{NO_PLANS_IN_APP}</p>
+          </Card>
         ) : (
           <BillingSection />
         ))}
-      {tab === "billing" && ISO_VAULT_LIVE && (
+      {tab === "billing" && ISO_VAULT_LIVE && !inApp && (
         <Card className="mt-6">
           <CardHead title="ISO Vault purchases" sub="One-off, per standard" />
           {Object.keys(s.iso.purchases).length ? (

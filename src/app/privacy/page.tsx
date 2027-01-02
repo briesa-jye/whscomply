@@ -55,7 +55,7 @@ export default function Privacy() {
           </p>
           <p>
             Removing a record hides it from the app. A history of changes is kept and cannot be edited. To have your
-            company&rsquo;s data exported or permanently deleted, email us.
+            company&rsquo;s data exported or permanently deleted, email us, or <Link href="/delete-account">ask for your account to be deleted</Link>.
           </p>
         </ProseSection>
 
@@ -77,7 +77,7 @@ export default function Privacy() {
           </p>
           <p>
             In the app, you are asked before anything is sent, and you can turn this off in iOS Settings, under
-            WHSCOMPLY. On the website, do not use the AI features if you do not want information sent.
+            WHSCOMPLY, or on Android by holding the app icon and choosing App settings. On the website, do not use the AI features if you do not want information sent.
           </p>
         </ProseSection>
 

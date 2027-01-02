@@ -51,6 +51,17 @@ export function AccountSection() {
         </div>
       </Card>
 
+      {s.cloud && (
+        <Card>
+          <CardHead title="Delete your account" sub="Ask for your sign-in and its data to be removed" />
+          <div className="p-5">
+            <Link href="/delete-account" className={btnLight}>
+              Delete my account
+            </Link>
+          </div>
+        </Card>
+      )}
+
       <Card>
         <CardHead title="Session" />
         <div className="p-5">
