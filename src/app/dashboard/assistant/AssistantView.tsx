@@ -205,6 +205,9 @@ export function AssistantView() {
     const api: Api[] = [...prior, { role: "user", content: q }];
     let useDemo = false;
     let changes = 0;
+    // One snapshot for the whole run. The model's thinking is tied to what it was sent, so a snapshot that changed
+    // after the run's own edits made the next step fail. What changed reaches it in the tool results.
+    const context = latestContext();
 
     try {
       for (let step = 0; step < MAX_STEPS; step++) {
@@ -219,7 +222,7 @@ export function AssistantView() {
             body: JSON.stringify({
               messages: api,
               mode: ask ? "ask" : "auto",
-              context: latestContext(),
+              context,
             }),
           });
           if (!res.ok || !res.body) {
