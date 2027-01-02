@@ -133,6 +133,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         setContentView(root)
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        androidx.core.view.WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = !night
 
         configureWebView()
 

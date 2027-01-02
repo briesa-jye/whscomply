@@ -5,8 +5,8 @@ import android.net.Uri
 import androidx.core.net.toUri
 
 object Config {
-    /** The live WHSCOMPLY site. When whscomply.com is pointed at it, change this line only. */
-    const val ORIGIN = "https://whscomply-six.vercel.app"
+    /** The live WHSCOMPLY site. Change the address here only. */
+    const val ORIGIN = "https://www.whscomply.com.au"
 
     const val START = "/dashboard"
 
@@ -14,7 +14,7 @@ object Config {
      * Marketing and sign-up pages. The app sends these to the dashboard: Google Play does not
      * allow selling subscriptions inside an app without Google Play Billing.
      */
-    val blockedPaths = listOf("/", "/pricing", "/signup", "/solutions", "/about", "/resources", "/states", "/demo")
+    val blockedPaths = listOf("/", "/pricing", "/signup", "/solutions", "/about", "/resources", "/states", "/demo", "/enterprise")
 
     val origin: Uri = ORIGIN.toUri()
     val host: String get() = origin.host!!

@@ -1,6 +1,6 @@
 # WHSCOMPLY for Android
 
-A native shell around the live site (`https://whscomply-six.vercel.app`), the same approach as the iPhone app in `../ios`.
+A native shell around the live site (`https://www.whscomply.com.au`), the same approach as the iPhone app in `../ios`.
 Website changes reach the app as soon as they are deployed; only changes in this folder need a new Play Store release.
 
 Kotlin, Android 11 (API 30) and up, no Compose. Package `com.whscomply.app`.
@@ -25,7 +25,7 @@ From a terminal: `./gradlew assembleDebug` (after Android Studio has created the
 
 ## Where things are
 
-- `Config.kt`: the site address, the blocked pages, and the two privacy settings. Change the address here when whscomply.com is live.
+- `Config.kt`: the site address, the blocked pages, and the two privacy settings. Change the address here if the domain changes.
 - `Bridge.kt`: the script added to every page (print, exports, AI consent, hides billing).
 - `MainActivity.kt`: the web view, permissions, camera and files, lock, offline screen.
 - `Exports.kt`: saves an export and opens the share sheet.
@@ -34,7 +34,7 @@ From a terminal: `./gradlew assembleDebug` (after Android Studio has created the
 ## Before you submit
 
 - **It is a demo.** The site shows sample data and accepts any sign-in. Google Play expects real accounts.
-- **Privacy policy.** Play requires a public URL: `https://whscomply-six.vercel.app/privacy`. Fill in the Data safety form
+- **Privacy policy.** Play requires a public URL: `https://www.whscomply.com.au/privacy`. Fill in the Data safety form
   (photos, location and AI content are sent for app functionality).
 - **Web wrappers** can be refused as minimum functionality. The native features above help.
 - **Account deletion.** Once people can create accounts, Play requires a way to delete them in the app and on the web.
