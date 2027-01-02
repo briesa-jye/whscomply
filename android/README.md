@@ -37,7 +37,8 @@ From a terminal: `./gradlew assembleDebug` (after Android Studio has created the
 - **Privacy policy.** Play requires a public URL: `https://www.whscomply.com.au/privacy`. Fill in the Data safety form
   (photos, location and AI content are sent for app functionality).
 - **Web wrappers** can be refused as minimum functionality. The native features above help.
-- **Account deletion.** Once people can create accounts, Play requires a way to delete them in the app and on the web.
-- **Signing.** Create an upload key (`keytool -genkey ...`), keep it out of git (`keystore.properties` is ignored), and build an
-  app bundle: `./gradlew bundleRelease`. Enrol in Play App Signing.
+- **Signing.** `./gradlew bundleRelease` signs with the upload key named in `~/.whscomply-android/keystore.properties`
+  (outside git; back that folder up). Without it the release is left unsigned. Enrol in Play App Signing.
+- **Account deletion.** Give Play the URL `https://www.whscomply.com.au/delete-account`. Requests arrive in admin
+  Enquiries and by email, and a person deletes the account.
 - **Developer account.** Google Play Console, one-off US$25: https://play.google.com/console/signup

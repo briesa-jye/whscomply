@@ -1,23 +1,39 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
+// The upload key lives outside the repository. Without it a release build is left unsigned.
+val keyFile = file(System.getenv("WHSCOMPLY_KEYSTORE_PROPERTIES") ?: "${System.getProperty("user.home")}/.whscomply-android/keystore.properties")
+val keys = Properties().apply { if (keyFile.exists()) keyFile.inputStream().use { load(it) } }
+
 android {
     namespace = "com.whscomply.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.whscomply.app"
         // 30 and up: the unlock screen needs fingerprint, face or screen lock together.
         minSdk = 30
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
     }
 
+    signingConfigs {
+        if (keyFile.exists()) create("upload") {
+            storeFile = file(keys.getProperty("storeFile"))
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
