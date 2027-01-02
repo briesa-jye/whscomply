@@ -9,6 +9,7 @@ import { push, type Remote } from "@/lib/cloud";
 import { attachmentIds, cloudFiles, type CloudFiles, type UploadState } from "@/lib/file-cloud";
 import { deviceFiles, setFileCloud, waitingList } from "@/lib/files";
 import type { Member, Role } from "@/lib/data";
+import { isAppAgent } from "@/lib/in-app";
 import { accountsOn, supabase } from "@/lib/supabase/client";
 import { supabaseFiles } from "@/lib/supabase/file-remote";
 import { supabaseRemote } from "@/lib/supabase/remote";
@@ -199,6 +200,8 @@ export function CloudGate({ children }: { children: ReactNode }) {
         if (result === "invited") return router.replace("/account");
         if (result === "no-company") return setState(result);
         if (result === "demo") {
+          // the apps are for people with an account: the demo is only for visitors to the website
+          if (accountsOn && isAppAgent(navigator.userAgent)) return router.replace("/login");
           setFileCloud(null);
           closeCloud();
         } else {

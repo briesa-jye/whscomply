@@ -154,6 +154,10 @@ html:not([data-theme="dark"]):has(.framed) { --bg: oklch(0.962 0.004 90); }
   .app-shell .app-actions > :is(a, button) { flex: 1 1 auto; justify-content: center; }
   /* the main action leads */
   .app-shell .app-actions > .bg-ink { order: -1; }
+  /* while the keyboard is up the bottom bar would sit on top of it and leave little room to type */
+  html:has(.app-shell :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"])):focus) nav[aria-label="Main"].fixed {
+    display: none;
+  }
 }
 
 /* a table ignores the 1px width that hides it from view, and would widen the page; as a block it obeys */

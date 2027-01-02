@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
+import { OutsideApp } from "@/components/OutsideApp";
 import { inviteInfo, joinByInvite, signInAs } from "@/components/app/DemoStore";
 import { emailOf, friendlyError } from "@/lib/auth";
 import { accountsOn, supabase } from "@/lib/supabase/client";
@@ -190,15 +191,17 @@ export function SignInForm({ invite = "" }: { invite?: string }) {
         {busy ? "Signing in…" : "Sign in"}
       </button>
 
-      <p className="text-center text-sm text-ink-soft">
-        Don&apos;t have an account?{" "}
-        <Link
-          href={account === "subcontractor" ? `/signup?type=subcontractor${found ? `&invite=${found.invite.id}` : ""}` : "/signup"}
-          className="font-semibold text-accent hover:underline"
-        >
-          Sign up
-        </Link>
-      </p>
+      <OutsideApp>
+        <p className="text-center text-sm text-ink-soft">
+          Don&apos;t have an account?{" "}
+          <Link
+            href={account === "subcontractor" ? `/signup?type=subcontractor${found ? `&invite=${found.invite.id}` : ""}` : "/signup"}
+            className="font-semibold text-accent hover:underline"
+          >
+            Sign up
+          </Link>
+        </p>
+      </OutsideApp>
     </form>
   );
 }

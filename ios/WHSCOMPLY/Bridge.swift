@@ -25,7 +25,7 @@ enum Bridge {
           window.fetch = async (input, init) => {
             const url = new URL(typeof input === "string" ? input : input.url || String(input), location.href);
             if ((url.pathname.startsWith("/api/ai") || url.pathname === "/api/briefing") && !(await native({ type: "aiConsent" }))) {
-              return new Response(JSON.stringify({ error: "AI features are off until you allow them." }),
+              return new Response(JSON.stringify({ error: "ai_off", message: "AI features are off until you allow them." }),
                 { status: 403, headers: { "Content-Type": "application/json" } });
             }
             return send(input, init);

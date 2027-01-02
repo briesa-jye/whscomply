@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
+import { OutsideApp } from "@/components/OutsideApp";
 
 /** Squares on the brand panel that glow faintly, as [column, row, strength] from the centre. */
 const LIT: [number, number, number][] = [
@@ -34,13 +35,15 @@ export function AuthShell({
       <div
         className={`flex min-h-0 flex-col px-6 sm:px-12 lg:px-16 ${fixed ? "py-5 sm:py-6" : "py-8"}`}
       >
-        <Link
-          href="/"
-          className="inline-flex w-fit items-center gap-1.5 text-sm text-ink-soft transition-colors hover:text-ink"
-        >
-          <Icon name="arrow" className="h-4 w-4 rotate-180" />
-          Back to website
-        </Link>
+        <OutsideApp>
+          <Link
+            href="/"
+            className="inline-flex w-fit items-center gap-1.5 text-sm text-ink-soft transition-colors hover:text-ink"
+          >
+            <Icon name="arrow" className="h-4 w-4 rotate-180" />
+            Back to website
+          </Link>
+        </OutsideApp>
 
         {/* data-lenis-prevent: the form scrolls inside itself, which the site's smooth scrolling would otherwise swallow */}
         <div
